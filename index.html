@@ -1,914 +1,417 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b0d14">
-<title>GhostPlay — Standoff 2</title>
-
+<title>GhostPlay — Standoff 2 Community</title>
 <style>
-:root {
-  --bg:#0b0d14;
-  --card:#151925;
-  --card2:#1d2332;
-  --purple:#8055ff;
-  --green:#00e5a0;
-  --red:#ff496c;
-  --text:#f4f4fa;
-  --muted:#9299ad;
-  --border:#292f40;
-}
-*{box-sizing:border-box;margin:0;padding:0}
-body{
-  background:var(--bg);
-  color:var(--text);
-  font-family:system-ui,-apple-system,Arial,sans-serif;
-  padding-bottom:85px;
-}
-button,input,textarea{font:inherit}
-button{cursor:pointer}
-header{
-  max-width:1100px;
-  margin:auto;
-  padding:18px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-}
-.logo{font-size:23px;font-weight:900}
-.logo span{color:var(--green)}
-.coins{color:var(--green);font-weight:800}
-main{max-width:1100px;margin:auto;padding:15px}
-.page{display:none}
-.page.active{display:block}
-h2{font-size:23px;margin-bottom:16px}
-h3{margin-bottom:12px}
-.card{
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:17px;
-  padding:17px;
-  margin-bottom:14px;
-}
-.hero{
-  background:linear-gradient(130deg,#241650,#132d37);
-  padding:25px;
-  border-radius:20px;
-  margin-bottom:18px;
-}
-.hero h1{font-size:30px;margin-bottom:8px}
-.hero p{color:#c3c4d5;margin-bottom:18px}
-button.primary{
-  background:var(--purple);
-  color:white;
-  border:0;
-  border-radius:12px;
-  padding:13px 18px;
-  font-weight:800;
-}
-button.green{
-  background:var(--green);
-  color:#07140f;
-  border:0;
-  border-radius:12px;
-  padding:13px 18px;
-  font-weight:800;
-}
-button.outline{
-  background:transparent;
-  color:var(--text);
-  border:1px solid var(--border);
-  border-radius:12px;
-  padding:12px 16px;
-}
-button.danger{
-  background:var(--red);
-  color:white;
-  border:0;
-  border-radius:12px;
-  padding:12px;
-}
-button:disabled{opacity:.5;cursor:not-allowed}
-.full{width:100%;margin-top:9px}
-.grid{
-  display:grid;
-  grid-template-columns:repeat(2,1fr);
-  gap:12px;
-  margin-bottom:18px;
-}
-.stat{
-  background:var(--card);
-  border:1px solid var(--border);
-  padding:17px;
-  border-radius:15px;
-}
-.stat strong{font-size:25px;display:block}
-.stat small{color:var(--muted)}
-.purple{color:var(--purple)}
-.green-text{color:var(--green)}
-.muted{color:var(--muted)}
-.tabs{
-  display:flex;
-  gap:8px;
-  overflow:auto;
-  margin-bottom:15px;
-}
-.tabs button{
-  white-space:nowrap;
-  padding:10px 15px;
-  background:var(--card);
-  color:var(--muted);
-  border:1px solid var(--border);
-  border-radius:10px;
-}
-.tabs button.active{
-  background:var(--purple);
-  color:white;
-}
-input,textarea{
-  width:100%;
-  background:var(--card2);
-  border:1px solid var(--border);
-  color:white;
-  padding:13px;
-  border-radius:10px;
-  margin:7px 0 12px;
-}
-textarea{min-height:90px;resize:vertical}
-label{font-size:13px;color:var(--muted)}
-.row{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-}
-.avatar{
-  width:65px;height:65px;
-  border-radius:20px;
-  background:linear-gradient(135deg,var(--purple),var(--green));
-  display:grid;
-  place-items:center;
-  font-size:26px;
-  font-weight:900;
-}
-.nav{
-  position:fixed;
-  bottom:0;left:0;right:0;
-  background:#121520;
-  border-top:1px solid var(--border);
-  display:flex;
-  justify-content:space-around;
-  padding:10px 3px;
-  z-index:20;
-}
-.nav button{
-  color:var(--muted);
-  background:none;
-  border:0;
-  font-size:11px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:4px;
-}
-.nav button b{font-size:20px}
-.nav button.active{color:var(--green)}
-.badge{
-  background:#35245c;
-  color:#bba5ff;
-  padding:5px 9px;
-  border-radius:7px;
-  font-size:11px;
-}
-.empty{
-  text-align:center;
-  color:var(--muted);
-  padding:30px 10px;
-}
-.modal{
-  display:none;
-  position:fixed;
-  inset:0;
-  z-index:50;
-  background:#000b;
-  align-items:center;
-  justify-content:center;
-  padding:15px;
-}
-.modal.show{display:flex}
-.modal-content{
-  width:100%;
-  max-width:430px;
-  background:var(--card);
-  border:1px solid var(--border);
-  border-radius:18px;
-  padding:22px;
-  max-height:85vh;
-  overflow:auto;
-}
-.message{
-  background:var(--card2);
-  padding:12px;
-  border-radius:12px;
-  margin:8px 0;
-}
-footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
-@media(min-width:700px){
-  .grid{grid-template-columns:repeat(4,1fr)}
-  .nav{max-width:600px;left:50%;transform:translateX(-50%);border-radius:18px 18px 0 0}
-}
+*{box-sizing:border-box}
+body{margin:0;background:#080b12;color:#fff;font-family:Arial,sans-serif}
+header{height:65px;background:#101725;border-bottom:1px solid #26344a;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:bold;color:#53a8ff}
+button{border:0;border-radius:8px;padding:11px 15px;background:#2478d4;color:white;font-weight:bold;cursor:pointer}
+button:hover{background:#4195ed}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;background:#101a29;color:white;border:1px solid #30445e;border-radius:8px}
+nav{display:flex;gap:7px;flex-wrap:wrap;padding:12px;background:#0d1420}
+nav button{background:#19283b}
+main{max-width:1100px;margin:auto;padding:18px}
+.panel{background:#111b2a;border:1px solid #253951;border-radius:13px;padding:18px;margin-bottom:15px}
+h2{color:#69b5ff;margin-top:0}
+h3{margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
+.stat{background:#19283b;border-radius:10px;padding:15px}
+.stat strong{font-size:25px;display:block;color:#62b4ff}
+.hidden{display:none!important}
+.muted{color:#9baec4;font-size:13px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2478d4;padding:12px 20px;border-radius:9px;display:none;z-index:20}
+#messages{height:240px;overflow:auto;background:#09111c;padding:10px;border-radius:8px}
+.message{padding:8px;margin:5px 0;background:#19283b;border-radius:7px}
+@media(max-width:600px){header{padding:0 10px}main{padding:10px}nav button{font-size:12px;padding:9px}}
 </style>
 </head>
-
 <body>
 
 <header>
-  <div class="logo">👻 Ghost<span>Play</span></div>
-  <div class="coins" id="headerCoins">👻 0</div>
+<div class="logo">👻 GHOSTPLAY</div>
+<div id="accountLabel" class="muted">Не авторизован</div>
 </header>
+
+<nav>
+<button onclick="showPage('home')">Главная</button>
+<button onclick="showPage('profile')">Профиль</button>
+<button onclick="showPage('match')">Матчи</button>
+<button onclick="showPage('rating')">Рейтинг</button>
+<button onclick="showPage('clans')">Кланы</button>
+<button onclick="showPage('friends')">Друзья</button>
+<button onclick="showPage('chat')">Сообщения</button>
+<button onclick="showPage('admin')">Админ</button>
+</nav>
 
 <main>
 
-<!-- ГЛАВНАЯ -->
-<section class="page active" id="home">
-  <div class="hero">
-    <span class="badge">STANDOFF 2 PLATFORM</span>
-    <h1>Добро пожаловать в GhostPlay</h1>
-    <p>Играй, участвуй в турнирах, развивай профиль и получай награды.</p>
-    <button class="primary" onclick="showPage('play')">Начать играть →</button>
-  </div>
-
-  <div class="grid">
-    <div class="stat"><strong id="players">—</strong><small>Игроков</small></div>
-    <div class="stat"><strong id="online" class="green-text">—</strong><small>Онлайн</small></div>
-    <div class="stat"><strong id="tournaments">—</strong><small>Турниров</small></div>
-    <div class="stat"><strong id="clans">—</strong><small>Кланов</small></div>
-  </div>
-
-  <h2>🏆 Турниры</h2>
-  <div id="homeTournaments" class="empty">Загрузка турниров...</div>
-
-  <h2>🔥 Последние новости</h2>
-  <div class="card">
-    <b>GhostPlay открыт!</b>
-    <p class="muted" style="margin-top:7px">Следи за обновлениями платформы.</p>
-  </div>
+<section id="home" class="page">
+<div class="panel">
+<h2>Добро пожаловать в GhostPlay</h2>
+<p>Игровое сообщество Standoff 2. Находи соперников, создавай кланы, общайся и участвуй в турнирах.</p>
+<button onclick="showPage('match')">Найти матч</button>
+</div>
+<div class="grid">
+<div class="stat"><strong id="playerCount">0</strong>Зарегистрированных игроков</div>
+<div class="stat"><strong id="matchCount">0</strong>Созданных матчей</div>
+<div class="stat"><strong id="clanCount">0</strong>Кланов</div>
+</div>
+<div class="panel">
+<h2>Вход в GhostPlay</h2>
+<p class="muted">Для настоящей авторизации настрой Firebase Google Authentication и подключи сервер.</p>
+<input id="nicknameInput" placeholder="Твой игровой никнейм">
+<button onclick="demoLogin()">Войти в демонстрационном режиме</button>
+</div>
 </section>
 
-<!-- ИГРА -->
-<section class="page" id="play">
-  <h2>🎮 Играть</h2>
-
-  <div class="tabs">
-    <button class="active" onclick="playTab('matches',this)">Матчи</button>
-    <button onclick="playTab('tournaments',this)">Турниры</button>
-    <button onclick="playTab('rating',this)">Рейтинг</button>
-  </div>
-
-  <div id="matches">
-    <div class="card">
-      <h3>Standoff 2</h3>
-      <p class="muted">Рейтинговые матчи</p>
-      <div class="tabs" style="margin-top:15px">
-        <button class="active" id="mode1" onclick="setMode('1x1')">1×1</button>
-        <button id="mode2" onclick="setMode('2x2')">2×2</button>
-      </div>
-      <button class="green full" onclick="notify('Сначала необходимо подключить систему поиска соперников')">
-        ⚡ Найти соперника
-      </button>
-    </div>
-
-    <div class="card">
-      <h3>Моя статистика</h3>
-      <div class="grid">
-        <div><strong id="elo">1000</strong><small> Elo</small></div>
-        <div><strong id="wins">0</strong><small> Побед</small></div>
-        <div><strong id="losses">0</strong><small> Поражений</small></div>
-        <div><strong id="winrate">—</strong><small> Винрейт</small></div>
-      </div>
-    </div>
-  </div>
-
-  <div id="tournamentsTab" style="display:none">
-    <div id="tournamentList" class="empty">Загрузка...</div>
-  </div>
-
-  <div id="rating" style="display:none">
-    <div class="card">
-      <h3>Рейтинг игроков</h3>
-      <p class="muted">Здесь появится общий рейтинг игроков.</p>
-    </div>
-  </div>
+<section id="profile" class="page hidden">
+<div class="panel">
+<h2>Мой профиль</h2>
+<h3 id="profileName">Игрок</h3>
+<p>Рейтинг: <b id="profileRating">1000</b></p>
+<p>Победы: <b id="profileWins">0</b></p>
+<p>Поражения: <b id="profileLosses">0</b></p>
+<p>Ghost Coins: <b id="profileCoins">0</b></p>
+<input id="newNickname" placeholder="Новый никнейм">
+<button onclick="changeNickname()">Изменить никнейм</button>
+<button onclick="logout()">Выйти</button>
+</div>
 </section>
 
-<!-- ПРОФИЛЬ -->
-<section class="page" id="profile">
-  <h2>👤 Мой профиль</h2>
-
-  <div class="card">
-    <div class="row">
-      <div class="avatar" id="avatar">G</div>
-      <div style="flex:1">
-        <h3 id="nickname">Гость</h3>
-        <span class="badge">Игрок GhostPlay</span>
-      </div>
-    </div>
-    <p class="muted" id="bio" style="margin-top:15px">Добро пожаловать!</p>
-    <button class="outline full" onclick="openModal('editProfile')">Редактировать профиль</button>
-  </div>
-
-  <div class="card">
-    <h3>Игровая информация</h3>
-    <p class="muted">Ник Standoff 2</p>
-    <p id="gameNick">Не указан</p>
-    <p class="muted" style="margin-top:10px">Игровой ID</p>
-    <p id="gameId">Не указан</p>
-  </div>
-
-  <div class="grid">
-    <div class="stat"><strong id="profileElo">1000</strong><small>Elo</small></div>
-    <div class="stat"><strong id="profileWins">0</strong><small>Победы</small></div>
-    <div class="stat"><strong id="profileLosses">0</strong><small>Поражения</small></div>
-    <div class="stat"><strong id="profileCoins">0</strong><small>Призраки</small></div>
-  </div>
-
-  <div class="card">
-    <h3>Аккаунт</h3>
-    <p class="muted" id="accountStatus">Не авторизован</p>
-    <button class="primary full" onclick="googleLogin()">Войти через Google</button>
-    <button class="outline full" onclick="logout()">Выйти из аккаунта</button>
-  </div>
+<section id="match" class="page hidden">
+<div class="panel">
+<h2>Подбор соперников</h2>
+<p>Выбери режим поиска.</p>
+<button onclick="findMatch('1x1')">Найти матч 1×1</button>
+<button onclick="findMatch('2x2')">Найти матч 2×2</button>
+<button onclick="cancelMatch()">Отменить поиск</button>
+<p id="matchStatus" class="muted">Ты не находишься в очереди.</p>
+<p class="muted">Демонстрационная очередь работает только в этом браузере. Для реального подбора нужен сервер.</p>
+</div>
+<div class="panel">
+<h2>Мои матчи</h2>
+<div id="myMatches">Матчей пока нет.</div>
+</div>
 </section>
 
-<!-- КЛАНЫ -->
-<section class="page" id="clans">
-  <div class="row">
-    <h2>🛡️ Кланы</h2>
-    <button class="primary" onclick="openModal('createClan')">+ Создать</button>
-  </div>
-  <div id="clanList" class="empty">Загрузка кланов...</div>
+<section id="rating" class="page hidden">
+<div class="panel">
+<h2>Глобальный рейтинг</h2>
+<div id="leaderboard">Рейтинг пока пуст.</div>
+</div>
 </section>
 
-<!-- ОБЩЕНИЕ -->
-<section class="page" id="chat">
-  <h2>💬 Общение</h2>
-
-  <div class="card">
-    <h3>Общий чат</h3>
-    <p class="muted">Общайся с игроками GhostPlay.</p>
-    <button class="primary full" onclick="openChat()">Открыть чат</button>
-  </div>
-
-  <div class="card">
-    <h3>🎙️ Голосовые комнаты</h3>
-    <p class="muted">Общайся голосом с другими игроками.</p>
-    <input id="voiceRoom" placeholder="Название комнаты">
-    <button class="green full" onclick="joinVoice()">Войти в голосовую комнату</button>
-    <button class="outline full" onclick="toggleMic()">Микрофон: включить/выключить</button>
-    <button class="danger full" onclick="leaveVoice()">Покинуть комнату</button>
-    <p id="voiceStatus" class="muted" style="margin-top:12px">Не подключено</p>
-    <div id="audioPlayers"></div>
-  </div>
+<section id="clans" class="page hidden">
+<div class="panel">
+<h2>Создать клан</h2>
+<input id="clanName" placeholder="Название клана">
+<input id="clanTag" placeholder="Тег клана">
+<textarea id="clanDescription" placeholder="Описание клана"></textarea>
+<button onclick="createClan()">Создать клан</button>
+</div>
+<div class="panel">
+<h2>Список кланов</h2>
+<div id="clanList">Кланов пока нет.</div>
+</div>
 </section>
 
-<!-- КОШЕЛЁК -->
-<section class="page" id="wallet">
-  <h2>💰 Кошелёк</h2>
-  <div class="card" style="text-align:center;padding:30px">
-    <p class="muted">Твой баланс</p>
-    <h1 class="green-text" id="walletCoins">👻 0</h1>
-    <p class="muted">Призраки GhostPlay</p>
-  </div>
-  <div class="card">
-    <h3>Как заработать?</h3>
-    <p>🏆 Победы в официальных турнирах.</p>
-    <p style="margin-top:10px">🎬 Публикация контента по Standoff 2.</p>
-    <p style="margin-top:10px">⭐ Участие в специальных мероприятиях.</p>
-    <p class="muted" style="margin-top:14px">Все награды проверяются администрацией.</p>
-  </div>
+<section id="friends" class="page hidden">
+<div class="panel">
+<h2>Добавить друга</h2>
+<input id="friendName" placeholder="Никнейм игрока">
+<button onclick="addFriend()">Добавить</button>
+</div>
+<div class="panel">
+<h2>Мои друзья</h2>
+<div id="friendList">Друзей пока нет.</div>
+</div>
 </section>
 
-<!-- АДМИН -->
-<section class="page" id="admin">
-  <h2>👑 Админ-панель</h2>
-  <div class="card">
-    <p class="muted">Доступ только для администратора.</p>
-    <input type="password" id="adminToken" placeholder="Секретный токен">
-    <button class="primary full" onclick="adminLogin()">Войти в панель</button>
-  </div>
-  <div id="adminContent"></div>
+<section id="chat" class="page hidden">
+<div class="panel">
+<h2>Личные сообщения</h2>
+<input id="chatTarget" placeholder="Никнейм получателя">
+<div id="messages"></div>
+<textarea id="chatInput" placeholder="Напиши сообщение"></textarea>
+<button onclick="sendMessage()">Отправить</button>
+<p class="muted">Сообщения в демонстрационном режиме сохраняются только в этом браузере.</p>
+</div>
+</section>
+
+<section id="admin" class="page hidden">
+<div class="panel">
+<h2>Панель администратора</h2>
+<p class="muted">Доступ должен проверяться сервером по Firebase UID и разрешённому email.</p>
+<input id="adminEmail" placeholder="Email администратора">
+<button onclick="checkAdmin()">Проверить доступ</button>
+<div id="adminContent" class="hidden">
+<h3>Управление игроками</h3>
+<div id="adminPlayers"></div>
+<h3>Жалобы</h3>
+<div id="reports">Жалоб нет.</div>
+</div>
+</div>
 </section>
 
 </main>
-
-<!-- МОДАЛЬНЫЕ ОКНА -->
-
-<div class="modal" id="editProfile">
-  <div class="modal-content">
-    <h3>Редактирование профиля</h3>
-    <label>Никнейм</label>
-    <input id="editName" maxlength="30">
-    <label>Ник Standoff 2</label>
-    <input id="editGameNick" maxlength="30">
-    <label>Игровой ID</label>
-    <input id="editGameId" maxlength="40">
-    <label>О себе</label>
-    <textarea id="editBio" maxlength="300"></textarea>
-    <button class="primary full" onclick="saveProfile()">Сохранить</button>
-    <button class="outline full" onclick="closeModal('editProfile')">Отмена</button>
-  </div>
-</div>
-
-<div class="modal" id="createClan">
-  <div class="modal-content">
-    <h3>Создать клан</h3>
-    <input id="clanName" placeholder="Название клана">
-    <input id="clanTag" placeholder="Тег клана">
-    <button class="primary full" onclick="createClan()">Создать</button>
-    <button class="outline full" onclick="closeModal('createClan')">Отмена</button>
-  </div>
-</div>
-
-<div class="modal" id="chatWindow">
-  <div class="modal-content">
-    <div class="row">
-      <h3>Общий чат</h3>
-      <button class="outline" onclick="closeModal('chatWindow')">✕</button>
-    </div>
-    <div id="messages" style="min-height:180px"></div>
-    <input id="chatInput" placeholder="Сообщение...">
-    <button class="primary full" onclick="sendMessage()">Отправить</button>
-  </div>
-</div>
-
-<nav class="nav">
-  <button class="active" onclick="showPage('home',this)"><b>⌂</b>Главная</button>
-  <button onclick="showPage('play',this)"><b>🏆</b>Играть</button>
-  <button onclick="showPage('chat',this)"><b>💬</b>Общение</button>
-  <button onclick="showPage('clans',this)"><b>🛡</b>Кланы</button>
-  <button onclick="showPage('profile',this)"><b>👤</b>Профиль</button>
-</nav>
-
-<footer>GhostPlay © 2026 · Standoff 2 Community</footer>
+<div id="toast"></div>
 
 <script>
-const API = '';
+const ADMIN_EMAIL="ngrebnev45@gmail.com";
 
-let user = null;
-let mode = '1x1';
-let adminToken = '';
-let localStream = null;
-let micEnabled = true;
-let voiceConnection = null;
+let currentUser=null;
+let users=JSON.parse(localStorage.getItem("gp_users")||"[]");
+let clans=JSON.parse(localStorage.getItem("gp_clans")||"[]");
+let friends=JSON.parse(localStorage.getItem("gp_friends")||"[]");
+let messages=JSON.parse(localStorage.getItem("gp_messages")||"[]");
+let matches=JSON.parse(localStorage.getItem("gp_matches")||"[]");
+let reports=JSON.parse(localStorage.getItem("gp_reports")||"[]");
+let queue=null;
 
-async function api(path, options={}) {
-  const response = await fetch(API + path, {
-    credentials:'include',
-    headers:{
-      'Content-Type':'application/json',
-      ...(options.headers || {})
-    },
-    ...options
-  });
-
-  if(!response.ok) {
-    const error = await response.json().catch(()=>({}));
-    throw new Error(error.error || 'Ошибка сервера');
-  }
-
-  return response.json();
+function save(){
+localStorage.setItem("gp_users",JSON.stringify(users));
+localStorage.setItem("gp_clans",JSON.stringify(clans));
+localStorage.setItem("gp_friends",JSON.stringify(friends));
+localStorage.setItem("gp_messages",JSON.stringify(messages));
+localStorage.setItem("gp_matches",JSON.stringify(matches));
+localStorage.setItem("gp_reports",JSON.stringify(reports));
 }
 
-function notify(message) {
-  alert(message);
+function toast(text){
+let t=document.getElementById("toast");
+t.textContent=text;
+t.style.display="block";
+setTimeout(()=>t.style.display="none",2500);
 }
 
-function showPage(name, button) {
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-  document.getElementById(name).classList.add('active');
-
-  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
-  if(button) button.classList.add('active');
-
-  if(name==='profile') loadMe();
-  if(name==='play') loadTournaments();
-  if(name==='clans') loadClans();
-  if(name==='wallet') loadMe();
-  if(name==='home') loadStats();
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+if(id==="rating")renderLeaderboard();
+if(id==="clans")renderClans();
+if(id==="friends")renderFriends();
+if(id==="chat")renderMessages();
+if(id==="admin")document.getElementById("adminContent").classList.add("hidden");
 }
 
-function openModal(id) {
-  document.getElementById(id).classList.add('show');
+function demoLogin(){
+let nick=document.getElementById("nicknameInput").value.trim();
+if(!nick)return toast("Введи никнейм");
+let user=users.find(u=>u.nickname.toLowerCase()===nick.toLowerCase());
+if(!user){
+user={
+id:crypto.randomUUID(),
+nickname:nick,
+rating:1000,
+wins:0,
+losses:0,
+coins:0,
+banned:false
+};
+users.push(user);
+}
+if(user.banned)return toast("Аккаунт заблокирован");
+currentUser=user;
+save();
+updateUI();
+toast("Демонстрационный вход выполнен");
 }
 
-function closeModal(id) {
-  document.getElementById(id).classList.remove('show');
+function updateUI(){
+document.getElementById("accountLabel").textContent=currentUser?currentUser.nickname:"Не авторизован";
+document.getElementById("profileName").textContent=currentUser?currentUser.nickname:"Игрок";
+document.getElementById("profileRating").textContent=currentUser?currentUser.rating:1000;
+document.getElementById("profileWins").textContent=currentUser?currentUser.wins:0;
+document.getElementById("profileLosses").textContent=currentUser?currentUser.losses:0;
+document.getElementById("profileCoins").textContent=currentUser?currentUser.coins:0;
+document.getElementById("playerCount").textContent=users.length;
+document.getElementById("matchCount").textContent=matches.length;
+document.getElementById("clanCount").textContent=clans.length;
 }
 
-function playTab(tab,button) {
-  ['matches','tournamentsTab','rating'].forEach(id=>{
-    document.getElementById(id).style.display='none';
-  });
-
-  document.querySelectorAll('#play .tabs button').forEach(b=>b.classList.remove('active'));
-
-  button.classList.add('active');
-
-  const target={
-    matches:'matches',
-    tournaments:'tournamentsTab',
-    rating:'rating'
-  }[tab];
-
-  document.getElementById(target).style.display='block';
-
-  if(tab==='tournaments') loadTournaments();
+function requireUser(){
+if(!currentUser){toast("Сначала войди в аккаунт");return false}
+return true;
 }
 
-function setMode(value) {
-  mode=value;
-  document.getElementById('mode1').classList.toggle('active',value==='1x1');
-  document.getElementById('mode2').classList.toggle('active',value==='2x2');
+function changeNickname(){
+if(!requireUser())return;
+let nick=document.getElementById("newNickname").value.trim();
+if(nick.length<3)return toast("Минимум 3 символа");
+if(users.some(u=>u.nickname.toLowerCase()===nick.toLowerCase()&&u.id!==currentUser.id))return toast("Никнейм занят");
+currentUser.nickname=nick;
+save();updateUI();toast("Никнейм изменён");
 }
 
-async function googleLogin() {
-  window.location.href='/auth/google';
+function logout(){
+currentUser=null;
+queue=null;
+updateUI();
+toast("Вы вышли из аккаунта");
+showPage("home");
 }
 
-async function logout() {
-  try {
-    await api('/auth/logout',{method:'POST'});
-    user=null;
-    notify('Вы вышли из аккаунта');
-    renderUser();
-  } catch(e) {
-    notify(e.message);
-  }
+function findMatch(mode){
+if(!requireUser())return;
+if(queue)return toast("Ты уже ищешь матч");
+queue=mode;
+document.getElementById("matchStatus").textContent="Поиск матча "+mode+"...";
+toast("Поиск начат");
 }
 
-async function loadMe() {
-  try {
-    const result=await api('/api/me');
-    user=result.user;
-    renderUser();
-  } catch(e) {
-    user=null;
-    renderUser();
-  }
+function cancelMatch(){
+queue=null;
+document.getElementById("matchStatus").textContent="Поиск отменён";
 }
 
-function renderUser() {
-  const u=user || {
-    displayName:'Гость',
-    coins:0,
-    elo:1000,
-    wins:0,
-    losses:0,
-    bio:'Войдите через Google',
-    gameNick:'',
-    gameId:''
-  };
-
-  const name=u.displayName || 'Игрок';
-
-  document.getElementById('nickname').textContent=name;
-  document.getElementById('avatar').textContent=name[0].toUpperCase();
-  document.getElementById('bio').textContent=u.bio || '';
-  document.getElementById('gameNick').textContent=u.gameNick || 'Не указан';
-  document.getElementById('gameId').textContent=u.gameId || 'Не указан';
-
-  document.getElementById('elo').textContent=u.elo;
-  document.getElementById('wins').textContent=u.wins;
-  document.getElementById('losses').textContent=u.losses;
-
-  document.getElementById('profileElo').textContent=u.elo;
-  document.getElementById('profileWins').textContent=u.wins;
-  document.getElementById('profileLosses').textContent=u.losses;
-  document.getElementById('profileCoins').textContent=u.coins;
-  document.getElementById('walletCoins').textContent='👻 '+u.coins;
-  document.getElementById('headerCoins').textContent='👻 '+u.coins;
-
-  const total=(u.wins||0)+(u.losses||0);
-  document.getElementById('winrate').textContent=
-    total ? Math.round(u.wins/total*100)+'%' : '—';
-
-  document.getElementById('accountStatus').textContent=
-    user ? 'Google аккаунт подключён' : 'Не авторизован';
-
-  if(user) {
-    document.getElementById('editName').value=u.displayName || '';
-    document.getElementById('editGameNick').value=u.gameNick || '';
-    document.getElementById('editGameId').value=u.gameId || '';
-    document.getElementById('editBio').value=u.bio || '';
-  }
+function createClan(){
+if(!requireUser())return;
+let name=document.getElementById("clanName").value.trim();
+let tag=document.getElementById("clanTag").value.trim();
+let description=document.getElementById("clanDescription").value.trim();
+if(name.length<3||tag.length<2)return toast("Проверь название и тег");
+if(clans.some(c=>c.name.toLowerCase()===name.toLowerCase()||c.tag.toLowerCase()===tag.toLowerCase()))return toast("Название или тег заняты");
+clans.push({id:crypto.randomUUID(),name,tag,description,owner:currentUser.id,members:[currentUser.id]});
+save();renderClans();updateUI();toast("Клан создан");
 }
 
-async function saveProfile() {
-  if(!user) return notify('Сначала войдите через Google');
-
-  try {
-    const result=await api('/api/profile',{
-      method:'PATCH',
-      body:JSON.stringify({
-        displayName:document.getElementById('editName').value,
-        gameNick:document.getElementById('editGameNick').value,
-        gameId:document.getElementById('editGameId').value,
-        bio:document.getElementById('editBio').value
-      })
-    });
-
-    user=result.user;
-    renderUser();
-    closeModal('editProfile');
-    notify('Профиль сохранён');
-  } catch(e) {
-    notify(e.message);
-  }
+function renderClans(){
+let box=document.getElementById("clanList");
+box.innerHTML="";
+if(!clans.length){box.textContent="Кланов пока нет.";return}
+clans.forEach(c=>{
+let div=document.createElement("div");
+div.className="message";
+let title=document.createElement("b");
+title.textContent="["+c.tag+"] "+c.name;
+let desc=document.createElement("p");
+desc.textContent=c.description;
+let count=document.createElement("p");
+count.textContent="Участников: "+c.members.length;
+div.append(title,desc,count);
+if(currentUser&&!c.members.includes(currentUser.id)){
+let btn=document.createElement("button");
+btn.textContent="Вступить";
+btn.onclick=()=>joinClan(c.id);
+div.append(btn);
+}
+box.append(div);
+});
 }
 
-async function loadStats() {
-  try {
-    const s=await api('/api/stats');
-    document.getElementById('players').textContent=s.players;
-    document.getElementById('online').textContent=s.online;
-    document.getElementById('tournaments').textContent=s.tournaments;
-    document.getElementById('clans').textContent=s.clans;
-  } catch(e) {}
+function joinClan(id){
+if(!requireUser())return;
+let clan=clans.find(c=>c.id===id);
+if(!clan||clan.members.includes(currentUser.id))return;
+clan.members.push(currentUser.id);
+save();renderClans();toast("Ты вступил в клан");
 }
 
-async function loadTournaments() {
-  try {
-    const result=await api('/api/tournaments');
-    const list=result.tournaments || [];
-
-    const html=list.length ? list.map(t=>`
-      <div class="card">
-        <h3>${escapeHTML(t.name)}</h3>
-        <p class="muted">Standoff 2 · ${escapeHTML(t.format)}</p>
-        <p class="green-text" style="margin:10px 0">Приз: ${t.prize} 👻</p>
-        <button class="primary full" onclick="joinTournament('${encodeURIComponent(t.id)}')">
-          Участвовать
-        </button>
-      </div>
-    `).join(''):'<div class="empty">Турниров пока нет</div>';
-
-    document.getElementById('tournamentList').innerHTML=html;
-    document.getElementById('homeTournaments').innerHTML=html;
-  } catch(e) {
-    document.getElementById('tournamentList').textContent='Не удалось загрузить турниры';
-  }
+function addFriend(){
+if(!requireUser())return;
+let name=document.getElementById("friendName").value.trim();
+let user=users.find(u=>u.nickname.toLowerCase()===name.toLowerCase());
+if(!user)return toast("Игрок не найден");
+if(user.id===currentUser.id)return toast("Нельзя добавить себя");
+if(friends.some(f=>f.owner===currentUser.id&&f.friend===user.id))return toast("Уже в друзьях");
+friends.push({owner:currentUser.id,friend:user.id});
+save();renderFriends();toast("Игрок добавлен в демонстрационные друзья");
 }
 
-async function joinTournament(id) {
-  try {
-    await api('/api/tournaments/'+id+'/join',{method:'POST'});
-    notify('Заявка отправлена');
-  } catch(e) {
-    notify(e.message);
-  }
+function renderFriends(){
+let box=document.getElementById("friendList");
+box.innerHTML="";
+let list=friends.filter(f=>f.owner===currentUser?.id);
+if(!list.length){box.textContent="Друзей пока нет.";return}
+list.forEach(f=>{
+let u=users.find(x=>x.id===f.friend);
+if(!u)return;
+let div=document.createElement("div");
+div.className="message";
+div.textContent=u.nickname+" — рейтинг "+u.rating;
+box.append(div);
+});
 }
 
-async function loadClans() {
-  try {
-    const result=await api('/api/clans');
-    const list=result.clans || [];
-
-    document.getElementById('clanList').innerHTML=list.length ?
-      list.map(c=>`
-        <div class="card">
-          <h3>🛡️ ${escapeHTML(c.name)} [${escapeHTML(c.tag)}]</h3>
-          <p class="muted">${c.members} участников</p>
-          <button class="primary full" onclick="joinClan('${encodeURIComponent(c.id)}')">Вступить</button>
-        </div>
-      `).join(''):'<div class="empty">Кланов пока нет</div>';
-  } catch(e) {
-    document.getElementById('clanList').textContent='Не удалось загрузить кланы';
-  }
+function sendMessage(){
+if(!requireUser())return;
+let target=document.getElementById("chatTarget").value.trim();
+let body=document.getElementById("chatInput").value.trim();
+if(!target||!body)return toast("Заполни получателя и сообщение");
+let recipient=users.find(u=>u.nickname.toLowerCase()===target.toLowerCase());
+if(!recipient)return toast("Получатель не найден");
+messages.push({from:currentUser.id,to:recipient.id,body,time:new Date().toLocaleString()});
+document.getElementById("chatInput").value="";
+save();renderMessages();toast("Сообщение сохранено локально");
 }
 
-async function createClan() {
-  try {
-    await api('/api/clans',{
-      method:'POST',
-      body:JSON.stringify({
-        name:document.getElementById('clanName').value,
-        tag:document.getElementById('clanTag').value
-      })
-    });
-    closeModal('createClan');
-    loadClans();
-  } catch(e) {
-    notify(e.message);
-  }
+function renderMessages(){
+let box=document.getElementById("messages");
+box.innerHTML="";
+if(!currentUser)return;
+let target=document.getElementById("chatTarget").value.trim();
+let recipient=users.find(u=>u.nickname.toLowerCase()===target.toLowerCase());
+let list=messages.filter(m=>(m.from===currentUser.id&&(!recipient||m.to===recipient.id))||(m.to===currentUser.id&&(!recipient||m.from===recipient.id)));
+list.forEach(m=>{
+let div=document.createElement("div");
+div.className="message";
+let sender=users.find(u=>u.id===m.from);
+div.textContent=(sender?.nickname||"Игрок")+": "+m.body+" ("+m.time+")";
+box.append(div);
+});
+box.scrollTop=box.scrollHeight;
 }
 
-async function joinClan(id) {
-  try {
-    await api('/api/clans/'+id+'/join',{method:'POST'});
-    loadClans();
-  } catch(e) {
-    notify(e.message);
-  }
+function renderLeaderboard(){
+let box=document.getElementById("leaderboard");
+box.innerHTML="";
+[...users].sort((a,b)=>b.rating-a.rating).forEach((u,i)=>{
+let div=document.createElement("div");
+div.className="message";
+div.textContent=(i+1)+". "+u.nickname+" — "+u.rating+" рейтинга";
+box.append(div);
+});
+if(!users.length)box.textContent="Рейтинг пока пуст.";
 }
 
-function openChat() {
-  if(!user) return notify('Войдите через Google');
-  openModal('chatWindow');
-  loadMessages();
+function checkAdmin(){
+let email=document.getElementById("adminEmail").value.trim().toLowerCase();
+if(email!==ADMIN_EMAIL){
+toast("Нет доступа");
+return;
+}
+document.getElementById("adminContent").classList.remove("hidden");
+renderAdmin();
 }
 
-async function loadMessages() {
-  try {
-    const result=await api('/api/chat/general');
-    document.getElementById('messages').innerHTML=
-      (result.messages || []).map(m=>`
-        <div class="message">
-          <b>${escapeHTML(m.user)}</b>
-          <p>${escapeHTML(m.text)}</p>
-        </div>
-      `).join('');
-  } catch(e) {
-    document.getElementById('messages').textContent='Чат пока недоступен';
-  }
+function renderAdmin(){
+let box=document.getElementById("adminPlayers");
+box.innerHTML="";
+users.forEach(u=>{
+let div=document.createElement("div");
+div.className="message";
+let label=document.createElement("span");
+label.textContent=u.nickname+" — "+u.rating;
+let ban=document.createElement("button");
+ban.textContent=u.banned?"Разблокировать":"Заблокировать";
+ban.onclick=()=>{
+u.banned=!u.banned;
+save();renderAdmin();toast("Статус изменён");
+};
+div.append(label,document.createElement("br"),ban);
+box.append(div);
+});
+let reportBox=document.getElementById("reports");
+reportBox.textContent=reports.length?JSON.stringify(reports):"Жалоб нет.";
 }
 
-async function sendMessage() {
-  const input=document.getElementById('chatInput');
-  const text=input.value.trim();
-  if(!text) return;
-
-  try {
-    await api('/api/chat/general',{
-      method:'POST',
-      body:JSON.stringify({text})
-    });
-    input.value='';
-    loadMessages();
-  } catch(e) {
-    notify(e.message);
-  }
-}
-
-async function joinVoice() {
-  if(!user) return notify('Сначала войдите через Google');
-
-  try {
-    const room=document.getElementById('voiceRoom').value.trim();
-    if(!room) return notify('Введите название комнаты');
-
-    localStream=await navigator.mediaDevices.getUserMedia({audio:true});
-
-    document.getElementById('voiceStatus').textContent=
-      'Микрофон включён. Подключение комнаты: '+room;
-
-    // Здесь подключается голосовая сигнализация Cloudflare Worker.
-    await api('/api/voice/join',{
-      method:'POST',
-      body:JSON.stringify({room})
-    });
-
-    notify('Микрофон включён');
-  } catch(e) {
-    if(localStream) localStream.getTracks().forEach(t=>t.stop());
-    localStream=null;
-    notify('Голосовая комната пока не подключена: '+e.message);
-  }
-}
-
-function toggleMic() {
-  if(!localStream) return notify('Сначала войдите в голосовую комнату');
-
-  micEnabled=!micEnabled;
-  localStream.getAudioTracks().forEach(t=>t.enabled=micEnabled);
-
-  document.getElementById('voiceStatus').textContent=
-    micEnabled?'Микрофон включён':'Микрофон выключен';
-}
-
-async function leaveVoice() {
-  try {
-    await api('/api/voice/leave',{method:'POST'});
-  } catch(e) {}
-
-  if(localStream) {
-    localStream.getTracks().forEach(t=>t.stop());
-    localStream=null;
-  }
-
-  document.getElementById('voiceStatus').textContent='Не подключено';
-}
-
-async function adminLogin() {
-  const token=document.getElementById('adminToken').value;
-
-  try {
-    const result=await api('/api/admin/overview',{
-      headers:{'x-admin-token':token}
-    });
-
-    adminToken=token;
-
-    document.getElementById('adminContent').innerHTML=`
-      <div class="grid">
-        <div class="stat"><strong>${result.players}</strong><small>Игроки</small></div>
-        <div class="stat"><strong>${result.online}</strong><small>Онлайн</small></div>
-        <div class="stat"><strong>${result.tournaments}</strong><small>Турниры</small></div>
-        <div class="stat"><strong>${result.totalCoins}</strong><small>Призраки</small></div>
-      </div>
-      <div class="card">
-        <h3>Управление</h3>
-        <button class="primary full" onclick="adminUsers()">Список игроков</button>
-        <button class="outline full" onclick="adminContent()">Проверить контент</button>
-      </div>
-      <div id="adminExtra"></div>
-    `;
-  } catch(e) {
-    notify('Нет доступа: '+e.message);
-  }
-}
-
-async function adminUsers() {
-  try {
-    const result=await api('/api/admin/users',{
-      headers:{'x-admin-token':adminToken}
-    });
-
-    document.getElementById('adminExtra').innerHTML=
-      (result.users || []).map(u=>`
-        <div class="card">
-          <b>${escapeHTML(u.displayName)}</b>
-          <p class="muted">Elo: ${u.elo} · 👻 ${u.coins}</p>
-          <button class="outline full" onclick="adminBan('${encodeURIComponent(u.id)}',${!u.banned})">
-            ${u.banned?'Разблокировать':'Заблокировать'}
-          </button>
-        </div>
-      `).join('');
-  } catch(e) {
-    notify(e.message);
-  }
-}
-
-async function adminBan(id,ban) {
-  try {
-    await api('/api/admin/users/'+id+(ban?'/ban':'/unban'),{
-      method:'POST',
-      headers:{'x-admin-token':adminToken}
-    });
-    adminUsers();
-  } catch(e) {
-    notify(e.message);
-  }
-}
-
-async function adminContent() {
-  try {
-    const result=await api('/api/admin/content',{
-      headers:{'x-admin-token':adminToken}
-    });
-
-    document.getElementById('adminExtra').innerHTML=
-      (result.content || []).map(c=>`
-        <div class="card">
-          <b>${escapeHTML(c.title)}</b>
-          <p class="muted">${escapeHTML(c.description || '')}</p>
-          <button class="green full" onclick="reviewContent('${encodeURIComponent(c.id)}','approve')">Одобрить</button>
-          <button class="danger full" onclick="reviewContent('${encodeURIComponent(c.id)}','reject')">Отклонить</button>
-        </div>
-      `).join('') || '<p class="empty">Нет заявок</p>';
-  } catch(e) {
-    notify(e.message);
-  }
-}
-
-async function reviewContent(id,action) {
-  try {
-    await api('/api/admin/content/'+id+'/'+action,{
-      method:'POST',
-      headers:{'x-admin-token':adminToken}
-    });
-    adminContent();
-  } catch(e) {
-    notify(e.message);
-  }
-}
-
-function escapeHTML(value) {
-  return String(value || '').replace(/[&<>"']/g,c=>({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
-  })[c]);
-}
-
-async function init() {
-  await loadMe();
-  await loadStats();
-  await loadTournaments();
-}
-
-init();
+updateUI();
+renderLeaderboard();
 </script>
-
 </body>
+</html>
