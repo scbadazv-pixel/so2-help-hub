@@ -89,7 +89,7 @@ input, select, textarea {
 </head>
 <body>
 <div class="toast" id="toast"></div>
-<!-- ГЛАВНАЯ -->
+<!-- HOME -->
 <div class="page active" id="page-home">
   <div class="topbar">
     <div class="logo">
@@ -119,7 +119,7 @@ input, select, textarea {
   <div id="home-news"></div>
 </div>
 
-<!-- ИГРАТЬ -->
+<!-- PLAY -->
 <div class="page" id="page-play">
   <div class="topbar"><div style="font-size:20px;font-weight:800">Играть</div></div>
   <div class="tabs">
@@ -128,11 +128,7 @@ input, select, textarea {
     <div class="tab" data-tab="rating" onclick="switchTab('play',this)">Рейтинг</div>
   </div>
   <div id="play-matches">
-    <div style="margin-bottom:12px">
-      <span class="chip active" onclick="setChip(this)">Standoff 2</span>
-      <span class="chip" onclick="setChip(this)">CS2</span>
-      <span class="chip" onclick="setChip(this)">Rapira</span>
-    </div>
+    <div style="margin-bottom:12px"><span class="chip active">Standoff 2</span></div>
     <div style="display:flex;gap:8px;margin-bottom:14px">
       <button class="btn btn-primary" style="flex:1" id="mode-1x1" onclick="setMode('1x1')">1×1</button>
       <button class="btn btn-outline" style="flex:1" id="mode-2x2" onclick="setMode('2x2')">2×2</button>
@@ -152,7 +148,7 @@ input, select, textarea {
   <div id="play-rating" style="display:none"><div class="empty">📊 Рейтинг появится после матчей</div></div>
 </div>
 
-<!-- ОБЩЕНИЕ -->
+<!-- CHAT -->
 <div class="page" id="page-chat">
   <div class="topbar"><div style="font-size:20px;font-weight:800">Общение</div></div>
   <div class="card" style="cursor:pointer" onclick="openChat('general')">
@@ -169,7 +165,7 @@ input, select, textarea {
   </div>
 </div>
 
-<!-- ЧАТ -->
+<!-- CHAT ROOM -->
 <div class="page" id="page-chatroom">
   <div class="topbar">
     <div style="display:flex;align-items:center;gap:10px">
@@ -184,7 +180,7 @@ input, select, textarea {
   </div>
 </div>
 
-<!-- КЛАНЫ -->
+<!-- CLANS -->
 <div class="page" id="page-clans">
   <div class="topbar">
     <div style="font-size:20px;font-weight:800">Кланы</div>
@@ -193,7 +189,7 @@ input, select, textarea {
   <div id="clans-content"><div class="empty">🛡️ Кланов пока нет</div></div>
 </div>
 
-<!-- ПРОФИЛЬ -->
+<!-- PROFILE -->
 <div class="page" id="page-profile">
   <div class="topbar">
     <div style="font-size:20px;font-weight:800">Профиль</div>
@@ -222,7 +218,7 @@ input, select, textarea {
   </div>
 </div>
 
-<!-- КОШЕЛЁК -->
+<!-- WALLET -->
 <div class="page" id="page-wallet">
   <div class="topbar">
     <div style="display:flex;align-items:center;gap:10px">
@@ -239,7 +235,7 @@ input, select, textarea {
   <button class="btn btn-outline" onclick="toast('Промокоды появятся позже')">Ввести промокод</button>
 </div>
 
-<!-- АДМИН -->
+<!-- ADMIN -->
 <div class="page" id="page-admin">
   <div class="topbar">
     <div style="display:flex;align-items:center;gap:10px">
@@ -273,9 +269,6 @@ input, select, textarea {
   <div class="modal">
     <h3 style="margin-bottom:14px;font-size:18px">Создать турнир</h3>
     <div class="form-group"><label>Название</label><input id="t-name" placeholder="GhostPlay Open #1"></div>
-    <div class="form-group"><label>Игра</label>
-      <select id="t-game"><option>Standoff 2</option><option>CS2</option><option>Rapira</option></select>
-    </div>
     <div class="form-group"><label>Формат</label>
       <select id="t-format"><option>1x1</option><option>2x2</option><option>5x5</option></select>
     </div>
@@ -350,6 +343,7 @@ input, select, textarea {
     <span>Профиль</span>
   </div>
 </nav>
+
 <script>
 const ADMIN_PASSWORD = 'ghostadmin'; // <-- СМЕНИ ПАРОЛЬ ЗДЕСЬ
 
@@ -395,11 +389,6 @@ function switchTab(section, el) {
   }
 }
 
-function setChip(el) {
-  el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
-  el.classList.add('active');
-}
-
 function setMode(mode) {
   document.getElementById('mode-1x1').className = mode === '1x1' ? 'btn btn-primary' : 'btn btn-outline';
   document.getElementById('mode-2x2').className = mode === '2x2' ? 'btn btn-primary' : 'btn btn-outline';
@@ -425,7 +414,7 @@ function renderAll() {
   const ht = document.getElementById('home-tournaments');
   ht.innerHTML = data.tournaments.length === 0 ? '<div class="empty">🏆 Турниров пока нет</div>' :
     data.tournaments.slice(0,3).map(t => `<div class="card" style="display:flex;justify-content:space-between;align-items:center">
-      <div><div style="font-weight:600">${t.name}</div><div style="font-size:12px;color:var(--muted)">${t.game} · ${t.format}</div></div>
+      <div><div style="font-weight:600">${t.name}</div><div style="font-size:12px;color:var(--muted)">Standoff 2 · ${t.format}</div></div>
       <div style="font-weight:700;color:var(--accent)">${t.prize} ₽</div></div>`).join('');
 
   document.getElementById('home-news').innerHTML = data.news.map(n =>
@@ -439,7 +428,7 @@ function renderTournaments() {
   el.innerHTML = data.tournaments.length === 0 ? '<div class="empty">🏆 Турниров пока нет</div>' :
     data.tournaments.map(t => `<div class="card">
       <div style="font-weight:700;margin-bottom:6px">${t.name}</div>
-      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">${t.game} · ${t.format} · до ${t.slots} чел.</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Standoff 2 · ${t.format} · до ${t.slots} чел.</div>
       <div style="display:flex;justify-content:space-between;align-items:center">
         <div style="font-weight:700;color:var(--accent)">${t.prize} ₽</div>
         <button class="btn btn-primary btn-sm" onclick="toast('Вы записаны на турнир')">Участвовать</button>
@@ -504,7 +493,6 @@ function createTournament() {
   data.tournaments.unshift({
     id: Date.now().toString(),
     name: document.getElementById('t-name').value || 'Турнир',
-    game: document.getElementById('t-game').value,
     format: document.getElementById('t-format').value,
     prize: +document.getElementById('t-prize').value || 0,
     slots: +document.getElementById('t-slots').value || 16
