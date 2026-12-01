@@ -1,1611 +1,604 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>GhostPlay — Турниры и рейтинговые матчи</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-main: #0c1017;
-      --bg-card: #131822;
-      --bg-header: #0f141d;
-      --bg-elevated: #1a2230;
-      --accent: #8b5cf6;
-      --accent-hover: #7c3aed;
-      --accent-red: #ef4444;
-      --accent-green: #22c55e;
-      --accent-blue: #38bdf8;
-      --text-main: #ffffff;
-      --text-muted: #64748b;
-      --text-secondary: #94a3b8;
-      --border: #1e293b;
-      --border-light: #2a3544;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-      background: var(--bg-main);
-      color: var(--text-main);
-      min-height: 100vh;
-      padding-bottom: 70px;
-      line-height: 1.4;
-      overflow-x: hidden;
-    }
-
-    .header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: var(--bg-header);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 17px;
-      letter-spacing: -0.3px;
-    }
-
-    .logo-icon {
-      width: 32px;
-      height: 32px;
-      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-    }
-
-    .balance {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(139, 92, 246, 0.12);
-      border: 1px solid rgba(139, 92, 246, 0.25);
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-weight: 600;
-      font-size: 14px;
-      color: #c4b5fd;
-    }
-
-    .page {
-      display: none;
-      padding: 16px;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .page.active {
-      display: block;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .banner {
-      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%);
-      border-radius: 16px;
-      padding: 20px;
-      margin-bottom: 16px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .banner h2 {
-      font-size: 20px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .banner p {
-      font-size: 13px;
-      color: rgba(255,255,255,0.75);
-      margin-bottom: 14px;
-    }
-
-    .banner-btn {
-      display: inline-block;
-      background: rgba(255,255,255,0.15);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255,255,255,0.25);
-      color: white;
-      font-size: 13px;
-      font-weight: 500;
-      padding: 8px 16px;
-      border-radius: 20px;
-    }
-
-    .banner-trophy {
-      position: absolute;
-      right: 16px;
-      top: 50%;
-      transform: translateY(-50%);
-      font-size: 56px;
-      opacity: 0.35;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-
-    .stat-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .stat-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    .stat-value {
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .section-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .section-title {
-      font-size: 17px;
-      font-weight: 700;
-    }
-
-    .section-link {
-      color: var(--accent-red);
-      font-size: 13px;
-      font-weight: 500;
-      background: none;
-      border: none;
-      cursor: pointer;
-    }
-
-    .tournament-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-
-    .tournament-bar {
-      width: 4px;
-      height: 48px;
-      border-radius: 2px;
-      flex-shrink: 0;
-    }
-
-    .tournament-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .tournament-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 4px;
-    }
-
-    .tag {
-      font-size: 11px;
-      font-weight: 500;
-      padding: 2px 8px;
-      border-radius: 6px;
-    }
-
-    .tag-gray { background: #1e293b; color: #94a3b8; }
-    .tag-live { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-    .tag-official { background: rgba(239, 68, 68, 0.12); color: #f87171; }
-    .tag-reg { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
-    .tag-cs2 { background: rgba(234, 179, 8, 0.15); color: #facc15; }
-
-    .tournament-name {
-      font-weight: 600;
-      font-size: 14px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .tournament-meta {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .tournament-prize {
-      text-align: right;
-      font-weight: 700;
-      font-size: 14px;
-      color: #c4b5fd;
-      flex-shrink: 0;
-    }
-
-    .tournament-prize.money {
-      color: #4ade80;
-    }
-
-    .task-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-
-    .task-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      font-size: 14px;
-      font-weight: 500;
-    }
-
-    .news-filters {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-
-    .filter-btn {
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 500;
-      border: none;
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .filter-btn.active {
-      background: rgba(139, 92, 246, 0.2);
-      color: #c4b5fd;
-    }
-
-    .news-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      margin-bottom: 12px;
-    }
-
-    .news-thumb {
-      width: 100px;
-      background: linear-gradient(135deg, #1e1b4b, #4c1d95);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-
-    .news-thumb .big {
-      font-size: 22px;
-      font-weight: 700;
-    }
-
-    .news-body {
-      padding: 12px;
-      flex: 1;
-    }
-
-    .news-title {
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-
-    .news-meta {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .page-title {
-      font-size: 22px;
-      font-weight: 700;
-      margin-bottom: 16px;
-    }
-
-    .tabs {
-      display: flex;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 16px;
-    }
-
-    .tab {
-      flex: 1;
-      text-align: center;
-      padding: 12px 0;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text-muted);
-      background: none;
-      border: none;
-      border-bottom: 2px solid transparent;
-      cursor: pointer;
-    }
-
-    .tab.active {
-      color: var(--accent-red);
-      border-bottom-color: var(--accent-red);
-    }
-
-    .tab-content {
-      display: none;
-    }
-
-    .tab-content.active {
-      display: block;
-    }
-
-    .game-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-      overflow-x: auto;
-    }
-
-    .game-tab {
-      padding: 8px 14px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 500;
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      border: 1px solid var(--border);
-      white-space: nowrap;
-      cursor: pointer;
-    }
-
-    .game-tab.active {
-      background: rgba(139, 92, 246, 0.2);
-      color: #c4b5fd;
-      border-color: rgba(139, 92, 246, 0.4);
-    }
-
-    .mode-tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-
-    .mode-tab {
-      flex: 1;
-      padding: 10px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 14px;
-      border: none;
-      cursor: pointer;
-      background: var(--bg-card);
-      color: var(--text-secondary);
-    }
-
-    .mode-tab.active {
-      background: var(--accent-red);
-      color: white;
-    }
-
-    .info-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 14px;
-    }
-
-    .info-card .label {
-      font-weight: 500;
-      margin-bottom: 4px;
-    }
-
-    .info-card .sub {
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-
-    .find-btn {
-      width: 100%;
-      padding: 16px;
-      border-radius: 14px;
-      background: var(--accent-red);
-      color: white;
-      font-size: 16px;
-      font-weight: 700;
-      border: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      box-shadow: 0 4px 20px rgba(239, 68, 68, 0.3);
-    }
-
-    .hint {
-      text-align: center;
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 20px;
-    }
-
-    .rating-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .rating-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 14px;
-      font-weight: 600;
-    }
-
-    .rating-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      text-align: center;
-      gap: 8px;
-    }
-
-    .rating-value {
-      font-size: 22px;
-      font-weight: 700;
-    }
-
-    .rating-value.elo { color: #a78bfa; }
-    .rating-value.win { color: #4ade80; }
-    .rating-value.loss { color: #f87171; }
-
-    .rating-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .rating-note {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 12px;
-    }
-
-    .empty {
-      text-align: center;
-      padding: 48px 20px;
-    }
-
-    .empty-icon {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 16px;
-      background: var(--bg-elevated);
-      border-radius: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
-    }
-
-    .empty h3 {
-      font-size: 17px;
-      margin-bottom: 8px;
-    }
-
-    .empty p {
-      font-size: 13px;
-      color: var(--text-muted);
-      max-width: 260px;
-      margin: 0 auto;
-    }
-
-    .chat-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-
-    .chat-avatar {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      background: rgba(239, 68, 68, 0.15);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 18px;
-      flex-shrink: 0;
-    }
-
-    .chat-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .chat-name {
-      font-weight: 600;
-      font-size: 14px;
-    }
-
-    .chat-preview {
-      font-size: 13px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .chat-time {
-      font-size: 11px;
-      color: var(--text-muted);
-      flex-shrink: 0;
-    }
-
-    .clan-header {
-      background: linear-gradient(135deg, #0f172a, #1e293b);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 18px;
-      margin-bottom: 12px;
-    }
-
-    .clan-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-    }
-
-    .clan-logo {
-      width: 52px;
-      height: 52px;
-      border-radius: 12px;
-      background: #000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-      margin-right: 12px;
-    }
-
-    .clan-name {
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .clan-tag {
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
-
-    .clan-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: 12px;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-
-    .badge-open {
-      background: rgba(34, 197, 94, 0.15);
-      color: #4ade80;
-      padding: 2px 8px;
-      border-radius: 10px;
-      font-size: 11px;
-      font-weight: 500;
-    }
-
-    .voice-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-
-    .voice-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .btn-small {
-      background: var(--accent-red);
-      color: white;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .level-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .level-top {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .level-badge {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      background: rgba(139, 92, 246, 0.2);
-      color: #c4b5fd;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .progress {
-      height: 6px;
-      background: var(--bg-elevated);
-      border-radius: 3px;
-      margin-bottom: 14px;
-      overflow: hidden;
-    }
-
-    .progress-bar {
-      height: 100%;
-      background: var(--accent-red);
-      border-radius: 3px;
-      width: 10%;
-    }
-
-    .clan-stats {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      text-align: center;
-      font-size: 12px;
-    }
-
-    .clan-stats .val {
-      font-weight: 700;
-      font-size: 14px;
-    }
-
-    .clan-stats .lbl {
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .profile-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-
-    .profile-user {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .avatar {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: #1e293b;
-      overflow: hidden;
-      border: 2px solid var(--border);
-      position: relative;
-    }
-
-    .avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .avatar-edit {
-      position: absolute;
-      bottom: -2px;
-      right: -2px;
-      width: 22px;
-      height: 22px;
-      background: var(--accent-red);
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-    }
-
-    .profile-name {
-      font-size: 20px;
-      font-weight: 700;
-    }
-
-    .profile-badge {
-      display: inline-block;
-      background: rgba(236, 72, 153, 0.15);
-      color: #f472b6;
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 10px;
-      margin-top: 2px;
-    }
-
-    .profile-bio {
-      font-size: 13px;
-      color: var(--text-secondary);
-      margin-top: 4px;
-    }
-
-    .edit-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: var(--accent-red);
-      border: none;
-      color: white;
-      font-size: 16px;
-      cursor: pointer;
-    }
-
-    .socials {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-      flex-wrap: wrap;
-    }
-
-    .social-btn {
-      padding: 6px 12px;
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .btn-media {
-      width: 100%;
-      padding: 12px;
-      border-radius: 12px;
-      background: var(--accent-red);
-      color: white;
-      font-weight: 600;
-      font-size: 14px;
-      border: none;
-      margin-bottom: 20px;
-      cursor: pointer;
-    }
-
-    .menu-section {
-      margin-bottom: 20px;
-    }
-
-    .menu-label {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 8px;
-      font-weight: 500;
-    }
-
-    .menu-item {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      text-decoration: none;
-      color: var(--text-main);
-      font-size: 14px;
-    }
-
-    .menu-item-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .menu-item .arrow {
-      color: var(--text-muted);
-    }
-
-    .invite-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 20px;
-    }
-
-    .invite-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      margin-bottom: 8px;
-    }
-
-    .invite-desc {
-      font-size: 13px;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-    }
-
-    .invite-stats {
-      font-size: 13px;
-      margin-bottom: 12px;
-    }
-
-    .btn-invite {
-      width: 100%;
-      padding: 10px;
-      border-radius: 10px;
-      background: var(--accent-red);
-      color: white;
-      font-weight: 600;
-      border: none;
-      margin-bottom: 8px;
-      cursor: pointer;
-    }
-
-    .btn-copy {
-      width: 100%;
-      padding: 10px;
-      border-radius: 10px;
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-secondary);
-      font-weight: 500;
-      cursor: pointer;
-    }
-
-    .achievements {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-    }
-
-    .ach-card {
-      background: rgba(236, 72, 153, 0.08);
-      border: 1px solid rgba(236, 72, 153, 0.15);
-      border-radius: 12px;
-      padding: 12px 8px;
-      text-align: center;
-    }
-
-    .ach-icon {
-      font-size: 24px;
-      margin-bottom: 6px;
-    }
-
-    .ach-name {
-      font-size: 11px;
-      font-weight: 600;
-    }
-
-    .ach-rarity {
-      font-size: 10px;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
-
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--bg-header);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
-      z-index: 100;
-    }
-
-    .nav-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 10px;
-      font-weight: 500;
-      cursor: pointer;
-      padding: 4px 12px;
-    }
-
-    .nav-item.active {
-      color: var(--accent-red);
-    }
-
-    .nav-item svg {
-      width: 24px;
-      height: 24px;
-    }
-
-    ::-webkit-scrollbar {
-      height: 3px;
-      width: 3px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: var(--border-light);
-      border-radius: 2px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GhostPlay</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --card: #1a1d27;
+  --card2: #222633;
+  --primary: #7c5cfc;
+  --primary-hover: #6a4ae8;
+  --accent: #00e5a0;
+  --text: #f0f2f8;
+  --muted: #8b92a8;
+  --border: #2a2f3d;
+  --danger: #ff4d6a;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding-bottom: 72px;
+}
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input, select, textarea {
+  font-family: inherit; background: var(--card2); border: 1px solid var(--border);
+  color: var(--text); border-radius: 10px; padding: 12px 14px; width: 100%; font-size: 15px;
+}
+.page { display: none; max-width: 480px; margin: 0 auto; padding: 16px; }
+.page.active { display: block; }
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+  background: #13151c; border-top: 1px solid var(--border);
+  display: flex; z-index: 50;
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 11px; color: var(--muted);
+}
+.nav-btn.active { color: var(--primary); }
+.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, #7c5cfc, #00e5a0);
+  display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800;
+}
+.logo-text { font-weight: 800; font-size: 18px; }
+.logo-text span { color: var(--accent); }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 16px; margin-bottom: 12px;
+}
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 15px;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-accent { background: var(--accent); color: #0f1117; }
+.btn-outline { background: transparent; border: 1px solid var(--border); }
+.btn-sm { padding: 8px 14px; font-size: 13px; width: auto; border-radius: 8px; }
+.btn-danger { background: var(--danger); color: #fff; }
+.section-title { font-size: 15px; font-weight: 700; margin: 20px 0 10px; display: flex; justify-content: space-between; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: rgba(124,92,252,.2); color: var(--primary); }
+.tabs { display: flex; gap: 4px; background: var(--card); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+.tab { flex: 1; text-align: center; padding: 10px 6px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tab.active { background: var(--primary); color: #fff; }
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: center; }
+.stat-box .num { font-size: 22px; font-weight: 800; }
+.stat-box .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+.avatar { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #00b4d8); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 100; align-items: flex-end; justify-content: center; }
+.modal-bg.show { display: flex; }
+.modal { background: var(--card); width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px; max-height: 85vh; overflow-y: auto; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--border); padding: 12px 20px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 200; opacity: 0; transition: .3s; pointer-events: none; }
+.toast.show { opacity: 1; }
+.chip { display: inline-block; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; background: var(--card2); border: 1px solid var(--border); color: var(--muted); margin: 0 4px 6px 0; }
+.chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.admin-badge { background: linear-gradient(90deg, #7c5cfc, #00e5a0); color: #0f1117; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+</style>
 </head>
 <body>
-  <header class="header">
+<div class="toast" id="toast"></div>
+<!-- ГЛАВНАЯ -->
+<div class="page active" id="page-home">
+  <div class="topbar">
     <div class="logo">
-      <div class="logo-icon">👻</div>
-      <span>GHOSTPLAY</span>
+      <div class="logo-icon">G</div>
+      <div class="logo-text">Ghost<span>Play</span></div>
     </div>
-    <div class="balance">
-      <span>👻</span>
-      <span id="balance">481</span>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-weight:700;color:var(--accent)" id="home-coins">👻 0</span>
+      <span onclick="showPage('admin')" style="cursor:pointer">⚙️</span>
     </div>
-  </header>
+  </div>
+  <div class="card" style="background:linear-gradient(135deg,#1a1d27,#2a1f4e)">
+    <div style="font-size:13px;color:var(--accent);font-weight:700;margin-bottom:6px">🚀 НОВАЯ ПЛАТФОРМА</div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px">Добро пожаловать в GhostPlay</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Создавай турниры, играй и зарабатывай Призраков.</div>
+    <button class="btn btn-primary btn-sm" onclick="showPage('play')">Начать играть</button>
+  </div>
+  <div class="stat-row">
+    <div class="stat-box"><div class="num" id="stat-players">0</div><div class="lbl">Игроков</div></div>
+    <div class="stat-box"><div class="num" style="color:var(--accent)" id="stat-online">0</div><div class="lbl">Онлайн</div></div>
+    <div class="stat-box"><div class="num" id="stat-clans">0</div><div class="lbl">Кланов</div></div>
+    <div class="stat-box"><div class="num" id="stat-tournaments">0</div><div class="lbl">Турниров</div></div>
+  </div>
+  <div class="section-title">Ближайшие турниры <span style="color:var(--primary);font-size:13px;cursor:pointer" onclick="showPage('play')">Все →</span></div>
+  <div id="home-tournaments"><div class="empty">🏆 Турниров пока нет</div></div>
+  <div class="section-title">Новости</div>
+  <div id="home-news"></div>
+</div>
 
-  <section id="page-home" class="page active">
-    <div class="banner">
-      <div style="position:relative;z-index:1">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px;opacity:0.9">
-          <span>👻</span> GHOSTPLAY
-        </div>
-        <h2>Итоги первого сезона</h2>
-        <p>Поставь реакцию и поделись впечатлениями</p>
-        <button class="banner-btn">Прочитать итоги →</button>
-      </div>
-      <div class="banner-trophy">🏆</div>
+<!-- ИГРАТЬ -->
+<div class="page" id="page-play">
+  <div class="topbar"><div style="font-size:20px;font-weight:800">Играть</div></div>
+  <div class="tabs">
+    <div class="tab active" data-tab="matches" onclick="switchTab('play',this)">Матчи</div>
+    <div class="tab" data-tab="tournaments" onclick="switchTab('play',this)">Турниры</div>
+    <div class="tab" data-tab="rating" onclick="switchTab('play',this)">Рейтинг</div>
+  </div>
+  <div id="play-matches">
+    <div style="margin-bottom:12px">
+      <span class="chip active" onclick="setChip(this)">Standoff 2</span>
+      <span class="chip" onclick="setChip(this)">CS2</span>
+      <span class="chip" onclick="setChip(this)">Rapira</span>
     </div>
-
-    <div class="stats">
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(239,68,68,0.12)">👥</div>
-        <div>
-          <div class="stat-value">1 064</div>
-          <div class="stat-label">Игроков</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(34,197,94,0.12)">
-          <span style="width:10px;height:10px;background:#22c55e;border-radius:50%;display:inline-block"></span>
-        </div>
-        <div>
-          <div class="stat-value">7</div>
-          <div class="stat-label">Сейчас онлайн</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(59,130,246,0.12)">🛡️</div>
-        <div>
-          <div class="stat-value">134</div>
-          <div class="stat-label">Кланов</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(245,158,11,0.12)">🏆</div>
-        <div>
-          <div class="stat-value">15</div>
-          <div class="stat-label">Турниров проведено</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(34,197,94,0.12)">💳</div>
-        <div>
-          <div class="stat-value">5 350 ₽</div>
-          <div class="stat-label">Выплачено призов</div>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(139,92,246,0.15)">👻</div>
-        <div>
-          <div class="stat-value">2 379 👻</div>
-          <div class="stat-label">Выведено Ghosts</div>
-        </div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="btn btn-primary" style="flex:1" id="mode-1x1" onclick="setMode('1x1')">1×1</button>
+      <button class="btn btn-outline" style="flex:1" id="mode-2x2" onclick="setMode('2x2')">2×2</button>
+    </div>
+    <button class="btn btn-accent" onclick="findMatch()">⚡ Найти матч</button>
+    <div class="card" style="margin-top:20px">
+      <div style="font-weight:700;margin-bottom:10px">Мой рейтинг</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center">
+        <div><div style="font-size:18px;font-weight:800;color:var(--primary)" id="my-elo">1000</div><div style="font-size:11px;color:var(--muted)">Elo</div></div>
+        <div><div style="font-size:18px;font-weight:800" id="my-wins">0</div><div style="font-size:11px;color:var(--muted)">Побед</div></div>
+        <div><div style="font-size:18px;font-weight:800" id="my-losses">0</div><div style="font-size:11px;color:var(--muted)">Пораж.</div></div>
+        <div><div style="font-size:18px;font-weight:800" id="my-wr">—</div><div style="font-size:11px;color:var(--muted)">Винрейт</div></div>
       </div>
     </div>
+  </div>
+  <div id="play-tournaments" style="display:none"><div id="tournaments-list"></div></div>
+  <div id="play-rating" style="display:none"><div class="empty">📊 Рейтинг появится после матчей</div></div>
+</div>
 
-    <div class="section-header">
-      <div class="section-title">Ближайшие турниры</div>
-      <button class="section-link" onclick="navigate('play')">Все</button>
+<!-- ОБЩЕНИЕ -->
+<div class="page" id="page-chat">
+  <div class="topbar"><div style="font-size:20px;font-weight:800">Общение</div></div>
+  <div class="card" style="cursor:pointer" onclick="openChat('general')">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="avatar">💬</div>
+      <div><div style="font-weight:600">Общий чат</div><div style="font-size:13px;color:var(--muted)" id="general-last">Напишите первое сообщение...</div></div>
     </div>
-
-    <div class="tournament-card">
-      <div class="tournament-bar" style="background:#f97316"></div>
-      <div class="tournament-info">
-        <div class="tournament-tags">
-          <span class="tag tag-gray">SO2</span>
-          <span class="tag tag-live">Идёт</span>
-          <span class="tag tag-official">Официальный</span>
-        </div>
-        <div class="tournament-name">GHOSTPLAY open #6 1x1</div>
-        <div class="tournament-meta">идёт · 1v1 · 16 игроков</div>
-      </div>
-      <div class="tournament-prize">👻 1 000</div>
+  </div>
+  <div class="card" style="cursor:pointer" onclick="openChat('help')">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="avatar">❓</div>
+      <div><div style="font-weight:600">Помощь новичкам</div><div style="font-size:13px;color:var(--muted)">Задавайте вопросы</div></div>
     </div>
+  </div>
+</div>
 
-    <div class="tournament-card">
-      <div class="tournament-bar" style="background:#3b82f6"></div>
-      <div class="tournament-info">
-        <div class="tournament-tags">
-          <span class="tag tag-cs2">CS2</span>
-          <span class="tag tag-live">Идёт</span>
-          <span class="tag tag-official">Официальный</span>
-        </div>
-        <div class="tournament-name">DoubleCup CS2 | 2x2</div>
-        <div class="tournament-meta">идёт · 2v2 · 8 команд</div>
-      </div>
-      <div class="tournament-prize money">500 ₽</div>
+<!-- ЧАТ -->
+<div class="page" id="page-chatroom">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span onclick="showPage('chat')" style="font-size:20px;cursor:pointer">←</span>
+      <div style="font-size:17px;font-weight:700" id="chatroom-title">Чат</div>
     </div>
+  </div>
+  <div id="chat-messages" style="min-height:50vh;margin-bottom:12px"></div>
+  <div style="display:flex;gap:8px">
+    <input type="text" id="chat-input" placeholder="Сообщение..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="btn btn-primary btn-sm" style="width:auto;padding:12px 16px" onclick="sendChat()">➤</button>
+  </div>
+</div>
 
-    <div class="tournament-card">
-      <div class="tournament-bar" style="background:#f97316"></div>
-      <div class="tournament-info">
-        <div class="tournament-tags">
-          <span class="tag tag-gray">SO2</span>
-          <span class="tag tag-reg">Набор</span>
-        </div>
-        <div class="tournament-name">FNT Fast 1x1 Cup Winter Edition</div>
-        <div class="tournament-meta">5 дек., 15:00 · 1v1 · 11/16 · осталось 5</div>
-      </div>
-      <div class="tournament-prize">
-        <div class="money">700 ₽</div>
-        <div style="font-size:12px;color:#c4b5fd">👻 1 500</div>
-      </div>
+<!-- КЛАНЫ -->
+<div class="page" id="page-clans">
+  <div class="topbar">
+    <div style="font-size:20px;font-weight:800">Кланы</div>
+    <button class="btn btn-primary btn-sm" onclick="openCreateClan()">+ Создать</button>
+  </div>
+  <div id="clans-content"><div class="empty">🛡️ Кланов пока нет</div></div>
+</div>
+
+<!-- ПРОФИЛЬ -->
+<div class="page" id="page-profile">
+  <div class="topbar">
+    <div style="font-size:20px;font-weight:800">Профиль</div>
+    <span onclick="showPage('admin')" style="cursor:pointer">Админ ⚙️</span>
+  </div>
+  <div class="card" style="text-align:center;padding:24px">
+    <div class="avatar" style="width:72px;height:72px;font-size:28px;margin:0 auto 12px;border-radius:20px" id="profile-avatar">G</div>
+    <div style="font-size:20px;font-weight:800" id="profile-name">Игрок</div>
+    <div style="font-size:13px;color:var(--muted);margin-top:4px" id="profile-bio">Новый участник GhostPlay</div>
+    <button class="btn btn-outline btn-sm" style="margin-top:12px;display:inline-flex" onclick="openEditProfile()">Редактировать</button>
+  </div>
+  <div class="stat-row">
+    <div class="stat-box" style="cursor:pointer" onclick="showPage('wallet')">
+      <div class="num" style="color:var(--accent)" id="profile-coins">👻 0</div>
+      <div class="lbl">Призраки</div>
     </div>
-
-    <div class="section-header" style="margin-top:20px">
-      <div class="section-title">Задания батл-пасса</div>
-      <button class="section-link">Батл-пасс</button>
+    <div class="stat-box">
+      <div class="num" id="profile-elo">1000</div>
+      <div class="lbl">Elo</div>
     </div>
+  </div>
+  <div class="card">
+    <div style="padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="showPage('play')">⚡ Рейтинговые матчи</div>
+    <div style="padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="showPage('wallet')">💰 Кошелёк</div>
+    <div style="padding:12px 0;cursor:pointer" onclick="showPage('clans')">🛡️ Кланы</div>
+  </div>
+</div>
 
-    <div class="task-card">
-      <div class="task-left">
-        <span>🚩</span>
-        <span>Как тебе первый месяц GhostPlay?</span>
-      </div>
-      <span style="color:var(--text-muted)">›</span>
+<!-- КОШЕЛЁК -->
+<div class="page" id="page-wallet">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span onclick="showPage('profile')" style="font-size:20px;cursor:pointer">←</span>
+      <div style="font-size:20px;font-weight:800">Кошелёк</div>
     </div>
-    <div class="task-card">
-      <div class="task-left">
-        <span>🏅</span>
-        <span>Что добавим во втором сезоне?</span>
-      </div>
-      <span style="color:var(--text-muted)">›</span>
+  </div>
+  <div class="card" style="text-align:center;padding:28px">
+    <div style="font-size:13px;color:var(--muted)">Баланс</div>
+    <div style="font-size:36px;font-weight:800;color:var(--accent);margin:6px 0" id="wallet-balance">👻 0</div>
+    <div style="font-size:13px;color:var(--muted)">10 Призраков = 1 ₽</div>
+  </div>
+  <button class="btn btn-primary" style="margin-bottom:10px" onclick="openWithdraw()">Вывести в рубли</button>
+  <button class="btn btn-outline" onclick="toast('Промокоды появятся позже')">Ввести промокод</button>
+</div>
+
+<!-- АДМИН -->
+<div class="page" id="page-admin">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span onclick="showPage('home')" style="font-size:20px;cursor:pointer">←</span>
+      <div style="font-size:18px;font-weight:800">Админ-панель <span class="admin-badge">ADMIN</span></div>
     </div>
-
-    <div class="section-header" style="margin-top:20px">
-      <div class="section-title">Новости</div>
-      <button class="section-link">Все</button>
+  </div>
+  <div class="card">
+    <div style="font-weight:700;margin-bottom:10px">⚡ Действия</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn btn-primary btn-sm" onclick="openCreateTournament()">+ Турнир</button>
+      <button class="btn btn-outline btn-sm" onclick="openCreateNews()">+ Новость</button>
+      <button class="btn btn-outline btn-sm" onclick="addDemoPlayers()">+ Игроки</button>
+      <button class="btn btn-danger btn-sm" onclick="resetAll()">Сброс</button>
     </div>
-
-    <div class="news-filters">
-      <button class="filter-btn active">Все</button>
-      <button class="filter-btn">SO2</button>
-      <button class="filter-btn">CS2</button>
-      <button class="filter-btn">RAP</button>
+  </div>
+  <div class="stat-row">
+    <div class="stat-box"><div class="num" id="admin-players">0</div><div class="lbl">Игроков</div></div>
+    <div class="stat-box"><div class="num" id="admin-tournaments">0</div><div class="lbl">Турниров</div></div>
+  </div>
+  <div class="section-title">Выдать Призраков</div>
+  <div class="card">
+    <input type="number" id="give-amount" value="100" style="margin-bottom:10px">
+    <button class="btn btn-accent" onclick="giveCoins()">Выдать себе</button>
+  </div>
+  <div class="section-title">Турниры</div>
+  <div id="admin-tournaments-list"></div>
+</div>
+<!-- МОДАЛКИ -->
+<div class="modal-bg" id="modal-tournament">
+  <div class="modal">
+    <h3 style="margin-bottom:14px;font-size:18px">Создать турнир</h3>
+    <div class="form-group"><label>Название</label><input id="t-name" placeholder="GhostPlay Open #1"></div>
+    <div class="form-group"><label>Игра</label>
+      <select id="t-game"><option>Standoff 2</option><option>CS2</option><option>Rapira</option></select>
     </div>
-
-    <div class="news-card">
-      <div class="news-thumb">
-        <div style="font-size:11px;opacity:0.8">ИТОГИ СЕЗОНА</div>
-        <div class="big">1 053</div>
-        <div style="font-size:11px">игрока</div>
-      </div>
-      <div class="news-body">
-        <div class="news-title">🏆 Первый сезон GhostPlay завершён. Нас уже 1 050!</div>
-        <div class="news-meta">1 дек. · ❤️ 1</div>
-      </div>
+    <div class="form-group"><label>Формат</label>
+      <select id="t-format"><option>1x1</option><option>2x2</option><option>5x5</option></select>
     </div>
-  </section>
+    <div class="form-group"><label>Приз (₽)</label><input type="number" id="t-prize" value="500"></div>
+    <div class="form-group"><label>Участников</label><input type="number" id="t-slots" value="16"></div>
+    <button class="btn btn-primary" onclick="createTournament()">Создать</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-tournament')">Отмена</button>
+  </div>
+</div>
 
-  <section id="page-play" class="page">
-    <h1 class="page-title">Играть</h1>
+<div class="modal-bg" id="modal-news">
+  <div class="modal">
+    <h3 style="margin-bottom:14px;font-size:18px">Новая новость</h3>
+    <div class="form-group"><label>Заголовок</label><input id="n-title" placeholder="Заголовок"></div>
+    <div class="form-group"><label>Текст</label><textarea id="n-text" rows="4" placeholder="Текст новости..."></textarea></div>
+    <button class="btn btn-primary" onclick="createNews()">Опубликовать</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-news')">Отмена</button>
+  </div>
+</div>
 
-    <div class="tabs">
-      <button class="tab active" data-tab="ranked">Рейтинговые матчи</button>
-      <button class="tab" data-tab="tournaments">Турниры</button>
-      <button class="tab" data-tab="rating">Рейтинг</button>
-    </div>
+<div class="modal-bg" id="modal-clan">
+  <div class="modal">
+    <h3 style="margin-bottom:14px;font-size:18px">Создать клан</h3>
+    <div class="form-group"><label>Название</label><input id="c-name" placeholder="Название клана"></div>
+    <div class="form-group"><label>Тег</label><input id="c-tag" placeholder="TAG" maxlength="5"></div>
+    <button class="btn btn-primary" onclick="createClan()">Создать</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-clan')">Отмена</button>
+  </div>
+</div>
 
-    <div id="tab-ranked" class="tab-content active">
-      <div class="game-tabs">
-        <button class="game-tab active">🎯 Standoff 2</button>
-        <button class="game-tab">🔫 Counter-Strike 2</button>
-        <button class="game-tab">⚔️ Rapira Online</button>
-      </div>
+<div class="modal-bg" id="modal-profile">
+  <div class="modal">
+    <h3 style="margin-bottom:14px;font-size:18px">Редактировать профиль</h3>
+    <div class="form-group"><label>Ник</label><input id="p-name" placeholder="Ваш ник"></div>
+    <div class="form-group"><label>О себе</label><input id="p-bio" placeholder="О себе"></div>
+    <button class="btn btn-primary" onclick="saveProfile()">Сохранить</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-profile')">Отмена</button>
+  </div>
+</div>
 
-      <div class="mode-tabs">
-        <button class="mode-tab active">1×1</button>
-        <button class="mode-tab">2×2</button>
-      </div>
+<div class="modal-bg" id="modal-withdraw">
+  <div class="modal">
+    <h3 style="margin-bottom:14px;font-size:18px">Вывод в рубли</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Минимум 200 Призраков. 10 👻 = 1 ₽</p>
+    <div class="form-group"><label>Сумма (Призраков)</label><input type="number" id="w-amount" value="200" min="200"></div>
+    <div class="form-group"><label>СБП (телефон)</label><input id="w-phone" placeholder="+7 900 000-00-00"></div>
+    <button class="btn btn-primary" onclick="submitWithdraw()">Отправить заявку</button>
+    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-withdraw')">Отмена</button>
+  </div>
+</div>
 
-      <div class="info-card">
-        <div class="label">Сейчас ищут: 0</div>
-        <div class="sub">Чаще играют: 0:00–1:00, 1:00–2:00, 18:00–19:00 МСК · 15 матчей за 28 дней</div>
-      </div>
+<!-- НИЖНЕЕ МЕНЮ -->
+<nav class="bottom-nav">
+  <div class="nav-btn active" data-page="home" onclick="showPage('home')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Главная</span>
+  </div>
+  <div class="nav-btn" data-page="play" onclick="showPage('play')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+    <span>Играть</span>
+  </div>
+  <div class="nav-btn" data-page="chat" onclick="showPage('chat')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>Общение</span>
+  </div>
+  <div class="nav-btn" data-page="clans" onclick="showPage('clans')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    <span>Кланы</span>
+  </div>
+  <div class="nav-btn" data-page="profile" onclick="showPage('profile')">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span>Профиль</span>
+  </div>
+</nav>
+<script>
+const ADMIN_PASSWORD = 'ghostadmin'; // <-- СМЕНИ ПАРОЛЬ ЗДЕСЬ
 
-      <button class="find-btn" id="findMatchBtn">
-        ⚡ Найти матч
-      </button>
+const defaultData = {
+  players: 0, online: 0, clans: [], tournaments: [],
+  news: [{ id: 1, title: 'GhostPlay запущен!', text: 'Платформа открыта.', date: 'Только что' }],
+  user: { name: 'Игрок', bio: 'Новый участник GhostPlay', coins: 0, elo: 1000, wins: 0, losses: 0, clanId: null },
+  chat: { general: [], help: [] }, history: []
+};
+let data = JSON.parse(localStorage.getItem('ghostplay')) || structuredClone(defaultData);
 
-      <p class="hint">Соперник подбирается по Elo. Если никого нет — подождите: разброс расширяется со временем.</p>
+function save() { localStorage.setItem('ghostplay', JSON.stringify(data)); renderAll(); }
 
-      <div class="rating-card">
-        <div class="rating-header">
-          <span>🎯</span>
-          <span>Мой рейтинг · Standoff 2</span>
-        </div>
-        <div class="rating-grid">
-          <div>
-            <div class="rating-value elo">500</div>
-            <div class="rating-label">Elo</div>
-          </div>
-          <div>
-            <div class="rating-value win">0</div>
-            <div class="rating-label">побед</div>
-          </div>
-          <div>
-            <div class="rating-value loss">0</div>
-            <div class="rating-label">поражений</div>
-          </div>
-          <div>
-            <div class="rating-value" style="color:var(--text-muted)">—</div>
-            <div class="rating-label">винрейт</div>
-          </div>
-        </div>
-        <div class="rating-note">Тот же Elo, что в турнирах. За каждую сыгранную победу — 10 Ghosts, без лимитов.</div>
-      </div>
-    </div>
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
 
-    <div id="tab-tournaments" class="tab-content">
-      <div class="mode-tabs" style="margin-bottom:12px">
-        <button class="mode-tab active">Открытые</button>
-        <button class="mode-tab">Мои</button>
-        <button class="mode-tab">Прошедшие</button>
-      </div>
-      <div class="game-tabs" style="margin-bottom:14px">
-        <button class="game-tab active">Все игры</button>
-        <button class="game-tab">Standoff 2</button>
-        <button class="game-tab">CS2</button>
-      </div>
+function showPage(name) {
+  if (name === 'admin') {
+    const pass = prompt('Введите пароль администратора:');
+    if (pass !== ADMIN_PASSWORD) { toast('Неверный пароль'); return; }
+  }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+  window.scrollTo(0,0);
+  if (name === 'admin') renderAdmin();
+  if (name === 'clans') renderClans();
+  if (name === 'wallet') renderWallet();
+}
 
-      <div class="tournament-card">
-        <div class="tournament-bar" style="background:#f97316"></div>
-        <div class="tournament-info">
-          <div class="tournament-tags">
-            <span class="tag tag-gray">SO2</span>
-            <span class="tag tag-live">Идёт</span>
-            <span class="tag tag-official">Официальный</span>
-          </div>
-          <div class="tournament-name">GHOSTPLAY open #6 1x1</div>
-          <div class="tournament-meta">идёт · 1v1 · 16 игроков</div>
-        </div>
-        <div class="tournament-prize">👻 1 000</div>
-      </div>
+function switchTab(section, el) {
+  el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  const tab = el.dataset.tab;
+  if (section === 'play') {
+    document.getElementById('play-matches').style.display = tab === 'matches' ? 'block' : 'none';
+    document.getElementById('play-tournaments').style.display = tab === 'tournaments' ? 'block' : 'none';
+    document.getElementById('play-rating').style.display = tab === 'rating' ? 'block' : 'none';
+    if (tab === 'tournaments') renderTournaments();
+  }
+}
 
-      <div class="tournament-card">
-        <div class="tournament-bar" style="background:#3b82f6"></div>
-        <div class="tournament-info">
-          <div class="tournament-tags">
-            <span class="tag tag-cs2">CS2</span>
-            <span class="tag tag-live">Идёт</span>
-            <span class="tag tag-official">Официальный</span>
-          </div>
-          <div class="tournament-name">DoubleCup CS2 | 2x2</div>
-          <div class="tournament-meta">идёт · 2v2 · 8 команд</div>
-        </div>
-        <div class="tournament-prize money">500 ₽</div>
-      </div>
-    </div>
+function setChip(el) {
+  el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
 
-    <div id="tab-rating" class="tab-content">
-      <div class="mode-tabs" style="margin-bottom:12px">
-        <button class="mode-tab active">Игроки</button>
-        <button class="mode-tab">Кланы</button>
-        <button class="mode-tab">Призы</button>
-      </div>
-      <div class="game-tabs" style="margin-bottom:20px">
-        <button class="game-tab active">Сезон</button>
-        <button class="game-tab">Elo</button>
-      </div>
+function setMode(mode) {
+  document.getElementById('mode-1x1').className = mode === '1x1' ? 'btn btn-primary' : 'btn btn-outline';
+  document.getElementById('mode-2x2').className = mode === '2x2' ? 'btn btn-primary' : 'btn btn-outline';
+  document.getElementById('mode-1x1').style.flex = document.getElementById('mode-2x2').style.flex = '1';
+}
 
-      <div class="empty">
-        <div class="empty-icon">📊</div>
-        <h3>Пока пусто</h3>
-        <p>Таблица заполнится после первых одобренных матчей и турниров.</p>
-        <p style="margin-top:12px;color:var(--accent-red)">Вас пока нет в таблице — сыграйте турнир или матч</p>
-      </div>
-    </div>
-  </section>
+function renderAll() {
+  document.getElementById('stat-players').textContent = data.players;
+  document.getElementById('stat-online').textContent = data.online;
+  document.getElementById('stat-clans').textContent = data.clans.length;
+  document.getElementById('stat-tournaments').textContent = data.tournaments.length;
+  document.getElementById('home-coins').textContent = '👻 ' + data.user.coins;
+  document.getElementById('profile-coins').textContent = '👻 ' + data.user.coins;
+  document.getElementById('profile-name').textContent = data.user.name;
+  document.getElementById('profile-bio').textContent = data.user.bio;
+  document.getElementById('profile-elo').textContent = data.user.elo;
+  document.getElementById('profile-avatar').textContent = data.user.name.charAt(0).toUpperCase();
+  document.getElementById('my-elo').textContent = data.user.elo;
+  document.getElementById('my-wins').textContent = data.user.wins;
+  document.getElementById('my-losses').textContent = data.user.losses;
+  document.getElementById('my-wr').textContent = (data.user.wins + data.user.losses > 0) ? Math.round(data.user.wins / (data.user.wins + data.user.losses) * 100) + '%' : '—';
 
-  <section id="page-chat" class="page">
-    <h1 class="page-title">Общение</h1>
-    <div class="tabs">
-      <button class="tab active">Чаты</button>
-      <button class="tab">Войс</button>
-      <button class="tab">Лента</button>
-    </div>
+  const ht = document.getElementById('home-tournaments');
+  ht.innerHTML = data.tournaments.length === 0 ? '<div class="empty">🏆 Турниров пока нет</div>' :
+    data.tournaments.slice(0,3).map(t => `<div class="card" style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-weight:600">${t.name}</div><div style="font-size:12px;color:var(--muted)">${t.game} · ${t.format}</div></div>
+      <div style="font-weight:700;color:var(--accent)">${t.prize} ₽</div></div>`).join('');
 
-    <div class="chat-item">
-      <div class="chat-avatar">💬</div>
-      <div class="chat-info">
-        <div class="chat-name">Общий чат</div>
-        <div class="chat-preview">С кайфом</div>
-      </div>
-      <div class="chat-time">16:18</div>
-    </div>
-    <div class="chat-item">
-      <div class="chat-avatar">💬</div>
-      <div class="chat-info">
-        <div class="chat-name">Новички и помощь</div>
-        <div class="chat-preview">Надо ждать новый турнир</div>
-      </div>
-      <div class="chat-time">22:20</div>
-    </div>
-    <div class="chat-item">
-      <div class="chat-avatar">💬</div>
-      <div class="chat-info">
-        <div class="chat-name">Поиск клана</div>
-        <div class="chat-preview">ok</div>
-      </div>
-      <div class="chat-time">28 нояб.</div>
-    </div>
+  document.getElementById('home-news').innerHTML = data.news.map(n =>
+    `<div class="card"><div style="font-weight:600;margin-bottom:4px">${n.title}</div>
+     <div style="font-size:13px;color:var(--muted)">${n.text}</div>
+     <div style="font-size:12px;color:var(--muted);margin-top:6px">${n.date}</div></div>`).join('');
+}
 
-    <div style="font-size:11px;color:var(--text-muted);margin:16px 0 8px;text-transform:uppercase;letter-spacing:0.5px">Поиск игроков</div>
+function renderTournaments() {
+  const el = document.getElementById('tournaments-list');
+  el.innerHTML = data.tournaments.length === 0 ? '<div class="empty">🏆 Турниров пока нет</div>' :
+    data.tournaments.map(t => `<div class="card">
+      <div style="font-weight:700;margin-bottom:6px">${t.name}</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">${t.game} · ${t.format} · до ${t.slots} чел.</div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700;color:var(--accent)">${t.prize} ₽</div>
+        <button class="btn btn-primary btn-sm" onclick="toast('Вы записаны на турнир')">Участвовать</button>
+      </div></div>`).join('');
+}
 
-    <div class="chat-item">
-      <div class="chat-avatar" style="background:rgba(249,115,22,0.15)">🎮</div>
-      <div class="chat-info">
-        <div class="chat-name">Поиск Standoff 2</div>
-        <div class="chat-preview">По хорошему еще и с войсом</div>
-      </div>
-      <div class="chat-time">22 нояб.</div>
-    </div>
-    <div class="chat-item">
-      <div class="chat-avatar" style="background:rgba(59,130,246,0.15)">🎮</div>
-      <div class="chat-info">
-        <div class="chat-name">Поиск Counter-Strike 2</div>
-        <div class="chat-preview">ищу 4 человека кто играет в к...</div>
-      </div>
-      <div class="chat-time">19 нояб.</div>
-    </div>
-  </section>
+function renderAdmin() {
+  document.getElementById('admin-players').textContent = data.players;
+  document.getElementById('admin-tournaments').textContent = data.tournaments.length;
+  const list = document.getElementById('admin-tournaments-list');
+  list.innerHTML = data.tournaments.length === 0 ? '<div class="empty">Нет турниров</div>' :
+    data.tournaments.map(t => `<div class="card" style="display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-weight:600">${t.name}</div><div style="font-size:12px;color:var(--muted)">${t.prize} ₽</div></div>
+      <button class="btn btn-danger btn-sm" onclick="deleteTournament('${t.id}')">Удалить</button></div>`).join('');
+}
 
-  <section id="page-clans" class="page">
-    <h1 class="page-title">Кланы</h1>
-    <div class="mode-tabs" style="margin-bottom:16px">
-      <button class="mode-tab active">Мой клан</button>
-      <button class="mode-tab">Все кланы</button>
-    </div>
+function renderClans() {
+  const el = document.getElementById('clans-content');
+  if (data.clans.length === 0) {
+    el.innerHTML = '<div class="empty">🛡️ Кланов пока нет<br><button class="btn btn-primary btn-sm" style="margin-top:12px;display:inline-flex" onclick="openCreateClan()">Создать клан</button></div>';
+  } else {
+    el.innerHTML = data.clans.map(c => `<div class="card" style="display:flex;align-items:center;gap:12px">
+      <div class="avatar">🛡️</div>
+      <div style="flex:1"><div style="font-weight:600">${c.name} [${c.tag}]</div>
+      <div style="font-size:12px;color:var(--muted)">${c.members} участник(ов)</div></div>
+      ${data.user.clanId === c.id ? '<span class="badge">Ваш</span>' :
+        `<button class="btn btn-primary btn-sm" onclick="joinClan('${c.id}')">Вступить</button>`}
+    </div>`).join('');
+  }
+}
 
-    <div class="clan-header">
-      <div class="clan-top">
-        <div style="display:flex;align-items:center">
-          <div class="clan-logo">🌀</div>
-          <div>
-            <div class="clan-name">Typhoon Legion</div>
-            <div class="clan-tag">[TYPN] <span style="display:inline-block;width:16px;height:16px;background:#3b82f6;color:white;font-size:10px;border-radius:50%;text-align:center;line-height:16px">1</span></div>
-          </div>
-        </div>
-        <button style="background:none;border:none;color:var(--text-muted);font-size:16px">✏️</button>
-      </div>
-      <div class="clan-meta">
-        <span>1/10</span>
-        <span class="badge-open">Набор открыт</span>
-        <span>🎯</span>
-      </div>
-    </div>
+function renderWallet() {
+  document.getElementById('wallet-balance').textContent = '👻 ' + data.user.coins;
+}
 
-    <div class="voice-card">
-      <div class="voice-left">
-        <span style="font-size:22px">🎧</span>
-        <div>
-          <div style="font-weight:500">Войс клана пока пуст</div>
-          <div style="font-size:12px;color:var(--text-muted)">Зайдите первым — свои подтянутся</div>
-        </div>
-      </div>
-      <button class="btn-small">Зайти</button>
-    </div>
-
-    <div class="level-card">
-      <div class="level-top">
-        <div class="level-badge">1</div>
-        <div>
-          <div style="font-weight:600">Уровень 1</div>
-          <div style="font-size:12px;color:var(--text-muted)">10 / 100 опыта — за турниры, победы, трофеи и участников</div>
-        </div>
-      </div>
-      <div class="progress"><div class="progress-bar"></div></div>
-      <div class="clan-stats">
-        <div><div class="val">1/10</div><div class="lbl">состав</div></div>
-        <div><div class="val">—</div><div class="lbl">место</div></div>
-        <div><div class="val">0</div><div class="lbl">Ghost pts</div></div>
-        <div><div class="val">0-0</div><div class="lbl">победы</div></div>
-        <div><div class="val">0</div><div class="lbl">в казне</div></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="page-profile" class="page">
-    <div class="profile-top">
-      <div class="profile-user">
-        <div class="avatar">
-          <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=TyphOOn" alt="avatar">
-          <div class="avatar-edit">📷</div>
-        </div>
-        <div>
-          <div class="profile-name">TyphOOn</div>
-          <span class="profile-badge">Медиа</span>
-          <div class="profile-bio">Я добьюсь высот</div>
-        </div>
-      </div>
-      <button class="edit-btn">✏️</button>
-    </div>
-
-    <div class="socials">
-      <button class="social-btn">🔗 TikTok</button>
-      <button class="social-btn">✈️ Telegram</button>
-      <button class="social-btn">▶️ YouTube</button>
-    </div>
-
-    <button class="btn-media">▦ Кабинет медиа</button>
-
-    <div class="menu-section">
-      <div class="menu-label">Моя игра</div>
-      <a href="#" class="menu-item" onclick="navigate('play');return false;">
-        <div class="menu-item-left"><span>⚡</span> Играть: рейтинговые матчи</div>
-        <span class="arrow">›</span>
-      </a>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>📊</span> Рейтинг</div>
-        <span class="arrow">›</span>
-      </a>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>🎮</span> Игры</div>
-        <span class="arrow">›</span>
-      </a>
-    </div>
-
-    <div class="menu-section">
-      <div class="menu-label">Награды</div>
-      <div class="menu-item">
-        <div class="menu-item-left"><span>👛</span> Кошелёк</div>
-        <span style="color:#c4b5fd;font-weight:600">👻 481</span>
-      </div>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>🎟</span> Батл-пасс</div>
-        <span class="arrow">›</span>
-      </a>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>🎬</span> Клипы за коины</div>
-        <span class="arrow">›</span>
-      </a>
-    </div>
-
-    <div class="menu-section">
-      <div class="menu-label">Сообщество</div>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>📢</span> Новости</div>
-        <span class="arrow">›</span>
-      </a>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>🎥</span> Медиа GhostPlay</div>
-        <span class="arrow">›</span>
-      </a>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>👥</span> Команда GhostPlay</div>
-        <span class="arrow">›</span>
-      </a>
-    </div>
-
-    <div class="menu-section">
-      <div class="menu-label">Помощь</div>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>🎧</span> Поддержка</div>
-        <span class="arrow">›</span>
-      </a>
-      <a href="#" class="menu-item">
-        <div class="menu-item-left"><span>❓</span> Частые вопросы</div>
-        <span class="arrow">›</span>
-      </a>
-    </div>
-
-    <div class="invite-card">
-      <div class="invite-title">🎁 Пригласить друзей</div>
-      <div class="invite-desc">За каждого друга, который зарегистрируется по вашей ссылке, вы сразу получаете 10 Ghosts.</div>
-      <div class="invite-stats">Приглашено: 0 · Получено: 👻 0</div>
-      <button class="btn-invite">Позвать друга</button>
-      <button class="btn-copy">Скопировать ссылку</button>
-    </div>
-
-    <div style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:20px">
-      Код: 3TV3W2Q5
-    </div>
-
-    <div class="menu-section">
-      <div class="menu-label">Моя статистика</div>
-      <div class="info-card" style="font-size:13px;color:var(--text-muted)">
-        Сыграйте первый турнир — здесь появятся победы, Elo и место в рейтинге.
-      </div>
-    </div>
-
-    <div class="section-header">
-      <div class="section-title">Достижения · 34</div>
-      <button class="section-link">Все</button>
-    </div>
-    <div class="achievements">
-      <div class="ach-card">
-        <div class="ach-icon">🎬</div>
-        <div class="ach-name">Контентмейкер</div>
-        <div class="ach-rarity">есть меньше чем у 1%</div>
-      </div>
-      <div class="ach-card">
-        <div class="ach-icon">🎯</div>
-        <div class="ach-name">Полсотни миссий</div>
-        <div class="ach-rarity">есть меньше чем у большинства</div>
-      </div>
-      <div class="ach-card">
-        <div class="ach-icon">📽️</div>
-        <div class="ach-name">Пять публикаций</div>
-        <div class="ach-rarity">есть меньше чем у большинства</div>
-      </div>
-    </div>
-  </section>
-
-  <nav class="bottom-nav">
-    <button class="nav-item active" data-page="home" onclick="navigate('home')">
-      <svg fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
-      Главная
-    </button>
-    <button class="nav-item" data-page="play" onclick="navigate('play')">
-      <svg fill="currentColor" viewBox="0 0 20 20"><path d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z"/></svg>
-      Играть
-    </button>
-    <button class="nav-item" data-page="chat" onclick="navigate('chat')">
-      <svg fill="currentColor" viewBox="0 0 20 20"><path d="M2 5a2 2 0 012-2h7a2 2 0 012 2v4a2 2 0 01-2 2H9l-3 3v-3H4a2 2 0 01-2-2V5z"/><path d="M15 7v2a4 4 0 01-4 4H9.828l-1.766 1.767c.192.168.1.4.938.233h2l3 3v-3h2a2 2 0 002-2V9a2 2 0 00-2-2h-1z"/></svg>
-      Общение
-    </button>
-    <button class="nav-item" data-page="clans" onclick="navigate('clans')">
-      <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-      Кланы
-    </button>
-    <button class="nav-item" data-page="profile" onclick="navigate('profile')">
-      <svg fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
-      Профиль
-    </button>
-  </nav>
-
-  <script>
-    function navigate(page) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.getElementById('page-' + page).classList.add('active');
-
-      document.querySelectorAll('.nav-item').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.page === page);
-      });
-
-      window.scrollTo(0, 0);
+function findMatch() {
+  toast('Поиск матча...');
+  setTimeout(() => {
+    if (Math.random() > 0.4) {
+      data.user.wins++; data.user.elo += 15; data.user.coins += 25;
+      toast('Победа! +25 👻');
+    } else {
+      data.user.losses++; data.user.elo = Math.max(800, data.user.elo - 10);
+      toast('Поражение');
     }
+    save();
+  }, 1200);
+}
 
-    document.querySelectorAll('.tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        const parent = tab.closest('.page') || document;
-        parent.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
+function openCreateTournament() { document.getElementById('modal-tournament').classList.add('show'); }
+function openCreateNews() { document.getElementById('modal-news').classList.add('show'); }
+function openCreateClan() { document.getElementById('modal-clan').classList.add('show'); }
+function openEditProfile() {
+  document.getElementById('p-name').value = data.user.name;
+  document.getElementById('p-bio').value = data.user.bio;
+  document.getElementById('modal-profile').classList.add('show');
+}
+function openWithdraw() { document.getElementById('modal-withdraw').classList.add('show'); }
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 
-        if (tab.dataset.tab) {
-          document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-          const content = document.getElementById('tab-' + tab.dataset.tab);
-          if (content) content.classList.add('active');
-        }
-      });
-    });
+function createTournament() {
+  data.tournaments.unshift({
+    id: Date.now().toString(),
+    name: document.getElementById('t-name').value || 'Турнир',
+    game: document.getElementById('t-game').value,
+    format: document.getElementById('t-format').value,
+    prize: +document.getElementById('t-prize').value || 0,
+    slots: +document.getElementById('t-slots').value || 16
+  });
+  save(); closeModal('modal-tournament'); toast('Турнир создан!'); renderAdmin();
+}
 
-    document.querySelectorAll('.game-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        btn.parentElement.querySelectorAll('.game-tab').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-      });
-    });
+function deleteTournament(id) {
+  data.tournaments = data.tournaments.filter(t => t.id !== id);
+  save(); renderAdmin(); toast('Удалено');
+}
 
-    document.querySelectorAll('.mode-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        btn.parentElement.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-      });
-    });
+function createNews() {
+  const title = document.getElementById('n-title').value.trim();
+  if (!title) return toast('Введите заголовок');
+  data.news.unshift({ id: Date.now(), title, text: document.getElementById('n-text').value, date: new Date().toLocaleString('ru') });
+  save(); closeModal('modal-news'); toast('Новость опубликована');
+}
 
-    document.getElementById('findMatchBtn')?.addEventListener('click', function() {
-      this.innerHTML = '⏳ Поиск...';
-      this.disabled = true;
-      setTimeout(() => {
-        this.innerHTML = '⚡ Найти матч';
-        this.disabled = false;
-        alert('Сейчас никого нет. Попробуй позже или зайди в турнир!');
-      }, 2200);
-    });
-  </script>
+function createClan() {
+  const name = document.getElementById('c-name').value.trim();
+  const tag = document.getElementById('c-tag').value.trim().toUpperCase();
+  if (!name || !tag) return toast('Заполните поля');
+  const id = Date.now().toString();
+  data.clans.push({ id, name, tag, members: 1 });
+  data.user.clanId = id;
+  save(); closeModal('modal-clan'); toast('Клан создан!'); renderClans();
+}
+
+function joinClan(id) {
+  if (data.user.clanId) return toast('Вы уже в клане');
+  const clan = data.clans.find(c => c.id === id);
+  if (clan) { clan.members++; data.user.clanId = id; save(); toast('Вы вступили'); renderClans(); }
+}
+
+function saveProfile() {
+  data.user.name = document.getElementById('p-name').value.trim() || data.user.name;
+  data.user.bio = document.getElementById('p-bio').value.trim() || data.user.bio;
+  save(); closeModal('modal-profile'); toast('Сохранено');
+}
+
+function giveCoins() {
+  const amount = +document.getElementById('give-amount').value || 0;
+  data.user.coins += amount;
+  save(); toast('+' + amount + ' 👻'); renderAdmin();
+}
+
+function submitWithdraw() {
+  const amount = +document.getElementById('w-amount').value || 0;
+  if (amount < 200) return toast('Минимум 200');
+  if (amount > data.user.coins) return toast('Недостаточно');
+  data.user.coins -= amount;
+  save(); closeModal('modal-withdraw'); toast('Заявка отправлена'); renderWallet();
+}
+
+function addDemoPlayers() {
+  data.players += 10;
+  data.online = Math.min(data.players, data.online + 3);
+  save(); toast('+10 игроков'); renderAdmin();
+}
+
+function resetAll() {
+  if (!confirm('Сбросить все данные?')) return;
+  data = structuredClone(defaultData);
+  save(); toast('Сброшено'); renderAdmin();
+}
+
+let currentChat = 'general';
+function openChat(id) {
+  currentChat = id;
+  document.getElementById('chatroom-title').textContent = id === 'general' ? 'Общий чат' : 'Помощь';
+  renderChat(); showPage('chatroom');
+}
+function renderChat() {
+  const msgs = data.chat[currentChat] || [];
+  const el = document.getElementById('chat-messages');
+  el.innerHTML = msgs.length === 0 ? '<div class="empty">💬 Нет сообщений</div>' :
+    msgs.map(m => `<div style="margin-bottom:12px">
+      <div style="font-size:12px;color:var(--muted)">${m.user} · ${m.time}</div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:inline-block">${m.text}</div>
+    </div>`).join('');
+}
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!data.chat[currentChat]) data.chat[currentChat] = [];
+  data.chat[currentChat].push({ user: data.user.name, text, time: new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}) });
+  input.value = '';
+  save(); renderChat();
+  if (currentChat === 'general') document.getElementById('general-last').textContent = text;
+}
+
+renderAll();
+</script>
 </body>
 </html>
