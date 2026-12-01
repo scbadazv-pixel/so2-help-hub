@@ -1,592 +1,916 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>GhostPlay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0d14">
+<title>GhostPlay — Standoff 2</title>
+
 <style>
 :root {
-  --bg: #0f1117;
-  --card: #1a1d27;
-  --card2: #222633;
-  --primary: #7c5cfc;
-  --primary-hover: #6a4ae8;
-  --accent: #00e5a0;
-  --text: #f0f2f8;
-  --muted: #8b92a8;
-  --border: #2a2f3d;
-  --danger: #ff4d6a;
+  --bg:#0b0d14;
+  --card:#151925;
+  --card2:#1d2332;
+  --purple:#8055ff;
+  --green:#00e5a0;
+  --red:#ff496c;
+  --text:#f4f4fa;
+  --muted:#9299ad;
+  --border:#292f40;
 }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100vh;
-  padding-bottom: 72px;
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,Arial,sans-serif;
+  padding-bottom:85px;
 }
-button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
-input, select, textarea {
-  font-family: inherit; background: var(--card2); border: 1px solid var(--border);
-  color: var(--text); border-radius: 10px; padding: 12px 14px; width: 100%; font-size: 15px;
+button,input,textarea{font:inherit}
+button{cursor:pointer}
+header{
+  max-width:1100px;
+  margin:auto;
+  padding:18px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
 }
-.page { display: none; max-width: 480px; margin: 0 auto; padding: 16px; }
-.page.active { display: block; }
-.bottom-nav {
-  position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
-  background: #13151c; border-top: 1px solid var(--border);
-  display: flex; z-index: 50;
+.logo{font-size:23px;font-weight:900}
+.logo span{color:var(--green)}
+.coins{color:var(--green);font-weight:800}
+main{max-width:1100px;margin:auto;padding:15px}
+.page{display:none}
+.page.active{display:block}
+h2{font-size:23px;margin-bottom:16px}
+h3{margin-bottom:12px}
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:17px;
+  padding:17px;
+  margin-bottom:14px;
 }
-.nav-btn {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3px; font-size: 11px; color: var(--muted);
+.hero{
+  background:linear-gradient(130deg,#241650,#132d37);
+  padding:25px;
+  border-radius:20px;
+  margin-bottom:18px;
 }
-.nav-btn.active { color: var(--primary); }
-.topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-.logo { display: flex; align-items: center; gap: 10px; }
-.logo-icon {
-  width: 40px; height: 40px; border-radius: 12px;
-  background: linear-gradient(135deg, #7c5cfc, #00e5a0);
-  display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800;
+.hero h1{font-size:30px;margin-bottom:8px}
+.hero p{color:#c3c4d5;margin-bottom:18px}
+button.primary{
+  background:var(--purple);
+  color:white;
+  border:0;
+  border-radius:12px;
+  padding:13px 18px;
+  font-weight:800;
 }
-.logo-text { font-weight: 800; font-size: 18px; }
-.logo-text span { color: var(--accent); }
-.card {
-  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-  padding: 16px; margin-bottom: 12px;
+button.green{
+  background:var(--green);
+  color:#07140f;
+  border:0;
+  border-radius:12px;
+  padding:13px 18px;
+  font-weight:800;
 }
-.btn {
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 15px;
+button.outline{
+  background:transparent;
+  color:var(--text);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:12px 16px;
 }
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-accent { background: var(--accent); color: #0f1117; }
-.btn-outline { background: transparent; border: 1px solid var(--border); }
-.btn-sm { padding: 8px 14px; font-size: 13px; width: auto; border-radius: 8px; }
-.btn-danger { background: var(--danger); color: #fff; }
-.section-title { font-size: 15px; font-weight: 700; margin: 20px 0 10px; display: flex; justify-content: space-between; }
-.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: rgba(124,92,252,.2); color: var(--primary); }
-.tabs { display: flex; gap: 4px; background: var(--card); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
-.tab { flex: 1; text-align: center; padding: 10px 6px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.tab.active { background: var(--primary); color: #fff; }
-.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-.stat-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: center; }
-.stat-box .num { font-size: 22px; font-weight: 800; }
-.stat-box .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
-.empty { text-align: center; padding: 40px 20px; color: var(--muted); }
-.avatar { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #00b4d8); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
-.modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 100; align-items: flex-end; justify-content: center; }
-.modal-bg.show { display: flex; }
-.modal { background: var(--card); width: 100%; max-width: 480px; border-radius: 20px 20px 0 0; padding: 20px; max-height: 85vh; overflow-y: auto; }
-.form-group { margin-bottom: 14px; }
-.form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-.toast { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); background: var(--card2); border: 1px solid var(--border); padding: 12px 20px; border-radius: 12px; font-size: 14px; font-weight: 600; z-index: 200; opacity: 0; transition: .3s; pointer-events: none; }
-.toast.show { opacity: 1; }
-.chip { display: inline-block; padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; background: var(--card2); border: 1px solid var(--border); color: var(--muted); margin: 0 4px 6px 0; }
-.chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-.admin-badge { background: linear-gradient(90deg, #7c5cfc, #00e5a0); color: #0f1117; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
+button.danger{
+  background:var(--red);
+  color:white;
+  border:0;
+  border-radius:12px;
+  padding:12px;
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.full{width:100%;margin-top:9px}
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:12px;
+  margin-bottom:18px;
+}
+.stat{
+  background:var(--card);
+  border:1px solid var(--border);
+  padding:17px;
+  border-radius:15px;
+}
+.stat strong{font-size:25px;display:block}
+.stat small{color:var(--muted)}
+.purple{color:var(--purple)}
+.green-text{color:var(--green)}
+.muted{color:var(--muted)}
+.tabs{
+  display:flex;
+  gap:8px;
+  overflow:auto;
+  margin-bottom:15px;
+}
+.tabs button{
+  white-space:nowrap;
+  padding:10px 15px;
+  background:var(--card);
+  color:var(--muted);
+  border:1px solid var(--border);
+  border-radius:10px;
+}
+.tabs button.active{
+  background:var(--purple);
+  color:white;
+}
+input,textarea{
+  width:100%;
+  background:var(--card2);
+  border:1px solid var(--border);
+  color:white;
+  padding:13px;
+  border-radius:10px;
+  margin:7px 0 12px;
+}
+textarea{min-height:90px;resize:vertical}
+label{font-size:13px;color:var(--muted)}
+.row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+}
+.avatar{
+  width:65px;height:65px;
+  border-radius:20px;
+  background:linear-gradient(135deg,var(--purple),var(--green));
+  display:grid;
+  place-items:center;
+  font-size:26px;
+  font-weight:900;
+}
+.nav{
+  position:fixed;
+  bottom:0;left:0;right:0;
+  background:#121520;
+  border-top:1px solid var(--border);
+  display:flex;
+  justify-content:space-around;
+  padding:10px 3px;
+  z-index:20;
+}
+.nav button{
+  color:var(--muted);
+  background:none;
+  border:0;
+  font-size:11px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+}
+.nav button b{font-size:20px}
+.nav button.active{color:var(--green)}
+.badge{
+  background:#35245c;
+  color:#bba5ff;
+  padding:5px 9px;
+  border-radius:7px;
+  font-size:11px;
+}
+.empty{
+  text-align:center;
+  color:var(--muted);
+  padding:30px 10px;
+}
+.modal{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:50;
+  background:#000b;
+  align-items:center;
+  justify-content:center;
+  padding:15px;
+}
+.modal.show{display:flex}
+.modal-content{
+  width:100%;
+  max-width:430px;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:22px;
+  max-height:85vh;
+  overflow:auto;
+}
+.message{
+  background:var(--card2);
+  padding:12px;
+  border-radius:12px;
+  margin:8px 0;
+}
+footer{text-align:center;color:var(--muted);padding:20px;font-size:12px}
+@media(min-width:700px){
+  .grid{grid-template-columns:repeat(4,1fr)}
+  .nav{max-width:600px;left:50%;transform:translateX(-50%);border-radius:18px 18px 0 0}
+}
 </style>
 </head>
-<body>
-<div class="toast" id="toast"></div>
-<!-- HOME -->
-<div class="page active" id="page-home">
-  <div class="topbar">
-    <div class="logo">
-      <div class="logo-icon">G</div>
-      <div class="logo-text">Ghost<span>Play</span></div>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px">
-      <span style="font-weight:700;color:var(--accent)" id="home-coins">👻 0</span>
-      <span onclick="showPage('admin')" style="cursor:pointer">⚙️</span>
-    </div>
-  </div>
-  <div class="card" style="background:linear-gradient(135deg,#1a1d27,#2a1f4e)">
-    <div style="font-size:13px;color:var(--accent);font-weight:700;margin-bottom:6px">🚀 НОВАЯ ПЛАТФОРМА</div>
-    <div style="font-size:16px;font-weight:700;margin-bottom:6px">Добро пожаловать в GhostPlay</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Создавай турниры, играй и зарабатывай Призраков.</div>
-    <button class="btn btn-primary btn-sm" onclick="showPage('play')">Начать играть</button>
-  </div>
-  <div class="stat-row">
-    <div class="stat-box"><div class="num" id="stat-players">0</div><div class="lbl">Игроков</div></div>
-    <div class="stat-box"><div class="num" style="color:var(--accent)" id="stat-online">0</div><div class="lbl">Онлайн</div></div>
-    <div class="stat-box"><div class="num" id="stat-clans">0</div><div class="lbl">Кланов</div></div>
-    <div class="stat-box"><div class="num" id="stat-tournaments">0</div><div class="lbl">Турниров</div></div>
-  </div>
-  <div class="section-title">Ближайшие турниры <span style="color:var(--primary);font-size:13px;cursor:pointer" onclick="showPage('play')">Все →</span></div>
-  <div id="home-tournaments"><div class="empty">🏆 Турниров пока нет</div></div>
-  <div class="section-title">Новости</div>
-  <div id="home-news"></div>
-</div>
 
-<!-- PLAY -->
-<div class="page" id="page-play">
-  <div class="topbar"><div style="font-size:20px;font-weight:800">Играть</div></div>
-  <div class="tabs">
-    <div class="tab active" data-tab="matches" onclick="switchTab('play',this)">Матчи</div>
-    <div class="tab" data-tab="tournaments" onclick="switchTab('play',this)">Турниры</div>
-    <div class="tab" data-tab="rating" onclick="switchTab('play',this)">Рейтинг</div>
+<body>
+
+<header>
+  <div class="logo">👻 Ghost<span>Play</span></div>
+  <div class="coins" id="headerCoins">👻 0</div>
+</header>
+
+<main>
+
+<!-- ГЛАВНАЯ -->
+<section class="page active" id="home">
+  <div class="hero">
+    <span class="badge">STANDOFF 2 PLATFORM</span>
+    <h1>Добро пожаловать в GhostPlay</h1>
+    <p>Играй, участвуй в турнирах, развивай профиль и получай награды.</p>
+    <button class="primary" onclick="showPage('play')">Начать играть →</button>
   </div>
-  <div id="play-matches">
-    <div style="margin-bottom:12px"><span class="chip active">Standoff 2</span></div>
-    <div style="display:flex;gap:8px;margin-bottom:14px">
-      <button class="btn btn-primary" style="flex:1" id="mode-1x1" onclick="setMode('1x1')">1×1</button>
-      <button class="btn btn-outline" style="flex:1" id="mode-2x2" onclick="setMode('2x2')">2×2</button>
+
+  <div class="grid">
+    <div class="stat"><strong id="players">—</strong><small>Игроков</small></div>
+    <div class="stat"><strong id="online" class="green-text">—</strong><small>Онлайн</small></div>
+    <div class="stat"><strong id="tournaments">—</strong><small>Турниров</small></div>
+    <div class="stat"><strong id="clans">—</strong><small>Кланов</small></div>
+  </div>
+
+  <h2>🏆 Турниры</h2>
+  <div id="homeTournaments" class="empty">Загрузка турниров...</div>
+
+  <h2>🔥 Последние новости</h2>
+  <div class="card">
+    <b>GhostPlay открыт!</b>
+    <p class="muted" style="margin-top:7px">Следи за обновлениями платформы.</p>
+  </div>
+</section>
+
+<!-- ИГРА -->
+<section class="page" id="play">
+  <h2>🎮 Играть</h2>
+
+  <div class="tabs">
+    <button class="active" onclick="playTab('matches',this)">Матчи</button>
+    <button onclick="playTab('tournaments',this)">Турниры</button>
+    <button onclick="playTab('rating',this)">Рейтинг</button>
+  </div>
+
+  <div id="matches">
+    <div class="card">
+      <h3>Standoff 2</h3>
+      <p class="muted">Рейтинговые матчи</p>
+      <div class="tabs" style="margin-top:15px">
+        <button class="active" id="mode1" onclick="setMode('1x1')">1×1</button>
+        <button id="mode2" onclick="setMode('2x2')">2×2</button>
+      </div>
+      <button class="green full" onclick="notify('Сначала необходимо подключить систему поиска соперников')">
+        ⚡ Найти соперника
+      </button>
     </div>
-    <button class="btn btn-accent" onclick="findMatch()">⚡ Найти матч</button>
-    <div class="card" style="margin-top:20px">
-      <div style="font-weight:700;margin-bottom:10px">Мой рейтинг</div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);text-align:center">
-        <div><div style="font-size:18px;font-weight:800;color:var(--primary)" id="my-elo">1000</div><div style="font-size:11px;color:var(--muted)">Elo</div></div>
-        <div><div style="font-size:18px;font-weight:800" id="my-wins">0</div><div style="font-size:11px;color:var(--muted)">Побед</div></div>
-        <div><div style="font-size:18px;font-weight:800" id="my-losses">0</div><div style="font-size:11px;color:var(--muted)">Пораж.</div></div>
-        <div><div style="font-size:18px;font-weight:800" id="my-wr">—</div><div style="font-size:11px;color:var(--muted)">Винрейт</div></div>
+
+    <div class="card">
+      <h3>Моя статистика</h3>
+      <div class="grid">
+        <div><strong id="elo">1000</strong><small> Elo</small></div>
+        <div><strong id="wins">0</strong><small> Побед</small></div>
+        <div><strong id="losses">0</strong><small> Поражений</small></div>
+        <div><strong id="winrate">—</strong><small> Винрейт</small></div>
       </div>
     </div>
   </div>
-  <div id="play-tournaments" style="display:none"><div id="tournaments-list"></div></div>
-  <div id="play-rating" style="display:none"><div class="empty">📊 Рейтинг появится после матчей</div></div>
-</div>
 
-<!-- CHAT -->
-<div class="page" id="page-chat">
-  <div class="topbar"><div style="font-size:20px;font-weight:800">Общение</div></div>
-  <div class="card" style="cursor:pointer" onclick="openChat('general')">
-    <div style="display:flex;align-items:center;gap:12px">
-      <div class="avatar">💬</div>
-      <div><div style="font-weight:600">Общий чат</div><div style="font-size:13px;color:var(--muted)" id="general-last">Напишите первое сообщение...</div></div>
-    </div>
+  <div id="tournamentsTab" style="display:none">
+    <div id="tournamentList" class="empty">Загрузка...</div>
   </div>
-  <div class="card" style="cursor:pointer" onclick="openChat('help')">
-    <div style="display:flex;align-items:center;gap:12px">
-      <div class="avatar">❓</div>
-      <div><div style="font-weight:600">Помощь новичкам</div><div style="font-size:13px;color:var(--muted)">Задавайте вопросы</div></div>
-    </div>
-  </div>
-</div>
 
-<!-- CHAT ROOM -->
-<div class="page" id="page-chatroom">
-  <div class="topbar">
-    <div style="display:flex;align-items:center;gap:10px">
-      <span onclick="showPage('chat')" style="font-size:20px;cursor:pointer">←</span>
-      <div style="font-size:17px;font-weight:700" id="chatroom-title">Чат</div>
+  <div id="rating" style="display:none">
+    <div class="card">
+      <h3>Рейтинг игроков</h3>
+      <p class="muted">Здесь появится общий рейтинг игроков.</p>
     </div>
   </div>
-  <div id="chat-messages" style="min-height:50vh;margin-bottom:12px"></div>
-  <div style="display:flex;gap:8px">
-    <input type="text" id="chat-input" placeholder="Сообщение..." onkeydown="if(event.key==='Enter')sendChat()">
-    <button class="btn btn-primary btn-sm" style="width:auto;padding:12px 16px" onclick="sendChat()">➤</button>
-  </div>
-</div>
+</section>
 
-<!-- CLANS -->
-<div class="page" id="page-clans">
-  <div class="topbar">
-    <div style="font-size:20px;font-weight:800">Кланы</div>
-    <button class="btn btn-primary btn-sm" onclick="openCreateClan()">+ Создать</button>
-  </div>
-  <div id="clans-content"><div class="empty">🛡️ Кланов пока нет</div></div>
-</div>
+<!-- ПРОФИЛЬ -->
+<section class="page" id="profile">
+  <h2>👤 Мой профиль</h2>
 
-<!-- PROFILE -->
-<div class="page" id="page-profile">
-  <div class="topbar">
-    <div style="font-size:20px;font-weight:800">Профиль</div>
-    <span onclick="showPage('admin')" style="cursor:pointer">Админ ⚙️</span>
-  </div>
-  <div class="card" style="text-align:center;padding:24px">
-    <div class="avatar" style="width:72px;height:72px;font-size:28px;margin:0 auto 12px;border-radius:20px" id="profile-avatar">G</div>
-    <div style="font-size:20px;font-weight:800" id="profile-name">Игрок</div>
-    <div style="font-size:13px;color:var(--muted);margin-top:4px" id="profile-bio">Новый участник GhostPlay</div>
-    <button class="btn btn-outline btn-sm" style="margin-top:12px;display:inline-flex" onclick="openEditProfile()">Редактировать</button>
-  </div>
-  <div class="stat-row">
-    <div class="stat-box" style="cursor:pointer" onclick="showPage('wallet')">
-      <div class="num" style="color:var(--accent)" id="profile-coins">👻 0</div>
-      <div class="lbl">Призраки</div>
+  <div class="card">
+    <div class="row">
+      <div class="avatar" id="avatar">G</div>
+      <div style="flex:1">
+        <h3 id="nickname">Гость</h3>
+        <span class="badge">Игрок GhostPlay</span>
+      </div>
     </div>
-    <div class="stat-box">
-      <div class="num" id="profile-elo">1000</div>
-      <div class="lbl">Elo</div>
-    </div>
+    <p class="muted" id="bio" style="margin-top:15px">Добро пожаловать!</p>
+    <button class="outline full" onclick="openModal('editProfile')">Редактировать профиль</button>
+  </div>
+
+  <div class="card">
+    <h3>Игровая информация</h3>
+    <p class="muted">Ник Standoff 2</p>
+    <p id="gameNick">Не указан</p>
+    <p class="muted" style="margin-top:10px">Игровой ID</p>
+    <p id="gameId">Не указан</p>
+  </div>
+
+  <div class="grid">
+    <div class="stat"><strong id="profileElo">1000</strong><small>Elo</small></div>
+    <div class="stat"><strong id="profileWins">0</strong><small>Победы</small></div>
+    <div class="stat"><strong id="profileLosses">0</strong><small>Поражения</small></div>
+    <div class="stat"><strong id="profileCoins">0</strong><small>Призраки</small></div>
+  </div>
+
+  <div class="card">
+    <h3>Аккаунт</h3>
+    <p class="muted" id="accountStatus">Не авторизован</p>
+    <button class="primary full" onclick="googleLogin()">Войти через Google</button>
+    <button class="outline full" onclick="logout()">Выйти из аккаунта</button>
+  </div>
+</section>
+
+<!-- КЛАНЫ -->
+<section class="page" id="clans">
+  <div class="row">
+    <h2>🛡️ Кланы</h2>
+    <button class="primary" onclick="openModal('createClan')">+ Создать</button>
+  </div>
+  <div id="clanList" class="empty">Загрузка кланов...</div>
+</section>
+
+<!-- ОБЩЕНИЕ -->
+<section class="page" id="chat">
+  <h2>💬 Общение</h2>
+
+  <div class="card">
+    <h3>Общий чат</h3>
+    <p class="muted">Общайся с игроками GhostPlay.</p>
+    <button class="primary full" onclick="openChat()">Открыть чат</button>
+  </div>
+
+  <div class="card">
+    <h3>🎙️ Голосовые комнаты</h3>
+    <p class="muted">Общайся голосом с другими игроками.</p>
+    <input id="voiceRoom" placeholder="Название комнаты">
+    <button class="green full" onclick="joinVoice()">Войти в голосовую комнату</button>
+    <button class="outline full" onclick="toggleMic()">Микрофон: включить/выключить</button>
+    <button class="danger full" onclick="leaveVoice()">Покинуть комнату</button>
+    <p id="voiceStatus" class="muted" style="margin-top:12px">Не подключено</p>
+    <div id="audioPlayers"></div>
+  </div>
+</section>
+
+<!-- КОШЕЛЁК -->
+<section class="page" id="wallet">
+  <h2>💰 Кошелёк</h2>
+  <div class="card" style="text-align:center;padding:30px">
+    <p class="muted">Твой баланс</p>
+    <h1 class="green-text" id="walletCoins">👻 0</h1>
+    <p class="muted">Призраки GhostPlay</p>
   </div>
   <div class="card">
-    <div style="padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="showPage('play')">⚡ Рейтинговые матчи</div>
-    <div style="padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer" onclick="showPage('wallet')">💰 Кошелёк</div>
-    <div style="padding:12px 0;cursor:pointer" onclick="showPage('clans')">🛡️ Кланы</div>
+    <h3>Как заработать?</h3>
+    <p>🏆 Победы в официальных турнирах.</p>
+    <p style="margin-top:10px">🎬 Публикация контента по Standoff 2.</p>
+    <p style="margin-top:10px">⭐ Участие в специальных мероприятиях.</p>
+    <p class="muted" style="margin-top:14px">Все награды проверяются администрацией.</p>
   </div>
-</div>
+</section>
 
-<!-- WALLET -->
-<div class="page" id="page-wallet">
-  <div class="topbar">
-    <div style="display:flex;align-items:center;gap:10px">
-      <span onclick="showPage('profile')" style="font-size:20px;cursor:pointer">←</span>
-      <div style="font-size:20px;font-weight:800">Кошелёк</div>
-    </div>
-  </div>
-  <div class="card" style="text-align:center;padding:28px">
-    <div style="font-size:13px;color:var(--muted)">Баланс</div>
-    <div style="font-size:36px;font-weight:800;color:var(--accent);margin:6px 0" id="wallet-balance">👻 0</div>
-    <div style="font-size:13px;color:var(--muted)">10 Призраков = 1 ₽</div>
-  </div>
-  <button class="btn btn-primary" style="margin-bottom:10px" onclick="openWithdraw()">Вывести в рубли</button>
-  <button class="btn btn-outline" onclick="toast('Промокоды появятся позже')">Ввести промокод</button>
-</div>
-
-<!-- ADMIN -->
-<div class="page" id="page-admin">
-  <div class="topbar">
-    <div style="display:flex;align-items:center;gap:10px">
-      <span onclick="showPage('home')" style="font-size:20px;cursor:pointer">←</span>
-      <div style="font-size:18px;font-weight:800">Админ-панель <span class="admin-badge">ADMIN</span></div>
-    </div>
-  </div>
+<!-- АДМИН -->
+<section class="page" id="admin">
+  <h2>👑 Админ-панель</h2>
   <div class="card">
-    <div style="font-weight:700;margin-bottom:10px">⚡ Действия</div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button class="btn btn-primary btn-sm" onclick="openCreateTournament()">+ Турнир</button>
-      <button class="btn btn-outline btn-sm" onclick="openCreateNews()">+ Новость</button>
-      <button class="btn btn-outline btn-sm" onclick="addDemoPlayers()">+ Игроки</button>
-      <button class="btn btn-danger btn-sm" onclick="resetAll()">Сброс</button>
+    <p class="muted">Доступ только для администратора.</p>
+    <input type="password" id="adminToken" placeholder="Секретный токен">
+    <button class="primary full" onclick="adminLogin()">Войти в панель</button>
+  </div>
+  <div id="adminContent"></div>
+</section>
+
+</main>
+
+<!-- МОДАЛЬНЫЕ ОКНА -->
+
+<div class="modal" id="editProfile">
+  <div class="modal-content">
+    <h3>Редактирование профиля</h3>
+    <label>Никнейм</label>
+    <input id="editName" maxlength="30">
+    <label>Ник Standoff 2</label>
+    <input id="editGameNick" maxlength="30">
+    <label>Игровой ID</label>
+    <input id="editGameId" maxlength="40">
+    <label>О себе</label>
+    <textarea id="editBio" maxlength="300"></textarea>
+    <button class="primary full" onclick="saveProfile()">Сохранить</button>
+    <button class="outline full" onclick="closeModal('editProfile')">Отмена</button>
+  </div>
+</div>
+
+<div class="modal" id="createClan">
+  <div class="modal-content">
+    <h3>Создать клан</h3>
+    <input id="clanName" placeholder="Название клана">
+    <input id="clanTag" placeholder="Тег клана">
+    <button class="primary full" onclick="createClan()">Создать</button>
+    <button class="outline full" onclick="closeModal('createClan')">Отмена</button>
+  </div>
+</div>
+
+<div class="modal" id="chatWindow">
+  <div class="modal-content">
+    <div class="row">
+      <h3>Общий чат</h3>
+      <button class="outline" onclick="closeModal('chatWindow')">✕</button>
     </div>
-  </div>
-  <div class="stat-row">
-    <div class="stat-box"><div class="num" id="admin-players">0</div><div class="lbl">Игроков</div></div>
-    <div class="stat-box"><div class="num" id="admin-tournaments">0</div><div class="lbl">Турниров</div></div>
-  </div>
-  <div class="section-title">Выдать Призраков</div>
-  <div class="card">
-    <input type="number" id="give-amount" value="100" style="margin-bottom:10px">
-    <button class="btn btn-accent" onclick="giveCoins()">Выдать себе</button>
-  </div>
-  <div class="section-title">Турниры</div>
-  <div id="admin-tournaments-list"></div>
-</div>
-<!-- МОДАЛКИ -->
-<div class="modal-bg" id="modal-tournament">
-  <div class="modal">
-    <h3 style="margin-bottom:14px;font-size:18px">Создать турнир</h3>
-    <div class="form-group"><label>Название</label><input id="t-name" placeholder="GhostPlay Open #1"></div>
-    <div class="form-group"><label>Формат</label>
-      <select id="t-format"><option>1x1</option><option>2x2</option><option>5x5</option></select>
-    </div>
-    <div class="form-group"><label>Приз (₽)</label><input type="number" id="t-prize" value="500"></div>
-    <div class="form-group"><label>Участников</label><input type="number" id="t-slots" value="16"></div>
-    <button class="btn btn-primary" onclick="createTournament()">Создать</button>
-    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-tournament')">Отмена</button>
+    <div id="messages" style="min-height:180px"></div>
+    <input id="chatInput" placeholder="Сообщение...">
+    <button class="primary full" onclick="sendMessage()">Отправить</button>
   </div>
 </div>
 
-<div class="modal-bg" id="modal-news">
-  <div class="modal">
-    <h3 style="margin-bottom:14px;font-size:18px">Новая новость</h3>
-    <div class="form-group"><label>Заголовок</label><input id="n-title" placeholder="Заголовок"></div>
-    <div class="form-group"><label>Текст</label><textarea id="n-text" rows="4" placeholder="Текст новости..."></textarea></div>
-    <button class="btn btn-primary" onclick="createNews()">Опубликовать</button>
-    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-news')">Отмена</button>
-  </div>
-</div>
-
-<div class="modal-bg" id="modal-clan">
-  <div class="modal">
-    <h3 style="margin-bottom:14px;font-size:18px">Создать клан</h3>
-    <div class="form-group"><label>Название</label><input id="c-name" placeholder="Название клана"></div>
-    <div class="form-group"><label>Тег</label><input id="c-tag" placeholder="TAG" maxlength="5"></div>
-    <button class="btn btn-primary" onclick="createClan()">Создать</button>
-    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-clan')">Отмена</button>
-  </div>
-</div>
-
-<div class="modal-bg" id="modal-profile">
-  <div class="modal">
-    <h3 style="margin-bottom:14px;font-size:18px">Редактировать профиль</h3>
-    <div class="form-group"><label>Ник</label><input id="p-name" placeholder="Ваш ник"></div>
-    <div class="form-group"><label>О себе</label><input id="p-bio" placeholder="О себе"></div>
-    <button class="btn btn-primary" onclick="saveProfile()">Сохранить</button>
-    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-profile')">Отмена</button>
-  </div>
-</div>
-
-<div class="modal-bg" id="modal-withdraw">
-  <div class="modal">
-    <h3 style="margin-bottom:14px;font-size:18px">Вывод в рубли</h3>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Минимум 200 Призраков. 10 👻 = 1 ₽</p>
-    <div class="form-group"><label>Сумма (Призраков)</label><input type="number" id="w-amount" value="200" min="200"></div>
-    <div class="form-group"><label>СБП (телефон)</label><input id="w-phone" placeholder="+7 900 000-00-00"></div>
-    <button class="btn btn-primary" onclick="submitWithdraw()">Отправить заявку</button>
-    <button class="btn btn-outline" style="margin-top:8px" onclick="closeModal('modal-withdraw')">Отмена</button>
-  </div>
-</div>
-
-<!-- НИЖНЕЕ МЕНЮ -->
-<nav class="bottom-nav">
-  <div class="nav-btn active" data-page="home" onclick="showPage('home')">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-    <span>Главная</span>
-  </div>
-  <div class="nav-btn" data-page="play" onclick="showPage('play')">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-    <span>Играть</span>
-  </div>
-  <div class="nav-btn" data-page="chat" onclick="showPage('chat')">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    <span>Общение</span>
-  </div>
-  <div class="nav-btn" data-page="clans" onclick="showPage('clans')">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-    <span>Кланы</span>
-  </div>
-  <div class="nav-btn" data-page="profile" onclick="showPage('profile')">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-    <span>Профиль</span>
-  </div>
+<nav class="nav">
+  <button class="active" onclick="showPage('home',this)"><b>⌂</b>Главная</button>
+  <button onclick="showPage('play',this)"><b>🏆</b>Играть</button>
+  <button onclick="showPage('chat',this)"><b>💬</b>Общение</button>
+  <button onclick="showPage('clans',this)"><b>🛡</b>Кланы</button>
+  <button onclick="showPage('profile',this)"><b>👤</b>Профиль</button>
 </nav>
 
+<footer>GhostPlay © 2026 · Standoff 2 Community</footer>
+
 <script>
-const ADMIN_PASSWORD = 'ghostadmin'; // <-- СМЕНИ ПАРОЛЬ ЗДЕСЬ
+const API = '';
 
-const defaultData = {
-  players: 0, online: 0, clans: [], tournaments: [],
-  news: [{ id: 1, title: 'GhostPlay запущен!', text: 'Платформа открыта.', date: 'Только что' }],
-  user: { name: 'Игрок', bio: 'Новый участник GhostPlay', coins: 0, elo: 1000, wins: 0, losses: 0, clanId: null },
-  chat: { general: [], help: [] }, history: []
-};
-let data = JSON.parse(localStorage.getItem('ghostplay')) || structuredClone(defaultData);
+let user = null;
+let mode = '1x1';
+let adminToken = '';
+let localStream = null;
+let micEnabled = true;
+let voiceConnection = null;
 
-function save() { localStorage.setItem('ghostplay', JSON.stringify(data)); renderAll(); }
-
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
-}
-
-function showPage(name) {
-  if (name === 'admin') {
-    const pass = prompt('Введите пароль администратора:');
-    if (pass !== ADMIN_PASSWORD) { toast('Неверный пароль'); return; }
-  }
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById('page-' + name).classList.add('active');
-  document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === name));
-  window.scrollTo(0,0);
-  if (name === 'admin') renderAdmin();
-  if (name === 'clans') renderClans();
-  if (name === 'wallet') renderWallet();
-}
-
-function switchTab(section, el) {
-  el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  el.classList.add('active');
-  const tab = el.dataset.tab;
-  if (section === 'play') {
-    document.getElementById('play-matches').style.display = tab === 'matches' ? 'block' : 'none';
-    document.getElementById('play-tournaments').style.display = tab === 'tournaments' ? 'block' : 'none';
-    document.getElementById('play-rating').style.display = tab === 'rating' ? 'block' : 'none';
-    if (tab === 'tournaments') renderTournaments();
-  }
-}
-
-function setMode(mode) {
-  document.getElementById('mode-1x1').className = mode === '1x1' ? 'btn btn-primary' : 'btn btn-outline';
-  document.getElementById('mode-2x2').className = mode === '2x2' ? 'btn btn-primary' : 'btn btn-outline';
-  document.getElementById('mode-1x1').style.flex = document.getElementById('mode-2x2').style.flex = '1';
-}
-
-function renderAll() {
-  document.getElementById('stat-players').textContent = data.players;
-  document.getElementById('stat-online').textContent = data.online;
-  document.getElementById('stat-clans').textContent = data.clans.length;
-  document.getElementById('stat-tournaments').textContent = data.tournaments.length;
-  document.getElementById('home-coins').textContent = '👻 ' + data.user.coins;
-  document.getElementById('profile-coins').textContent = '👻 ' + data.user.coins;
-  document.getElementById('profile-name').textContent = data.user.name;
-  document.getElementById('profile-bio').textContent = data.user.bio;
-  document.getElementById('profile-elo').textContent = data.user.elo;
-  document.getElementById('profile-avatar').textContent = data.user.name.charAt(0).toUpperCase();
-  document.getElementById('my-elo').textContent = data.user.elo;
-  document.getElementById('my-wins').textContent = data.user.wins;
-  document.getElementById('my-losses').textContent = data.user.losses;
-  document.getElementById('my-wr').textContent = (data.user.wins + data.user.losses > 0) ? Math.round(data.user.wins / (data.user.wins + data.user.losses) * 100) + '%' : '—';
-
-  const ht = document.getElementById('home-tournaments');
-  ht.innerHTML = data.tournaments.length === 0 ? '<div class="empty">🏆 Турниров пока нет</div>' :
-    data.tournaments.slice(0,3).map(t => `<div class="card" style="display:flex;justify-content:space-between;align-items:center">
-      <div><div style="font-weight:600">${t.name}</div><div style="font-size:12px;color:var(--muted)">Standoff 2 · ${t.format}</div></div>
-      <div style="font-weight:700;color:var(--accent)">${t.prize} ₽</div></div>`).join('');
-
-  document.getElementById('home-news').innerHTML = data.news.map(n =>
-    `<div class="card"><div style="font-weight:600;margin-bottom:4px">${n.title}</div>
-     <div style="font-size:13px;color:var(--muted)">${n.text}</div>
-     <div style="font-size:12px;color:var(--muted);margin-top:6px">${n.date}</div></div>`).join('');
-}
-
-function renderTournaments() {
-  const el = document.getElementById('tournaments-list');
-  el.innerHTML = data.tournaments.length === 0 ? '<div class="empty">🏆 Турниров пока нет</div>' :
-    data.tournaments.map(t => `<div class="card">
-      <div style="font-weight:700;margin-bottom:6px">${t.name}</div>
-      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">Standoff 2 · ${t.format} · до ${t.slots} чел.</div>
-      <div style="display:flex;justify-content:space-between;align-items:center">
-        <div style="font-weight:700;color:var(--accent)">${t.prize} ₽</div>
-        <button class="btn btn-primary btn-sm" onclick="toast('Вы записаны на турнир')">Участвовать</button>
-      </div></div>`).join('');
-}
-
-function renderAdmin() {
-  document.getElementById('admin-players').textContent = data.players;
-  document.getElementById('admin-tournaments').textContent = data.tournaments.length;
-  const list = document.getElementById('admin-tournaments-list');
-  list.innerHTML = data.tournaments.length === 0 ? '<div class="empty">Нет турниров</div>' :
-    data.tournaments.map(t => `<div class="card" style="display:flex;justify-content:space-between;align-items:center">
-      <div><div style="font-weight:600">${t.name}</div><div style="font-size:12px;color:var(--muted)">${t.prize} ₽</div></div>
-      <button class="btn btn-danger btn-sm" onclick="deleteTournament('${t.id}')">Удалить</button></div>`).join('');
-}
-
-function renderClans() {
-  const el = document.getElementById('clans-content');
-  if (data.clans.length === 0) {
-    el.innerHTML = '<div class="empty">🛡️ Кланов пока нет<br><button class="btn btn-primary btn-sm" style="margin-top:12px;display:inline-flex" onclick="openCreateClan()">Создать клан</button></div>';
-  } else {
-    el.innerHTML = data.clans.map(c => `<div class="card" style="display:flex;align-items:center;gap:12px">
-      <div class="avatar">🛡️</div>
-      <div style="flex:1"><div style="font-weight:600">${c.name} [${c.tag}]</div>
-      <div style="font-size:12px;color:var(--muted)">${c.members} участник(ов)</div></div>
-      ${data.user.clanId === c.id ? '<span class="badge">Ваш</span>' :
-        `<button class="btn btn-primary btn-sm" onclick="joinClan('${c.id}')">Вступить</button>`}
-    </div>`).join('');
-  }
-}
-
-function renderWallet() {
-  document.getElementById('wallet-balance').textContent = '👻 ' + data.user.coins;
-}
-
-function findMatch() {
-  toast('Поиск матча...');
-  setTimeout(() => {
-    if (Math.random() > 0.4) {
-      data.user.wins++; data.user.elo += 15; data.user.coins += 25;
-      toast('Победа! +25 👻');
-    } else {
-      data.user.losses++; data.user.elo = Math.max(800, data.user.elo - 10);
-      toast('Поражение');
-    }
-    save();
-  }, 1200);
-}
-
-function openCreateTournament() { document.getElementById('modal-tournament').classList.add('show'); }
-function openCreateNews() { document.getElementById('modal-news').classList.add('show'); }
-function openCreateClan() { document.getElementById('modal-clan').classList.add('show'); }
-function openEditProfile() {
-  document.getElementById('p-name').value = data.user.name;
-  document.getElementById('p-bio').value = data.user.bio;
-  document.getElementById('modal-profile').classList.add('show');
-}
-function openWithdraw() { document.getElementById('modal-withdraw').classList.add('show'); }
-function closeModal(id) { document.getElementById(id).classList.remove('show'); }
-
-function createTournament() {
-  data.tournaments.unshift({
-    id: Date.now().toString(),
-    name: document.getElementById('t-name').value || 'Турнир',
-    format: document.getElementById('t-format').value,
-    prize: +document.getElementById('t-prize').value || 0,
-    slots: +document.getElementById('t-slots').value || 16
+async function api(path, options={}) {
+  const response = await fetch(API + path, {
+    credentials:'include',
+    headers:{
+      'Content-Type':'application/json',
+      ...(options.headers || {})
+    },
+    ...options
   });
-  save(); closeModal('modal-tournament'); toast('Турнир создан!'); renderAdmin();
+
+  if(!response.ok) {
+    const error = await response.json().catch(()=>({}));
+    throw new Error(error.error || 'Ошибка сервера');
+  }
+
+  return response.json();
 }
 
-function deleteTournament(id) {
-  data.tournaments = data.tournaments.filter(t => t.id !== id);
-  save(); renderAdmin(); toast('Удалено');
+function notify(message) {
+  alert(message);
 }
 
-function createNews() {
-  const title = document.getElementById('n-title').value.trim();
-  if (!title) return toast('Введите заголовок');
-  data.news.unshift({ id: Date.now(), title, text: document.getElementById('n-text').value, date: new Date().toLocaleString('ru') });
-  save(); closeModal('modal-news'); toast('Новость опубликована');
+function showPage(name, button) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+  if(button) button.classList.add('active');
+
+  if(name==='profile') loadMe();
+  if(name==='play') loadTournaments();
+  if(name==='clans') loadClans();
+  if(name==='wallet') loadMe();
+  if(name==='home') loadStats();
 }
 
-function createClan() {
-  const name = document.getElementById('c-name').value.trim();
-  const tag = document.getElementById('c-tag').value.trim().toUpperCase();
-  if (!name || !tag) return toast('Заполните поля');
-  const id = Date.now().toString();
-  data.clans.push({ id, name, tag, members: 1 });
-  data.user.clanId = id;
-  save(); closeModal('modal-clan'); toast('Клан создан!'); renderClans();
+function openModal(id) {
+  document.getElementById(id).classList.add('show');
 }
 
-function joinClan(id) {
-  if (data.user.clanId) return toast('Вы уже в клане');
-  const clan = data.clans.find(c => c.id === id);
-  if (clan) { clan.members++; data.user.clanId = id; save(); toast('Вы вступили'); renderClans(); }
+function closeModal(id) {
+  document.getElementById(id).classList.remove('show');
 }
 
-function saveProfile() {
-  data.user.name = document.getElementById('p-name').value.trim() || data.user.name;
-  data.user.bio = document.getElementById('p-bio').value.trim() || data.user.bio;
-  save(); closeModal('modal-profile'); toast('Сохранено');
+function playTab(tab,button) {
+  ['matches','tournamentsTab','rating'].forEach(id=>{
+    document.getElementById(id).style.display='none';
+  });
+
+  document.querySelectorAll('#play .tabs button').forEach(b=>b.classList.remove('active'));
+
+  button.classList.add('active');
+
+  const target={
+    matches:'matches',
+    tournaments:'tournamentsTab',
+    rating:'rating'
+  }[tab];
+
+  document.getElementById(target).style.display='block';
+
+  if(tab==='tournaments') loadTournaments();
 }
 
-function giveCoins() {
-  const amount = +document.getElementById('give-amount').value || 0;
-  data.user.coins += amount;
-  save(); toast('+' + amount + ' 👻'); renderAdmin();
+function setMode(value) {
+  mode=value;
+  document.getElementById('mode1').classList.toggle('active',value==='1x1');
+  document.getElementById('mode2').classList.toggle('active',value==='2x2');
 }
 
-function submitWithdraw() {
-  const amount = +document.getElementById('w-amount').value || 0;
-  if (amount < 200) return toast('Минимум 200');
-  if (amount > data.user.coins) return toast('Недостаточно');
-  data.user.coins -= amount;
-  save(); closeModal('modal-withdraw'); toast('Заявка отправлена'); renderWallet();
+async function googleLogin() {
+  window.location.href='/auth/google';
 }
 
-function addDemoPlayers() {
-  data.players += 10;
-  data.online = Math.min(data.players, data.online + 3);
-  save(); toast('+10 игроков'); renderAdmin();
+async function logout() {
+  try {
+    await api('/auth/logout',{method:'POST'});
+    user=null;
+    notify('Вы вышли из аккаунта');
+    renderUser();
+  } catch(e) {
+    notify(e.message);
+  }
 }
 
-function resetAll() {
-  if (!confirm('Сбросить все данные?')) return;
-  data = structuredClone(defaultData);
-  save(); toast('Сброшено'); renderAdmin();
+async function loadMe() {
+  try {
+    const result=await api('/api/me');
+    user=result.user;
+    renderUser();
+  } catch(e) {
+    user=null;
+    renderUser();
+  }
 }
 
-let currentChat = 'general';
-function openChat(id) {
-  currentChat = id;
-  document.getElementById('chatroom-title').textContent = id === 'general' ? 'Общий чат' : 'Помощь';
-  renderChat(); showPage('chatroom');
-}
-function renderChat() {
-  const msgs = data.chat[currentChat] || [];
-  const el = document.getElementById('chat-messages');
-  el.innerHTML = msgs.length === 0 ? '<div class="empty">💬 Нет сообщений</div>' :
-    msgs.map(m => `<div style="margin-bottom:12px">
-      <div style="font-size:12px;color:var(--muted)">${m.user} · ${m.time}</div>
-      <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:inline-block">${m.text}</div>
-    </div>`).join('');
-}
-function sendChat() {
-  const input = document.getElementById('chat-input');
-  const text = input.value.trim();
-  if (!text) return;
-  if (!data.chat[currentChat]) data.chat[currentChat] = [];
-  data.chat[currentChat].push({ user: data.user.name, text, time: new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}) });
-  input.value = '';
-  save(); renderChat();
-  if (currentChat === 'general') document.getElementById('general-last').textContent = text;
+function renderUser() {
+  const u=user || {
+    displayName:'Гость',
+    coins:0,
+    elo:1000,
+    wins:0,
+    losses:0,
+    bio:'Войдите через Google',
+    gameNick:'',
+    gameId:''
+  };
+
+  const name=u.displayName || 'Игрок';
+
+  document.getElementById('nickname').textContent=name;
+  document.getElementById('avatar').textContent=name[0].toUpperCase();
+  document.getElementById('bio').textContent=u.bio || '';
+  document.getElementById('gameNick').textContent=u.gameNick || 'Не указан';
+  document.getElementById('gameId').textContent=u.gameId || 'Не указан';
+
+  document.getElementById('elo').textContent=u.elo;
+  document.getElementById('wins').textContent=u.wins;
+  document.getElementById('losses').textContent=u.losses;
+
+  document.getElementById('profileElo').textContent=u.elo;
+  document.getElementById('profileWins').textContent=u.wins;
+  document.getElementById('profileLosses').textContent=u.losses;
+  document.getElementById('profileCoins').textContent=u.coins;
+  document.getElementById('walletCoins').textContent='👻 '+u.coins;
+  document.getElementById('headerCoins').textContent='👻 '+u.coins;
+
+  const total=(u.wins||0)+(u.losses||0);
+  document.getElementById('winrate').textContent=
+    total ? Math.round(u.wins/total*100)+'%' : '—';
+
+  document.getElementById('accountStatus').textContent=
+    user ? 'Google аккаунт подключён' : 'Не авторизован';
+
+  if(user) {
+    document.getElementById('editName').value=u.displayName || '';
+    document.getElementById('editGameNick').value=u.gameNick || '';
+    document.getElementById('editGameId').value=u.gameId || '';
+    document.getElementById('editBio').value=u.bio || '';
+  }
 }
 
-renderAll();
+async function saveProfile() {
+  if(!user) return notify('Сначала войдите через Google');
+
+  try {
+    const result=await api('/api/profile',{
+      method:'PATCH',
+      body:JSON.stringify({
+        displayName:document.getElementById('editName').value,
+        gameNick:document.getElementById('editGameNick').value,
+        gameId:document.getElementById('editGameId').value,
+        bio:document.getElementById('editBio').value
+      })
+    });
+
+    user=result.user;
+    renderUser();
+    closeModal('editProfile');
+    notify('Профиль сохранён');
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+async function loadStats() {
+  try {
+    const s=await api('/api/stats');
+    document.getElementById('players').textContent=s.players;
+    document.getElementById('online').textContent=s.online;
+    document.getElementById('tournaments').textContent=s.tournaments;
+    document.getElementById('clans').textContent=s.clans;
+  } catch(e) {}
+}
+
+async function loadTournaments() {
+  try {
+    const result=await api('/api/tournaments');
+    const list=result.tournaments || [];
+
+    const html=list.length ? list.map(t=>`
+      <div class="card">
+        <h3>${escapeHTML(t.name)}</h3>
+        <p class="muted">Standoff 2 · ${escapeHTML(t.format)}</p>
+        <p class="green-text" style="margin:10px 0">Приз: ${t.prize} 👻</p>
+        <button class="primary full" onclick="joinTournament('${encodeURIComponent(t.id)}')">
+          Участвовать
+        </button>
+      </div>
+    `).join(''):'<div class="empty">Турниров пока нет</div>';
+
+    document.getElementById('tournamentList').innerHTML=html;
+    document.getElementById('homeTournaments').innerHTML=html;
+  } catch(e) {
+    document.getElementById('tournamentList').textContent='Не удалось загрузить турниры';
+  }
+}
+
+async function joinTournament(id) {
+  try {
+    await api('/api/tournaments/'+id+'/join',{method:'POST'});
+    notify('Заявка отправлена');
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+async function loadClans() {
+  try {
+    const result=await api('/api/clans');
+    const list=result.clans || [];
+
+    document.getElementById('clanList').innerHTML=list.length ?
+      list.map(c=>`
+        <div class="card">
+          <h3>🛡️ ${escapeHTML(c.name)} [${escapeHTML(c.tag)}]</h3>
+          <p class="muted">${c.members} участников</p>
+          <button class="primary full" onclick="joinClan('${encodeURIComponent(c.id)}')">Вступить</button>
+        </div>
+      `).join(''):'<div class="empty">Кланов пока нет</div>';
+  } catch(e) {
+    document.getElementById('clanList').textContent='Не удалось загрузить кланы';
+  }
+}
+
+async function createClan() {
+  try {
+    await api('/api/clans',{
+      method:'POST',
+      body:JSON.stringify({
+        name:document.getElementById('clanName').value,
+        tag:document.getElementById('clanTag').value
+      })
+    });
+    closeModal('createClan');
+    loadClans();
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+async function joinClan(id) {
+  try {
+    await api('/api/clans/'+id+'/join',{method:'POST'});
+    loadClans();
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+function openChat() {
+  if(!user) return notify('Войдите через Google');
+  openModal('chatWindow');
+  loadMessages();
+}
+
+async function loadMessages() {
+  try {
+    const result=await api('/api/chat/general');
+    document.getElementById('messages').innerHTML=
+      (result.messages || []).map(m=>`
+        <div class="message">
+          <b>${escapeHTML(m.user)}</b>
+          <p>${escapeHTML(m.text)}</p>
+        </div>
+      `).join('');
+  } catch(e) {
+    document.getElementById('messages').textContent='Чат пока недоступен';
+  }
+}
+
+async function sendMessage() {
+  const input=document.getElementById('chatInput');
+  const text=input.value.trim();
+  if(!text) return;
+
+  try {
+    await api('/api/chat/general',{
+      method:'POST',
+      body:JSON.stringify({text})
+    });
+    input.value='';
+    loadMessages();
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+async function joinVoice() {
+  if(!user) return notify('Сначала войдите через Google');
+
+  try {
+    const room=document.getElementById('voiceRoom').value.trim();
+    if(!room) return notify('Введите название комнаты');
+
+    localStream=await navigator.mediaDevices.getUserMedia({audio:true});
+
+    document.getElementById('voiceStatus').textContent=
+      'Микрофон включён. Подключение комнаты: '+room;
+
+    // Здесь подключается голосовая сигнализация Cloudflare Worker.
+    await api('/api/voice/join',{
+      method:'POST',
+      body:JSON.stringify({room})
+    });
+
+    notify('Микрофон включён');
+  } catch(e) {
+    if(localStream) localStream.getTracks().forEach(t=>t.stop());
+    localStream=null;
+    notify('Голосовая комната пока не подключена: '+e.message);
+  }
+}
+
+function toggleMic() {
+  if(!localStream) return notify('Сначала войдите в голосовую комнату');
+
+  micEnabled=!micEnabled;
+  localStream.getAudioTracks().forEach(t=>t.enabled=micEnabled);
+
+  document.getElementById('voiceStatus').textContent=
+    micEnabled?'Микрофон включён':'Микрофон выключен';
+}
+
+async function leaveVoice() {
+  try {
+    await api('/api/voice/leave',{method:'POST'});
+  } catch(e) {}
+
+  if(localStream) {
+    localStream.getTracks().forEach(t=>t.stop());
+    localStream=null;
+  }
+
+  document.getElementById('voiceStatus').textContent='Не подключено';
+}
+
+async function adminLogin() {
+  const token=document.getElementById('adminToken').value;
+
+  try {
+    const result=await api('/api/admin/overview',{
+      headers:{'x-admin-token':token}
+    });
+
+    adminToken=token;
+
+    document.getElementById('adminContent').innerHTML=`
+      <div class="grid">
+        <div class="stat"><strong>${result.players}</strong><small>Игроки</small></div>
+        <div class="stat"><strong>${result.online}</strong><small>Онлайн</small></div>
+        <div class="stat"><strong>${result.tournaments}</strong><small>Турниры</small></div>
+        <div class="stat"><strong>${result.totalCoins}</strong><small>Призраки</small></div>
+      </div>
+      <div class="card">
+        <h3>Управление</h3>
+        <button class="primary full" onclick="adminUsers()">Список игроков</button>
+        <button class="outline full" onclick="adminContent()">Проверить контент</button>
+      </div>
+      <div id="adminExtra"></div>
+    `;
+  } catch(e) {
+    notify('Нет доступа: '+e.message);
+  }
+}
+
+async function adminUsers() {
+  try {
+    const result=await api('/api/admin/users',{
+      headers:{'x-admin-token':adminToken}
+    });
+
+    document.getElementById('adminExtra').innerHTML=
+      (result.users || []).map(u=>`
+        <div class="card">
+          <b>${escapeHTML(u.displayName)}</b>
+          <p class="muted">Elo: ${u.elo} · 👻 ${u.coins}</p>
+          <button class="outline full" onclick="adminBan('${encodeURIComponent(u.id)}',${!u.banned})">
+            ${u.banned?'Разблокировать':'Заблокировать'}
+          </button>
+        </div>
+      `).join('');
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+async function adminBan(id,ban) {
+  try {
+    await api('/api/admin/users/'+id+(ban?'/ban':'/unban'),{
+      method:'POST',
+      headers:{'x-admin-token':adminToken}
+    });
+    adminUsers();
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+async function adminContent() {
+  try {
+    const result=await api('/api/admin/content',{
+      headers:{'x-admin-token':adminToken}
+    });
+
+    document.getElementById('adminExtra').innerHTML=
+      (result.content || []).map(c=>`
+        <div class="card">
+          <b>${escapeHTML(c.title)}</b>
+          <p class="muted">${escapeHTML(c.description || '')}</p>
+          <button class="green full" onclick="reviewContent('${encodeURIComponent(c.id)}','approve')">Одобрить</button>
+          <button class="danger full" onclick="reviewContent('${encodeURIComponent(c.id)}','reject')">Отклонить</button>
+        </div>
+      `).join('') || '<p class="empty">Нет заявок</p>';
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+async function reviewContent(id,action) {
+  try {
+    await api('/api/admin/content/'+id+'/'+action,{
+      method:'POST',
+      headers:{'x-admin-token':adminToken}
+    });
+    adminContent();
+  } catch(e) {
+    notify(e.message);
+  }
+}
+
+function escapeHTML(value) {
+  return String(value || '').replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[c]);
+}
+
+async function init() {
+  await loadMe();
+  await loadStats();
+  await loadTournaments();
+}
+
+init();
 </script>
+
 </body>
 </html>
