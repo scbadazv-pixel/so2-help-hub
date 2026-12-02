@@ -18,6 +18,7 @@
   ],
   "vars": {
     "FIREBASE_PROJECT_ID": "ghostplay-723db",
+    "FIREBASE_API_KEY": "AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",
     "ADMIN_UIDS": "PZWw93372Zfgq2WlxmE5A2NofIx2"
   }
 }
