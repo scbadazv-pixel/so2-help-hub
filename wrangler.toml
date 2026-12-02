@@ -1,0 +1,18 @@
+
+name = "so2-help-hub"
+main = "worker.js"
+compatibility_date = "2026-03-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ghostplay-db"
+database_id = "ВСТАВЬ_ID_D1"
+
+[vars]
+FIREBASE_PROJECT_ID = "ghostplay-723db"
+ADMIN_EMAIL = "ngrebnev45@gmail.com"
