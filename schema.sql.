@@ -1,0 +1,201 @@
+
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+ uid TEXT PRIMARY KEY,
+ email TEXT NOT NULL DEFAULT '',
+ display_name TEXT NOT NULL DEFAULT 'Игрок',
+ photo_url TEXT NOT NULL DEFAULT '',
+ bio TEXT NOT NULL DEFAULT '',
+ elo INTEGER NOT NULL DEFAULT 1000,
+ wins INTEGER NOT NULL DEFAULT 0,
+ losses INTEGER NOT NULL DEFAULT 0,
+ balance INTEGER NOT NULL DEFAULT 0,
+ banned INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+ id TEXT PRIMARY KEY,
+ uid TEXT NOT NULL,
+ kind TEXT NOT NULL,
+ amount INTEGER NOT NULL,
+ status TEXT NOT NULL,
+ note TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_transactions_uid ON transactions(uid,created_at);
+
+CREATE TABLE IF NOT EXISTS withdrawals (
+ id TEXT PRIMARY KEY,
+ uid TEXT NOT NULL,
+ amount INTEGER NOT NULL,
+ method TEXT NOT NULL,
+ details TEXT NOT NULL,
+ status TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS news (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL,
+ body TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS match_queue (
+ id TEXT PRIMARY KEY,
+ uid TEXT NOT NULL UNIQUE,
+ mode TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS matches (
+ id TEXT PRIMARY KEY,
+ player_a TEXT NOT NULL,
+ player_b TEXT NOT NULL,
+ mode TEXT NOT NULL,
+ result TEXT NOT NULL,
+ elo_change INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clans (
+ id TEXT PRIMARY KEY,
+ name TEXT NOT NULL,
+ tag TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ owner_uid TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clan_members (
+ id TEXT PRIMARY KEY,
+ clan_id TEXT NOT NULL,
+ uid TEXT NOT NULL UNIQUE,
+ role TEXT NOT NULL DEFAULT 'member',
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS friends (
+ id TEXT PRIMARY KEY,
+ from_uid TEXT NOT NULL,
+ to_uid TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending',
+ created_at TEXT NOT NULL,
+ UNIQUE(from_uid,to_uid)
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+ id TEXT PRIMARY KEY,
+ sender_uid TEXT NOT NULL,
+ receiver_uid TEXT NOT NULL,
+ body TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS invites (
+ owner_uid TEXT PRIMARY KEY,
+ code TEXT NOT NULL UNIQUE,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS invite_uses (
+ id TEXT PRIMARY KEY,
+ owner_uid TEXT NOT NULL,
+ invited_uid TEXT NOT NULL UNIQUE,
+ rewarded INTEGER NOT NULL DEFAULT 0,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS achievements (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ icon TEXT NOT NULL DEFAULT '🏆'
+);
+
+CREATE TABLE IF NOT EXISTS featured_achievements (
+ uid TEXT NOT NULL,
+ achievement_id TEXT NOT NULL,
+ PRIMARY KEY(uid,achievement_id)
+);
+
+CREATE TABLE IF NOT EXISTS trophies (
+ id TEXT PRIMARY KEY,
+ uid TEXT NOT NULL,
+ title TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS battlepass_tasks (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ type TEXT NOT NULL DEFAULT 'daily',
+ reward INTEGER NOT NULL,
+ active INTEGER NOT NULL DEFAULT 1,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS battlepass_submissions (
+ id TEXT PRIMARY KEY,
+ uid TEXT NOT NULL,
+ task_id TEXT NOT NULL,
+ photo_key TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending',
+ admin_note TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS premium (
+ uid TEXT PRIMARY KEY,
+ enabled INTEGER NOT NULL DEFAULT 0,
+ updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS community_messages (
+ id TEXT PRIMARY KEY,
+ uid TEXT NOT NULL,
+ body TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS feed (
+ id TEXT PRIMARY KEY,
+ uid TEXT NOT NULL,
+ body TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS wars (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL,
+ clan_a TEXT NOT NULL,
+ clan_b TEXT NOT NULL,
+ status TEXT NOT NULL,
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS clips (
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS support_tickets (
+ id TEXT PRIMARY KEY,
+ uid TEXT NOT NULL,
+ message TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'open',
+ created_at TEXT NOT NULL
+);
+
+INSERT OR IGNORE INTO achievements(id,title,description,icon) VALUES
+('creator','Контентмейкер','Создай публикацию','🎬'),
+('missions','Полсотни миссий','Выполни 50 миссий','🎯'),
+('posts','Пять публикаций','Опубликуй 5 материалов','📰'),
+('winner','Победитель','Одержи победу','🏆'),
+('friend','Командный игрок','Добавь друзей','👥'),
+('clan','Клановый боец','Вступи в клан','🛡');
