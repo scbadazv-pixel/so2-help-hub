@@ -1,8 +1,25 @@
+
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "so2-help-hub",
+  "main": "worker.js",
   "compatibility_date": "2026-03-01",
   "assets": {
-    "directory": "."
-  }
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ghostplay-db",
+      "database_id": "ВСТАВЬ_ID_СВОЕЙ_D1"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "ghostplay-media"
+    }
+  ]
 }
