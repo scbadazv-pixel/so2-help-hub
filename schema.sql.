@@ -3,221 +3,231 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
   uid TEXT PRIMARY KEY,
-  email TEXT UNIQUE NOT NULL,
-  username TEXT NOT NULL,
-  photo_url TEXT DEFAULT '',
-  created_at INTEGER NOT NULL,
-  last_seen INTEGER DEFAULT 0,
-  is_banned INTEGER DEFAULT 0,
-  ban_reason TEXT DEFAULT '',
-  elo INTEGER DEFAULT 1000,
-  wins INTEGER DEFAULT 0,
-  losses INTEGER DEFAULT 0,
-  games_played INTEGER DEFAULT 0,
-  coins INTEGER DEFAULT 0,
-  is_premium INTEGER DEFAULT 0
+  email TEXT,
+  username TEXT NOT NULL DEFAULT 'Игрок',
+  photo_url TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_seen TEXT,
+  is_banned INTEGER NOT NULL DEFAULT 0,
+  ban_reason TEXT,
+  elo INTEGER NOT NULL DEFAULT 1000,
+  wins INTEGER NOT NULL DEFAULT 0,
+  losses INTEGER NOT NULL DEFAULT 0,
+  games_played INTEGER NOT NULL DEFAULT 0,
+  coins INTEGER NOT NULL DEFAULT 0,
+  is_premium INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS transactions (
-  id TEXT PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   uid TEXT NOT NULL,
-  type TEXT NOT NULL,
   amount INTEGER NOT NULL,
-  description TEXT DEFAULT '',
-  created_at INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  description TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS withdrawals (
-  id TEXT PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   uid TEXT NOT NULL,
   amount INTEGER NOT NULL,
-  details TEXT NOT NULL,
-  status TEXT DEFAULT 'pending',
-  created_at INTEGER NOT NULL,
-  processed_at INTEGER
+  method TEXT,
+  details TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS news (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
-  body TEXT NOT NULL,
-  image TEXT DEFAULT '',
-  created_at INTEGER NOT NULL,
-  author TEXT NOT NULL
+  content TEXT NOT NULL,
+  author TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS match_queue (
   uid TEXT PRIMARY KEY,
   mode TEXT NOT NULL,
-  joined_at INTEGER NOT NULL,
-  elo INTEGER DEFAULT 1000
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS matches (
-  id TEXT PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   mode TEXT NOT NULL,
-  status TEXT DEFAULT 'waiting',
-  created_at INTEGER NOT NULL,
-  finished_at INTEGER
+  status TEXT NOT NULL DEFAULT 'waiting',
+  winner_uid TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS match_players (
-  match_id TEXT NOT NULL,
+  match_id INTEGER NOT NULL,
   uid TEXT NOT NULL,
   team INTEGER NOT NULL DEFAULT 1,
-  result TEXT DEFAULT 'pending',
-  PRIMARY KEY(match_id, uid)
+  PRIMARY KEY(match_id, uid),
+  FOREIGN KEY(match_id) REFERENCES matches(id),
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS clans (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT UNIQUE NOT NULL,
-  tag TEXT UNIQUE NOT NULL,
-  description TEXT DEFAULT '',
+  name TEXT NOT NULL UNIQUE,
+  description TEXT,
   owner_uid TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(owner_uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS clan_members (
   clan_id INTEGER NOT NULL,
   uid TEXT NOT NULL,
-  role TEXT DEFAULT 'member',
-  joined_at INTEGER NOT NULL,
-  PRIMARY KEY(clan_id, uid)
+  role TEXT NOT NULL DEFAULT 'member',
+  joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(clan_id, uid),
+  FOREIGN KEY(clan_id) REFERENCES clans(id),
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS friends (
   uid TEXT NOT NULL,
   friend_uid TEXT NOT NULL,
-  status TEXT DEFAULT 'pending',
-  created_at INTEGER NOT NULL,
-  PRIMARY KEY(uid, friend_uid)
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(uid, friend_uid),
+  FOREIGN KEY(uid) REFERENCES users(uid),
+  FOREIGN KEY(friend_uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sender_uid TEXT NOT NULL,
   receiver_uid TEXT NOT NULL,
-  body TEXT NOT NULL,
-  created_at INTEGER NOT NULL,
-  is_read INTEGER DEFAULT 0
+  content TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(sender_uid) REFERENCES users(uid),
+  FOREIGN KEY(receiver_uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS community_messages (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   uid TEXT NOT NULL,
-  body TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  content TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS feed (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   uid TEXT NOT NULL,
-  body TEXT NOT NULL,
-  created_at INTEGER NOT NULL
+  content TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS tournaments (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
-  description TEXT DEFAULT '',
-  prize INTEGER DEFAULT 0,
-  starts_at INTEGER NOT NULL,
-  status TEXT DEFAULT 'open'
+  description TEXT,
+  status TEXT NOT NULL DEFAULT 'open',
+  starts_at TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS tournament_players (
   tournament_id INTEGER NOT NULL,
   uid TEXT NOT NULL,
-  joined_at INTEGER NOT NULL,
-  PRIMARY KEY(tournament_id, uid)
+  PRIMARY KEY(tournament_id, uid),
+  FOREIGN KEY(tournament_id) REFERENCES tournaments(id),
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS battlepass_tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   title TEXT NOT NULL,
-  description TEXT DEFAULT '',
-  task_type TEXT DEFAULT 'daily',
-  reward_gc INTEGER NOT NULL DEFAULT 0,
-  active INTEGER DEFAULT 1,
-  created_at INTEGER NOT NULL
+  description TEXT,
+  reward INTEGER NOT NULL DEFAULT 0,
+  task_type TEXT NOT NULL DEFAULT 'daily',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS battlepass_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   task_id INTEGER NOT NULL,
   uid TEXT NOT NULL,
-  proof_key TEXT DEFAULT '',
-  status TEXT DEFAULT 'pending',
-  admin_reason TEXT DEFAULT '',
-  created_at INTEGER NOT NULL,
-  reviewed_at INTEGER,
-  UNIQUE(task_id, uid)
+  proof_url TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  admin_reason TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at TEXT,
+  UNIQUE(task_id, uid),
+  FOREIGN KEY(task_id) REFERENCES battlepass_tasks(id),
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS invites (
-  uid TEXT PRIMARY KEY,
-  code TEXT UNIQUE NOT NULL,
-  created_at INTEGER NOT NULL
+  code TEXT PRIMARY KEY,
+  uid TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(uid) REFERENCES users(uid)
 );
 
 CREATE TABLE IF NOT EXISTS invite_uses (
   invited_uid TEXT PRIMARY KEY,
-  inviter_uid TEXT NOT NULL,
-  reward_paid INTEGER DEFAULT 0,
-  created_at INTEGER NOT NULL
+  code TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(invited_uid) REFERENCES users(uid),
+  FOREIGN KEY(code) REFERENCES invites(code)
 );
 
 CREATE TABLE IF NOT EXISTS achievements (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  code TEXT UNIQUE NOT NULL,
+  id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
-  description TEXT DEFAULT '',
-  icon TEXT DEFAULT '🏆'
+  description TEXT,
+  reward INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS user_achievements (
   uid TEXT NOT NULL,
-  achievement_id INTEGER NOT NULL,
-  earned_at INTEGER NOT NULL,
-  PRIMARY KEY(uid, achievement_id)
+  achievement_id TEXT NOT NULL,
+  unlocked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(uid, achievement_id),
+  FOREIGN KEY(uid) REFERENCES users(uid),
+  FOREIGN KEY(achievement_id) REFERENCES achievements(id)
 );
 
 CREATE TABLE IF NOT EXISTS featured_achievements (
   uid TEXT NOT NULL,
-  achievement_id INTEGER NOT NULL,
+  achievement_id TEXT NOT NULL,
   position INTEGER NOT NULL,
-  PRIMARY KEY(uid, position)
+  PRIMARY KEY(uid, position),
+  FOREIGN KEY(uid) REFERENCES users(uid),
+  FOREIGN KEY(achievement_id) REFERENCES achievements(id)
 );
 
 CREATE TABLE IF NOT EXISTS admin_logs (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   admin_uid TEXT NOT NULL,
   action TEXT NOT NULL,
-  target_uid TEXT DEFAULT '',
-  details TEXT DEFAULT '',
-  created_at INTEGER NOT NULL
+  target_uid TEXT,
+  details TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_users_last_seen
-ON users(last_seen);
+CREATE INDEX IF NOT EXISTS idx_users_last_seen ON users(last_seen);
+CREATE INDEX IF NOT EXISTS idx_transactions_uid ON transactions(uid);
+CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_uid, receiver_uid);
+CREATE INDEX IF NOT EXISTS idx_submissions_status ON battlepass_submissions(status);
+CREATE INDEX IF NOT EXISTS idx_clan_members_uid ON clan_members(uid);
+CREATE INDEX IF NOT EXISTS idx_tournament_players_uid ON tournament_players(uid);
 
-CREATE INDEX IF NOT EXISTS idx_transactions_uid
-ON transactions(uid, created_at);
+INSERT OR IGNORE INTO achievements (id, title, description, reward) VALUES
+('first_match', 'Первая игра', 'Сыграй первый матч', 10),
+('ten_wins', 'Десять побед', 'Одержи 10 побед', 25),
+('fifty_missions', 'Выполни задания', 'Выполни 50 заданий', 50),
+('creator', 'Создатель', 'Создай публикацию', 10),
+('five_posts', 'Активист', 'Создай 5 публикаций', 20),
+('clan_member', 'В команде', 'Вступи в клан', 10);
 
-CREATE INDEX IF NOT EXISTS idx_messages_pair
-ON messages(sender_uid, receiver_uid, created_at);
-
-CREATE INDEX IF NOT EXISTS idx_submissions_status
-ON battlepass_submissions(status, created_at);
-
-INSERT OR IGNORE INTO achievements
-(code, title, description, icon)
-VALUES
-('first_match', 'Первая игра', 'Сыграй первый матч', '🎮'),
-('ten_wins', 'Десять побед', 'Одержи 10 побед', '🏆'),
-('fifty_missions', 'Полсотни миссий', 'Выполни 50 заданий', '🎯'),
-('creator', 'Контентмейкер', 'Опубликуй контент', '🎬'),
-('five_posts', 'Пять публикаций', 'Создай 5 публикаций', '📝'),
-('clan_member', 'В команде', 'Вступи в клан', '🛡️');
