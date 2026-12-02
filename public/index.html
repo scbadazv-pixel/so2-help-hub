@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -14,7 +13,7 @@ header{height:64px;display:flex;align-items:center;justify-content:space-between
 .logo{font-size:21px;font-weight:900;letter-spacing:1px}.logo span{color:var(--accent)}
 button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
 button.secondary{background:var(--panel2);border:1px solid var(--line)}
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:wait}
 main{max-width:1000px;margin:auto;padding:18px 15px 100px}
 .page{display:none}.page.active{display:block}
 h1{font-size:27px;margin:12px 0 18px}h2{font-size:19px;margin:0 0 12px}
@@ -180,9 +179,16 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+
 import {
-  getAuth, GoogleAuthProvider, signInWithPopup,
-  onAuthStateChanged, signOut
+  getAuth,
+  GoogleAuthProvider,
+  signInWithRedirect,
+  getRedirectResult,
+  browserLocalPersistence,
+  setPersistence,
+  onAuthStateChanged,
+  signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const firebaseConfig = {
@@ -195,39 +201,80 @@ const firebaseConfig = {
   measurementId: "G-EZCY0FGB71"
 };
 
+const ADMIN_UID = "PZWw93372Zfgq2WlxmE5A2NofIx2";
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const provider = new GoogleAuthProvider();
+
+provider.setCustomParameters({
+  prompt: "select_account"
+});
+
 let currentUser = null;
 let idToken = null;
+let heartbeatTimer = null;
+let statsTimer = null;
 
 const $ = id => document.getElementById(id);
+
 const api = async (path, options = {}) => {
   const headers = { ...(options.headers || {}) };
-  if (idToken) headers.Authorization = "Bearer " + idToken;
-  if (options.body) headers["Content-Type"] = "application/json";
 
-  const response = await fetch(path, { ...options, headers });
+  if (idToken) {
+    headers.Authorization = "Bearer " + idToken;
+  }
+
+  if (options.body) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(path, {
+    ...options,
+    headers
+  });
+
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok || data.ok === false) {
     throw new Error(data.error || "Ошибка запроса");
   }
+
   return data;
 };
 
 function toast(message) {
   $("toast").textContent = message;
   $("toast").style.display = "block";
-  setTimeout(() => $("toast").style.display = "none", 3000);
+
+  setTimeout(() => {
+    $("toast").style.display = "none";
+  }, 3000);
+}
+
+/* Подготавливаем Firebase Auth для входа через перенаправление */
+try {
+  await setPersistence(auth, browserLocalPersistence);
+  await getRedirectResult(auth);
+} catch (error) {
+  console.error("Ошибка Google Redirect:", error);
+  $("loginError").textContent =
+    "Ошибка авторизации: " + (error.message || "Попробуй ещё раз");
 }
 
 window.showPage = async page => {
-  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(p => {
+    p.classList.remove("active");
+  });
+
   $(page)?.classList.add("active");
-  document.querySelectorAll("nav button[data-page]").forEach(b =>
-    b.classList.toggle("active", b.dataset.page === page)
-  );
+
+  document.querySelectorAll("nav button[data-page]").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.page === page
+    );
+  });
 
   if (page === "walletPage") await loadWallet();
   if (page === "newsPage") await loadNews();
@@ -237,167 +284,243 @@ window.showPage = async page => {
 };
 
 document.querySelectorAll("nav button[data-page]").forEach(button => {
-  button.addEventListener("click", () => showPage(button.dataset.page));
+  button.addEventListener("click", () => {
+    showPage(button.dataset.page);
+  });
 });
 
 async function loadStats() {
   try {
     const data = await api("/api/stats");
-    $("onlineCount").textContent = data.online;
-    $("registeredCount").textContent = data.registered;
-  } catch (e) {
+
+    $("onlineCount").textContent = data.online ?? 0;
+    $("registeredCount").textContent = data.registered ?? 0;
+  } catch (error) {
     $("onlineCount").textContent = "—";
     $("registeredCount").textContent = "—";
+    console.warn("Ошибка статистики:", error);
   }
 }
 
 async function heartbeat() {
   if (!currentUser) return;
+
   try {
-    await api("/api/heartbeat", { method: "POST" });
+    await api("/api/heartbeat", {
+      method: "POST"
+    });
+
     await loadStats();
-  } catch (e) {
-    console.warn(e);
+  } catch (error) {
+    console.warn("Heartbeat:", error);
   }
 }
 
 async function loadMe() {
   const data = await api("/api/me");
-  const u = data.user;
-  $("profileName").textContent = u.username;
-  $("profileEmail").textContent = u.email;
-  $("newUsername").value = u.username;
-  $("avatar").src = u.photo_url || "";
-  $("elo").textContent = u.elo;
-  $("wins").textContent = u.wins;
-  $("losses").textContent = u.losses;
-  $("games").textContent = u.games_played;
-  $("coinBalance").textContent = (u.coins || 0) + " GC";
+  const user = data.user;
+
+  $("profileName").textContent = user.username || "Игрок";
+  $("profileEmail").textContent = user.email || "";
+  $("newUsername").value = user.username || "";
+  $("avatar").src = user.photo_url || "";
+  $("elo").textContent = user.elo ?? 1000;
+  $("wins").textContent = user.wins ?? 0;
+  $("losses").textContent = user.losses ?? 0;
+  $("games").textContent = user.games_played ?? 0;
+  $("coinBalance").textContent = (user.coins ?? 0) + " GC";
 }
 
 async function loadWallet() {
   try {
     const data = await api("/api/wallet");
-    $("coinBalance").textContent = data.coins + " GC";
-    $("transactions").innerHTML = data.transactions.length
-      ? data.transactions.map(t =>
-        `<div class="item"><b>${escapeHtml(t.description)}</b>
-        <div class="small">${new Date(t.created_at * 1000).toLocaleString()}</div>
-        <b>${t.amount > 0 ? "+" : ""}${t.amount} GC</b></div>`
-      ).join("")
+    const transactions = data.transactions || [];
+
+    $("coinBalance").textContent = (data.coins ?? 0) + " GC";
+
+    $("transactions").innerHTML = transactions.length
+      ? transactions.map(transaction => `
+        <div class="item">
+          <b>${escapeHtml(transaction.description)}</b>
+          <div class="small">
+            ${new Date(transaction.created_at * 1000).toLocaleString()}
+          </div>
+          <b>
+            ${transaction.amount > 0 ? "+" : ""}
+            ${transaction.amount} GC
+          </b>
+        </div>
+      `).join("")
       : "Операций пока нет";
-  } catch (e) { toast(e.message); }
+  } catch (error) {
+    toast(error.message);
+  }
 }
 
 async function loadNews() {
   try {
     const data = await api("/api/news");
-    const html = data.news.map(n =>
-      `<div class="item"><h2>${escapeHtml(n.title)}</h2>
-      <p>${escapeHtml(n.body)}</p>
-      <div class="small">${new Date(n.created_at * 1000).toLocaleString()}</div></div>`
-    ).join("") || "Новостей пока нет";
+
+    const news = data.news || [];
+
+    const html = news.map(item => `
+      <div class="item">
+        <h2>${escapeHtml(item.title)}</h2>
+        <p>${escapeHtml(item.body)}</p>
+        <div class="small">
+          ${new Date(item.created_at * 1000).toLocaleString()}
+        </div>
+      </div>
+    `).join("") || "Новостей пока нет";
+
     $("newsList").innerHTML = html;
     $("homeNews").innerHTML = html;
-  } catch (e) { toast(e.message); }
+  } catch (error) {
+    toast(error.message);
+  }
 }
 
 async function loadRating() {
   try {
     const data = await api("/api/leaderboard");
-    $("ratingList").innerHTML = data.players.map((p, i) =>
-      `<div class="item row"><b>#${i + 1} ${escapeHtml(p.username)}</b>
-      <b>${p.elo} ELO</b></div>`
-    ).join("") || "Игроков пока нет";
-  } catch (e) { toast(e.message); }
+    const players = data.players || [];
+
+    $("ratingList").innerHTML = players.map((player, index) => `
+      <div class="item row">
+        <b>#${index + 1} ${escapeHtml(player.username)}</b>
+        <b>${player.elo} ELO</b>
+      </div>
+    `).join("") || "Игроков пока нет";
+  } catch (error) {
+    toast(error.message);
+  }
 }
 
 async function loadClans() {
   try {
     const data = await api("/api/clans");
-    $("clanList").innerHTML = data.clans.map(c =>
-      `<div class="item"><b>[${escapeHtml(c.tag)}] ${escapeHtml(c.name)}</b>
-      <div class="small">Участников: ${c.members}</div></div>`
-    ).join("") || "Кланов пока нет";
-  } catch (e) { toast(e.message); }
+    const clans = data.clans || [];
+
+    $("clanList").innerHTML = clans.map(clan => `
+      <div class="item">
+        <b>[${escapeHtml(clan.tag)}] ${escapeHtml(clan.name)}</b>
+        <div class="small">Участников: ${clan.members}</div>
+      </div>
+    `).join("") || "Кланов пока нет";
+  } catch (error) {
+    toast(error.message);
+  }
 }
 
 async function loadAdmin() {
   try {
+    if (!currentUser || currentUser.uid !== ADMIN_UID) {
+      throw new Error("Нет доступа к админ-панели");
+    }
+
     const data = await api("/api/admin/overview");
-    $("adminStats").innerHTML =
-      `Аккаунтов: ${data.registered}<br>
-       Заявок на вывод: ${data.pendingWithdrawals}<br>
-       Заданий на проверке: ${data.pendingTasks}<br>
-       Матчей в базе: ${data.matches}`;
 
-    const users = await api("/api/admin/users");
-    $("adminUsers").innerHTML = users.users.map(u =>
-      `<div class="item">
-      <b>${escapeHtml(u.username)}</b>
-      <div class="small">${escapeHtml(u.email)}</div>
-      <div class="small">UID: ${escapeHtml(u.uid)}</div>
-      <div class="small">Баланс: ${u.coins} GC · ELO: ${u.elo}</div>
-      <div>${u.is_banned ? "Заблокирован" : "Активен"}</div>
-      <button class="secondary" data-uid="${escapeHtml(u.uid)}"
-        data-ban="${u.is_banned ? "0" : "1"}">
-        ${u.is_banned ? "Разблокировать" : "Заблокировать"}
-      </button></div>`
-    ).join("");
+    $("adminStats").innerHTML = `
+      Аккаунтов: ${data.registered}<br>
+      Заявок на вывод: ${data.pendingWithdrawals}<br>
+      Заданий на проверке: ${data.pendingTasks}<br>
+      Матчей в базе: ${data.matches}
+    `;
 
-    $("adminUsers").querySelectorAll("button[data-uid]").forEach(b => {
-      b.addEventListener("click", async () => {
+    const usersData = await api("/api/admin/users");
+    const users = usersData.users || [];
+
+    $("adminUsers").innerHTML = users.map(user => `
+      <div class="item">
+        <b>${escapeHtml(user.username)}</b>
+        <div class="small">${escapeHtml(user.email)}</div>
+        <div class="small">UID: ${escapeHtml(user.uid)}</div>
+        <div class="small">
+          Баланс: ${user.coins} GC · ELO: ${user.elo}
+        </div>
+        <div>${user.is_banned ? "Заблокирован" : "Активен"}</div>
+        <button
+          class="secondary"
+          data-uid="${escapeHtml(user.uid)}"
+          data-ban="${user.is_banned ? "0" : "1"}">
+          ${user.is_banned ? "Разблокировать" : "Заблокировать"}
+        </button>
+      </div>
+    `).join("") || "Игроков пока нет";
+
+    $("adminUsers").querySelectorAll("button[data-uid]").forEach(button => {
+      button.addEventListener("click", async () => {
         try {
           await api("/api/admin/ban", {
             method: "POST",
             body: JSON.stringify({
-              uid: b.dataset.uid,
-              banned: b.dataset.ban === "1"
+              uid: button.dataset.uid,
+              banned: button.dataset.ban === "1"
             })
           });
+
           toast("Статус игрока обновлён");
           await loadAdmin();
-        } catch (e) { toast(e.message); }
+        } catch (error) {
+          toast(error.message);
+        }
       });
     });
-  } catch (e) {
-    toast(e.message);
+  } catch (error) {
+    toast(error.message);
     showPage("homePage");
   }
 }
 
 function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
-  })[c]);
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
 }
 
 window.saveProfile = async () => {
   try {
     await api("/api/profile", {
       method: "POST",
-      body: JSON.stringify({ username: $("newUsername").value })
+      body: JSON.stringify({
+        username: $("newUsername").value
+      })
     });
+
     await loadMe();
     toast("Профиль сохранён");
-  } catch (e) { toast(e.message); }
+  } catch (error) {
+    toast(error.message);
+  }
 };
 
 window.joinMatch = async mode => {
   try {
     const data = await api("/api/matches/join", {
-      method: "POST", body: JSON.stringify({ mode })
+      method: "POST",
+      body: JSON.stringify({ mode })
     });
-    toast(data.message);
-  } catch (e) { toast(e.message); }
+
+    toast(data.message || "Вы добавлены в очередь");
+  } catch (error) {
+    toast(error.message);
+  }
 };
 
 window.leaveMatch = async () => {
   try {
-    await api("/api/matches/leave", { method: "POST" });
+    await api("/api/matches/leave", {
+      method: "POST"
+    });
+
     toast("Вы вышли из очереди");
-  } catch (e) { toast(e.message); }
+  } catch (error) {
+    toast(error.message);
+  }
 };
 
 window.createClan = async () => {
@@ -409,9 +532,12 @@ window.createClan = async () => {
         tag: $("clanTag").value
       })
     });
+
     toast("Клан создан");
     await loadClans();
-  } catch (e) { toast(e.message); }
+  } catch (error) {
+    toast(error.message);
+  }
 };
 
 window.adminCredit = async () => {
@@ -424,9 +550,12 @@ window.adminCredit = async () => {
         description: $("creditDescription").value
       })
     });
+
     toast("GC начислены");
     await loadAdmin();
-  } catch (e) { toast(e.message); }
+  } catch (error) {
+    toast(error.message);
+  }
 };
 
 window.adminNews = async () => {
@@ -438,45 +567,80 @@ window.adminNews = async () => {
         body: $("newsBody").value
       })
     });
+
     toast("Новость опубликована");
+
     $("newsTitle").value = "";
     $("newsBody").value = "";
-  } catch (e) { toast(e.message); }
+
+    await loadNews();
+  } catch (error) {
+    toast(error.message);
+  }
 };
 
+/* Google-вход через Redirect — подходит для iPhone и Safari */
 $("loginBtn").addEventListener("click", async () => {
+  const button = $("loginBtn");
+
   $("loginError").textContent = "";
+  button.disabled = true;
+  button.textContent = "Переходим к Google…";
+
   try {
-    await signInWithPopup(auth, provider);
-  } catch (e) {
-    $("loginError").textContent = "Не удалось войти: " + e.message;
+    await setPersistence(auth, browserLocalPersistence);
+    await signInWithRedirect(auth, provider);
+  } catch (error) {
+    console.error("Ошибка входа:", error);
+
+    $("loginError").textContent =
+      "Не удалось начать вход: " + (error.message || "Попробуй ещё раз");
+
+    button.disabled = false;
+    button.textContent = "Войти через Google";
   }
 });
 
 window.logout = async () => {
-  await signOut(auth);
-  location.reload();
+  try {
+    await signOut(auth);
+    location.reload();
+  } catch (error) {
+    toast(error.message);
+  }
 };
 
 onAuthStateChanged(auth, async user => {
   currentUser = user;
+
   if (!user) {
+    idToken = null;
+
     $("loginPage").classList.add("active");
     $("navigation").classList.add("hidden");
+    $("adminNav").classList.add("hidden");
     $("headerUser").textContent = "Не авторизован";
+
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    if (statsTimer) clearInterval(statsTimer);
+
     return;
   }
 
   try {
     idToken = await user.getIdToken(true);
+
     await api("/api/me");
 
     $("loginPage").classList.remove("active");
     $("navigation").classList.remove("hidden");
-    $("headerUser").textContent = user.displayName || user.email;
+    $("headerUser").textContent =
+      user.displayName || user.email || "Игрок";
 
-    if (user.email?.toLowerCase() === "ngrebnev45@gmail.com") {
+    if (user.uid === ADMIN_UID) {
       $("adminNav").classList.remove("hidden");
+    } else {
+      $("adminNav").classList.add("hidden");
     }
 
     await loadMe();
@@ -485,11 +649,17 @@ onAuthStateChanged(auth, async user => {
     await heartbeat();
 
     showPage("homePage");
-    setInterval(heartbeat, 30000);
-    setInterval(loadStats, 30000);
-  } catch (e) {
-    $("loginError").textContent = e.message;
-    toast(e.message);
+
+    if (heartbeatTimer) clearInterval(heartbeatTimer);
+    if (statsTimer) clearInterval(statsTimer);
+
+    heartbeatTimer = setInterval(heartbeat, 30000);
+    statsTimer = setInterval(loadStats, 30000);
+
+  } catch (error) {
+    console.error("Ошибка загрузки аккаунта:", error);
+    $("loginError").textContent = error.message;
+    toast(error.message);
   }
 });
 
