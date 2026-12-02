@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "ghostplay-db",
-      "database_id": "ВСТАВЬ_ID_СВОЕЙ_D1"
+      "database_id": "1c0726ea-ece7-4f4c-96ce-11a24601b3e6"
     }
   ],
   "r2_buckets": [
@@ -21,5 +21,9 @@
       "binding": "MEDIA",
       "bucket_name": "ghostplay-media"
     }
-  ]
+  ],
+  "vars": {
+    "FIREBASE_PROJECT_ID": "ghostplay-723db",
+    "ADMIN_UIDS": "PZWw93372Zfgq2WlxmE5A2NofIx2"
+  }
 }
