@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GhostPlay — Получение UID</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10131c;color:#fff;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.card{width:100%;max-width:430px;background:#1b2030;padding:28px;border-radius:20px;text-align:center}
+h1{margin-top:0}
+p{color:#aab2c5;line-height:1.5}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:#7657ff;color:white;font-size:16px;font-weight:bold;margin-top:12px}
+.uid{background:#10131c;padding:15px;border-radius:10px;overflow-wrap:anywhere;margin-top:20px;display:none}
+small{color:#9ba5ba}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>GhostPlay</h1>
+<p>Получение UID администратора</p>
+<button id="login">Войти через Google</button>
+<div id="result" class="uid">
+<p>Твой Firebase UID:</p>
+<strong id="uid"></strong>
+<button id="copy">Скопировать UID</button>
+</div>
+<p id="status">Ожидание входа...</p>
+<small>Эта страница не запрашивает пароль Google.</small>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",
+  authDomain: "ghostplay-723db.firebaseapp.com",
+  projectId: "ghostplay-723db",
+  storageBucket: "ghostplay-723db.firebasestorage.app",
+  messagingSenderId: "804316953631",
+  appId: "1:804316953631:web:9289756ba2a8835692a",
+  measurementId: "G-EZCY0FGB71"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
+
+const loginButton = document.getElementById("login");
+const result = document.getElementById("result");
+const uidElement = document.getElementById("uid");
+const statusElement = document.getElementById("status");
+
+loginButton.addEventListener("click", async () => {
+  try {
+    statusElement.textContent = "Выполняется вход...";
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    statusElement.textContent = "Ошибка входа: " + error.message;
+  }
+});
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    uidElement.textContent = user.uid;
+    result.style.display = "block";
+    loginButton.style.display = "none";
+    statusElement.textContent = "Вход выполнен: " + user.email;
+  } else {
+    result.style.display = "none";
+    loginButton.style.display = "block";
+    statusElement.textContent = "Войди через Google.";
+  }
+});
+
+document.getElementById("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(uidElement.textContent);
+    statusElement.textContent = "UID скопирован!";
+  } catch {
+    statusElement.textContent = "Выдели UID и скопируй вручную.";
+  }
+});
+</script>
+</body>
+</html>
