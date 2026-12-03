@@ -730,15 +730,13 @@ async function handle(request, env) {
     await run(
       db,
       "INSERT INTO community_messages (uid, content) VALUES (?, ?)",
-      uid,
+      uid, 
       content
     );
 
     return response({ ok: true });
   }
-      uid,
-      content
-    );
+      
 
     return response({ ok: true });
   }
