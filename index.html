@@ -11,6 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
 header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#090b12;z-index:5}
+#headerUser{display:none!important}
 .logo{font-size:21px;font-weight:900;letter-spacing:1px}.logo span{color:var(--accent)}
 button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
 button.secondary{background:var(--panel2);border:1px solid var(--line)}
@@ -32,6 +33,9 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 .hidden{display:none!important}
 .item{padding:12px 0;border-bottom:1px solid var(--line)}
 #toast{position:fixed;bottom:85px;left:15px;right:15px;background:#282f40;padding:13px;border-radius:12px;display:none;z-index:20}
+#avatar{width:76px;height:76px;border-radius:50%;object-fit:cover;background:var(--panel2);border:2px solid var(--accent)}
+.avatar-actions{margin-top:15px}
+.avatar-actions button{width:100%;margin-bottom:8px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
@@ -95,8 +99,14 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <div class="card">
 <div class="row">
 <div><h2 id="profileName">Игрок</h2><div class="small" id="profileEmail"></div></div>
-<img id="avatar" width="54" height="54" style="border-radius:50%;object-fit:cover" alt="">
+<img id="avatar" alt="Аватар">
 </div>
+
+<div class="avatar-actions">
+<input id="avatarFile" type="file" accept="image/*" hidden>
+<button type="button" class="secondary" onclick="document.getElementById('avatarFile').click()">Выбрать фото из галереи</button>
+</div>
+
 <input id="newUsername" placeholder="Новый никнейм">
 <button onclick="saveProfile()">Сохранить профиль</button>
 </div>
@@ -183,6 +193,7 @@ let idToken=null;
 let heartbeatTimer=null;
 let statsTimer=null;
 let authRun=0;
+let selectedAvatarData=null;
 
 const $=id=>document.getElementById(id);
 
@@ -215,6 +226,59 @@ $("toast").textContent=message;
 $("toast").style.display="block";
 setTimeout(()=>$("toast").style.display="none",3000);
 }
+
+/* ВЫБОР ФОТО ИЗ ГАЛЕРЕИ */
+$("avatarFile").addEventListener("change",event=>{
+const file=event.target.files?.[0];
+if(!file)return;
+
+if(!file.type.startsWith("image/")){
+toast("Выбери файл изображения");
+return;
+}
+
+if(file.size>15*1024*1024){
+toast("Фото слишком большое. Максимум 15 МБ");
+event.target.value="";
+return;
+}
+
+const reader=new FileReader();
+
+reader.onload=()=>{
+const img=new Image();
+
+img.onload=()=>{
+const side=Math.min(img.naturalWidth,img.naturalHeight);
+const sx=(img.naturalWidth-side)/2;
+const sy=(img.naturalHeight-side)/2;
+
+const canvas=document.createElement("canvas");
+canvas.width=256;
+canvas.height=256;
+
+const ctx=canvas.getContext("2d");
+ctx.drawImage(img,sx,sy,side,side,0,0,256,256);
+
+selectedAvatarData=canvas.toDataURL("image/jpeg",0.78);
+$("avatar").src=selectedAvatarData;
+
+toast("Фото выбрано. Теперь нажми «Сохранить профиль»");
+};
+
+img.onerror=()=>{
+toast("Не удалось открыть это изображение");
+};
+
+img.src=reader.result;
+};
+
+reader.onerror=()=>{
+toast("Не удалось прочитать файл");
+};
+
+reader.readAsDataURL(file);
+});
 
 function escapeHtml(value){
 return String(value??"").replace(/[&<>"']/g,c=>({
@@ -354,10 +418,22 @@ toast(e.message);
 
 window.saveProfile=async()=>{
 try{
+const payload={
+username:$("newUsername").value
+};
+
+if(selectedAvatarData){
+payload.avatar_data=selectedAvatarData;
+}
+
 await api("/api/profile",{
 method:"POST",
-body:JSON.stringify({username:$("newUsername").value})
+body:JSON.stringify(payload)
 });
+
+selectedAvatarData=null;
+$("avatarFile").value="";
+
 await loadMe();
 toast("Профиль сохранён");
 }catch(e){
