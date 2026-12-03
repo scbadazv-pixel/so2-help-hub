@@ -3,894 +3,798 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090b12">
-<title>GhostPlay</title>
+<title>GHOSTPLAY</title>
 <style>
-:root{color-scheme:dark;--bg:#090b12;--panel:#131722;--panel2:#1a2030;--text:#f4f6fb;--muted:#929bad;--accent:#8b5cf6;--line:#252c3b}
+:root{
+  color-scheme:dark;
+  --bg:#090b12;--panel:#131722;--panel2:#1a2030;
+  --text:#f4f6fb;--muted:#929bad;--accent:#8b5cf6;
+  --accent2:#6d42d8;--border:#252c3b;--green:#32d583;
+  --red:#f97066;--yellow:#fdb022;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
-header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#090b12;z-index:5}
-.logo{font-size:21px;font-weight:900;letter-spacing:1px}.logo span{color:var(--accent)}
-#headerUser{display:none!important}
-button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
-button.secondary{background:var(--panel2);border:1px solid var(--line)}
-button:disabled{opacity:.5;cursor:wait}
-main{max-width:1000px;margin:auto;padding:18px 15px 100px}
-.page{display:none}.page.active{display:block}
-h1{font-size:27px;margin:12px 0 18px}h2{font-size:19px;margin:0 0 12px}
-p{color:var(--muted);line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:12px}
-.stat{font-size:30px;font-weight:900;margin-top:8px}
-.small{font-size:12px;color:var(--muted)}
-.green{color:#39d98a}.purple{color:#b69aff}
-nav{position:fixed;bottom:0;left:0;right:0;background:#10141e;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:10}
-nav button{background:transparent;color:var(--muted);padding:9px 7px;font-size:12px;border-radius:9px}
-nav button.active{background:var(--panel2);color:white}
-input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0d111a;color:white;margin:6px 0 12px;font:inherit}
-textarea{min-height:100px;resize:vertical}
-label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Arial,sans-serif;min-height:100vh}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+a{color:#b69aff}
 .hidden{display:none!important}
-.item{padding:12px 0;border-bottom:1px solid var(--line)}
-#toast{position:fixed;bottom:85px;left:15px;right:15px;background:#282f40;padding:13px;border-radius:12px;display:none;z-index:20}
-#avatar{width:82px;height:82px;border-radius:50%;object-fit:cover;background:#252c3b;border:2px solid var(--accent)}
-.social-link{display:inline-block;margin:5px 8px 5px 0;color:#b69aff;overflow-wrap:anywhere}
-@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+h1,h2,h3,p{margin-top:0}
+h1{font-size:27px}
+h2{font-size:21px}
+h3{font-size:16px}
+#app{min-height:100vh}
+.topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border);background:#0d1019;position:sticky;top:0;z-index:10}
+.logo{font-size:22px;font-weight:900;letter-spacing:2px;color:white}
+.logo span{color:var(--accent)}
+.user-mini{display:flex;align-items:center;gap:10px;font-size:13px}
+.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#252b3a;border:1px solid var(--border)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1450px;margin:auto;min-height:calc(100vh - 64px)}
+.sidebar{padding:18px 12px;border-right:1px solid var(--border);background:#0d1019}
+.navbtn{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:transparent;border:0;color:#aab2c2;padding:13px 14px;border-radius:11px;margin:3px 0}
+.navbtn:hover,.navbtn.active{background:#211b35;color:white}
+.navbtn.active{box-shadow:inset 3px 0 var(--accent)}
+main{padding:26px;min-width:0}
+.page{display:none}.page.active{display:block}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:16px}
+.card h2,.card h3{margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.stat{background:var(--panel2);border:1px solid var(--border);border-radius:13px;padding:16px}
+.stat strong{font-size:24px;display:block;margin-top:8px}
+.btn{background:var(--accent);border:0;color:white;border-radius:10px;padding:11px 16px;font-weight:700}
+.btn:hover{background:var(--accent2)}
+.btn.secondary{background:#252c3b;color:#e5e9f2}
+.btn.danger{background:#7f2929}
+.btn.success{background:#126b4b}
+.btn.smallbtn{padding:7px 10px;font-size:12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+input,textarea,select{width:100%;background:#0c1019;color:white;border:1px solid #30394b;border-radius:10px;padding:12px;outline:none;margin:6px 0 12px}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+textarea{min-height:90px;resize:vertical}
+label{font-size:13px;color:#c3cada}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{min-width:0}
+.space{justify-content:space-between}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#28213e;color:#cbbaff;font-size:11px}
+.divider{height:1px;background:var(--border);margin:15px 0}
+.item{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:13px;margin:9px 0}
+.item p{margin:7px 0}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#242b3a;color:white;padding:12px 18px;border-radius:12px;z-index:100;box-shadow:0 8px 30px #0008;max-width:90%;text-align:center}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 20%,#21153c 0%,#090b12 55%)}
+.login-card{width:min(440px,100%);background:#111622;border:1px solid #303047;border-radius:22px;padding:34px;text-align:center;box-shadow:0 25px 80px #0008}
+.login-logo{font-size:34px;font-weight:900;letter-spacing:4px;margin-bottom:12px}
+.login-logo span{color:var(--accent)}
+.login-card p{color:var(--muted);line-height:1.6}
+.google-btn{width:100%;padding:14px;border-radius:12px;background:white;color:#222;border:0;font-weight:700;margin-top:16px}
+.profile-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.profile-avatar{width:88px;height:88px;border-radius:50%;object-fit:cover;background:#252b3a}
+.file-label{display:inline-block;padding:9px 12px;border:1px solid var(--border);border-radius:9px;cursor:pointer;font-size:13px}
+.news-image{max-width:100%;max-height:300px;object-fit:cover;border-radius:12px}
+.chatbox{height:300px;overflow:auto;background:#0b0f18;border:1px solid var(--border);border-radius:12px;padding:12px}
+.msg{max-width:85%;padding:10px 12px;border-radius:12px;background:#252c3b;margin:8px 0}
+.msg.mine{margin-left:auto;background:#4b3290}
+footer{padding:25px;text-align:center;color:#687184;font-size:12px}
+.mobile-nav{display:none}
+@media(max-width:800px){
+ .layout{display:block}.sidebar{display:none}
+ main{padding:16px 13px 90px}
+ .topbar{padding:0 13px}
+ .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:20;background:#101521;border-top:1px solid var(--border);overflow-x:auto;padding:7px 4px calc(7px + env(safe-area-inset-bottom))}
+ .mobile-nav button{flex:1;min-width:65px;background:transparent;border:0;color:#aab2c2;font-size:10px;padding:6px 3px}
+ .mobile-nav button.active{color:#c6aaff}
+ .mobile-nav span{display:block;font-size:18px;margin-bottom:3px}
+ .grid2{grid-template-columns:1fr}
+ h1{font-size:23px}
+}
 </style>
 </head>
 <body>
-
-<header>
-<div class="logo">GHOST<span>PLAY</span></div>
-<div id="headerUser" class="small">Не авторизован</div>
-</header>
-
-<main>
-
-<section id="loginPage" class="page active">
-<div class="card" style="margin-top:45px;text-align:center;padding:30px 20px">
-<div class="logo" style="font-size:34px">GHOST<span>PLAY</span></div>
-<h1>Играй. Побеждай. Развивайся.</h1>
-<p>Войди через Google, чтобы открыть свой профиль, матчи и кошелёк.</p>
-<button id="loginBtn" style="width:100%;margin-top:15px">Войти через Google</button>
-<p id="loginError"></p>
-</div>
-</section>
-
-<section id="homePage" class="page">
-<h1>Главная</h1>
-<div class="grid">
-<div class="card">
-<div class="small">Сейчас на сайте</div>
-<div class="stat green" id="onlineCount">—</div>
-<div class="small">Игроков онлайн</div>
-</div>
-<div class="card">
-<div class="small">Всего аккаунтов</div>
-<div class="stat purple" id="registeredCount">—</div>
-<div class="small">Зарегистрировано</div>
-</div>
-</div>
-<div class="card">
-<h2>Добро пожаловать в GhostPlay</h2>
-<p>Играй с другими пользователями, развивай профиль, вступай в кланы и участвуй в событиях.</p>
-<button onclick="showPage('matchesPage')">Перейти к матчам</button>
-</div>
-<div class="card">
-<h2>Последние новости</h2>
-<div id="homeNews" class="small">Загрузка новостей...</div>
-</div>
-</section>
-
-<section id="matchesPage" class="page">
-<h1>Матчи</h1>
-<div class="grid">
-<div class="card">
-<h2>Рейтинговые 1×1</h2>
-<p>Поиск соперника один на один.</p>
-<button onclick="joinMatch('1v1')">Найти матч</button>
-</div>
-<div class="card">
-<h2>Рейтинговые 2×2</h2>
-<p>Поиск командного матча.</p>
-<button onclick="joinMatch('2v2')">Найти матч</button>
-</div>
-<div class="card">
-<h2>Рейтинг</h2>
-<p>Лучшие игроки GhostPlay.</p>
-<button class="secondary" onclick="showPage('ratingPage')">Открыть рейтинг</button>
-</div>
-<div class="card">
-<h2>Турниры</h2>
-<p>Список турниров появится здесь.</p>
-</div>
-<div class="card">
-<h2>Кланы</h2>
-<p>Создание и поиск кланов.</p>
-<button class="secondary" onclick="showPage('clansPage')">Открыть кланы</button>
-</div>
-<div class="card">
-<h2>Общий чат</h2>
-<p>Публичные чаты будут доступны после подключения чата.</p>
-</div>
-</div>
-<div class="card">
-<button class="secondary" onclick="leaveMatch()">Покинуть очередь поиска</button>
-</div>
-</section>
-
-<section id="ratingPage" class="page">
-<h1>Рейтинг игроков</h1>
-<div class="card" id="ratingList">Загрузка...</div>
-</section>
-
-<section id="clansPage" class="page">
-<h1>Кланы</h1>
-<div class="card">
-<h2>Создать клан</h2>
-<input id="clanName" placeholder="Название клана">
-<input id="clanTag" placeholder="Тег, например GHOST">
-<button onclick="createClan()">Создать</button>
-</div>
-<div class="card">
-<h2>Все кланы</h2>
-<div id="clanList">Загрузка...</div>
-</div>
-</section>
-
-<section id="profilePage" class="page">
-<h1>Профиль</h1>
-
-<div class="card">
-<div class="row">
-<div style="min-width:0;flex:1">
-<h2 id="profileName">Игрок</h2>
-<div class="small" id="profileEmail"></div>
-</div>
-<img id="avatar" alt="Аватар профиля">
+<div id="loginScreen" class="login-wrap">
+  <div class="login-card">
+    <div class="login-logo">GHOST<span>PLAY</span></div>
+    <h2>Играй. Побеждай. Развивайся.</h2>
+    <p>Войди через Google, чтобы открыть свой профиль, матчи, друзей и кошелёк.</p>
+    <button class="google-btn" id="loginBtn">Войти через Google</button>
+    <p class="small" id="loginError"></p>
+  </div>
 </div>
 
-<input id="avatarFile" type="file" accept="image/*" hidden>
-<button type="button" class="secondary" style="width:100%;margin:12px 0" onclick="document.getElementById('avatarFile').click()">Выбрать фото из галереи</button>
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="logo">GHOST<span>PLAY</span></div>
+    <div class="user-mini">
+      <span id="headerName">Игрок</span>
+      <img id="headerAvatar" class="avatar" alt="Аватар">
+    </div>
+  </header>
 
-<label for="newUsername">Никнейм</label>
-<input id="newUsername" placeholder="Твой никнейм" maxlength="24">
+  <div class="layout">
+    <aside class="sidebar" id="sideNav">
+      <button class="navbtn active" data-page="home">🏠 Главная</button>
+      <button class="navbtn" data-page="matches">🎮 Матчи</button>
+      <button class="navbtn" data-page="rating">🏆 Рейтинг</button>
+      <button class="navbtn" data-page="clans">🛡️ Кланы</button>
+      <button class="navbtn" data-page="friends">👥 Друзья</button>
+      <button class="navbtn" data-page="messages">💬 Сообщения</button>
+      <button class="navbtn" data-page="battlepass">🎯 Battle Pass</button>
+      <button class="navbtn" data-page="wallet">💰 Кошелёк</button>
+      <button class="navbtn" data-page="partners">📣 Партнёрам</button>
+      <button class="navbtn" data-page="news">📰 Новости</button>
+      <button class="navbtn" data-page="profile">👤 Профиль</button>
+      <button class="navbtn hidden" data-page="admin" id="adminNav">⚙️ Админ-панель</button>
+      <div class="divider"></div>
+      <button class="navbtn" id="logoutBtn">↪ Выйти</button>
+    </aside>
 
-<label for="profileBio">Описание профиля</label>
-<textarea id="profileBio" maxlength="500" placeholder="Расскажи о себе, своей игре и достижениях..."></textarea>
+    <main>
+      <section class="page active" id="page-home">
+        <h1>Добро пожаловать в GHOSTPLAY</h1>
+        <p class="muted">Твоя игровая площадка. Играй, развивайся и получай GC Points.</p>
+        <div class="grid3">
+          <div class="stat"><span class="muted">GC Points</span><strong id="homeCoins">0</strong></div>
+          <div class="stat"><span class="muted">ELO</span><strong id="homeElo">1000</strong></div>
+          <div class="stat"><span class="muted">Матчи</span><strong id="homeMatches">0</strong></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2>Твой профиль</h2>
+          <div class="profile-head">
+            <img id="homeAvatar" class="profile-avatar" alt="Аватар">
+            <div><h3 id="homeName">Игрок</h3><p class="muted" id="homeBio">Добавь описание в профиле</p><span class="pill" id="homeBadge">Игрок GHOSTPLAY</span></div>
+          </div>
+          <div class="divider"></div>
+          <button class="btn" onclick="showPage('profile')">Открыть профиль</button>
+        </div>
+        <div class="card"><h2>Последние новости</h2><div id="homeNews" class="muted">Загрузка...</div></div>
+      </section>
 
-<h2 style="margin-top:15px">Мои социальные сети</h2>
+      <section class="page" id="page-matches">
+        <h1>Матчи</h1>
+        <div class="card">
+          <h2>Поиск матча</h2>
+          <p class="muted">Выбери режим и присоединяйся к поиску соперника.</p>
+          <select id="matchMode"><option value="1v1">1 на 1</option><option value="2v2">2 на 2</option><option value="5v5">5 на 5</option></select>
+          <div class="row"><button class="btn" id="joinMatchBtn">Найти матч</button><button class="btn secondary" id="leaveMatchBtn">Отменить поиск</button></div>
+          <p id="matchStatus" class="muted small"></p>
+        </div>
+        <div class="card"><h2>История матчей</h2><div id="matchHistory" class="muted">Загрузка...</div></div>
+      </section>
 
-<label for="profileTiktok">TikTok</label>
-<input id="profileTiktok" type="url" placeholder="https://www.tiktok.com/@username">
+      <section class="page" id="page-rating">
+        <h1>Рейтинг игроков</h1>
+        <div class="card"><div id="leaderboard">Загрузка рейтинга...</div></div>
+      </section>
 
-<label for="profileYoutube">YouTube</label>
-<input id="profileYoutube" type="url" placeholder="https://www.youtube.com/@username">
+      <section class="page" id="page-clans">
+        <h1>Кланы</h1>
+        <div class="card">
+          <h2>Создать клан</h2>
+          <input id="clanName" placeholder="Название клана">
+          <input id="clanTag" placeholder="Тег клана, например GHO">
+          <textarea id="clanDescription" placeholder="Описание клана"></textarea>
+          <button class="btn" id="createClanBtn">Создать клан</button>
+        </div>
+        <div class="card"><h2>Мой клан</h2><div id="myClan" class="muted">Загрузка...</div></div>
+        <div class="card"><h2>Список кланов</h2><div id="clanList">Загрузка...</div></div>
+      </section>
 
-<label for="profileTelegram">Telegram</label>
-<input id="profileTelegram" type="url" placeholder="https://t.me/username">
+      <section class="page" id="page-friends">
+        <h1>Друзья</h1>
+        <div class="card">
+          <h2>Найти игрока</h2>
+          <input id="friendSearch" placeholder="Введи ник игрока">
+          <button class="btn" id="friendSearchBtn">Поиск</button>
+          <div id="friendSearchResults"></div>
+        </div>
+        <div class="card"><h2>Заявки и друзья</h2><div id="friendsList">Загрузка...</div></div>
+      </section>
 
-<button id="saveProfileBtn" onclick="saveProfile()" style="width:100%;margin-top:8px">Сохранить профиль</button>
+      <section class="page" id="page-messages">
+        <h1>Сообщения</h1>
+        <div class="card">
+          <h2>Диалоги</h2><div id="conversations">Загрузка...</div>
+          <div class="divider"></div>
+          <h3 id="chatTitle">Выбери игрока для переписки</h3>
+          <div id="chatBox" class="chatbox"></div>
+          <form id="messageForm" class="row" style="margin-top:10px">
+            <input id="messageText" placeholder="Напиши сообщение..." style="flex:1;margin:0">
+            <button class="btn" type="submit">Отправить</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="page" id="page-battlepass">
+        <h1>Battle Pass</h1>
+        <div class="card">
+          <div class="row space"><div><h2>Сезон GHOSTPLAY</h2><p class="muted">Выполняй задания и получай GC Points.</p></div><span class="pill" id="premiumStatus">Бесплатный пропуск</span></div>
+          <h3>Активировать Premium</h3>
+          <div class="row"><input id="premiumCode" placeholder="Код Premium" style="flex:1"><button class="btn" id="activatePremiumBtn">Активировать</button></div>
+        </div>
+        <div class="card"><h2>Задания</h2><div id="battlepassTasks">Загрузка...</div></div>
+        <div class="card"><h2>Мои отправленные задания</h2><div id="mySubmissions">Загрузка...</div></div>
+      </section>
+
+      <section class="page" id="page-wallet">
+        <h1>Кошелёк</h1>
+        <div class="grid2">
+          <div class="stat"><span class="muted">Твой баланс</span><strong id="walletCoins">0 GC</strong></div>
+          <div class="stat"><span class="muted">Курс</span><strong>10 GC = 1 ₽</strong></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h2>Вывод средств</h2>
+          <p class="muted">Минимальная сумма — 200 GC Points (20 ₽). Выплаты обрабатываются вручную администрацией.</p>
+          <input id="withdrawAmount" type="number" min="200" step="10" placeholder="Сумма в GC Points">
+          <textarea id="withdrawDetails" placeholder="Реквизиты для выплаты и дополнительная информация"></textarea>
+          <button class="btn" id="withdrawBtn">Отправить заявку</button>
+        </div>
+        <div class="card"><h2>Заявки на вывод</h2><div id="withdrawalsList"></div></div>
+        <div class="card"><h2>История операций</h2><div id="transactionsList"></div></div>
+      </section>
+
+      <section class="page" id="page-partners">
+        <h1>GHOSTPLAY MEDIA</h1>
+        <div class="card">
+          <h2>Партнёрская программа</h2>
+          <p class="muted">Подавай заявку на сотрудничество. После одобрения появится личный кабинет партнёра.</p>
+          <input id="partnerSocial" placeholder="Ссылка на TikTok / YouTube / соцсеть">
+          <input id="partnerSubscribers" type="number" placeholder="Количество подписчиков">
+          <textarea id="partnerAbout" placeholder="Расскажи о себе и своём канале"></textarea>
+          <textarea id="partnerPlan" placeholder="Как ты планируешь продвигать GHOSTPLAY?"></textarea>
+          <button class="btn" id="partnerApplyBtn">Отправить заявку</button>
+        </div>
+        <div class="card"><h2>Кабинет партнёра</h2><div id="partnerCabinet">Загрузка...</div></div>
+      </section>
+
+      <section class="page" id="page-news">
+        <h1>Новости GHOSTPLAY</h1>
+        <div id="newsList">Загрузка...</div>
+      </section>
+
+      <section class="page" id="page-profile">
+        <h1>Мой профиль</h1>
+        <div class="card">
+          <div class="profile-head">
+            <img id="profileAvatar" class="profile-avatar" alt="Аватар">
+            <div><h2 id="profileHeading">Игрок</h2><p class="muted" id="profileEmail"></p>
+              <label class="file-label">Выбрать фото из галереи<input type="file" id="avatarFile" accept="image/*" class="hidden"></label>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <label>Никнейм</label><input id="profileUsername" maxlength="24" placeholder="Твой никнейм">
+          <label>Описание / статус</label><textarea id="profileBio" maxlength="300" placeholder="Расскажи о себе"></textarea>
+          <label>TikTok</label><input id="profileTikTok" placeholder="https://tiktok.com/@...">
+          <label>YouTube</label><input id="profileYouTube" placeholder="https://youtube.com/@...">
+          <label>Telegram</label><input id="profileTelegram" placeholder="https://t.me/...">
+          <button class="btn" id="saveProfileBtn">Сохранить профиль</button>
+        </div>
+        <div class="grid3">
+          <div class="stat"><span class="muted">ELO</span><strong id="profileElo">1000</strong></div>
+          <div class="stat"><span class="muted">Победы</span><strong id="profileWins">0</strong></div>
+          <div class="stat"><span class="muted">Поражения</span><strong id="profileLosses">0</strong></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-admin">
+        <h1>Админ-панель</h1>
+        <div class="card"><h2>Обзор</h2><div id="adminOverview">Загрузка...</div></div>
+        <div class="card">
+          <h2>Поиск игрока и управление GC Points</h2>
+          <input id="adminUserSearch" placeholder="Никнейм или UID">
+          <button class="btn" id="adminSearchBtn">Найти</button>
+          <div id="adminUsers"></div>
+          <div id="adminWalletTools" class="hidden">
+            <div class="divider"></div><h3 id="adminSelectedUser">Игрок</h3>
+            <input id="adminAmount" type="number" placeholder="Количество GC Points">
+            <input id="adminReason" placeholder="Причина начисления / списания">
+            <div class="row">
+              <button class="btn smallbtn" onclick="setAdminAmount(50)">+50</button>
+              <button class="btn smallbtn" onclick="setAdminAmount(100)">+100</button>
+              <button class="btn smallbtn" onclick="setAdminAmount(250)">+250</button>
+              <button class="btn smallbtn" onclick="setAdminAmount(500)">+500</button>
+              <button class="btn smallbtn" onclick="setAdminAmount(1000)">+1000</button>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn success" id="adminCreditBtn">Начислить</button>
+              <button class="btn danger" id="adminDebitBtn">Списать</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Новости</h2>
+          <input id="adminNewsTitle" placeholder="Заголовок новости">
+          <textarea id="adminNewsContent" placeholder="Текст новости"></textarea>
+          <input id="adminNewsImage" type="file" accept="image/*">
+          <button class="btn" id="adminNewsPublish">Опубликовать новость</button>
+        </div>
+        <div class="card">
+          <h2>Battle Pass — создать задание</h2>
+          <input id="adminTaskTitle" placeholder="Название задания">
+          <textarea id="adminTaskDescription" placeholder="Описание и условия"></textarea>
+          <div class="grid2">
+            <div><label>Награда GC Points</label><input id="adminTaskReward" type="number" min="0" placeholder="100"></div>
+            <div><label>Тип задания</label><select id="adminTaskType"><option value="daily">Ежедневное</option><option value="weekly">Еженедельное</option></select></div>
+            <div><label>Дорожка</label><select id="adminTaskTrack"><option value="free">Бесплатная</option><option value="premium">Premium</option></select></div>
+            <div><label>Срок выполнения</label><input id="adminTaskDeadline" type="date"></div>
+          </div>
+          <button class="btn" id="adminTaskCreate">Создать задание</button>
+          <div class="divider"></div><h3>Задания</h3><div id="adminTasksList"></div>
+        </div>
+        <div class="card"><h2>Проверка заданий Battle Pass</h2><div id="adminSubmissions"></div></div>
+        <div class="card"><h2>Заявки на вывод</h2><div id="adminWithdrawals"></div></div>
+        <div class="card"><h2>Заявки GHOSTPLAY MEDIA</h2><div id="adminPartnerApplications"></div></div>
+        <div class="card"><h2>Партнёры</h2><div id="adminPartners"></div></div>
+        <div class="card"><h2>Материалы партнёров</h2><div id="adminPartnerContent"></div></div>
+      </section>
+      <footer>GHOSTPLAY · Играй. Побеждай. Развивайся.</footer>
+    </main>
+  </div>
+
+  <nav class="mobile-nav">
+    <button class="active" data-page="home"><span>🏠</span>Главная</button>
+    <button data-page="matches"><span>🎮</span>Матчи</button>
+    <button data-page="friends"><span>👥</span>Друзья</button>
+    <button data-page="battlepass"><span>🎯</span>Pass</button>
+    <button data-page="wallet"><span>💰</span>Кошелёк</button>
+    <button data-page="profile"><span>👤</span>Профиль</button>
+    <button data-page="admin" id="mobileAdminNav" class="hidden"><span>⚙️</span>Админ</button>
+  </nav>
 </div>
 
-<div class="card">
-<h2>Мои ссылки</h2>
-<div id="profileSocialLinks" class="small">Добавь ссылки на свои социальные сети.</div>
-</div>
-
-<div class="grid">
-<div class="card"><div class="small">ELO</div><div class="stat" id="elo">1000</div></div>
-<div class="card"><div class="small">Победы</div><div class="stat" id="wins">0</div></div>
-<div class="card"><div class="small">Поражения</div><div class="stat" id="losses">0</div></div>
-<div class="card"><div class="small">Сыграно матчей</div><div class="stat" id="games">0</div></div>
-</div>
-
-<div class="card">
-<h2>Моя игра</h2>
-<p>Статистика, достижения и история матчей будут расширены в следующих модулях.</p>
-</div>
-<button class="secondary" onclick="logout()">Выйти из аккаунта</button>
-</section>
-
-<section id="walletPage" class="page">
-<h1>Кошелёк</h1>
-<div class="card">
-<div class="small">Баланс GC Points</div>
-<div class="stat purple" id="coinBalance">0 GC</div>
-</div>
-<div class="card">
-<h2>История операций</h2>
-<div id="transactions">Загрузка...</div>
-</div>
-</section>
-
-<section id="newsPage" class="page">
-<h1>Новости</h1>
-<div id="newsList" class="card">Загрузка...</div>
-</section>
-
-<section id="adminPage" class="page">
-<h1>Админ-панель</h1>
-<div class="card">
-<h2>Статистика сайта</h2>
-<div id="adminStats">Загрузка...</div>
-</div>
-<div class="card">
-<h2>Игроки</h2>
-<div id="adminUsers">Загрузка...</div>
-</div>
-<div class="card">
-<h2>Начислить GC Points</h2>
-<input id="creditUid" placeholder="UID игрока">
-<input id="creditAmount" type="number" min="1" placeholder="Количество GC Points">
-<input id="creditDescription" placeholder="Причина начисления">
-<button onclick="adminCredit()">Начислить</button>
-</div>
-<div class="card">
-<h2>Опубликовать новость</h2>
-<input id="newsTitle" placeholder="Заголовок">
-<textarea id="newsBody" placeholder="Текст новости"></textarea>
-<button onclick="adminNews()">Опубликовать</button>
-</div>
-</section>
-
-</main>
-
-<nav id="navigation" class="hidden">
-<button class="active" data-page="homePage">Главная</button>
-<button data-page="matchesPage">Матчи</button>
-<button data-page="walletPage">Кошелёк</button>
-<button data-page="newsPage">Новости</button>
-<button data-page="profilePage">Профиль</button>
-<button id="adminNav" class="hidden" data-page="adminPage">Админ</button>
-</nav>
-
-<div id="toast"></div>
+<div id="toast" class="hidden"></div>
 
 <script type="module">
-
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-
 import {
-getAuth,
-GoogleAuthProvider,
-signInWithPopup,
-browserLocalPersistence,
-setPersistence,
-onAuthStateChanged,
-signOut
+  getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,
+  signOut,setPersistence,browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
-const firebaseConfig = {
-apiKey: "AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",
-authDomain: "ghostplay-723db.firebaseapp.com",
-projectId: "ghostplay-723db",
-storageBucket: "ghostplay-723db.firebasestorage.app",
-messagingSenderId: "804316953631",
-appId: "1:804316953631:web:9289756ba2a8835692a",
-measurementId: "G-EZCY0FGB71"
+const firebaseConfig={
+  apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",
+  authDomain:"ghostplay-723db.firebaseapp.com",
+  projectId:"ghostplay-723db",
+  storageBucket:"ghostplay-723db.firebasestorage.app",
+  messagingSenderId:"804316953631",
+  appId:"1:804316953631:web:9289756ba2a8835692a",
+  measurementId:"G-EZCY0FGB71"
 };
 
-const ADMIN_UID = "PZWw93372Zfgq2WlxmE5A2NofIx2";
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const provider = new GoogleAuthProvider();
-
+const firebaseApp=initializeApp(firebaseConfig);
+const auth=getAuth(firebaseApp);
+const provider=new GoogleAuthProvider();
 provider.setCustomParameters({prompt:"select_account"});
 
-let currentUser = null;
-let idToken = null;
-let heartbeatTimer = null;
-let statsTimer = null;
-let authRun = 0;
-let selectedAvatarData = null;
-
-const $ = id => document.getElementById(id);
-
-const api = async (path,options={}) => {
-const headers = {...(options.headers||{})};
-const activeUser = auth.currentUser;
-const freshToken = activeUser ? await activeUser.getIdToken() : idToken;
-
-if(freshToken) headers.Authorization = "Bearer " + freshToken;
-if(options.body) headers["Content-Type"] = "application/json";
-
-const response = await fetch(path,{
-...options,
-headers,
-cache:"no-store"
-});
-
-const data = await response.json().catch(()=>({}));
-
-if(!response.ok || data.ok===false){
-const e = new Error(data.error || "Ошибка HTTP "+response.status);
-e.status = response.status;
-throw e;
-}
-
-return data;
+let currentUser=null;
+let me=null;
+let selectedAdminUid=null;
+let activeChatUid=null;
+let avatarData="";
+let newsCache=[];
+const $=id=>document.getElementById(id);
+const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate=value=>{
+  if(!value)return "";
+  const d=new Date(typeof value==="number"&&value<1e12?value*1000:value);
+  return isNaN(d)?"":d.toLocaleString("ru-RU");
 };
-
 function toast(message){
-$("toast").textContent = message;
-$("toast").style.display = "block";
-setTimeout(()=>$("toast").style.display="none",3000);
+  const el=$("toast");el.textContent=message;el.classList.remove("hidden");
+  clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.add("hidden"),3200);
 }
-
-function escapeHtml(value){
-return String(value??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;",
-"<":"&lt;",
-">":"&gt;",
-'"':"&quot;",
-"'":"&#39;"
-}[c]));
+function setText(id,value){if($(id))$(id).textContent=value??""}
+function showPage(name){
+  if(name==="admin"&&!me?.isAdmin){toast("Нет доступа");return}
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  $("page-"+name)?.classList.add("active");
+  document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));
+  const loaders={
+    home:loadHome,matches:loadMatches,rating:loadRating,clans:loadClans,
+    friends:loadFriends,messages:loadConversations,battlepass:loadBattlepass,
+    wallet:loadWallet,partners:loadPartner,news:loadNews,admin:loadAdmin
+  };
+  if(loaders[name])loaders[name]();
 }
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 
-function safeUrl(value){
-try{
-const url = new URL(String(value||""));
-if(url.protocol!=="https:" || url.username || url.password)return null;
-return url.href;
-}catch{
-return null;
+async function api(path,options={}){
+  const token=currentUser?await currentUser.getIdToken():null;
+  const headers={...(options.headers||{})};
+  if(token)headers.Authorization="Bearer "+token;
+  if(options.body!==undefined)headers["Content-Type"]="application/json";
+  const response=await fetch(path,{...options,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});
+  const raw=await response.text();
+  let data={};
+  try{data=raw?JSON.parse(raw):{}}catch{data={error:raw||"Ошибка сервера"}}
+  if(!response.ok)throw new Error(data.error||data.message||"Ошибка запроса ("+response.status+")");
+  return data;
 }
+async function safeApi(path,options){
+  try{return await api(path,options)}catch(e){toast(e.message);throw e}
 }
+const post=(path,body)=>api(path,{method:"POST",body});
 
-function formatDate(value){
-if(!value)return "";
-const d = typeof value==="number"
-? new Date(value*1000)
-: new Date(String(value).replace(" ","T"));
-
-return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
-}
-
-function renderSocialLinks(u){
-const links = [
-["TikTok",u.tiktok_url],
-["YouTube",u.youtube_url],
-["Telegram",u.telegram_url]
-];
-
-const html = links.map(([label,value])=>{
-const url = safeUrl(value);
-if(!url)return "";
-return `<a class="social-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
-}).filter(Boolean).join("");
-
-$("profileSocialLinks").innerHTML = html || "Добавь ссылки на свои социальные сети.";
-}
-
-window.showPage = async page => {
-
-document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-$(page)?.classList.add("active");
-
-document.querySelectorAll("nav button[data-page]").forEach(b=>{
-b.classList.toggle("active",b.dataset.page===page);
+$("loginBtn").onclick=async()=>{
+  $("loginError").textContent="";
+  try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,provider)}
+  catch(e){
+    $("loginError").textContent=e.code==="auth/popup-blocked"?"Браузер заблокировал окно Google. Разреши всплывающие окна для сайта.":e.message;
+  }
+};
+$("logoutBtn").onclick=async()=>{await signOut(auth)};
+onAuthStateChanged(auth,async user=>{
+  currentUser=user;
+  if(!user){
+    me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");return;
+  }
+  $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
+  try{
+    me=await api("/api/me");
+    updateIdentity();
+    const ref=new URLSearchParams(location.search).get("ref");
+    if(ref){localStorage.setItem("ghostplay_ref",ref);history.replaceState({},document.title,location.pathname)}
+    const savedRef=localStorage.getItem("ghostplay_ref");
+    if(savedRef){
+      try{await post("/api/referral/attach",{code:savedRef});localStorage.removeItem("ghostplay_ref")}catch(e){console.warn("Referral attach:",e.message)}
+    }
+    showPage("home");
+  }catch(e){toast("Не удалось загрузить профиль: "+e.message)}
 });
 
-try{
-if(page==="walletPage") await loadWallet();
-if(page==="newsPage") await loadNews();
-if(page==="ratingPage") await loadRating();
-if(page==="clansPage") await loadClans();
-if(page==="adminPage") await loadAdmin();
-if(page==="profilePage") await loadMe();
-}catch(e){
-toast(e.message);
+function avatarUrl(){
+  return me?.avatar_url||me?.photo_url||currentUser?.photoURL||"";
 }
+function updateIdentity(){
+  const name=me?.username||me?.nickname||currentUser?.displayName||"Игрок";
+  const avatar=avatarUrl();
+  setText("headerName",name);setText("homeName",name);setText("profileHeading",name);
+  setText("profileEmail",currentUser?.email||"");
+  setText("homeBio",me?.bio||"Добавь описание в профиле");
+  ["headerAvatar","homeAvatar","profileAvatar"].forEach(id=>{if($(id))$(id).src=avatar||""});
+  $("adminNav").classList.toggle("hidden",!me?.isAdmin);
+  $("mobileAdminNav").classList.toggle("hidden",!me?.isAdmin);
+  $("profileUsername").value=me?.username||"";
+  $("profileBio").value=me?.bio||"";
+  $("profileTikTok").value=me?.tiktok_url||"";
+  $("profileYouTube").value=me?.youtube_url||"";
+  $("profileTelegram").value=me?.telegram_url||"";
+  setText("profileElo",me?.elo??1000);
+  setText("profileWins",me?.wins??0);
+  setText("profileLosses",me?.losses??0);
+}
+async function loadHome(){
+  try{
+    const [stats,news]=await Promise.all([api("/api/stats"),api("/api/news")]);
+    setText("homeCoins",stats.coins??me?.coins??0);
+    setText("homeElo",stats.elo??me?.elo??1000);
+    setText("homeMatches",stats.matches??stats.played??0);
+    const list=Array.isArray(news)?news:(news.news||[]);
+    $("homeNews").innerHTML=list.slice(0,3).map(n=>`<div class="item"><b>${esc(n.title)}</b><p class="muted small">${esc(n.content||"")}</p></div>`).join("")||"Пока новостей нет.";
+  }catch(e){console.warn(e)}
+}
+async function loadMatches(){
+  try{
+    const d=await api("/api/matches/history");
+    const list=Array.isArray(d)?d:(d.matches||[]);
+    $("matchHistory").innerHTML=list.map(m=>`<div class="item"><b>${esc(m.mode||"Матч")}</b><span class="pill">${esc(m.status||"")}</span><p class="muted small">${fmtDate(m.created_at)}</p></div>`).join("")||'<div class="empty">История матчей пока пуста</div>';
+  }catch(e){}
+}
+$("joinMatchBtn").onclick=async()=>{
+  try{const d=await post("/api/matches/join",{mode:$("matchMode").value});setText("matchStatus",d.message||"Ты добавлен в очередь поиска матча.");toast("Поиск матча запущен")}
+  catch(e){}
+};
+$("leaveMatchBtn").onclick=async()=>{
+  try{await post("/api/matches/leave",{});setText("matchStatus","Поиск отменён.");toast("Поиск отменён")}catch(e){}
+};
+async function loadRating(){
+  try{
+    const d=await api("/api/leaderboard");const list=Array.isArray(d)?d:(d.players||d.leaderboard||[]);
+    $("leaderboard").innerHTML=list.map((p,i)=>`<div class="item row space"><div><b>${i+1}. ${esc(p.username||p.nickname||"Игрок")}</b><div class="muted small">ELO: ${esc(p.elo??1000)}</div></div><span class="pill">${esc(p.wins??0)} побед</span></div>`).join("")||'<div class="empty">Пока нет игроков в рейтинге</div>';
+  }catch(e){}
+}
+async function loadClans(){
+  try{
+    const [all,mine]=await Promise.all([api("/api/clans"),api("/api/clans/me")]);
+    const clans=Array.isArray(all)?all:(all.clans||[]);
+    const clan=mine?.clan||mine;
+    $("myClan").innerHTML=clan?.id?`<div class="item"><h3>${esc(clan.name)} <span class="pill">${esc(clan.tag||"")}</span></h3><p>${esc(clan.description||"")}</p></div>`:"Ты пока не состоишь в клане.";
+    $("clanList").innerHTML=clans.map(c=>`<div class="item row space"><div><b>${esc(c.name)}</b> <span class="pill">${esc(c.tag||"")}</span><p class="muted small">${esc(c.description||"")}</p></div><button class="btn smallbtn" onclick="joinClan('${esc(c.id)}')">Вступить</button></div>`).join("")||'<div class="empty">Кланов пока нет</div>';
+  }catch(e){}
+}
+window.joinClan=async id=>{try{await post("/api/clans/join",{clan_id:id});toast("Заявка отправлена");loadClans()}catch(e){}};
+$("createClanBtn").onclick=async()=>{
+  try{await post("/api/clans",{name:$("clanName").value,tag:$("clanTag").value,description:$("clanDescription").value});toast("Клан создан");loadClans()}
+  catch(e){}
+};
+async function loadFriends(){
+  try{
+    const d=await api("/api/friends");const list=Array.isArray(d)?d:(d.friends||[]);
+    $("friendsList").innerHTML=list.map(f=>{
+      const incoming=f.friend_uid===me.uid&&f.status==="pending";
+      const outgoing=f.uid===me.uid&&f.status==="pending";
+      const other=incoming?f.uid:f.friend_uid;
+      const name=f.username||f.friend_username||f.nickname||other;
+      if(incoming)return `<div class="item row space"><div><b>${esc(name)}</b><div class="muted small">Входящая заявка</div></div><div class="row"><button class="btn smallbtn" onclick="friendRespond('${esc(f.id)}','accept')">Принять</button><button class="btn danger smallbtn" onclick="friendRespond('${esc(f.id)}','reject')">Отклонить</button></div></div>`;
+      if(outgoing)return `<div class="item"><b>${esc(name)}</b><p class="muted small">Заявка отправлена</p></div>`;
+      return `<div class="item row space"><b>${esc(name)}</b><div class="row"><button class="btn smallbtn" onclick="openChat('${esc(other)}','${esc(name)}')">Написать</button><button class="btn secondary smallbtn" onclick="removeFriend('${esc(other)}')">Удалить</button></div></div>`;
+    }).join("")||'<div class="empty">Пока нет друзей и заявок</div>';
+  }catch(e){}
+}
+window.friendRespond=async(id,action)=>{try{await post("/api/friends/respond",{id,action});toast("Готово");loadFriends()}catch(e){}};
+window.removeFriend=async friend_uid=>{try{await post("/api/friends/remove",{friend_uid});toast("Игрок удалён из друзей");loadFriends()}catch(e){}};
+$("friendSearchBtn").onclick=async()=>{
+  const q=$("friendSearch").value.trim();if(!q)return toast("Введи никнейм");
+  try{
+    const d=await api("/api/friends/search?q="+encodeURIComponent(q));const list=Array.isArray(d)?d:(d.players||[]);
+    $("friendSearchResults").innerHTML=list.map(p=>`<div class="item row space"><div><b>${esc(p.username||p.nickname||"Игрок")}</b><div class="muted small">${esc(p.uid)}</div></div><button class="btn smallbtn" onclick="addFriend('${esc(p.uid)}')">Добавить</button></div>`).join("")||'<div class="empty">Игроки не найдены</div>';
+  }catch(e){}
+};
+window.addFriend=async friend_uid=>{try{await post("/api/friends/add",{friend_uid});toast("Заявка отправлена");loadFriends()}catch(e){}};
 
+async function loadConversations(){
+  try{
+    const d=await api("/api/messages/conversations");const list=Array.isArray(d)?d:(d.conversations||[]);
+    $("conversations").innerHTML=list.map(c=>{
+      const uid=c.uid||c.other_uid||c.friend_uid;
+      const name=c.username||c.nickname||uid;
+      return `<div class="item row space"><div><b>${esc(name)}</b><p class="muted small">${esc(c.last_message||c.content||"")}</p></div><button class="btn smallbtn" onclick="openChat('${esc(uid)}','${esc(name)}')">Открыть</button></div>`;
+    }).join("")||'<div class="empty">Диалогов пока нет. Найди игрока в разделе «Друзья» и напиши ему.</div>';
+  }catch(e){}
+}
+window.openChat=async(uid,name)=>{
+  activeChatUid=uid;setText("chatTitle",name||"Переписка");
+  showPage("messages");await loadChat();
+};
+async function loadChat(){
+  if(!activeChatUid)return;
+  try{
+    const d=await api("/api/messages?uid="+encodeURIComponent(activeChatUid));const list=Array.isArray(d)?d:(d.messages||[]);
+    $("chatBox").innerHTML=list.map(m=>`<div class="msg ${m.sender_uid===me.uid?"mine":""}"><div>${esc(m.content)}</div><div class="small muted">${fmtDate(m.created_at)}</div></div>`).join("");
+    $("chatBox").scrollTop=$("chatBox").scrollHeight;
+  }catch(e){}
+}
+$("messageForm").onsubmit=async e=>{
+  e.preventDefault();const content=$("messageText").value.trim();
+  if(!activeChatUid)return toast("Сначала выбери диалог");
+  if(!content)return;
+  try{await post("/api/messages",{receiver_uid:activeChatUid,content});$("messageText").value="";await loadChat();loadConversations()}
+  catch(e){}
 };
 
-document.querySelectorAll("nav button[data-page]").forEach(b=>{
-b.addEventListener("click",()=>showPage(b.dataset.page));
-});
-
-async function loadStats(){
-try{
-const d = await api("/api/stats");
-$("onlineCount").textContent = d.online??0;
-$("registeredCount").textContent = d.registered??0;
-}catch(e){
-console.warn("Stats:",e);
+async function loadBattlepass(){
+  try{
+    const [d,s]=await Promise.all([api("/api/battlepass"),api("/api/battlepass/submissions")]);
+    const tasks=d.tasks||[];
+    setText("premiumStatus",d.isPremium?"Premium активен":"Бесплатный пропуск");
+    $("battlepassTasks").innerHTML=tasks.map(t=>`<div class="item">
+      <div class="row space"><b>${esc(t.title)}</b><span class="pill">${t.track==="premium"?"PREMIUM":"FREE"} · ${t.task_type==="weekly"?"Еженедельно":"Ежедневно"}</span></div>
+      <p>${esc(t.description||"")}</p><p class="muted small">Награда: ${esc(t.reward)} GC Points ${t.deadline?" · До "+esc(t.deadline):""}</p>
+      <div class="row"><input id="proof-${esc(t.id)}" placeholder="Ссылка на фото или выбери файл" style="flex:1">
+      <label class="file-label">Фото<input type="file" accept="image/*" class="hidden" onchange="uploadProofFile('${esc(t.id)}',this)"></label>
+      <button class="btn smallbtn" onclick="submitTask('${esc(t.id)}')">Отправить</button></div>
+    </div>`).join("")||'<div class="empty">Активных заданий пока нет</div>';
+    const submissions=s.submissions||s||[];
+    $("mySubmissions").innerHTML=(Array.isArray(submissions)?submissions:[]).map(x=>`<div class="item"><b>${esc(x.title||"Задание")}</b><span class="pill">${esc(x.status||"На проверке")}</span>${x.admin_reason?`<p class="muted small">${esc(x.admin_reason)}</p>`:""}</div>`).join("")||'<div class="empty">Ты ещё не отправлял задания</div>';
+  }catch(e){}
 }
-}
-
-async function heartbeat(){
-if(!currentUser)return;
-try{
-await api("/api/heartbeat",{method:"POST"});
-await loadStats();
-}catch(e){
-console.warn("Heartbeat:",e);
-}
-}
-
-async function loadMe(){
-
-const d = await api("/api/me");
-const u = d.user||{};
-
-$("profileName").textContent = u.username||"Игрок";
-$("profileEmail").textContent = u.email||currentUser?.email||"";
-$("newUsername").value = u.username||"";
-$("profileBio").value = u.bio||"";
-$("profileTiktok").value = u.tiktok_url||"";
-$("profileYoutube").value = u.youtube_url||"";
-$("profileTelegram").value = u.telegram_url||"";
-
-$("avatar").src = u.photo_url||currentUser?.photoURL||"";
-
-$("elo").textContent = u.elo??1000;
-$("wins").textContent = u.wins??0;
-$("losses").textContent = u.losses??0;
-$("games").textContent = u.games_played??0;
-
-$("coinBalance").textContent = (u.coins??0)+" GC";
-
-renderSocialLinks(u);
-}
+window.uploadProofFile=async(id,input)=>{
+  const file=input.files?.[0];if(!file)return;
+  try{const data=await compressImage(file,700,0.65);$("proof-"+id).value=data;toast("Фото добавлено")}
+  catch(e){toast("Не удалось обработать фото")}
+};
+window.submitTask=async task_id=>{
+  const proof_url=$("proof-"+task_id).value.trim();
+  if(!proof_url)return toast("Добавь ссылку или фото-доказательство");
+  try{await post("/api/battlepass/submit",{task_id,proof_url});toast("Задание отправлено на проверку");loadBattlepass()}
+  catch(e){}
+};
+$("activatePremiumBtn").onclick=async()=>{
+  try{await post("/api/premium/activate",{code:$("premiumCode").value.trim()});toast("Premium активирован");$("premiumCode").value="";loadBattlepass()}
+  catch(e){}
+};
 
 async function loadWallet(){
-
-const d = await api("/api/wallet");
-
-$("coinBalance").textContent = (d.coins??0)+" GC";
-
-const list = d.transactions||[];
-
-$("transactions").innerHTML = list.length
-? list.map(t=>`
-<div class="item">
-<b>${escapeHtml(t.description||t.type||"Операция")}</b>
-<div class="small">${formatDate(t.created_at)}</div>
-<b>${Number(t.amount)>0?"+":""}${escapeHtml(t.amount)} GC</b>
-</div>
-`).join("")
-: "Операций пока нет";
-
+  try{
+    const d=await api("/api/wallet");setText("walletCoins",(d.coins??0)+" GC");setText("homeCoins",d.coins??0);
+    $("transactionsList").innerHTML=(d.transactions||[]).map(t=>`<div class="item row space"><div><b>${esc(t.description||t.type||"Операция")}</b><p class="muted small">${fmtDate(t.created_at)}</p></div><b>${Number(t.amount)>0?"+":""}${esc(t.amount)} GC</b></div>`).join("")||'<div class="empty">Операций пока нет</div>';
+    $("withdrawalsList").innerHTML=(d.withdrawals||[]).map(w=>`<div class="item"><b>${esc(w.amount)} GC</b><span class="pill">${esc(w.status)}</span><p class="muted small">${fmtDate(w.created_at)}</p></div>`).join("")||'<div class="empty">Заявок пока нет</div>';
+  }catch(e){}
 }
-
+$("withdrawBtn").onclick=async()=>{
+  const amount=Number($("withdrawAmount").value),details=$("withdrawDetails").value.trim();
+  if(!Number.isInteger(amount)||amount<200)return toast("Минимальный вывод — 200 GC Points");
+  if(!details)return toast("Укажи реквизиты для выплаты");
+  try{await post("/api/withdrawals",{amount,details});toast("Заявка отправлена");$("withdrawAmount").value="";$("withdrawDetails").value="";loadWallet()}
+  catch(e){}
+};
 async function loadNews(){
-
-const d = await api("/api/news");
-
-const html = (d.news||[]).map(n=>`
-<div class="item">
-<h2>${escapeHtml(n.title)}</h2>
-<p>${escapeHtml(n.body??n.content??"")}</p>
-<div class="small">${formatDate(n.created_at)}</div>
-</div>
-`).join("") || "Новостей пока нет";
-
-$("newsList").innerHTML = html;
-$("homeNews").innerHTML = html;
-
+  try{
+    const d=await api("/api/news");newsCache=Array.isArray(d)?d:(d.news||[]);
+    $("newsList").innerHTML=newsCache.map(n=>`<article class="card">${n.image_data?`<img class="news-image" src="${esc(n.image_data)}" alt="">`:""}<h2>${esc(n.title)}</h2><p>${esc(n.content||"")}</p><p class="muted small">${fmtDate(n.created_at)}</p></article>`).join("")||'<div class="card empty">Новостей пока нет</div>';
+  }catch(e){}
 }
-
-async function loadRating(){
-
-const d = await api("/api/leaderboard");
-const players = d.players||d.leaderboard||d.users||[];
-
-$("ratingList").innerHTML = players.map((p,i)=>`
-<div class="item row">
-<b>#${i+1} ${escapeHtml(p.username)}</b>
-<b>${escapeHtml(p.elo)} ELO</b>
-</div>
-`).join("") || "Игроков пока нет";
-
+async function loadPartner(){
+  try{
+    const d=await api("/api/partner/me");
+    const p=d.partner||d;
+    if(p?.status||p?.referral_code){
+      const code=p.referral_code||p.code||"";
+      const link=location.origin+"/?ref="+encodeURIComponent(code);
+      $("partnerCabinet").innerHTML=`
+        <div class="item"><b>Статус:</b> ${esc(p.status||"Активен")}<p class="muted small">GC Points начисляются по правилам партнёрской программы.</p></div>
+        <div class="item"><b>Твоя реферальная ссылка</b><input id="partnerLink" readonly value="${esc(link)}"><button class="btn smallbtn" onclick="copyText('${esc(link)}')">Скопировать ссылку</button></div>
+        <div class="grid3"><div class="stat">Переходы<strong>${esc(p.clicks??0)}</strong></div><div class="stat">Регистрации<strong>${esc(p.registrations??0)}</strong></div><div class="stat">Начислено<strong>${esc(p.earnings??0)} GC</strong></div></div>
+        <div class="divider"></div><h3>Отправить материал</h3>
+        <input id="partnerContentTitle" placeholder="Название публикации"><input id="partnerContentUrl" placeholder="Ссылка на публикацию">
+        <button class="btn" onclick="sendPartnerContent()">Отправить материал</button>
+        <div class="divider"></div><h3>Коды Premium</h3><div id="partnerCodes">Коды отображаются после выдачи администрацией.</div>`;
+    }else{
+      $("partnerCabinet").innerHTML='<div class="empty">Пока нет одобренной партнёрской заявки. Заполни форму выше.</div>';
+    }
+  }catch(e){$("partnerCabinet").textContent="Пока нет данных партнёра."}
 }
+window.copyText=async text=>{try{await navigator.clipboard.writeText(text);toast("Скопировано")}catch(e){toast("Не удалось скопировать")}};
+window.sendPartnerContent=async()=>{
+  try{await post("/api/partner/content",{title:$("partnerContentTitle").value,url:$("partnerContentUrl").value});toast("Материал отправлен");loadPartner()}
+  catch(e){}
+};
+$("partnerApplyBtn").onclick=async()=>{
+  try{
+    await post("/api/partner/apply",{social_url:$("partnerSocial").value,subscribers:Number($("partnerSubscribers").value)||0,about:$("partnerAbout").value,promotion_plan:$("partnerPlan").value});
+    toast("Заявка отправлена на рассмотрение");
+  }catch(e){}
+};
 
-async function loadClans(){
-
-const d = await api("/api/clans");
-
-$("clanList").innerHTML = (d.clans||[]).map(c=>`
-<div class="item">
-<b>${c.tag?"["+escapeHtml(c.tag)+"] ":""}${escapeHtml(c.name)}</b>
-<div class="small">Участников: ${escapeHtml(c.members??0)}</div>
-</div>
-`).join("") || "Кланов пока нет";
-
+async function compressImage(file,maxSize=256,quality=0.78){
+  if(!file.type.startsWith("image/"))throw new Error("Это не изображение");
+  const img=new Image(),url=URL.createObjectURL(file);
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});
+  const scale=Math.min(1,maxSize/Math.max(img.width,img.height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+  canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+  URL.revokeObjectURL(url);
+  let q=quality,data=canvas.toDataURL("image/jpeg",q);
+  while(data.length>280000&&q>0.35){q-=0.08;data=canvas.toDataURL("image/jpeg",q)}
+  if(data.length>300000)throw new Error("Фото слишком большое");
+  return data;
 }
+$("avatarFile").onchange=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+    avatarData=await compressImage(file,256,0.78);
+    $("profileAvatar").src=avatarData;toast("Фото готово. Нажми «Сохранить профиль»");
+  }catch(err){toast(err.message)}
+};
+$("saveProfileBtn").onclick=async()=>{
+  try{
+    const body={
+      username:$("profileUsername").value.trim(),
+      bio:$("profileBio").value.trim(),
+      tiktok_url:$("profileTikTok").value.trim(),
+      youtube_url:$("profileYouTube").value.trim(),
+      telegram_url:$("profileTelegram").value.trim()
+    };
+    if(avatarData)body.avatar_data=avatarData;
+    me=await post("/api/profile",body);avatarData="";
+    const refreshed=await api("/api/me");me=refreshed;updateIdentity();toast("Профиль сохранён");
+  }catch(e){}
+};
 
+/* ADMIN */
 async function loadAdmin(){
-
-if(!currentUser||currentUser.uid!==ADMIN_UID){
-throw new Error("Нет доступа к админ-панели");
+  if(!me?.isAdmin)return;
+  try{
+    const d=await api("/api/admin/overview");
+    $("adminOverview").innerHTML=Object.entries(d).filter(([k,v])=>typeof v==="number"||typeof v==="string").map(([k,v])=>`<div class="item row space"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")||"Обзор загружен";
+  }catch(e){}
+  loadAdminTasks();loadAdminSubmissions();loadAdminWithdrawals();loadAdminPartnerApplications();loadAdminPartners();loadAdminPartnerContent();
 }
-
-const d = await api("/api/admin/overview");
-
-$("adminStats").innerHTML = `
-Аккаунтов: ${escapeHtml(d.registered??0)}<br>
-Заявок на вывод: ${escapeHtml(d.pendingWithdrawals??0)}<br>
-Заданий на проверке: ${escapeHtml(d.pendingTasks??0)}<br>
-Матчей в базе: ${escapeHtml(d.matches??0)}
-`;
-
-const ud = await api("/api/admin/users");
-
-$("adminUsers").innerHTML = (ud.users||[]).map(u=>`
-<div class="item">
-<b>${escapeHtml(u.username)}</b>
-<div class="small">${escapeHtml(u.email)}</div>
-<div class="small">UID: ${escapeHtml(u.uid)}</div>
-<div class="small">Баланс: ${escapeHtml(u.coins)} GC Points · ELO: ${escapeHtml(u.elo)}</div>
-<div>${u.is_banned?"Заблокирован":"Активен"}</div>
-<button class="secondary" data-uid="${escapeHtml(u.uid)}" data-ban="${u.is_banned?"0":"1"}">
-${u.is_banned?"Разблокировать":"Заблокировать"}
-</button>
-</div>
-`).join("") || "Игроков пока нет";
-
-$("adminUsers").querySelectorAll("button[data-uid]").forEach(b=>{
-b.addEventListener("click",async()=>{
-try{
-await api("/api/admin/ban",{
-method:"POST",
-body:JSON.stringify({
-uid:b.dataset.uid,
-banned:b.dataset.ban==="1"
-})
-});
-toast("Статус игрока обновлён");
-await loadAdmin();
-}catch(e){
-toast(e.message);
-}
-});
-});
-
-}
-
-// Обработка фото профиля
-
-$("avatarFile").addEventListener("change",event=>{
-
-const file = event.target.files?.[0];
-if(!file)return;
-
-if(!file.type.startsWith("image/")){
-toast("Выбери файл изображения");
-return;
-}
-
-const reader = new FileReader();
-
-reader.onload = ()=>{
-
-const img = new Image();
-
-img.onload = ()=>{
-
-const side = Math.min(img.naturalWidth,img.naturalHeight);
-const sx = (img.naturalWidth-side)/2;
-const sy = (img.naturalHeight-side)/2;
-
-const canvas = document.createElement("canvas");
-canvas.width = 256;
-canvas.height = 256;
-
-const ctx = canvas.getContext("2d");
-
-ctx.drawImage(img,sx,sy,side,side,0,0,256,256);
-
-let quality = 0.78;
-selectedAvatarData = canvas.toDataURL("image/jpeg",quality);
-
-while(selectedAvatarData.length>280000 && quality>0.25){
-quality -= 0.08;
-selectedAvatarData = canvas.toDataURL("image/jpeg",quality);
-}
-
-if(selectedAvatarData.length>300000){
-selectedAvatarData = null;
-toast("Фото слишком большое. Выбери другое изображение.");
-return;
-}
-
-$("avatar").src = selectedAvatarData;
-toast("Фото выбрано. Нажми «Сохранить профиль»");
-
+$("adminSearchBtn").onclick=async()=>{
+  try{
+    const d=await api("/api/admin/users?q="+encodeURIComponent($("adminUserSearch").value.trim()));
+    const list=Array.isArray(d)?d:(d.users||[]);
+    $("adminUsers").innerHTML=list.map(u=>`<div class="item row space"><div><b>${esc(u.username||u.nickname||"Игрок")}</b><div class="muted small">${esc(u.uid)} · ${esc(u.coins??0)} GC</div></div><button class="btn smallbtn" onclick="selectAdminUser('${esc(u.uid)}','${esc(u.username||u.nickname||"Игрок")}')">Выбрать</button></div>`).join("")||'<div class="empty">Игроки не найдены</div>';
+  }catch(e){}
 };
-
-img.onerror = ()=>toast("Не удалось открыть это изображение");
-img.src = reader.result;
-
+window.selectAdminUser=(uid,name)=>{
+  selectedAdminUid=uid;$("adminSelectedUser").textContent=name+" · "+uid;$("adminWalletTools").classList.remove("hidden");
 };
-
-reader.onerror = ()=>toast("Не удалось прочитать фото");
-reader.readAsDataURL(file);
-
-});
-
-// Сохранение собственного профиля
-
-window.saveProfile = async()=>{
-
-const b = $("saveProfileBtn");
-b.disabled = true;
-b.textContent = "Сохраняем...";
-
-try{
-
-const payload = {
-username:$("newUsername").value.trim(),
-bio:$("profileBio").value.trim(),
-tiktok_url:$("profileTiktok").value.trim(),
-youtube_url:$("profileYoutube").value.trim(),
-telegram_url:$("profileTelegram").value.trim()
+window.setAdminAmount=value=>$("adminAmount").value=value;
+async function adminWallet(operation){
+  if(!selectedAdminUid)return toast("Сначала выбери игрока");
+  const amount=Number($("adminAmount").value);
+  if(!Number.isInteger(amount)||amount<=0)return toast("Укажи корректную сумму");
+  try{
+    await post("/api/admin/wallet/credit",{uid:selectedAdminUid,amount,description:$("adminReason").value.trim()||"Операция администратора",operation});
+    toast(operation==="credit"?"GC Points начислены":"GC Points списаны");$("adminAmount").value="";$("adminReason").value="";$("adminSearchBtn").click();
+  }catch(e){}
+}
+$("adminCreditBtn").onclick=()=>adminWallet("credit");
+$("adminDebitBtn").onclick=()=>adminWallet("debit");
+$("adminNewsPublish").onclick=async()=>{
+  try{
+    let image_data="";
+    const file=$("adminNewsImage").files?.[0];
+    if(file)image_data=await compressImage(file,900,0.72);
+    await post("/api/admin/news",{title:$("adminNewsTitle").value,content:$("adminNewsContent").value,image_data});
+    toast("Новость опубликована");$("adminNewsTitle").value="";$("adminNewsContent").value="";$("adminNewsImage").value="";
+  }catch(e){}
 };
-
-if(selectedAvatarData){
-payload.avatar_data = selectedAvatarData;
-}
-
-await api("/api/profile",{
-method:"POST",
-body:JSON.stringify(payload)
-});
-
-selectedAvatarData = null;
-$("avatarFile").value = "";
-
-await loadMe();
-
-toast("Профиль сохранён");
-
-}catch(e){
-toast(e.message);
-}finally{
-b.disabled = false;
-b.textContent = "Сохранить профиль";
-}
-
+$("adminTaskCreate").onclick=async()=>{
+  try{
+    await post("/api/admin/battlepass/tasks",{
+      title:$("adminTaskTitle").value,
+      description:$("adminTaskDescription").value,
+      reward:Number($("adminTaskReward").value)||0,
+      task_type:$("adminTaskType").value,
+      track:$("adminTaskTrack").value,
+      deadline:$("adminTaskDeadline").value||null
+    });
+    toast("Задание создано");$("adminTaskTitle").value="";$("adminTaskDescription").value="";loadAdminTasks();
+  }catch(e){}
 };
-
-window.joinMatch = async mode=>{
-
-try{
-const d = await api("/api/matches/join",{
-method:"POST",
-body:JSON.stringify({mode})
-});
-toast(d.message||"Вы добавлены в очередь");
-}catch(e){
-toast(e.message);
+async function loadAdminTasks(){
+  try{
+    const d=await api("/api/admin/battlepass/tasks");const list=Array.isArray(d)?d:(d.tasks||[]);
+    $("adminTasksList").innerHTML=list.map(t=>`<div class="item row space"><div><b>${esc(t.title)}</b><p class="muted small">${esc(t.track)} · ${esc(t.task_type)} · ${esc(t.reward)} GC</p></div><button class="btn smallbtn secondary" onclick="toggleTask('${esc(t.id)}',${t.active?0:1})">${t.active?"Отключить":"Включить"}</button></div>`).join("")||"Заданий пока нет";
+  }catch(e){}
 }
-
+window.toggleTask=async(id,active)=>{try{await post("/api/admin/battlepass/task-toggle",{id,active:!!active});loadAdminTasks();toast("Статус задания изменён")}catch(e){}};
+async function loadAdminSubmissions(){
+  try{
+    const d=await api("/api/admin/battlepass/submissions");const list=Array.isArray(d)?d:(d.submissions||[]);
+    $("adminSubmissions").innerHTML=list.map(s=>`<div class="item"><b>${esc(s.username||s.uid||"Игрок")}</b> · ${esc(s.title||"Задание")}<p class="muted small">${esc(s.status||"На проверке")} · ${fmtDate(s.created_at)}</p>${s.proof_url?`<p><a href="${esc(s.proof_url)}" target="_blank" rel="noopener">Открыть доказательство</a></p>`:""}<input id="subreason-${esc(s.id)}" placeholder="Причина отказа (если отклоняешь)"><div class="row"><button class="btn success smallbtn" onclick="reviewSubmission('${esc(s.id)}','approve')">Одобрить</button><button class="btn danger smallbtn" onclick="reviewSubmission('${esc(s.id)}','reject')">Отклонить</button></div></div>`).join("")||'<div class="empty">Нет заданий на проверке</div>';
+  }catch(e){}
+}
+window.reviewSubmission=async(id,action)=>{
+  try{await post("/api/admin/battlepass/review",{id,action,reason:$("subreason-"+id)?.value||""});toast("Решение сохранено");loadAdminSubmissions()}
+  catch(e){}
 };
-
-window.leaveMatch = async()=>{
-
-try{
-await api("/api/matches/leave",{method:"POST"});
-toast("Вы вышли из очереди");
-}catch(e){
-toast(e.message);
+async function loadAdminWithdrawals(){
+  try{
+    const d=await api("/api/admin/withdrawals");const list=Array.isArray(d)?d:(d.withdrawals||[]);
+    $("adminWithdrawals").innerHTML=list.map(w=>`<div class="item"><b>${esc(w.username||w.uid)} · ${esc(w.amount)} GC</b><p>${esc(w.details||"")}</p><p class="muted small">${esc(w.status)} · ${fmtDate(w.created_at)}</p><input id="withdrawreason-${esc(w.id)}" placeholder="Причина отказа"><div class="row"><button class="btn success smallbtn" onclick="reviewWithdrawal('${esc(w.id)}','approve')">Одобрить</button><button class="btn danger smallbtn" onclick="reviewWithdrawal('${esc(w.id)}','reject')">Отклонить</button></div></div>`).join("")||'<div class="empty">Заявок нет</div>';
+  }catch(e){}
 }
-
+window.reviewWithdrawal=async(id,action)=>{
+  try{await post("/api/admin/withdrawals/review",{id,action,reason:$("withdrawreason-"+id)?.value||""});toast("Заявка обработана");loadAdminWithdrawals()}
+  catch(e){}
 };
-
-window.createClan = async()=>{
-
-try{
-await api("/api/clans",{
-method:"POST",
-body:JSON.stringify({
-name:$("clanName").value,
-tag:$("clanTag").value
-})
-});
-toast("Клан создан");
-await loadClans();
-}catch(e){
-toast(e.message);
+async function loadAdminPartnerApplications(){
+  try{
+    const d=await api("/api/admin/partners/applications");const list=Array.isArray(d)?d:(d.applications||[]);
+    $("adminPartnerApplications").innerHTML=list.map(a=>`<div class="item"><b>${esc(a.username||a.uid)}</b><p>${esc(a.social_url||"")}</p><p class="muted small">Подписчики: ${esc(a.subscribers??0)}</p><p>${esc(a.about||"")}</p><p>${esc(a.promotion_plan||"")}</p><input id="partnerreason-${esc(a.id)}" placeholder="Причина отказа"><div class="row"><button class="btn success smallbtn" onclick="reviewPartnerApplication('${esc(a.id)}','approve')">Одобрить</button><button class="btn danger smallbtn" onclick="reviewPartnerApplication('${esc(a.id)}','reject')">Отклонить</button></div></div>`).join("")||'<div class="empty">Новых заявок нет</div>';
+  }catch(e){}
 }
-
+window.reviewPartnerApplication=async(id,action)=>{
+  try{await post("/api/admin/partners/review",{id,action,reason:$("partnerreason-"+id)?.value||""});toast("Заявка обработана");loadAdminPartnerApplications();loadAdminPartners()}
+  catch(e){}
 };
-
-window.adminCredit = async()=>{
-
-try{
-await api("/api/admin/wallet/credit",{
-method:"POST",
-body:JSON.stringify({
-uid:$("creditUid").value,
-amount:Number($("creditAmount").value),
-description:$("creditDescription").value
-})
-});
-toast("GC Points начислены");
-await loadAdmin();
-}catch(e){
-toast(e.message);
+async function loadAdminPartners(){
+  try{
+    const d=await api("/api/admin/partners");const list=Array.isArray(d)?d:(d.partners||[]);
+    $("adminPartners").innerHTML=list.map(p=>`<div class="item row space"><div><b>${esc(p.username||p.uid)}</b><p class="muted small">${esc(p.referral_code||"")} · ${p.active?"Активен":"Отключён"}</p></div><button class="btn smallbtn secondary" onclick="togglePartner('${esc(p.uid)}',${p.active?0:1})">${p.active?"Отключить":"Включить"}</button></div>`).join("")||'<div class="empty">Партнёров пока нет</div>';
+  }catch(e){}
 }
-
+window.togglePartner=async(uid,active)=>{try{await post("/api/admin/partners/toggle",{uid,active:!!active});toast("Статус изменён");loadAdminPartners()}catch(e){}};
+async function loadAdminPartnerContent(){
+  try{
+    const d=await api("/api/admin/partners/content");const list=Array.isArray(d)?d:(d.content||[]);
+    $("adminPartnerContent").innerHTML=list.map(c=>`<div class="item"><b>${esc(c.title)}</b><p><a href="${esc(c.url)}" target="_blank" rel="noopener">Открыть публикацию</a></p><p class="muted small">${esc(c.username||c.uid)} · ${esc(c.status||"На проверке")}</p><input id="contentreward-${esc(c.id)}" type="number" min="0" max="500" placeholder="Награда 0–500 GC Points"><input id="contentreason-${esc(c.id)}" placeholder="Комментарий"><div class="row"><button class="btn success smallbtn" onclick="reviewPartnerContent('${esc(c.id)}','approve')">Одобрить</button><button class="btn danger smallbtn" onclick="reviewPartnerContent('${esc(c.id)}','reject')">Отклонить</button></div></div>`).join("")||'<div class="empty">Материалов на проверке нет</div>';
+  }catch(e){}
+}
+window.reviewPartnerContent=async(id,action)=>{
+  try{
+    const reward=Math.min(500,Math.max(0,Number($("contentreward-"+id)?.value)||0));
+    await post("/api/admin/partners/content/review",{id,action,reward,reason:$("contentreason-"+id)?.value||""});
+    toast("Материал обработан");loadAdminPartnerContent();
+  }catch(e){}
 };
-
-window.adminNews = async()=>{
-
-try{
-await api("/api/admin/news",{
-method:"POST",
-body:JSON.stringify({
-title:$("newsTitle").value,
-body:$("newsBody").value
-})
-});
-
-toast("Новость опубликована");
-$("newsTitle").value="";
-$("newsBody").value="";
-await loadNews();
-
-}catch(e){
-toast(e.message);
-}
-
-};
-
-// Вход через Google — пока оставлен прежним
-
-$("loginBtn").addEventListener("click",async()=>{
-
-const b = $("loginBtn");
-$("loginError").textContent = "";
-b.disabled = true;
-b.textContent = "Открываем Google…";
-
-try{
-
-await setPersistence(auth,browserLocalPersistence);
-
-const credential = await signInWithPopup(auth,provider);
-
-currentUser = credential.user;
-idToken = await credential.user.getIdToken(true);
-
-console.info("Google sign-in successful:",credential.user.uid);
-
-}catch(e){
-
-console.error("Google popup error:",e);
-
-let message = e.code||e.message||"Неизвестная ошибка";
-
-if(e.code==="auth/popup-blocked"){
-message="Браузер заблокировал окно Google. Разреши всплывающие окна для сайта.";
-}
-if(e.code==="auth/popup-closed-by-user"){
-message="Окно Google было закрыто до завершения входа.";
-}
-if(e.code==="auth/unauthorized-domain"){
-message="Firebase не разрешил домен GhostPlay.";
-}
-if(e.code==="auth/operation-not-supported-in-this-environment"){
-message="Этот способ входа не поддерживается браузером.";
-}
-
-$("loginError").textContent = "Ошибка входа: "+message;
-toast(message);
-
-b.disabled = false;
-b.textContent = "Войти через Google";
-
-}
-
-});
-
-window.logout = async()=>{
-
-try{
-await signOut(auth);
-location.reload();
-}catch(e){
-toast(e.message);
-}
-
-};
-
-// Проверка авторизации
-
-onAuthStateChanged(auth,async user=>{
-
-const run = ++authRun;
-currentUser = user;
-
-if(heartbeatTimer)clearInterval(heartbeatTimer);
-if(statsTimer)clearInterval(statsTimer);
-
-heartbeatTimer = null;
-statsTimer = null;
-
-if(!user){
-
-idToken = null;
-
-$("loginPage").classList.add("active");
-$("navigation").classList.add("hidden");
-$("adminNav").classList.add("hidden");
-
-$("loginBtn").disabled = false;
-$("loginBtn").textContent = "Войти через Google";
-
-return;
-
-}
-
-$("loginError").textContent = "";
-
-try{
-
-await user.reload();
-if(run!==authRun)return;
-
-idToken = await user.getIdToken(true);
-
-if(!idToken){
-throw new Error("Firebase не выдал токен");
-}
-
-console.info("Firebase UID:",user.uid);
-
-let me;
-
-try{
-me = await api("/api/me");
-}catch(firstError){
-if(firstError.status!==401)throw firstError;
-idToken = await user.getIdToken(true);
-me = await api("/api/me");
-}
-
-if(run!==authRun)return;
-
-$("loginPage").classList.remove("active");
-$("navigation").classList.remove("hidden");
-$("adminNav").classList.toggle("hidden",user.uid!==ADMIN_UID);
-
-await loadMe();
-if(run!==authRun)return;
-
-await loadStats();
-await loadNews();
-await heartbeat();
-
-if(run!==authRun)return;
-
-await showPage("homePage");
-
-heartbeatTimer = setInterval(heartbeat,30000);
-statsTimer = setInterval(loadStats,30000);
-
-}catch(e){
-
-console.error("Ошибка авторизации GhostPlay:",e);
-
-$("loginPage").classList.add("active");
-$("navigation").classList.add("hidden");
-
-const message = e.status===401
-? "Worker отклонил Firebase-токен. Нужно проверить проверку токена в worker.js."
-: (e.message||"Неизвестная ошибка");
-
-$("loginError").textContent = message;
-toast(message);
-
-}
-
-});
-
-loadStats();
 
 </script>
 </body>
