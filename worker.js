@@ -118,7 +118,6 @@ async function one(db, sql, ...values) {
 async function run(db, sql, ...values) {
   return db.prepare(sql).bind(...values).run();
 }
-
 function publicUser(user) {
   return {
     uid: user.uid,
@@ -237,8 +236,8 @@ async function handle(request, env) {
       if (avatar.length > 300000) {
         return error("Фото слишком большое. Выбери другое.");
       }
-
-      if (avatar && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
+    }
+          if (avatar && !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
         return error("Неподдерживаемый формат изображения");
       }
     }
@@ -313,14 +312,15 @@ async function handle(request, env) {
       users: leaders
     });
   }
-    if (path === "/api/matches/join" && method === "POST") {
+
+  if (path === "/api/matches/join" && method === "POST") {
     const data = await body(request);
     const mode = String(data.mode || "1v1");
     if (!["1v1", "2v2"].includes(mode)) return error("Неизвестный режим");
-    await run(db, `
-      INSERT INTO match_queue (uid, mode) VALUES (?, ?)
-      ON CONFLICT(uid) DO UPDATE SET mode = excluded.mode, created_at = CURRENT_TIMESTAMP
-    `, uid, mode);
+
+    await run(db, "DELETE FROM match_queue WHERE uid = ?", uid);
+    await run(db, "INSERT INTO match_queue (uid, mode) VALUES (?, ?)", uid, mode);
+
     return response({ ok: true, status: "searching", mode });
   }
 
@@ -357,8 +357,7 @@ async function handle(request, env) {
 
     const existing = await one(db, "SELECT clan_id FROM clan_members WHERE uid = ?", uid);
     if (existing) return error("Ты уже состоишь в клане");
-
-    const result = await run(
+        const result = await run(
       db,
       "INSERT INTO clans (name, description, owner_uid) VALUES (?, ?, ?)",
       name, description, uid
@@ -478,7 +477,7 @@ async function handle(request, env) {
     const content = String(data.content || data.message || "").trim();
 
     if (!receiver || receiver === uid) return error("Некорректный получатель");
-    if (!content || content.length > 2000) return error("Некорректное сообщение");
+        if (!content || content.length > 2000) return error("Некорректное сообщение");
 
     const target = await one(db, "SELECT uid FROM users WHERE uid = ?", receiver);
     if (!target) return error("Получатель не найден");
@@ -598,7 +597,7 @@ async function handle(request, env) {
   }
 
   if (path === "/api/battlepass/submissions" && method === "GET") {
-    const submissions = await all(db, `
+        const submissions = await all(db, `
       SELECT s.*, t.title, t.description, t.reward
       FROM battlepass_submissions s
       JOIN battlepass_tasks t ON t.id = s.task_id
@@ -608,7 +607,11 @@ async function handle(request, env) {
 
     return response({ ok: true, submissions });
   }
-    if (path === "/api/battlepass/submissions" && method === "POST") {
+
+  if (
+    (path === "/api/battlepass/submissions" || path === "/api/battlepass/submit") &&
+    method === "POST"
+  ) {
     const data = await body(request);
     const taskID = Number(data.task_id || data.taskId);
     const proofURL = String(data.proof_url || data.proofUrl || "").trim();
@@ -718,7 +721,7 @@ async function handle(request, env) {
       `);
 
       return response({ ok: true, users });
-    }
+          }
 
     if (path === "/api/admin/ban" && method === "POST") {
       const data = await body(request);
@@ -831,8 +834,7 @@ async function handle(request, env) {
 
       return response({ ok: true });
     }
-
-    if (path === "/api/admin/battlepass/tasks" && method === "GET") {
+        if (path === "/api/admin/battlepass/tasks" && method === "GET") {
       const tasks = await all(
         db,
         "SELECT * FROM battlepass_tasks ORDER BY id DESC"
@@ -846,7 +848,6 @@ async function handle(request, env) {
       const title = String(data.title || "").trim();
       const description = String(data.description || "").trim();
       const reward = Math.floor(Number(data.reward));
-      const taskType = String(data.task_type || data.type || "daily");
 
       if (!title) return error("Укажи название задания");
       if (!Number.isInteger(reward) || reward < 0) {
@@ -854,9 +855,9 @@ async function handle(request, env) {
       }
 
       const result = await run(db, `
-        INSERT INTO battlepass_tasks (title, description, reward, task_type)
-        VALUES (?, ?, ?, ?)
-      `, title, description, reward, taskType);
+        INSERT INTO battlepass_tasks (title, description, reward, active)
+        VALUES (?, ?, ?, 1)
+      `, title, description, reward);
 
       return response({
         ok: true,
@@ -902,7 +903,7 @@ async function handle(request, env) {
 
       const updated = await run(db, `
         UPDATE battlepass_submissions
-        SET status = ?, admin_reason = ?, reviewed_at = CURRENT_TIMESTAMP
+        SET status = ?, admin_reason = ?
         WHERE id = ? AND status = 'pending'
       `, decision, reason, id);
 
@@ -924,8 +925,7 @@ async function handle(request, env) {
         reward: decision === "approved" ? submission.reward : 0
       });
     }
-
-    if (path === "/api/admin/battlepass/premium" && method === "POST") {
+        if (path === "/api/admin/battlepass/premium" && method === "POST") {
       const data = await body(request);
       const target = String(data.uid || "");
       const enabled = data.enabled !== false && data.premium !== false;
