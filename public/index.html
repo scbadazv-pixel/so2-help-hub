@@ -172,12 +172,6 @@ label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
 <label for="profileTelegram">Telegram</label>
 <input id="profileTelegram" type="url" placeholder="https://t.me/username">
 
-<label for="profileOtherLabel">Название другой соцсети</label>
-<input id="profileOtherLabel" maxlength="40" placeholder="Например, Discord">
-
-<label for="profileOtherUrl">Ссылка на другую соцсеть</label>
-<input id="profileOtherUrl" type="url" placeholder="https://...">
-
 <button id="saveProfileBtn" onclick="saveProfile()" style="width:100%;margin-top:8px">Сохранить профиль</button>
 </div>
 
@@ -360,8 +354,7 @@ function renderSocialLinks(u){
 const links = [
 ["TikTok",u.tiktok_url],
 ["YouTube",u.youtube_url],
-["Telegram",u.telegram_url],
-[u.other_label||"Другая ссылка",u.other_url]
+["Telegram",u.telegram_url]
 ];
 
 const html = links.map(([label,value])=>{
@@ -431,8 +424,6 @@ $("profileBio").value = u.bio||"";
 $("profileTiktok").value = u.tiktok_url||"";
 $("profileYoutube").value = u.youtube_url||"";
 $("profileTelegram").value = u.telegram_url||"";
-$("profileOtherLabel").value = u.other_label||"";
-$("profileOtherUrl").value = u.other_url||"";
 
 $("avatar").src = u.photo_url||currentUser?.photoURL||"";
 
@@ -636,9 +627,7 @@ username:$("newUsername").value.trim(),
 bio:$("profileBio").value.trim(),
 tiktok_url:$("profileTiktok").value.trim(),
 youtube_url:$("profileYoutube").value.trim(),
-telegram_url:$("profileTelegram").value.trim(),
-other_label:$("profileOtherLabel").value.trim(),
-other_url:$("profileOtherUrl").value.trim()
+telegram_url:$("profileTelegram").value.trim()
 };
 
 if(selectedAvatarData){
