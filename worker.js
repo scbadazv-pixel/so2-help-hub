@@ -976,7 +976,14 @@ async function handle(request, env) {
         pendingBattlepass: pendingBP?.count || 0
       });
     }
-            LIMIT 500
+                if (path === "/api/admin/users" && method === "GET") {
+      const users = await all(db, `
+        SELECT uid, email, username, username AS display_name,
+          photo_url, created_at, last_seen, is_banned, ban_reason,
+          elo, wins, losses, games_played, coins, is_premium
+        FROM users
+        ORDER BY created_at DESC
+        LIMIT 500
       `);
 
       return response({ ok: true, users });
