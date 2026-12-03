@@ -249,6 +249,7 @@ async function handle(request, env) {
   if (!env.DB) {
     return error("D1 binding DB не настроен", 500);
   }
+    }
 
   if (!path.startsWith("/api/")) {
     if (!env.ASSETS) {
@@ -498,11 +499,11 @@ async function handle(request, env) {
          WHERE cm.clan_id = c.id) AS members
       FROM clans c
       ORDER BY members DESC
+      LIMIT 100
     `);
 
     return response({ ok: true, clans });
   }
-
   if (path === "/api/clans" && method === "POST") {
     const data = await body(request);
     const name = String(data.name || "").trim();
@@ -539,10 +540,7 @@ async function handle(request, env) {
       uid
     );
 
-    return response({
-      ok: true,
-      id: clanID
-    });
+    return response({ ok: true, id: clanID });
   }
 
   if (path === "/api/clans/me" && method === "GET") {
@@ -554,11 +552,7 @@ async function handle(request, env) {
     `, uid);
 
     if (!clan) {
-      return response({
-        ok: true,
-        clan: null,
-        members: []
-      });
+      return response({ ok: true, clan: null, members: [] });
     }
 
     const members = await all(db, `
@@ -568,11 +562,7 @@ async function handle(request, env) {
       WHERE cm.clan_id = ?
     `, clan.id);
 
-    return response({
-      ok: true,
-      clan,
-      members
-    });
+    return response({ ok: true, clan, members });
   }
 
   if (path === "/api/clans/join" && method === "POST") {
@@ -589,9 +579,7 @@ async function handle(request, env) {
       uid
     );
 
-    if (existing) {
-      return error("Ты уже состоишь в клане");
-    }
+    if (existing) return error("Ты уже состоишь в клане");
 
     const clan = await one(
       db,
@@ -599,9 +587,7 @@ async function handle(request, env) {
       clanID
     );
 
-    if (!clan) {
-      return error("Клан не найден");
-    }
+    if (!clan) return error("Клан не найден");
 
     await run(
       db,
@@ -649,9 +635,7 @@ async function handle(request, env) {
       friendUID
     );
 
-    if (!target) {
-      return error("Игрок не найден");
-    }
+    if (!target) return error("Игрок не найден");
 
     await run(
       db,
@@ -705,9 +689,7 @@ async function handle(request, env) {
       receiver
     );
 
-    if (!target) {
-      return error("Получатель не найден");
-    }
+    if (!target) return error("Получатель не найден");
 
     await run(
       db,
@@ -748,6 +730,12 @@ async function handle(request, env) {
     await run(
       db,
       "INSERT INTO community_messages (uid, content) VALUES (?, ?)",
+      uid,
+      content
+    );
+
+    return response({ ok: true });
+  }
       uid,
       content
     );
@@ -988,17 +976,7 @@ async function handle(request, env) {
         pendingBattlepass: pendingBP?.count || 0
       });
     }
-
-    if (path === "/api/admin/users" && method === "GET") {
-      const users = await all(db, `
-        SELECT uid, email, username,
-          username AS display_name,
-          photo_url, created_at, last_seen,
-          is_banned, ban_reason, elo, wins, losses,
-          games_played, coins, is_premium
-        FROM users
-        ORDER BY created_at DESC
-        LIMIT 500
+            LIMIT 500
       `);
 
       return response({ ok: true, users });
