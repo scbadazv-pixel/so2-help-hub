@@ -49,7 +49,6 @@ letter-spacing:1px
 
 .logo span{color:var(--accent)}
 
-/* Скрываем имя Google в шапке */
 #headerUser{display:none!important}
 
 button{
@@ -326,7 +325,6 @@ min-width:0
 </div>
 </section>
 
-<!-- ПРОФИЛЬ -->
 <section id="profilePage" class="page">
 <h1>Профиль</h1>
 
@@ -341,20 +339,17 @@ min-width:0
 
 <div class="avatar-box">
 <img id="avatar" alt="Аватар" src="">
+
 <div class="avatar-actions">
-<input
-id="avatarFile"
-type="file"
-accept="image/*"
-hidden
->
+<input id="avatarFile" type="file" accept="image/*" hidden>
+
 <button
 type="button"
 class="secondary"
-onclick="document.getElementById('avatarFile').click()"
->
+onclick="document.getElementById('avatarFile').click()">
 Выбрать фото из галереи
 </button>
+
 <div class="small" style="margin-top:7px">
 Выбери фотографию из телефона
 </div>
@@ -462,14 +457,14 @@ onclick="document.getElementById('avatarFile').click()"
 
 <script type="module">
 
-import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {
+initializeApp
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 
 import {
 getAuth,
 GoogleAuthProvider,
 signInWithPopup,
-signInWithRedirect,
-getRedirectResult,
 browserLocalPersistence,
 setPersistence,
 onAuthStateChanged,
@@ -477,7 +472,7 @@ signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const firebaseConfig={
-apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",
+apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TC",
 authDomain:"ghostplay-723db.firebaseapp.com",
 projectId:"ghostplay-723db",
 storageBucket:"ghostplay-723db.firebasestorage.app",
@@ -492,18 +487,22 @@ const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const provider=new GoogleAuthProvider();
 
-provider.setCustomParameters({prompt:"select_account"});
+provider.setCustomParameters({
+prompt:"select_account"
+});
 
 let currentUser=null;
 let heartbeatTimer=null;
 let statsTimer=null;
 let authRun=0;
-
-/* Выбранный аватар */
 let selectedAvatarData=null;
 
 const $=id=>document.getElementById(id);
 
+/* Постоянная авторизация Firebase */
+await setPersistence(auth,browserLocalPersistence);
+
+/* УВЕДОМЛЕНИЯ */
 function toast(message){
 $("toast").textContent=message;
 $("toast").style.display="block";
@@ -513,6 +512,7 @@ $("toast").style.display="none";
 },3500);
 }
 
+/* ЗАЩИТА HTML */
 function escapeHtml(value){
 return String(value??"").replace(/[&<>"']/g,c=>({
 "&":"&amp;",
@@ -545,7 +545,6 @@ throw new Error("Нет авторизации Firebase. Войди через G
 }
 
 const token=await user.getIdToken(false);
-
 const headers={...(options.headers||{})};
 
 headers.Authorization="Bearer "+token;
@@ -589,25 +588,6 @@ throw error;
 return data;
 }
 
-/* GOOGLE REDIRECT */
-try{
-
-await setPersistence(auth,browserLocalPersistence);
-
-const redirectResult=await getRedirectResult(auth);
-
-if(redirectResult?.user){
-console.log("Google redirect завершён:",redirectResult.user.uid);
-}
-
-}catch(error){
-
-console.error("Google redirect result error:",error);
-
-$("loginError").textContent=
-"Ошибка возврата от Google: "+(error.code||error.message);
-}
-
 /* НАВИГАЦИЯ */
 window.showPage=async page=>{
 
@@ -641,7 +621,7 @@ showPage(button.dataset.page);
 });
 
 /* ЗАГРУЗКА И ОБРАБОТКА ФОТО */
-$("avatarFile").addEventListener("change",async event=>{
+$("avatarFile").addEventListener("change",event=>{
 
 const file=event.target.files?.[0];
 
@@ -649,6 +629,7 @@ if(!file)return;
 
 if(!file.type.startsWith("image/")){
 toast("Выбери изображение");
+event.target.value="";
 return;
 }
 
@@ -658,12 +639,10 @@ event.target.value="";
 return;
 }
 
-try{
-
-toast("Обрабатываем фотографию...");
-
 const imageUrl=URL.createObjectURL(file);
 const image=new Image();
+
+toast("Обрабатываем фотографию...");
 
 image.onload=()=>{
 
@@ -683,20 +662,25 @@ const sy=(image.height-cropSize)/2;
 
 ctx.drawImage(
 image,
-sx,
-sy,
-cropSize,
-cropSize,
-0,
-0,
-size,
-size
+sx,sy,cropSize,cropSize,
+0,0,size,size
 );
 
 /* Сжимаем фотографию */
-selectedAvatarData=canvas.toDataURL("image/jpeg",0.65);
+let quality=0.65;
+let data=canvas.toDataURL("image/jpeg",quality);
 
-/* Показываем предпросмотр */
+/* Уменьшаем размер, если фотография слишком большая */
+while(data.length>280000&&quality>0.25){
+quality-=0.1;
+data=canvas.toDataURL("image/jpeg",quality);
+}
+
+if(data.length>300000){
+throw new Error("Не удалось достаточно сжать фотографию");
+}
+
+selectedAvatarData=data;
 $("avatar").src=selectedAvatarData;
 
 URL.revokeObjectURL(imageUrl);
@@ -706,7 +690,8 @@ toast("Фото выбрано. Нажми «Сохранить профиль»
 }catch(error){
 
 console.error(error);
-toast("Не удалось обработать фотографию");
+URL.revokeObjectURL(imageUrl);
+toast(error.message||"Не удалось обработать фотографию");
 
 }
 
@@ -718,13 +703,6 @@ toast("Не удалось открыть фотографию");
 };
 
 image.src=imageUrl;
-
-}catch(error){
-
-console.error(error);
-toast("Ошибка обработки фотографии");
-
-}
 
 });
 
@@ -753,7 +731,6 @@ if(!currentUser)return;
 try{
 
 await api("/api/heartbeat",{method:"POST"});
-
 await loadStats();
 
 }catch(error){
@@ -768,7 +745,6 @@ console.warn("Heartbeat:",error);
 async function loadMe(){
 
 const d=await api("/api/me");
-
 const u=d.user||{};
 
 $("profileName").textContent=u.username||"Игрок";
@@ -811,7 +787,6 @@ body:JSON.stringify(body)
 });
 
 selectedAvatarData=null;
-
 $("avatarFile").value="";
 
 await loadMe();
@@ -821,7 +796,6 @@ toast("Профиль успешно сохранён");
 }catch(error){
 
 console.error("Save profile:",error);
-
 toast(error.message);
 
 }finally{
@@ -948,7 +922,6 @@ banned:button.dataset.ban==="1"
 });
 
 toast("Статус игрока обновлён");
-
 await loadAdmin();
 
 }catch(error){
@@ -988,7 +961,6 @@ window.leaveMatch=async()=>{
 try{
 
 await api("/api/matches/leave",{method:"POST"});
-
 toast("Вы вышли из очереди");
 
 }catch(error){
@@ -1013,7 +985,6 @@ tag:$("clanTag").value
 });
 
 toast("Клан создан");
-
 await loadClans();
 
 }catch(error){
@@ -1039,7 +1010,6 @@ description:$("creditDescription").value
 });
 
 toast("GC начислены");
-
 await loadAdmin();
 
 }catch(error){
@@ -1078,7 +1048,7 @@ toast(error.message);
 
 };
 
-/* ВХОД ЧЕРЕЗ GOOGLE */
+/* ВХОД ЧЕРЕЗ GOOGLE — ТОЛЬКО POPUP */
 $("loginBtn").addEventListener("click",async()=>{
 
 const button=$("loginBtn");
@@ -1086,47 +1056,15 @@ const errorBox=$("loginError");
 
 errorBox.textContent="";
 button.disabled=true;
-button.textContent="Подключаем Google…";
-
-try{
-
-await setPersistence(auth,browserLocalPersistence);
+button.textContent="Открываем Google…";
 
 try{
 
 const result=await signInWithPopup(auth,provider);
 
-console.log("Google popup login:",result.user.uid);
+console.log("Google login:",result.user.uid);
 
-errorBox.textContent="Google подключён. Проверяем аккаунт…";
-
-}catch(popupError){
-
-console.warn("Popup login error:",popupError);
-
-const code=popupError.code||"";
-
-const canFallback=[
-"auth/popup-blocked",
-"auth/popup-closed-by-user",
-"auth/cancelled-popup-request",
-"auth/operation-not-supported-in-this-environment",
-"auth/web-storage-unsupported"
-].some(item=>code===item);
-
-if(canFallback){
-
-button.textContent="Открываем Google…";
-
-await signInWithRedirect(auth,provider);
-
-return;
-
-}
-
-throw popupError;
-
-}
+errorBox.textContent="Вход выполнен. Проверяем аккаунт…";
 
 }catch(error){
 
@@ -1140,7 +1078,7 @@ message="Этот домен не разрешён в Firebase Authentication.";
 
 }else if(error.code==="auth/popup-blocked"){
 
-message="Браузер заблокировал окно Google. Разреши всплывающие окна.";
+message="Браузер заблокировал окно Google. Попробуй открыть сайт в Safari.";
 
 }else if(error.code==="auth/popup-closed-by-user"){
 
@@ -1153,6 +1091,10 @@ message="Проблема с интернет-соединением. Попро
 }else if(error.code==="auth/invalid-api-key"){
 
 message="Firebase API key указан неверно.";
+
+}else if(error.code==="auth/operation-not-supported-in-this-environment"){
+
+message="Этот браузер не поддерживает вход через всплывающее окно.";
 
 }
 
@@ -1171,7 +1113,6 @@ window.logout=async()=>{
 try{
 
 await signOut(auth);
-
 location.reload();
 
 }catch(error){
@@ -1251,8 +1192,6 @@ if(run!==authRun)return;
 
 $("loginPage").classList.remove("active");
 $("navigation").classList.remove("hidden");
-
-/* Имя Google в шапке скрыто */
 
 $("adminNav").classList.toggle(
 "hidden",
