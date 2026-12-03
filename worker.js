@@ -26,12 +26,10 @@ async function authenticate(request, env) {
   const header = request.headers.get("Authorization") || "";
   const match = header.match(/^Bearer\s+(.+)$/i);
   const token = match ? match[1].trim() : "";
-
   if (!token) return { error: "Firebase: сайт не передал токен авторизации." };
   if (!env.FIREBASE_API_KEY) return { error: "Firebase: FIREBASE_API_KEY не настроен в Cloudflare." };
 
   let result, data;
-
   try {
     result = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`, {
       method: "POST",
@@ -69,16 +67,11 @@ async function authenticate(request, env) {
 }
 
 function isAdmin(uid, env) {
-  return String(env.ADMIN_UIDS || "")
-    .split(",")
-    .map(x => x.trim())
-    .filter(Boolean)
-    .includes(uid);
+  return String(env.ADMIN_UIDS || "").split(",").map(x => x.trim()).filter(Boolean).includes(uid);
 }
 
 async function ensureUser(db, identity) {
   const username = identity.name || identity.email.split("@")[0] || "Игрок";
-
   await db.prepare(`
     INSERT INTO users (uid, email, username, photo_url, last_seen)
     VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
@@ -101,21 +94,15 @@ async function requireUser(request, env) {
 
   const identity = result.identity;
   const user = await ensureUser(env.DB, identity);
-
   if (!user) return { response: error("Не удалось создать профиль пользователя", 500) };
   if (user.is_banned) return { response: error(user.ban_reason || "Аккаунт заблокирован", 403) };
-
   return { identity, user };
 }
 
 async function requireAdmin(request, env) {
   const auth = await requireUser(request, env);
   if (auth.response) return auth;
-
-  if (!isAdmin(auth.identity.uid, env)) {
-    return { response: error("Недостаточно прав", 403) };
-  }
-
+  if (!isAdmin(auth.identity.uid, env)) return { response: error("Недостаточно прав", 403) };
   return auth;
 }
 
@@ -151,12 +138,10 @@ function publicUser(user) {
 
 async function stats(db) {
   const registered = await one(db, "SELECT COUNT(*) AS count FROM users");
-
   const online = await one(db, `
     SELECT COUNT(*) AS count FROM users
     WHERE last_seen >= datetime('now', '-90 seconds') AND is_banned = 0
   `);
-
   const matches = await one(db, "SELECT COUNT(*) AS count FROM matches");
 
   return {
@@ -169,13 +154,13 @@ async function stats(db) {
 
 async function addCoins(db, uid, amount, description, type = "credit") {
   amount = Math.floor(Number(amount));
-
   if (!Number.isInteger(amount) || amount <= 0) {
     throw new Error("Некорректная сумма");
   }
 
   await db.batch([
-    db.prepare("UPDATE users SET coins = coins + ? WHERE uid = ?").bind(amount, uid),
+    db.prepare("UPDATE users SET coins = coins + ? WHERE uid = ?")
+      .bind(amount, uid),
     db.prepare(`
       INSERT INTO transactions (uid, amount, type, description)
       VALUES (?, ?, ?, ?)
@@ -234,10 +219,8 @@ async function handle(request, env) {
     });
   }
 
-  // PROFILE: username + persistent custom avatar
   if (path === "/api/profile" && method === "POST") {
     const data = await body(request);
-
     const username = String(
       data.username ?? data.displayName ?? data.display_name ?? user.username ?? ""
     ).trim();
@@ -273,14 +256,16 @@ async function handle(request, env) {
     }
 
     const updated = await one(db, "SELECT * FROM users WHERE uid = ?", uid);
-
     return response({ ok: true, user: publicUser(updated) });
   }
 
   if (path === "/api/wallet" && method === "GET") {
     const transactions = await all(db, `
       SELECT id, amount, type, description, created_at
-      FROM transactions WHERE uid = ? ORDER BY id DESC LIMIT 100
+      FROM transactions
+      WHERE uid = ?
+      ORDER BY id DESC
+      LIMIT 100
     `, uid);
 
     return response({
@@ -300,7 +285,9 @@ async function handle(request, env) {
   if (path === "/api/news" && method === "GET") {
     const news = await all(db, `
       SELECT id, title, content, content AS body, author, created_at
-      FROM news ORDER BY id DESC LIMIT 50
+      FROM news
+      ORDER BY id DESC
+      LIMIT 50
     `);
 
     return response({ ok: true, news });
@@ -308,28 +295,32 @@ async function handle(request, env) {
 
   if (path === "/api/leaderboard" && method === "GET") {
     const leaders = await all(db, `
-      SELECT uid, username, username AS display_name, photo_url, elo, wins, losses, games_played, coins
-      FROM users WHERE is_banned = 0 ORDER BY elo DESC, wins DESC LIMIT 100
+      SELECT uid, username, username AS display_name, photo_url,
+        elo, wins, losses, games_played, coins
+      FROM users
+      WHERE is_banned = 0
+      ORDER BY elo DESC, wins DESC
+      LIMIT 100
     `);
 
     return response({
       ok: true,
-      leaderboard: leaders.map((u, i) => ({ ...u, place: i + 1, rank: i + 1 })),
+      leaderboard: leaders.map((u, i) => ({
+        ...u,
+        place: i + 1,
+        rank: i + 1
+      })),
       users: leaders
     });
   }
-
-  if (path === "/api/matches/join" && method === "POST") {
+    if (path === "/api/matches/join" && method === "POST") {
     const data = await body(request);
     const mode = String(data.mode || "1v1");
-
     if (!["1v1", "2v2"].includes(mode)) return error("Неизвестный режим");
-
     await run(db, `
       INSERT INTO match_queue (uid, mode) VALUES (?, ?)
       ON CONFLICT(uid) DO UPDATE SET mode = excluded.mode, created_at = CURRENT_TIMESTAMP
     `, uid, mode);
-
     return response({ ok: true, status: "searching", mode });
   }
 
@@ -344,7 +335,6 @@ async function handle(request, env) {
       FROM match_players mp JOIN matches m ON m.id = mp.match_id
       WHERE mp.uid = ? ORDER BY m.id DESC LIMIT 50
     `, uid);
-
     return response({ ok: true, matches: history, history });
   }
 
@@ -353,7 +343,6 @@ async function handle(request, env) {
       SELECT c.*, (SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id = c.id) AS members
       FROM clans c ORDER BY members DESC
     `);
-
     return response({ ok: true, clans });
   }
 
@@ -372,18 +361,14 @@ async function handle(request, env) {
     const result = await run(
       db,
       "INSERT INTO clans (name, description, owner_uid) VALUES (?, ?, ?)",
-      name,
-      description,
-      uid
+      name, description, uid
     );
 
     const clanID = result.meta.last_row_id;
-
     await run(
       db,
       "INSERT INTO clan_members (clan_id, uid, role) VALUES (?, ?, 'owner')",
-      clanID,
-      uid
+      clanID, uid
     );
 
     return response({ ok: true, id: clanID });
@@ -391,15 +376,18 @@ async function handle(request, env) {
 
   if (path === "/api/clans/me" && method === "GET") {
     const clan = await one(db, `
-      SELECT c.*, cm.role FROM clan_members cm
-      JOIN clans c ON c.id = cm.clan_id WHERE cm.uid = ?
+      SELECT c.*, cm.role
+      FROM clan_members cm
+      JOIN clans c ON c.id = cm.clan_id
+      WHERE cm.uid = ?
     `, uid);
 
     if (!clan) return response({ ok: true, clan: null, members: [] });
 
     const members = await all(db, `
       SELECT u.uid, u.username, u.photo_url, u.elo, cm.role
-      FROM clan_members cm JOIN users u ON u.uid = cm.uid
+      FROM clan_members cm
+      JOIN users u ON u.uid = cm.uid
       WHERE cm.clan_id = ?
     `, clan.id);
 
@@ -421,19 +409,27 @@ async function handle(request, env) {
     await run(
       db,
       "INSERT INTO clan_members (clan_id, uid, role) VALUES (?, ?, 'member')",
-      clanID,
-      uid
+      clanID, uid
     );
 
     return response({ ok: true });
   }
-    if (path === "/api/friends" && method === "GET") {
+
+  if (path === "/api/friends" && method === "GET") {
     const friends = await all(db, `
-      SELECT f.uid, f.friend_uid, f.status, f.created_at, u.username, u.photo_url, u.elo
-      FROM friends f JOIN users u ON u.uid = f.friend_uid WHERE f.uid = ?
+      SELECT f.uid, f.friend_uid, f.status, f.created_at,
+        u.username, u.photo_url, u.elo
+      FROM friends f
+      JOIN users u ON u.uid = f.friend_uid
+      WHERE f.uid = ?
+
       UNION ALL
-      SELECT f.uid, f.friend_uid, f.status, f.created_at, u.username, u.photo_url, u.elo
-      FROM friends f JOIN users u ON u.uid = f.uid WHERE f.friend_uid = ?
+
+      SELECT f.uid, f.friend_uid, f.status, f.created_at,
+        u.username, u.photo_url, u.elo
+      FROM friends f
+      JOIN users u ON u.uid = f.uid
+      WHERE f.friend_uid = ?
     `, uid, uid);
 
     return response({ ok: true, friends });
@@ -451,8 +447,7 @@ async function handle(request, env) {
     await run(
       db,
       "INSERT OR IGNORE INTO friends (uid, friend_uid, status) VALUES (?, ?, 'pending')",
-      uid,
-      friendUID
+      uid, friendUID
     );
 
     return response({ ok: true });
@@ -468,12 +463,11 @@ async function handle(request, env) {
              OR (sender_uid = ? AND receiver_uid = ?)
           ORDER BY id ASC LIMIT 200
         `, uid, other, other, uid)
-      : await all(
-          db,
-          "SELECT * FROM messages WHERE sender_uid = ? OR receiver_uid = ? ORDER BY id DESC LIMIT 100",
-          uid,
-          uid
-        );
+      : await all(db, `
+          SELECT * FROM messages
+          WHERE sender_uid = ? OR receiver_uid = ?
+          ORDER BY id DESC LIMIT 100
+        `, uid, uid);
 
     return response({ ok: true, messages });
   }
@@ -492,9 +486,7 @@ async function handle(request, env) {
     await run(
       db,
       "INSERT INTO messages (sender_uid, receiver_uid, content) VALUES (?, ?, ?)",
-      uid,
-      receiver,
-      content
+      uid, receiver, content
     );
 
     return response({ ok: true });
@@ -503,7 +495,8 @@ async function handle(request, env) {
   if (path === "/api/community/messages" && method === "GET") {
     const messages = await all(db, `
       SELECT m.*, u.username, u.photo_url
-      FROM community_messages m JOIN users u ON u.uid = m.uid
+      FROM community_messages m
+      JOIN users u ON u.uid = m.uid
       ORDER BY m.id DESC LIMIT 100
     `);
 
@@ -519,8 +512,7 @@ async function handle(request, env) {
     await run(
       db,
       "INSERT INTO community_messages (uid, content) VALUES (?, ?)",
-      uid,
-      content
+      uid, content
     );
 
     return response({ ok: true });
@@ -529,7 +521,8 @@ async function handle(request, env) {
   if (path === "/api/feed" && method === "GET") {
     const posts = await all(db, `
       SELECT f.*, u.username, u.photo_url
-      FROM feed f JOIN users u ON u.uid = f.uid
+      FROM feed f
+      JOIN users u ON u.uid = f.uid
       ORDER BY f.id DESC LIMIT 100
     `);
 
@@ -543,19 +536,20 @@ async function handle(request, env) {
     if (!content || content.length > 2000) return error("Некорректная публикация");
 
     await run(db, "INSERT INTO feed (uid, content) VALUES (?, ?)", uid, content);
-
     return response({ ok: true });
   }
 
   if (path === "/api/tournaments" && method === "GET") {
     const tournaments = await all(db, `
       SELECT t.*,
-        (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id = t.id) AS players,
+        (SELECT COUNT(*) FROM tournament_players p
+         WHERE p.tournament_id = t.id) AS players,
         EXISTS(
           SELECT 1 FROM tournament_players p
           WHERE p.tournament_id = t.id AND p.uid = ?
         ) AS joined
-      FROM tournaments t ORDER BY t.id DESC
+      FROM tournaments t
+      ORDER BY t.id DESC
     `, uid);
 
     return response({ ok: true, tournaments });
@@ -577,8 +571,7 @@ async function handle(request, env) {
     await run(
       db,
       "INSERT OR IGNORE INTO tournament_players (tournament_id, uid) VALUES (?, ?)",
-      id,
-      uid
+      id, uid
     );
 
     return response({ ok: true });
@@ -586,12 +579,13 @@ async function handle(request, env) {
 
   if (path === "/api/battlepass" && method === "GET") {
     const tasks = await all(db, `
-      SELECT t.*, s.id AS submission_id, s.status AS submission_status,
-             s.proof_url, s.admin_reason
+      SELECT t.*, s.id AS submission_id,
+        s.status AS submission_status, s.proof_url, s.admin_reason
       FROM battlepass_tasks t
       LEFT JOIN battlepass_submissions s
         ON s.task_id = t.id AND s.uid = ?
-      WHERE t.active = 1 ORDER BY t.id DESC
+      WHERE t.active = 1
+      ORDER BY t.id DESC
     `, uid);
 
     return response({
@@ -608,21 +602,19 @@ async function handle(request, env) {
       SELECT s.*, t.title, t.description, t.reward
       FROM battlepass_submissions s
       JOIN battlepass_tasks t ON t.id = s.task_id
-      WHERE s.uid = ? ORDER BY s.id DESC
+      WHERE s.uid = ?
+      ORDER BY s.id DESC
     `, uid);
 
     return response({ ok: true, submissions });
   }
-
-  if (path === "/api/battlepass/submissions" && method === "POST") {
+    if (path === "/api/battlepass/submissions" && method === "POST") {
     const data = await body(request);
     const taskID = Number(data.task_id || data.taskId);
     const proofURL = String(data.proof_url || data.proofUrl || "").trim();
 
     if (!Number.isInteger(taskID)) return error("Некорректное задание");
-    if (!proofURL || proofURL.length > 2000) {
-      return error("Добавь ссылку на доказательство");
-    }
+    if (!proofURL || proofURL.length > 2000) return error("Добавь ссылку на доказательство");
 
     const task = await one(
       db,
@@ -668,7 +660,8 @@ async function handle(request, env) {
       SELECT f.position, a.id, a.title, a.description
       FROM featured_achievements f
       JOIN achievements a ON a.id = f.achievement_id
-      WHERE f.uid = ? ORDER BY f.position
+      WHERE f.uid = ?
+      ORDER BY f.position
     `, uid);
 
     return response({ ok: true, featured });
@@ -679,7 +672,8 @@ async function handle(request, env) {
       SELECT a.id, a.title, a.reward, ua.unlocked_at
       FROM user_achievements ua
       JOIN achievements a ON a.id = ua.achievement_id
-      WHERE ua.uid = ? ORDER BY ua.unlocked_at DESC
+      WHERE ua.uid = ?
+      ORDER BY ua.unlocked_at DESC
     `, uid);
 
     return response({ ok: true, rewards });
@@ -715,10 +709,12 @@ async function handle(request, env) {
 
     if (path === "/api/admin/users" && method === "GET") {
       const users = await all(db, `
-        SELECT uid, email, username, username AS display_name, photo_url,
-          created_at, last_seen, is_banned, ban_reason, elo, wins, losses,
-          games_played, coins, is_premium
-        FROM users ORDER BY created_at DESC LIMIT 500
+        SELECT uid, email, username, username AS display_name,
+          photo_url, created_at, last_seen, is_banned, ban_reason,
+          elo, wins, losses, games_played, coins, is_premium
+        FROM users
+        ORDER BY created_at DESC
+        LIMIT 500
       `);
 
       return response({ ok: true, users });
@@ -748,11 +744,17 @@ async function handle(request, env) {
       const target = String(data.uid || "");
       const amount = Math.floor(Number(data.amount));
 
+      if (!target) return error("Укажи UID игрока");
       if (!Number.isInteger(amount) || amount <= 0 || amount > 1000000) {
         return error("Некорректная сумма");
       }
 
-      const targetUser = await one(db, "SELECT uid FROM users WHERE uid = ?", target);
+      const targetUser = await one(
+        db,
+        "SELECT uid FROM users WHERE uid = ?",
+        target
+      );
+
       if (!targetUser) return error("Игрок не найден");
 
       await addCoins(
@@ -765,12 +767,59 @@ async function handle(request, env) {
       return response({ ok: true });
     }
 
+    if (path === "/api/admin/wallet/debit" && method === "POST") {
+      const data = await body(request);
+      const target = String(data.uid || "").trim();
+      const amount = Math.floor(Number(data.amount));
+
+      if (!target) return error("Укажи UID игрока");
+      if (!Number.isInteger(amount) || amount <= 0 || amount > 1000000) {
+        return error("Некорректная сумма");
+      }
+
+      const description = String(
+        data.description || "Списание администратором"
+      ).slice(0, 250);
+
+      const update = await run(
+        db,
+        "UPDATE users SET coins = coins - ? WHERE uid = ? AND coins >= ?",
+        amount,
+        target,
+        amount
+      );
+
+      if (!update.meta?.changes) {
+        const targetUser = await one(
+          db,
+          "SELECT coins FROM users WHERE uid = ?",
+          target
+        );
+
+        if (!targetUser) return error("Игрок не найден");
+        return error("Недостаточно GC Points на балансе игрока");
+      }
+
+      await run(
+        db,
+        `INSERT INTO transactions (uid, amount, type, description)
+         VALUES (?, ?, 'debit', ?)`,
+        target,
+        -amount,
+        description
+      );
+
+      return response({ ok: true, debited: amount });
+    }
+
     if (path === "/api/admin/news" && method === "POST") {
       const data = await body(request);
       const title = String(data.title || "").trim();
       const content = String(data.content || data.body || "").trim();
 
-      if (!title || !content) return error("Заполни заголовок и текст");
+      if (!title || !content) {
+        return error("Заполни заголовок и текст");
+      }
 
       await run(
         db,
@@ -809,16 +858,21 @@ async function handle(request, env) {
         VALUES (?, ?, ?, ?)
       `, title, description, reward, taskType);
 
-      return response({ ok: true, id: result.meta?.last_row_id });
+      return response({
+        ok: true,
+        id: result.meta?.last_row_id
+      });
     }
 
     if (path === "/api/admin/battlepass/submissions" && method === "GET") {
       const submissions = await all(db, `
-        SELECT s.*, t.title, t.description, t.reward, u.username, u.email
+        SELECT s.*, t.title, t.description, t.reward,
+          u.username, u.email
         FROM battlepass_submissions s
         JOIN battlepass_tasks t ON t.id = s.task_id
         JOIN users u ON u.uid = s.uid
-        ORDER BY s.id DESC LIMIT 300
+        ORDER BY s.id DESC
+        LIMIT 300
       `);
 
       return response({ ok: true, submissions });
@@ -852,7 +906,9 @@ async function handle(request, env) {
         WHERE id = ? AND status = 'pending'
       `, decision, reason, id);
 
-      if (!updated.meta?.changes) return error("Заявка уже обработана");
+      if (!updated.meta?.changes) {
+        return error("Заявка уже обработана");
+      }
 
       if (decision === "approved" && submission.reward > 0) {
         await addCoins(
@@ -874,7 +930,12 @@ async function handle(request, env) {
       const target = String(data.uid || "");
       const enabled = data.enabled !== false && data.premium !== false;
 
-      const targetUser = await one(db, "SELECT uid FROM users WHERE uid = ?", target);
+      const targetUser = await one(
+        db,
+        "SELECT uid FROM users WHERE uid = ?",
+        target
+      );
+
       if (!targetUser) return error("Игрок не найден");
 
       await run(
@@ -896,6 +957,20 @@ async function handle(request, env) {
 export default {
   async fetch(request, env) {
     try {
+      const url = new URL(request.url);
+      const isApi = url.pathname === "/api" || url.pathname.startsWith("/api/");
+
+      if (!isApi && (request.method === "GET" || request.method === "HEAD")) {
+        if (!env.ASSETS) {
+          return response({
+            ok: false,
+            error: "Не настроены статические файлы ASSETS. Проверь assets.directory и assets.binding в wrangler.jsonc."
+          }, 500);
+        }
+
+        return await env.ASSETS.fetch(request);
+      }
+
       return await handle(request, env);
     } catch (e) {
       console.error("GhostPlay:", e);
