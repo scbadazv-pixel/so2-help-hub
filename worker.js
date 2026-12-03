@@ -738,8 +738,7 @@ async function handle(request, env) {
   }
       
 
-    return response({ ok: true });
-  }
+    
 
   // ЛЕНТА
 
