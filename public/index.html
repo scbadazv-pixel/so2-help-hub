@@ -6,42 +6,222 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090b12">
 <title>GhostPlay</title>
+
 <style>
-:root{color-scheme:dark;--bg:#090b12;--panel:#131722;--panel2:#1a2030;--text:#f4f6fb;--muted:#929bad;--accent:#8b5cf6;--line:#252c3b}
+:root{
+color-scheme:dark;
+--bg:#090b12;
+--panel:#131722;
+--panel2:#1a2030;
+--text:#f4f6fb;
+--muted:#929bad;
+--accent:#8b5cf6;
+--line:#252c3b
+}
+
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
-header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#090b12;z-index:5}
-.logo{font-size:21px;font-weight:900;letter-spacing:1px}.logo span{color:var(--accent)}
-button{border:0;border-radius:12px;padding:12px 15px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
-button.secondary{background:var(--panel2);border:1px solid var(--line)}
-button:disabled{opacity:.5;cursor:wait}
-main{max-width:1000px;margin:auto;padding:18px 15px 100px}
-.page{display:none}.page.active{display:block}
-h1{font-size:27px;margin:12px 0 18px}h2{font-size:19px;margin:0 0 12px}
-p{color:var(--muted);line-height:1.5}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:12px}
-.stat{font-size:30px;font-weight:900;margin-top:8px}
-.small{font-size:12px;color:var(--muted)}
-.green{color:#39d98a}.purple{color:#b69aff}
-nav{position:fixed;bottom:0;left:0;right:0;background:#10141e;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:10}
-nav button{background:transparent;color:var(--muted);padding:9px 7px;font-size:12px;border-radius:9px}
-nav button.active{background:var(--panel2);color:white}
-input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0d111a;color:white;margin:6px 0 12px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+
+body{
+margin:0;
+background:var(--bg);
+color:var(--text);
+font:15px Arial,sans-serif
+}
+
+header{
+height:64px;
+display:flex;
+align-items:center;
+justify-content:space-between;
+padding:0 18px;
+border-bottom:1px solid var(--line);
+position:sticky;
+top:0;
+background:#090b12;
+z-index:5
+}
+
+.logo{
+font-size:21px;
+font-weight:900;
+letter-spacing:1px
+}
+
+.logo span{color:var(--accent)}
+
+/* Скрываем имя Google в шапке */
+#headerUser{display:none!important}
+
+button{
+border:0;
+border-radius:12px;
+padding:12px 15px;
+background:var(--accent);
+color:white;
+font-weight:700;
+cursor:pointer
+}
+
+button.secondary{
+background:var(--panel2);
+border:1px solid var(--line)
+}
+
+button:disabled{
+opacity:.5;
+cursor:wait
+}
+
+main{
+max-width:1000px;
+margin:auto;
+padding:18px 15px 100px
+}
+
+.page{display:none}
+.page.active{display:block}
+
+h1{
+font-size:27px;
+margin:12px 0 18px
+}
+
+h2{
+font-size:19px;
+margin:0 0 12px
+}
+
+p{
+color:var(--muted);
+line-height:1.5
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(2,minmax(0,1fr));
+gap:12px
+}
+
+.card{
+background:var(--panel);
+border:1px solid var(--line);
+border-radius:17px;
+padding:17px;
+margin-bottom:12px
+}
+
+.stat{
+font-size:30px;
+font-weight:900;
+margin-top:8px
+}
+
+.small{
+font-size:12px;
+color:var(--muted)
+}
+
+.green{color:#39d98a}
+.purple{color:#b69aff}
+
+nav{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+background:#10141e;
+border-top:1px solid var(--line);
+display:flex;
+justify-content:space-around;
+padding:9px 3px calc(9px + env(safe-area-inset-bottom));
+z-index:10
+}
+
+nav button{
+background:transparent;
+color:var(--muted);
+padding:9px 7px;
+font-size:12px;
+border-radius:9px
+}
+
+nav button.active{
+background:var(--panel2);
+color:white
+}
+
+input,textarea{
+width:100%;
+padding:13px;
+border-radius:10px;
+border:1px solid var(--line);
+background:#0d111a;
+color:white;
+margin:6px 0 12px
+}
+
+.row{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px
+}
+
 .hidden{display:none!important}
-.item{padding:12px 0;border-bottom:1px solid var(--line)}
-#toast{position:fixed;bottom:85px;left:15px;right:15px;background:#282f40;padding:13px;border-radius:12px;display:none;z-index:20}
-@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.item{
+padding:12px 0;
+border-bottom:1px solid var(--line)
+}
+
+#toast{
+position:fixed;
+bottom:85px;
+left:15px;
+right:15px;
+background:#282f40;
+padding:13px;
+border-radius:12px;
+display:none;
+z-index:20
+}
+
+.avatar-box{
+display:flex;
+align-items:center;
+gap:14px;
+margin:12px 0
+}
+
+#avatar{
+width:76px;
+height:76px;
+border-radius:50%;
+object-fit:cover;
+background:var(--panel2);
+border:2px solid var(--accent)
+}
+
+.avatar-actions{
+flex:1;
+min-width:0
+}
+
+@media(min-width:700px){
+.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 </style>
 </head>
+
 <body>
+
 <header>
 <div class="logo">GHOST<span>PLAY</span></div>
 <div id="headerUser" class="small">Не авторизован</div>
 </header>
 
 <main>
+
 <section id="loginPage" class="page active">
 <div class="card" style="margin-top:45px;text-align:center;padding:30px 20px">
 <div class="logo" style="font-size:34px">GHOST<span>PLAY</span></div>
@@ -54,76 +234,203 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 
 <section id="homePage" class="page">
 <h1>Главная</h1>
+
 <div class="grid">
-<div class="card"><div class="small">Сейчас на сайте</div><div class="stat green" id="onlineCount">—</div><div class="small">Игроков онлайн</div></div>
-<div class="card"><div class="small">Всего аккаунтов</div><div class="stat purple" id="registeredCount">—</div><div class="small">Зарегистрировано</div></div>
+<div class="card">
+<div class="small">Сейчас на сайте</div>
+<div class="stat green" id="onlineCount">—</div>
+<div class="small">Игроков онлайн</div>
 </div>
-<div class="card"><h2>Добро пожаловать в GhostPlay</h2><p>Играй с другими пользователями, развивай профиль, вступай в кланы и участвуй в событиях.</p><button onclick="showPage('matchesPage')">Перейти к матчам</button></div>
-<div class="card"><h2>Последние новости</h2><div id="homeNews" class="small">Загрузка новостей...</div></div>
+
+<div class="card">
+<div class="small">Всего аккаунтов</div>
+<div class="stat purple" id="registeredCount">—</div>
+<div class="small">Зарегистрировано</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Добро пожаловать в GhostPlay</h2>
+<p>Играй с другими пользователями, развивай профиль, вступай в кланы и участвуй в событиях.</p>
+<button onclick="showPage('matchesPage')">Перейти к матчам</button>
+</div>
+
+<div class="card">
+<h2>Последние новости</h2>
+<div id="homeNews" class="small">Загрузка новостей...</div>
+</div>
 </section>
 
 <section id="matchesPage" class="page">
 <h1>Матчи</h1>
+
 <div class="grid">
-<div class="card"><h2>Рейтинговые 1×1</h2><p>Поиск соперника один на один.</p><button onclick="joinMatch('1v1')">Найти матч</button></div>
-<div class="card"><h2>Рейтинговые 2×2</h2><p>Поиск командного матча.</p><button onclick="joinMatch('2v2')">Найти матч</button></div>
-<div class="card"><h2>Рейтинг</h2><p>Лучшие игроки GhostPlay.</p><button class="secondary" onclick="showPage('ratingPage')">Открыть рейтинг</button></div>
-<div class="card"><h2>Турниры</h2><p>Список турниров появится здесь.</p></div>
-<div class="card"><h2>Кланы</h2><p>Создание и поиск кланов.</p><button class="secondary" onclick="showPage('clansPage')">Открыть кланы</button></div>
-<div class="card"><h2>Общий чат</h2><p>Публичные чаты будут доступны после подключения чата.</p></div>
+<div class="card">
+<h2>Рейтинговые 1×1</h2>
+<p>Поиск соперника один на один.</p>
+<button onclick="joinMatch('1v1')">Найти матч</button>
 </div>
-<div class="card"><button class="secondary" onclick="leaveMatch()">Покинуть очередь поиска</button></div>
+
+<div class="card">
+<h2>Рейтинговые 2×2</h2>
+<p>Поиск командного матча.</p>
+<button onclick="joinMatch('2v2')">Найти матч</button>
+</div>
+
+<div class="card">
+<h2>Рейтинг</h2>
+<p>Лучшие игроки GhostPlay.</p>
+<button class="secondary" onclick="showPage('ratingPage')">Открыть рейтинг</button>
+</div>
+
+<div class="card">
+<h2>Турниры</h2>
+<p>Список турниров появится здесь.</p>
+</div>
+
+<div class="card">
+<h2>Кланы</h2>
+<p>Создание и поиск кланов.</p>
+<button class="secondary" onclick="showPage('clansPage')">Открыть кланы</button>
+</div>
+
+<div class="card">
+<h2>Общий чат</h2>
+<p>Публичные чаты будут доступны после подключения чата.</p>
+</div>
+</div>
+
+<div class="card">
+<button class="secondary" onclick="leaveMatch()">Покинуть очередь поиска</button>
+</div>
 </section>
 
 <section id="ratingPage" class="page">
-<h1>Рейтинг игроков</h1><div class="card" id="ratingList">Загрузка...</div>
+<h1>Рейтинг игроков</h1>
+<div class="card" id="ratingList">Загрузка...</div>
 </section>
 
 <section id="clansPage" class="page">
 <h1>Кланы</h1>
+
 <div class="card">
 <h2>Создать клан</h2>
 <input id="clanName" placeholder="Название клана">
 <input id="clanTag" placeholder="Тег, например GHOST">
 <button onclick="createClan()">Создать</button>
 </div>
-<div class="card"><h2>Все кланы</h2><div id="clanList">Загрузка...</div></div>
+
+<div class="card">
+<h2>Все кланы</h2>
+<div id="clanList">Загрузка...</div>
+</div>
 </section>
 
+<!-- ПРОФИЛЬ -->
 <section id="profilePage" class="page">
 <h1>Профиль</h1>
+
 <div class="card">
+
 <div class="row">
-<div><h2 id="profileName">Игрок</h2><div class="small" id="profileEmail"></div></div>
-<img id="avatar" width="54" height="54" style="border-radius:50%;object-fit:cover" alt="">
+<div>
+<h2 id="profileName">Игрок</h2>
+<div class="small" id="profileEmail"></div>
 </div>
+</div>
+
+<div class="avatar-box">
+<img id="avatar" alt="Аватар" src="">
+<div class="avatar-actions">
+<input
+id="avatarFile"
+type="file"
+accept="image/*"
+hidden
+>
+<button
+type="button"
+class="secondary"
+onclick="document.getElementById('avatarFile').click()"
+>
+Выбрать фото из галереи
+</button>
+<div class="small" style="margin-top:7px">
+Выбери фотографию из телефона
+</div>
+</div>
+</div>
+
 <input id="newUsername" placeholder="Новый никнейм">
-<button onclick="saveProfile()">Сохранить профиль</button>
+
+<button onclick="saveProfile()" id="saveProfileBtn">
+Сохранить профиль
+</button>
+
 </div>
+
 <div class="grid">
-<div class="card"><div class="small">ELO</div><div class="stat" id="elo">1000</div></div>
-<div class="card"><div class="small">Победы</div><div class="stat" id="wins">0</div></div>
-<div class="card"><div class="small">Поражения</div><div class="stat" id="losses">0</div></div>
-<div class="card"><div class="small">Сыграно матчей</div><div class="stat" id="games">0</div></div>
+<div class="card">
+<div class="small">ELO</div>
+<div class="stat" id="elo">1000</div>
 </div>
-<div class="card"><h2>Моя игра</h2><p>Статистика, достижения и история матчей будут расширены в следующих модулях.</p></div>
+
+<div class="card">
+<div class="small">Победы</div>
+<div class="stat" id="wins">0</div>
+</div>
+
+<div class="card">
+<div class="small">Поражения</div>
+<div class="stat" id="losses">0</div>
+</div>
+
+<div class="card">
+<div class="small">Сыграно матчей</div>
+<div class="stat" id="games">0</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Моя игра</h2>
+<p>Статистика, достижения и история матчей будут расширены в следующих модулях.</p>
+</div>
+
 <button class="secondary" onclick="logout()">Выйти из аккаунта</button>
 </section>
 
 <section id="walletPage" class="page">
 <h1>Кошелёк</h1>
-<div class="card"><div class="small">Баланс Ghost Coins</div><div class="stat purple" id="coinBalance">0 GC</div></div>
-<div class="card"><h2>История операций</h2><div id="transactions">Загрузка...</div></div>
+
+<div class="card">
+<div class="small">Баланс Ghost Coins</div>
+<div class="stat purple" id="coinBalance">0 GC</div>
+</div>
+
+<div class="card">
+<h2>История операций</h2>
+<div id="transactions">Загрузка...</div>
+</div>
 </section>
 
 <section id="newsPage" class="page">
-<h1>Новости</h1><div id="newsList" class="card">Загрузка...</div>
+<h1>Новости</h1>
+<div id="newsList" class="card">Загрузка...</div>
 </section>
 
 <section id="adminPage" class="page">
 <h1>Админ-панель</h1>
-<div class="card"><h2>Статистика сайта</h2><div id="adminStats">Загрузка...</div></div>
-<div class="card"><h2>Игроки</h2><div id="adminUsers">Загрузка...</div></div>
+
+<div class="card">
+<h2>Статистика сайта</h2>
+<div id="adminStats">Загрузка...</div>
+</div>
+
+<div class="card">
+<h2>Игроки</h2>
+<div id="adminUsers">Загрузка...</div>
+</div>
+
 <div class="card">
 <h2>Начислить Ghost Coins</h2>
 <input id="creditUid" placeholder="UID игрока">
@@ -131,6 +438,7 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <input id="creditDescription" placeholder="Причина начисления">
 <button onclick="adminCredit()">Начислить</button>
 </div>
+
 <div class="card">
 <h2>Опубликовать новость</h2>
 <input id="newsTitle" placeholder="Заголовок">
@@ -138,6 +446,7 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <button onclick="adminNews()">Опубликовать</button>
 </div>
 </section>
+
 </main>
 
 <nav id="navigation" class="hidden">
@@ -148,10 +457,13 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <button data-page="profilePage">Профиль</button>
 <button id="adminNav" class="hidden" data-page="adminPage">Админ</button>
 </nav>
+
 <div id="toast"></div>
 
 <script type="module">
+
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+
 import {
 getAuth,
 GoogleAuthProvider,
@@ -175,6 +487,7 @@ measurementId:"G-EZCY0FGB71"
 };
 
 const ADMIN_UID="PZWw93372Zfgq2WlxmE5A2NofIx2";
+
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const provider=new GoogleAuthProvider();
@@ -186,28 +499,45 @@ let heartbeatTimer=null;
 let statsTimer=null;
 let authRun=0;
 
+/* Выбранный аватар */
+let selectedAvatarData=null;
+
 const $=id=>document.getElementById(id);
 
 function toast(message){
 $("toast").textContent=message;
 $("toast").style.display="block";
-setTimeout(()=>$("toast").style.display="none",3500);
+
+setTimeout(()=>{
+$("toast").style.display="none";
+},3500);
 }
 
 function escapeHtml(value){
 return String(value??"").replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;",
+"'":"&#39;"
 })[c]);
 }
 
 function formatDate(value){
 if(!value)return "";
-const d=typeof value==="number"?new Date(value*1000):new Date(String(value).replace(" ","T"));
-return Number.isNaN(d.getTime())?String(value):d.toLocaleString();
+
+const d=typeof value==="number"
+?new Date(value*1000)
+:new Date(String(value).replace(" ","T"));
+
+return Number.isNaN(d.getTime())
+?String(value)
+:d.toLocaleString();
 }
 
-/* Каждый запрос получает актуальный Firebase ID token */
+/* API */
 async function api(path,options={},retry=true){
+
 const user=auth.currentUser;
 
 if(!user){
@@ -215,10 +545,14 @@ throw new Error("Нет авторизации Firebase. Войди через G
 }
 
 const token=await user.getIdToken(false);
+
 const headers={...(options.headers||{})};
+
 headers.Authorization="Bearer "+token;
 
-if(options.body)headers["Content-Type"]="application/json";
+if(options.body){
+headers["Content-Type"]="application/json";
+}
 
 let response=await fetch(path,{
 ...options,
@@ -227,7 +561,9 @@ cache:"no-store"
 });
 
 if(response.status===401&&retry){
+
 const freshToken=await user.getIdToken(true);
+
 headers.Authorization="Bearer "+freshToken;
 
 response=await fetch(path,{
@@ -240,31 +576,45 @@ cache:"no-store"
 const data=await response.json().catch(()=>({}));
 
 if(!response.ok||data.ok===false){
-const error=new Error(data.error||("Ошибка HTTP "+response.status));
+
+const error=new Error(
+data.error||("Ошибка HTTP "+response.status)
+);
+
 error.status=response.status;
+
 throw error;
 }
 
 return data;
 }
 
-/* Проверяем результат возможного возврата с Google */
+/* GOOGLE REDIRECT */
 try{
+
 await setPersistence(auth,browserLocalPersistence);
+
 const redirectResult=await getRedirectResult(auth);
 
 if(redirectResult?.user){
 console.log("Google redirect завершён:",redirectResult.user.uid);
 }
+
 }catch(error){
+
 console.error("Google redirect result error:",error);
+
 $("loginError").textContent=
 "Ошибка возврата от Google: "+(error.code||error.message);
 }
 
-/* Навигация */
+/* НАВИГАЦИЯ */
 window.showPage=async page=>{
-document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+
+document.querySelectorAll(".page").forEach(p=>{
+p.classList.remove("active");
+});
+
 $(page)?.classList.add("active");
 
 document.querySelectorAll("nav button[data-page]").forEach(b=>{
@@ -272,77 +622,241 @@ b.classList.toggle("active",b.dataset.page===page);
 });
 
 try{
+
 if(page==="walletPage")await loadWallet();
 if(page==="newsPage")await loadNews();
 if(page==="ratingPage")await loadRating();
 if(page==="clansPage")await loadClans();
 if(page==="adminPage")await loadAdmin();
+
 }catch(error){
 toast(error.message);
 }
 };
 
 document.querySelectorAll("nav button[data-page]").forEach(button=>{
-button.addEventListener("click",()=>showPage(button.dataset.page));
+button.addEventListener("click",()=>{
+showPage(button.dataset.page);
+});
 });
 
-/* Статистика */
-async function loadStats(){
+/* ЗАГРУЗКА И ОБРАБОТКА ФОТО */
+$("avatarFile").addEventListener("change",async event=>{
+
+const file=event.target.files?.[0];
+
+if(!file)return;
+
+if(!file.type.startsWith("image/")){
+toast("Выбери изображение");
+return;
+}
+
+if(file.size>15*1024*1024){
+toast("Фото слишком большое. Максимум 15 МБ");
+event.target.value="";
+return;
+}
+
 try{
+
+toast("Обрабатываем фотографию...");
+
+const imageUrl=URL.createObjectURL(file);
+const image=new Image();
+
+image.onload=()=>{
+
+try{
+
+const canvas=document.createElement("canvas");
+const size=256;
+
+canvas.width=size;
+canvas.height=size;
+
+const ctx=canvas.getContext("2d");
+
+const cropSize=Math.min(image.width,image.height);
+const sx=(image.width-cropSize)/2;
+const sy=(image.height-cropSize)/2;
+
+ctx.drawImage(
+image,
+sx,
+sy,
+cropSize,
+cropSize,
+0,
+0,
+size,
+size
+);
+
+/* Сжимаем фотографию */
+selectedAvatarData=canvas.toDataURL("image/jpeg",0.65);
+
+/* Показываем предпросмотр */
+$("avatar").src=selectedAvatarData;
+
+URL.revokeObjectURL(imageUrl);
+
+toast("Фото выбрано. Нажми «Сохранить профиль»");
+
+}catch(error){
+
+console.error(error);
+toast("Не удалось обработать фотографию");
+
+}
+
+};
+
+image.onerror=()=>{
+URL.revokeObjectURL(imageUrl);
+toast("Не удалось открыть фотографию");
+};
+
+image.src=imageUrl;
+
+}catch(error){
+
+console.error(error);
+toast("Ошибка обработки фотографии");
+
+}
+
+});
+
+/* СТАТИСТИКА */
+async function loadStats(){
+
+try{
+
 const d=await api("/api/stats");
+
 $("onlineCount").textContent=d.online??0;
 $("registeredCount").textContent=d.registered??0;
+
 }catch(error){
+
 console.warn("Stats:",error);
+
 }
+
 }
 
 async function heartbeat(){
+
 if(!currentUser)return;
 
 try{
+
 await api("/api/heartbeat",{method:"POST"});
+
 await loadStats();
+
 }catch(error){
+
 console.warn("Heartbeat:",error);
-}
+
 }
 
-/* Профиль */
+}
+
+/* ПРОФИЛЬ */
 async function loadMe(){
+
 const d=await api("/api/me");
+
 const u=d.user||{};
 
 $("profileName").textContent=u.username||"Игрок";
-$("profileEmail").textContent=u.email||currentUser?.email||"";
+
+$("profileEmail").textContent=
+u.email||currentUser?.email||"";
+
 $("newUsername").value=u.username||"";
-$("avatar").src=u.photo_url||currentUser?.photoURL||"";
+
+$("avatar").src=
+u.photo_url||currentUser?.photoURL||"";
+
 $("elo").textContent=u.elo??1000;
 $("wins").textContent=u.wins??0;
 $("losses").textContent=u.losses??0;
 $("games").textContent=u.games_played??0;
+
 $("coinBalance").textContent=(u.coins??0)+" GC";
+
 }
 
-/* Кошелёк */
+/* СОХРАНЕНИЕ ПРОФИЛЯ И АВАТАРА */
+window.saveProfile=async()=>{
+
+const button=$("saveProfileBtn");
+
+try{
+
+button.disabled=true;
+button.textContent="Сохраняем...";
+
+const body={
+username:$("newUsername").value,
+avatar_data:selectedAvatarData
+};
+
+await api("/api/profile",{
+method:"POST",
+body:JSON.stringify(body)
+});
+
+selectedAvatarData=null;
+
+$("avatarFile").value="";
+
+await loadMe();
+
+toast("Профиль успешно сохранён");
+
+}catch(error){
+
+console.error("Save profile:",error);
+
+toast(error.message);
+
+}finally{
+
+button.disabled=false;
+button.textContent="Сохранить профиль";
+
+}
+
+};
+
+/* КОШЕЛЁК */
 async function loadWallet(){
+
 const d=await api("/api/wallet");
 
 $("coinBalance").textContent=(d.coins??0)+" GC";
 
 const list=d.transactions||[];
 
-$("transactions").innerHTML=list.length?list.map(t=>`
+$("transactions").innerHTML=list.length
+?list.map(t=>`
 <div class="item">
 <b>${escapeHtml(t.description||t.type||"Операция")}</b>
 <div class="small">${formatDate(t.created_at)}</div>
 <b>${Number(t.amount)>0?"+":""}${escapeHtml(t.amount)} GC</b>
 </div>
-`).join(""):"Операций пока нет";
+`).join("")
+:"Операций пока нет";
+
 }
 
-/* Новости */
+/* НОВОСТИ */
 async function loadNews(){
+
 const d=await api("/api/news");
 
 const html=(d.news||[]).map(n=>`
@@ -355,10 +869,12 @@ const html=(d.news||[]).map(n=>`
 
 $("newsList").innerHTML=html;
 $("homeNews").innerHTML=html;
+
 }
 
-/* Рейтинг */
+/* РЕЙТИНГ */
 async function loadRating(){
+
 const d=await api("/api/leaderboard");
 
 $("ratingList").innerHTML=(d.players||[]).map((p,i)=>`
@@ -367,10 +883,12 @@ $("ratingList").innerHTML=(d.players||[]).map((p,i)=>`
 <b>${escapeHtml(p.elo)} ELO</b>
 </div>
 `).join("")||"Игроков пока нет";
+
 }
 
-/* Кланы */
+/* КЛАНЫ */
 async function loadClans(){
+
 const d=await api("/api/clans");
 
 $("clanList").innerHTML=(d.clans||[]).map(c=>`
@@ -379,10 +897,12 @@ $("clanList").innerHTML=(d.clans||[]).map(c=>`
 <div class="small">Участников: ${escapeHtml(c.members??0)}</div>
 </div>
 `).join("")||"Кланов пока нет";
+
 }
 
-/* Админ-панель */
+/* АДМИНКА */
 async function loadAdmin(){
+
 if(!currentUser||currentUser.uid!==ADMIN_UID){
 throw new Error("Нет доступа к админ-панели");
 }
@@ -405,15 +925,20 @@ $("adminUsers").innerHTML=(ud.users||[]).map(u=>`
 <div class="small">UID: ${escapeHtml(u.uid)}</div>
 <div class="small">Баланс: ${escapeHtml(u.coins)} GC · ELO: ${escapeHtml(u.elo)}</div>
 <div>${u.is_banned?"Заблокирован":"Активен"}</div>
-<button class="secondary" data-uid="${escapeHtml(u.uid)}" data-ban="${u.is_banned?"0":"1"}">
+<button class="secondary"
+data-uid="${escapeHtml(u.uid)}"
+data-ban="${u.is_banned?"0":"1"}">
 ${u.is_banned?"Разблокировать":"Заблокировать"}
 </button>
 </div>
 `).join("")||"Игроков пока нет";
 
 $("adminUsers").querySelectorAll("button[data-uid]").forEach(button=>{
+
 button.addEventListener("click",async()=>{
+
 try{
+
 await api("/api/admin/ban",{
 method:"POST",
 body:JSON.stringify({
@@ -423,55 +948,62 @@ banned:button.dataset.ban==="1"
 });
 
 toast("Статус игрока обновлён");
+
 await loadAdmin();
+
 }catch(error){
+
 toast(error.message);
-}
-});
-});
+
 }
 
-/* Сохранение профиля */
-window.saveProfile=async()=>{
-try{
-await api("/api/profile",{
-method:"POST",
-body:JSON.stringify({username:$("newUsername").value})
 });
 
-await loadMe();
-toast("Профиль сохранён");
-}catch(error){
-toast(error.message);
-}
-};
+});
 
-/* Матчи */
+}
+
+/* МАТЧИ */
 window.joinMatch=async mode=>{
+
 try{
+
 const d=await api("/api/matches/join",{
 method:"POST",
 body:JSON.stringify({mode})
 });
 
 toast(d.message||"Вы добавлены в очередь");
+
 }catch(error){
+
 toast(error.message);
+
 }
+
 };
 
 window.leaveMatch=async()=>{
+
 try{
+
 await api("/api/matches/leave",{method:"POST"});
+
 toast("Вы вышли из очереди");
+
 }catch(error){
+
 toast(error.message);
+
 }
+
 };
 
-/* Создание клана */
+/* СОЗДАНИЕ КЛАНА */
 window.createClan=async()=>{
+
 try{
+
 await api("/api/clans",{
 method:"POST",
 body:JSON.stringify({
@@ -481,15 +1013,22 @@ tag:$("clanTag").value
 });
 
 toast("Клан создан");
+
 await loadClans();
+
 }catch(error){
+
 toast(error.message);
+
 }
+
 };
 
-/* Начисление GC */
+/* НАЧИСЛЕНИЕ GC */
 window.adminCredit=async()=>{
+
 try{
+
 await api("/api/admin/wallet/credit",{
 method:"POST",
 body:JSON.stringify({
@@ -500,15 +1039,22 @@ description:$("creditDescription").value
 });
 
 toast("GC начислены");
+
 await loadAdmin();
+
 }catch(error){
+
 toast(error.message);
+
 }
+
 };
 
-/* Публикация новости */
+/* ПУБЛИКАЦИЯ НОВОСТИ */
 window.adminNews=async()=>{
+
 try{
+
 await api("/api/admin/news",{
 method:"POST",
 body:JSON.stringify({
@@ -518,16 +1064,23 @@ body:$("newsBody").value
 });
 
 toast("Новость опубликована");
+
 $("newsTitle").value="";
 $("newsBody").value="";
+
 await loadNews();
+
 }catch(error){
+
 toast(error.message);
+
 }
+
 };
 
 /* ВХОД ЧЕРЕЗ GOOGLE */
 $("loginBtn").addEventListener("click",async()=>{
+
 const button=$("loginBtn");
 const errorBox=$("loginError");
 
@@ -536,16 +1089,19 @@ button.disabled=true;
 button.textContent="Подключаем Google…";
 
 try{
+
 await setPersistence(auth,browserLocalPersistence);
 
-/* Сначала пробуем popup — он обычно удобнее для Safari */
 try{
+
 const result=await signInWithPopup(auth,provider);
 
 console.log("Google popup login:",result.user.uid);
+
 errorBox.textContent="Google подключён. Проверяем аккаунт…";
 
 }catch(popupError){
+
 console.warn("Popup login error:",popupError);
 
 const code=popupError.code||"";
@@ -559,50 +1115,78 @@ const canFallback=[
 ].some(item=>code===item);
 
 if(canFallback){
+
 button.textContent="Открываем Google…";
+
 await signInWithRedirect(auth,provider);
+
 return;
+
 }
 
 throw popupError;
+
 }
 
 }catch(error){
+
 console.error("Google login error:",error);
 
 let message=error.code||error.message||"Неизвестная ошибка";
 
 if(error.code==="auth/unauthorized-domain"){
+
 message="Этот домен не разрешён в Firebase Authentication.";
+
 }else if(error.code==="auth/popup-blocked"){
+
 message="Браузер заблокировал окно Google. Разреши всплывающие окна.";
+
 }else if(error.code==="auth/popup-closed-by-user"){
+
 message="Окно Google было закрыто до завершения входа.";
+
 }else if(error.code==="auth/network-request-failed"){
+
 message="Проблема с интернет-соединением. Попробуй ещё раз.";
+
 }else if(error.code==="auth/invalid-api-key"){
+
 message="Firebase API key указан неверно.";
+
 }
 
 errorBox.textContent="Ошибка входа: "+message;
+
 button.disabled=false;
 button.textContent="Войти через Google";
+
 }
+
 });
 
-/* Выход */
+/* ВЫХОД */
 window.logout=async()=>{
+
 try{
+
 await signOut(auth);
+
 location.reload();
+
 }catch(error){
+
 toast(error.message);
+
 }
+
 };
 
-/* СЛУШАТЕЛЬ АВТОРИЗАЦИИ */
+/* АВТОРИЗАЦИЯ */
 onAuthStateChanged(auth,async user=>{
+
 const run=++authRun;
+
 currentUser=user;
 
 if(heartbeatTimer)clearInterval(heartbeatTimer);
@@ -612,20 +1196,25 @@ heartbeatTimer=null;
 statsTimer=null;
 
 if(!user){
+
 $("headerUser").textContent="Не авторизован";
+
 $("loginPage").classList.add("active");
 $("navigation").classList.add("hidden");
 $("adminNav").classList.add("hidden");
 
 $("loginBtn").disabled=false;
 $("loginBtn").textContent="Войти через Google";
+
 return;
+
 }
 
 $("headerUser").textContent="Проверяем аккаунт…";
 $("loginError").textContent="";
 
 try{
+
 await user.reload();
 
 if(run!==authRun)return;
@@ -636,29 +1225,34 @@ if(!currentUser){
 throw new Error("Firebase не сохранил авторизацию после входа.");
 }
 
-/* Получаем свежий токен */
 await currentUser.getIdToken(true);
 
 console.log("Firebase UID:",currentUser.uid);
 console.log("Firebase ID token получен");
 
-/* Проверяем токен на Worker */
+/* Проверяем Worker */
 try{
+
 await api("/api/me");
+
 }catch(error){
+
 console.error("Worker auth check:",error);
+
 throw new Error(
 error.status===401
 ?"Worker отклонил Firebase-токен (401)."
 :error.message
 );
+
 }
 
 if(run!==authRun)return;
 
 $("loginPage").classList.remove("active");
 $("navigation").classList.remove("hidden");
-$("headerUser").textContent=currentUser.displayName||currentUser.email||"Игрок";
+
+/* Имя Google в шапке скрыто */
 
 $("adminNav").classList.toggle(
 "hidden",
@@ -681,9 +1275,11 @@ heartbeatTimer=setInterval(heartbeat,30000);
 statsTimer=setInterval(loadStats,30000);
 
 }catch(error){
+
 console.error("GhostPlay auth error:",error);
 
 $("headerUser").textContent="Ошибка проверки входа";
+
 $("loginPage").classList.add("active");
 $("navigation").classList.add("hidden");
 
@@ -692,11 +1288,15 @@ $("loginError").textContent=
 
 $("loginBtn").disabled=false;
 $("loginBtn").textContent="Повторить проверку";
+
 }
+
 });
 
-/* Первичная загрузка статистики */
+/* ПЕРВИЧНАЯ ЗАГРУЗКА */
 loadStats();
+
 </script>
+
 </body>
 </html>
