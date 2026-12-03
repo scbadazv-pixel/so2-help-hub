@@ -5,6 +5,8 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type,Authorization"
 };
 
+const AVATAR_MAX_LENGTH = 300000;
+
 function response(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -188,7 +190,7 @@ function publicUser(user) {
     username: user.username,
     display_name: user.username,
     email: user.email,
-    photo_url: user.photo_url,
+    photo_url: user.photo_url || "",
     elo: user.elo,
     wins: user.wins,
     losses: user.losses,
@@ -346,9 +348,11 @@ async function handle(request, env) {
   // CURRENT USER PROFILE
 
   if (path === "/api/me" && method === "GET") {
+    const profile = await getFullProfile(db, user);
+
     return response({
       ok: true,
-      user: await getFullProfile(db, user),
+      user: profile,
       isAdmin: isAdmin(uid, env),
       is_admin: isAdmin(uid, env)
     });
@@ -371,26 +375,30 @@ async function handle(request, env) {
       return error("Имя должно содержать от 2 до 24 символов");
     }
 
-    // Avatar
+    // AVATAR: сохраняем фотографию и не стираем её пустым значением
 
     let avatar = null;
 
     if (Object.prototype.hasOwnProperty.call(data, "avatar_data")) {
-      avatar = String(data.avatar_data || "");
+      const incomingAvatar = String(data.avatar_data || "").trim();
 
-      if (avatar.length > 300000) {
-        return error("Фото слишком большое. Выбери другое.");
-      }
+      // Пустая строка означает «оставить старую фотографию»
+      if (incomingAvatar) {
+        if (incomingAvatar.length > AVATAR_MAX_LENGTH) {
+          return error("Фото слишком большое. Выбери другое.");
+        }
 
-      if (
-        avatar &&
-        !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar)
-      ) {
-        return error("Неподдерживаемый формат изображения");
+        if (
+          !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(incomingAvatar)
+        ) {
+          return error("Неподдерживаемый формат изображения. Используй JPEG.");
+        }
+
+        avatar = incomingAvatar;
       }
     }
 
-    // Profile details
+    // PROFILE DETAILS
 
     const fields = {
       bio: 300,
@@ -436,14 +444,15 @@ async function handle(request, env) {
       }
     }
 
-    // Update only the authenticated user's own record
+    // Обновляем только профиль вошедшего пользователя.
+    // Если новая фотография не передана, старая остаётся нетронутой.
 
     if (avatar !== null) {
       await run(
         db,
         "UPDATE users SET username = ?, photo_url = ? WHERE uid = ?",
         username,
-        avatar || null,
+        avatar,
         uid
       );
     } else {
