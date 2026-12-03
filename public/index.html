@@ -153,8 +153,15 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
-getAuth,GoogleAuthProvider,signInWithRedirect,getRedirectResult,
-browserLocalPersistence,setPersistence,onAuthStateChanged,signOut
+getAuth,
+GoogleAuthProvider,
+signInWithPopup,
+signInWithRedirect,
+getRedirectResult,
+browserLocalPersistence,
+setPersistence,
+onAuthStateChanged,
+signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const firebaseConfig={
@@ -171,34 +178,20 @@ const ADMIN_UID="PZWw93372Zfgq2WlxmE5A2NofIx2";
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const provider=new GoogleAuthProvider();
+
 provider.setCustomParameters({prompt:"select_account"});
 
 let currentUser=null;
-let idToken=null;
 let heartbeatTimer=null;
 let statsTimer=null;
 let authRun=0;
 
 const $=id=>document.getElementById(id);
 
-const api=async(path,options={})=>{
-const headers={...(options.headers||{})};
-if(idToken)headers.Authorization="Bearer "+idToken;
-if(options.body)headers["Content-Type"]="application/json";
-const response=await fetch(path,{...options,headers,cache:"no-store"});
-const data=await response.json().catch(()=>({}));
-if(!response.ok||data.ok===false){
-const error=new Error(data.error||"Ошибка HTTP "+response.status);
-error.status=response.status;
-throw error;
-}
-return data;
-};
-
 function toast(message){
 $("toast").textContent=message;
 $("toast").style.display="block";
-setTimeout(()=>$("toast").style.display="none",3000);
+setTimeout(()=>$("toast").style.display="none",3500);
 }
 
 function escapeHtml(value){
@@ -213,47 +206,113 @@ const d=typeof value==="number"?new Date(value*1000):new Date(String(value).repl
 return Number.isNaN(d.getTime())?String(value):d.toLocaleString();
 }
 
-try{
-await setPersistence(auth,browserLocalPersistence);
-const result=await getRedirectResult(auth);
-if(result?.user)console.info("Redirect completed:",result.user.uid);
-}catch(error){
-console.error("Redirect error:",error);
-$("loginError").textContent="Ошибка Google: "+(error.code||error.message);
+/* Каждый запрос получает актуальный Firebase ID token */
+async function api(path,options={},retry=true){
+const user=auth.currentUser;
+
+if(!user){
+throw new Error("Нет авторизации Firebase. Войди через Google.");
 }
 
+const token=await user.getIdToken(false);
+const headers={...(options.headers||{})};
+headers.Authorization="Bearer "+token;
+
+if(options.body)headers["Content-Type"]="application/json";
+
+let response=await fetch(path,{
+...options,
+headers,
+cache:"no-store"
+});
+
+if(response.status===401&&retry){
+const freshToken=await user.getIdToken(true);
+headers.Authorization="Bearer "+freshToken;
+
+response=await fetch(path,{
+...options,
+headers,
+cache:"no-store"
+});
+}
+
+const data=await response.json().catch(()=>({}));
+
+if(!response.ok||data.ok===false){
+const error=new Error(data.error||("Ошибка HTTP "+response.status));
+error.status=response.status;
+throw error;
+}
+
+return data;
+}
+
+/* Проверяем результат возможного возврата с Google */
+try{
+await setPersistence(auth,browserLocalPersistence);
+const redirectResult=await getRedirectResult(auth);
+
+if(redirectResult?.user){
+console.log("Google redirect завершён:",redirectResult.user.uid);
+}
+}catch(error){
+console.error("Google redirect result error:",error);
+$("loginError").textContent=
+"Ошибка возврата от Google: "+(error.code||error.message);
+}
+
+/* Навигация */
 window.showPage=async page=>{
 document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
 $(page)?.classList.add("active");
-document.querySelectorAll("nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+
+document.querySelectorAll("nav button[data-page]").forEach(b=>{
+b.classList.toggle("active",b.dataset.page===page);
+});
+
 try{
 if(page==="walletPage")await loadWallet();
 if(page==="newsPage")await loadNews();
 if(page==="ratingPage")await loadRating();
 if(page==="clansPage")await loadClans();
 if(page==="adminPage")await loadAdmin();
-}catch(e){toast(e.message);}
+}catch(error){
+toast(error.message);
+}
 };
 
-document.querySelectorAll("nav button[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+document.querySelectorAll("nav button[data-page]").forEach(button=>{
+button.addEventListener("click",()=>showPage(button.dataset.page));
+});
 
+/* Статистика */
 async function loadStats(){
 try{
 const d=await api("/api/stats");
 $("onlineCount").textContent=d.online??0;
 $("registeredCount").textContent=d.registered??0;
-}catch(e){console.warn("Stats:",e);}
+}catch(error){
+console.warn("Stats:",error);
+}
 }
 
 async function heartbeat(){
 if(!currentUser)return;
-try{await api("/api/heartbeat",{method:"POST"});await loadStats();}
-catch(e){console.warn("Heartbeat:",e);}
+
+try{
+await api("/api/heartbeat",{method:"POST"});
+await loadStats();
+}catch(error){
+console.warn("Heartbeat:",error);
+}
 }
 
+/* Профиль */
 async function loadMe(){
 const d=await api("/api/me");
 const u=d.user||{};
+
 $("profileName").textContent=u.username||"Игрок";
 $("profileEmail").textContent=u.email||currentUser?.email||"";
 $("newUsername").value=u.username||"";
@@ -265,51 +324,80 @@ $("games").textContent=u.games_played??0;
 $("coinBalance").textContent=(u.coins??0)+" GC";
 }
 
+/* Кошелёк */
 async function loadWallet(){
 const d=await api("/api/wallet");
+
 $("coinBalance").textContent=(d.coins??0)+" GC";
+
 const list=d.transactions||[];
+
 $("transactions").innerHTML=list.length?list.map(t=>`
 <div class="item">
 <b>${escapeHtml(t.description||t.type||"Операция")}</b>
 <div class="small">${formatDate(t.created_at)}</div>
 <b>${Number(t.amount)>0?"+":""}${escapeHtml(t.amount)} GC</b>
-</div>`).join(""):"Операций пока нет";
+</div>
+`).join(""):"Операций пока нет";
 }
 
+/* Новости */
 async function loadNews(){
 const d=await api("/api/news");
+
 const html=(d.news||[]).map(n=>`
 <div class="item">
 <h2>${escapeHtml(n.title)}</h2>
 <p>${escapeHtml(n.body??n.content??"")}</p>
 <div class="small">${formatDate(n.created_at)}</div>
-</div>`).join("")||"Новостей пока нет";
+</div>
+`).join("")||"Новостей пока нет";
+
 $("newsList").innerHTML=html;
 $("homeNews").innerHTML=html;
 }
 
+/* Рейтинг */
 async function loadRating(){
 const d=await api("/api/leaderboard");
+
 $("ratingList").innerHTML=(d.players||[]).map((p,i)=>`
-<div class="item row"><b>#${i+1} ${escapeHtml(p.username)}</b><b>${escapeHtml(p.elo)} ELO</b></div>
+<div class="item row">
+<b>#${i+1} ${escapeHtml(p.username)}</b>
+<b>${escapeHtml(p.elo)} ELO</b>
+</div>
 `).join("")||"Игроков пока нет";
 }
 
+/* Кланы */
 async function loadClans(){
 const d=await api("/api/clans");
+
 $("clanList").innerHTML=(d.clans||[]).map(c=>`
 <div class="item">
 <b>${c.tag?"["+escapeHtml(c.tag)+"] ":""}${escapeHtml(c.name)}</b>
 <div class="small">Участников: ${escapeHtml(c.members??0)}</div>
-</div>`).join("")||"Кланов пока нет";
+</div>
+`).join("")||"Кланов пока нет";
 }
 
+/* Админ-панель */
 async function loadAdmin(){
-if(!currentUser||currentUser.uid!==ADMIN_UID)throw new Error("Нет доступа к админ-панели");
+if(!currentUser||currentUser.uid!==ADMIN_UID){
+throw new Error("Нет доступа к админ-панели");
+}
+
 const d=await api("/api/admin/overview");
-$("adminStats").innerHTML=`Аккаунтов: ${escapeHtml(d.registered??0)}<br>Заявок на вывод: ${escapeHtml(d.pendingWithdrawals??0)}<br>Заданий на проверке: ${escapeHtml(d.pendingTasks??0)}<br>Матчей в базе: ${escapeHtml(d.matches??0)}`;
+
+$("adminStats").innerHTML=`
+Аккаунтов: ${escapeHtml(d.registered??0)}<br>
+Заявок на вывод: ${escapeHtml(d.pendingWithdrawals??0)}<br>
+Заданий на проверке: ${escapeHtml(d.pendingTasks??0)}<br>
+Матчей в базе: ${escapeHtml(d.matches??0)}
+`;
+
 const ud=await api("/api/admin/users");
+
 $("adminUsers").innerHTML=(ud.users||[]).map(u=>`
 <div class="item">
 <b>${escapeHtml(u.username)}</b>
@@ -317,100 +405,218 @@ $("adminUsers").innerHTML=(ud.users||[]).map(u=>`
 <div class="small">UID: ${escapeHtml(u.uid)}</div>
 <div class="small">Баланс: ${escapeHtml(u.coins)} GC · ELO: ${escapeHtml(u.elo)}</div>
 <div>${u.is_banned?"Заблокирован":"Активен"}</div>
-<button class="secondary" data-uid="${escapeHtml(u.uid)}" data-ban="${u.is_banned?"0":"1"}">${u.is_banned?"Разблокировать":"Заблокировать"}</button>
-</div>`).join("")||"Игроков пока нет";
+<button class="secondary" data-uid="${escapeHtml(u.uid)}" data-ban="${u.is_banned?"0":"1"}">
+${u.is_banned?"Разблокировать":"Заблокировать"}
+</button>
+</div>
+`).join("")||"Игроков пока нет";
 
-$("adminUsers").querySelectorAll("button[data-uid]").forEach(b=>b.addEventListener("click",async()=>{
+$("adminUsers").querySelectorAll("button[data-uid]").forEach(button=>{
+button.addEventListener("click",async()=>{
 try{
-await api("/api/admin/ban",{method:"POST",body:JSON.stringify({uid:b.dataset.uid,banned:b.dataset.ban==="1"})});
+await api("/api/admin/ban",{
+method:"POST",
+body:JSON.stringify({
+uid:button.dataset.uid,
+banned:button.dataset.ban==="1"
+})
+});
+
 toast("Статус игрока обновлён");
 await loadAdmin();
-}catch(e){toast(e.message);}
-}));
+}catch(error){
+toast(error.message);
+}
+});
+});
 }
 
+/* Сохранение профиля */
 window.saveProfile=async()=>{
 try{
-await api("/api/profile",{method:"POST",body:JSON.stringify({username:$("newUsername").value})});
-await loadMe();toast("Профиль сохранён");
-}catch(e){toast(e.message);}
+await api("/api/profile",{
+method:"POST",
+body:JSON.stringify({username:$("newUsername").value})
+});
+
+await loadMe();
+toast("Профиль сохранён");
+}catch(error){
+toast(error.message);
+}
 };
 
+/* Матчи */
 window.joinMatch=async mode=>{
 try{
-const d=await api("/api/matches/join",{method:"POST",body:JSON.stringify({mode})});
+const d=await api("/api/matches/join",{
+method:"POST",
+body:JSON.stringify({mode})
+});
+
 toast(d.message||"Вы добавлены в очередь");
-}catch(e){toast(e.message);}
+}catch(error){
+toast(error.message);
+}
 };
 
 window.leaveMatch=async()=>{
-try{await api("/api/matches/leave",{method:"POST"});toast("Вы вышли из очереди");}
-catch(e){toast(e.message);}
+try{
+await api("/api/matches/leave",{method:"POST"});
+toast("Вы вышли из очереди");
+}catch(error){
+toast(error.message);
+}
 };
 
+/* Создание клана */
 window.createClan=async()=>{
 try{
-await api("/api/clans",{method:"POST",body:JSON.stringify({name:$("clanName").value,tag:$("clanTag").value})});
-toast("Клан создан");await loadClans();
-}catch(e){toast(e.message);}
+await api("/api/clans",{
+method:"POST",
+body:JSON.stringify({
+name:$("clanName").value,
+tag:$("clanTag").value
+})
+});
+
+toast("Клан создан");
+await loadClans();
+}catch(error){
+toast(error.message);
+}
 };
 
+/* Начисление GC */
 window.adminCredit=async()=>{
 try{
-await api("/api/admin/wallet/credit",{method:"POST",body:JSON.stringify({
+await api("/api/admin/wallet/credit",{
+method:"POST",
+body:JSON.stringify({
 uid:$("creditUid").value,
 amount:Number($("creditAmount").value),
 description:$("creditDescription").value
-})});
-toast("GC начислены");await loadAdmin();
-}catch(e){toast(e.message);}
+})
+});
+
+toast("GC начислены");
+await loadAdmin();
+}catch(error){
+toast(error.message);
+}
 };
 
+/* Публикация новости */
 window.adminNews=async()=>{
 try{
-await api("/api/admin/news",{method:"POST",body:JSON.stringify({
-title:$("newsTitle").value,body:$("newsBody").value
-})});
+await api("/api/admin/news",{
+method:"POST",
+body:JSON.stringify({
+title:$("newsTitle").value,
+body:$("newsBody").value
+})
+});
+
 toast("Новость опубликована");
-$("newsTitle").value="";$("newsBody").value="";
+$("newsTitle").value="";
+$("newsBody").value="";
 await loadNews();
-}catch(e){toast(e.message);}
+}catch(error){
+toast(error.message);
+}
 };
 
+/* ВХОД ЧЕРЕЗ GOOGLE */
 $("loginBtn").addEventListener("click",async()=>{
-const b=$("loginBtn");
-$("loginError").textContent="";
-b.disabled=true;b.textContent="Переходим к Google…";
+const button=$("loginBtn");
+const errorBox=$("loginError");
+
+errorBox.textContent="";
+button.disabled=true;
+button.textContent="Подключаем Google…";
+
 try{
 await setPersistence(auth,browserLocalPersistence);
+
+/* Сначала пробуем popup — он обычно удобнее для Safari */
+try{
+const result=await signInWithPopup(auth,provider);
+
+console.log("Google popup login:",result.user.uid);
+errorBox.textContent="Google подключён. Проверяем аккаунт…";
+
+}catch(popupError){
+console.warn("Popup login error:",popupError);
+
+const code=popupError.code||"";
+
+const canFallback=[
+"auth/popup-blocked",
+"auth/popup-closed-by-user",
+"auth/cancelled-popup-request",
+"auth/operation-not-supported-in-this-environment",
+"auth/web-storage-unsupported"
+].some(item=>code===item);
+
+if(canFallback){
+button.textContent="Открываем Google…";
 await signInWithRedirect(auth,provider);
-}catch(e){
-console.error("Login start error:",e);
-$("loginError").textContent="Ошибка входа: "+(e.code||e.message||"неизвестная ошибка");
-b.disabled=false;b.textContent="Войти через Google";
+return;
+}
+
+throw popupError;
+}
+
+}catch(error){
+console.error("Google login error:",error);
+
+let message=error.code||error.message||"Неизвестная ошибка";
+
+if(error.code==="auth/unauthorized-domain"){
+message="Этот домен не разрешён в Firebase Authentication.";
+}else if(error.code==="auth/popup-blocked"){
+message="Браузер заблокировал окно Google. Разреши всплывающие окна.";
+}else if(error.code==="auth/popup-closed-by-user"){
+message="Окно Google было закрыто до завершения входа.";
+}else if(error.code==="auth/network-request-failed"){
+message="Проблема с интернет-соединением. Попробуй ещё раз.";
+}else if(error.code==="auth/invalid-api-key"){
+message="Firebase API key указан неверно.";
+}
+
+errorBox.textContent="Ошибка входа: "+message;
+button.disabled=false;
+button.textContent="Войти через Google";
 }
 });
 
+/* Выход */
 window.logout=async()=>{
-try{await signOut(auth);location.reload();}
-catch(e){toast(e.message);}
+try{
+await signOut(auth);
+location.reload();
+}catch(error){
+toast(error.message);
+}
 };
 
-/* ИСПРАВЛЕННАЯ ОБРАБОТКА АВТОРИЗАЦИИ */
+/* СЛУШАТЕЛЬ АВТОРИЗАЦИИ */
 onAuthStateChanged(auth,async user=>{
 const run=++authRun;
 currentUser=user;
 
 if(heartbeatTimer)clearInterval(heartbeatTimer);
 if(statsTimer)clearInterval(statsTimer);
-heartbeatTimer=null;statsTimer=null;
+
+heartbeatTimer=null;
+statsTimer=null;
 
 if(!user){
-idToken=null;
+$("headerUser").textContent="Не авторизован";
 $("loginPage").classList.add("active");
 $("navigation").classList.add("hidden");
 $("adminNav").classList.add("hidden");
-$("headerUser").textContent="Не авторизован";
+
 $("loginBtn").disabled=false;
 $("loginBtn").textContent="Войти через Google";
 return;
@@ -421,56 +627,75 @@ $("loginError").textContent="";
 
 try{
 await user.reload();
+
 if(run!==authRun)return;
 
-idToken=await user.getIdToken(true);
-if(!idToken)throw new Error("Firebase не выдал токен");
+currentUser=auth.currentUser;
 
-console.log("Firebase UID:",user.uid);
-console.log("Firebase token получен");
+if(!currentUser){
+throw new Error("Firebase не сохранил авторизацию после входа.");
+}
 
-let me;
+/* Получаем свежий токен */
+await currentUser.getIdToken(true);
+
+console.log("Firebase UID:",currentUser.uid);
+console.log("Firebase ID token получен");
+
+/* Проверяем токен на Worker */
 try{
-me=await api("/api/me");
-}catch(firstError){
-if(firstError.status!==401)throw firstError;
-idToken=await user.getIdToken(true);
-me=await api("/api/me");
+await api("/api/me");
+}catch(error){
+console.error("Worker auth check:",error);
+throw new Error(
+error.status===401
+?"Worker отклонил Firebase-токен (401)."
+:error.message
+);
 }
 
 if(run!==authRun)return;
 
 $("loginPage").classList.remove("active");
 $("navigation").classList.remove("hidden");
-$("headerUser").textContent=user.displayName||user.email||"Игрок";
-$("adminNav").classList.toggle("hidden",user.uid!==ADMIN_UID);
+$("headerUser").textContent=currentUser.displayName||currentUser.email||"Игрок";
+
+$("adminNav").classList.toggle(
+"hidden",
+currentUser.uid!==ADMIN_UID
+);
 
 await loadMe();
+
 if(run!==authRun)return;
+
 await loadStats();
 await loadNews();
 await heartbeat();
+
 if(run!==authRun)return;
 
 await showPage("homePage");
+
 heartbeatTimer=setInterval(heartbeat,30000);
 statsTimer=setInterval(loadStats,30000);
 
-}catch(e){
-console.error("Ошибка авторизации GhostPlay:",e);
+}catch(error){
+console.error("GhostPlay auth error:",error);
+
 $("headerUser").textContent="Ошибка проверки входа";
 $("loginPage").classList.add("active");
 $("navigation").classList.add("hidden");
 
-const message=e.status===401
-?"Google вход выполнен, но Worker отклонил Firebase-токен (401). Нужно исправить worker.js."
-:(e.message||"Неизвестная ошибка");
+$("loginError").textContent=
+"Ошибка авторизации: "+(error.message||"Неизвестная ошибка");
 
-$("loginError").textContent=message;
-toast(message);
+$("loginBtn").disabled=false;
+$("loginBtn").textContent="Повторить проверку";
 }
 });
 
+/* Первичная загрузка статистики */
 loadStats();
 </script>
 </body>
