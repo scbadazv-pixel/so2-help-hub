@@ -1,3 +1,4 @@
+
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
@@ -97,6 +98,21 @@ function isAdmin(uid, env) {
     .includes(uid);
 }
 
+// DATABASE HELPERS
+
+async function all(db, sql, ...values) {
+  const result = await db.prepare(sql).bind(...values).all();
+  return result.results || [];
+}
+
+async function one(db, sql, ...values) {
+  return db.prepare(sql).bind(...values).first();
+}
+
+async function run(db, sql, ...values) {
+  return db.prepare(sql).bind(...values).run();
+}
+
 // USERS
 
 async function ensureUser(db, identity) {
@@ -166,21 +182,6 @@ async function requireAdmin(request, env) {
   return auth;
 }
 
-// DATABASE HELPERS
-
-async function all(db, sql, ...values) {
-  const result = await db.prepare(sql).bind(...values).all();
-  return result.results || [];
-}
-
-async function one(db, sql, ...values) {
-  return db.prepare(sql).bind(...values).first();
-}
-
-async function run(db, sql, ...values) {
-  return db.prepare(sql).bind(...values).run();
-}
-
 function publicUser(user) {
   return {
     uid: user.uid,
@@ -196,6 +197,60 @@ function publicUser(user) {
     premium: !!user.is_premium,
     is_premium: !!user.is_premium
   };
+}
+
+// PERSONAL PROFILE DETAILS
+
+async function ensureProfileDetailsTable(db) {
+  await run(db, `
+    CREATE TABLE IF NOT EXISTS profile_details (
+      uid TEXT PRIMARY KEY,
+      bio TEXT NOT NULL DEFAULT '',
+      tiktok_url TEXT NOT NULL DEFAULT '',
+      youtube_url TEXT NOT NULL DEFAULT '',
+      telegram_url TEXT NOT NULL DEFAULT '',
+      other_url TEXT NOT NULL DEFAULT '',
+      other_label TEXT NOT NULL DEFAULT '',
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+}
+
+async function getFullProfile(db, user) {
+  await ensureProfileDetailsTable(db);
+
+  const details = await one(
+    db,
+    "SELECT * FROM profile_details WHERE uid = ?",
+    user.uid
+  );
+
+  return {
+    ...publicUser(user),
+    bio: details?.bio || "",
+    tiktok_url: details?.tiktok_url || "",
+    youtube_url: details?.youtube_url || "",
+    telegram_url: details?.telegram_url || "",
+    other_url: details?.other_url || "",
+    other_label: details?.other_label || ""
+  };
+}
+
+function validSocialURL(value) {
+  if (!value) return true;
+
+  try {
+    const url = new URL(value);
+
+    return (
+      url.protocol === "https:" &&
+      !!url.hostname &&
+      !url.username &&
+      !url.password
+    );
+  } catch {
+    return false;
+  }
 }
 
 // STATISTICS
@@ -220,7 +275,7 @@ async function stats(db) {
   };
 }
 
-// GHOST COINS
+// GC POINTS
 
 async function addCoins(db, uid, amount, description, type = "credit") {
   amount = Math.floor(Number(amount));
@@ -288,16 +343,18 @@ async function handle(request, env) {
     return response({ ok: true });
   }
 
+  // CURRENT USER PROFILE
+
   if (path === "/api/me" && method === "GET") {
     return response({
       ok: true,
-      user: publicUser(user),
+      user: await getFullProfile(db, user),
       isAdmin: isAdmin(uid, env),
       is_admin: isAdmin(uid, env)
     });
   }
 
-  // PROFILE + AVATAR UPLOAD
+  // EDIT OWN PROFILE
 
   if (path === "/api/profile" && method === "POST") {
     const data = await body(request);
@@ -313,6 +370,8 @@ async function handle(request, env) {
     if (username.length < 2 || username.length > 24) {
       return error("Имя должно содержать от 2 до 24 символов");
     }
+
+    // Avatar
 
     let avatar = null;
 
@@ -331,6 +390,54 @@ async function handle(request, env) {
       }
     }
 
+    // Profile details
+
+    const fields = {
+      bio: 300,
+      tiktok_url: 500,
+      youtube_url: 500,
+      telegram_url: 500,
+      other_url: 500,
+      other_label: 30
+    };
+
+    const values = {};
+
+    await ensureProfileDetailsTable(db);
+
+    const previous = await one(
+      db,
+      "SELECT * FROM profile_details WHERE uid = ?",
+      uid
+    );
+
+    for (const [field, maxLength] of Object.entries(fields)) {
+      if (Object.prototype.hasOwnProperty.call(data, field)) {
+        values[field] = String(data[field] || "").trim();
+
+        if (values[field].length > maxLength) {
+          return error(`Поле ${field}: превышена допустимая длина`);
+        }
+      } else {
+        values[field] = previous?.[field] || "";
+      }
+    }
+
+    const socialFields = [
+      "tiktok_url",
+      "youtube_url",
+      "telegram_url",
+      "other_url"
+    ];
+
+    for (const field of socialFields) {
+      if (!validSocialURL(values[field])) {
+        return error("Ссылки на соцсети должны начинаться с https://");
+      }
+    }
+
+    // Update only the authenticated user's own record
+
     if (avatar !== null) {
       await run(
         db,
@@ -348,11 +455,46 @@ async function handle(request, env) {
       );
     }
 
-    const updated = await one(db, "SELECT * FROM users WHERE uid = ?", uid);
+    await run(db, `
+      INSERT INTO profile_details (
+        uid,
+        bio,
+        tiktok_url,
+        youtube_url,
+        telegram_url,
+        other_url,
+        other_label,
+        updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+
+      ON CONFLICT(uid) DO UPDATE SET
+        bio = excluded.bio,
+        tiktok_url = excluded.tiktok_url,
+        youtube_url = excluded.youtube_url,
+        telegram_url = excluded.telegram_url,
+        other_url = excluded.other_url,
+        other_label = excluded.other_label,
+        updated_at = CURRENT_TIMESTAMP
+    `,
+      uid,
+      values.bio,
+      values.tiktok_url,
+      values.youtube_url,
+      values.telegram_url,
+      values.other_url,
+      values.other_label
+    );
+
+    const updated = await one(
+      db,
+      "SELECT * FROM users WHERE uid = ?",
+      uid
+    );
 
     return response({
       ok: true,
-      user: publicUser(updated)
+      user: await getFullProfile(db, updated)
     });
   }
 
@@ -372,6 +514,7 @@ async function handle(request, env) {
       balance: user.coins,
       coins: user.coins,
       wallet: { balance: user.coins, coins: user.coins },
+      currency: "GC Points",
       transactions: transactions.map(t => ({
         ...t,
         kind: t.type,
