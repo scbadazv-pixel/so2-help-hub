@@ -44,7 +44,6 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <div class="logo">GHOST<span>PLAY</span></div>
 <div id="headerUser" class="small">Не авторизован</div>
 </header>
-
 <main>
 <section id="loginPage" class="page active">
 <div class="card" style="margin-top:45px;text-align:center;padding:30px 20px">
@@ -55,7 +54,6 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <p id="loginError"></p>
 </div>
 </section>
-
 <section id="homePage" class="page">
 <h1>Главная</h1>
 <div class="grid">
@@ -65,7 +63,6 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <div class="card"><h2>Добро пожаловать в GhostPlay</h2><p>Играй с другими пользователями, развивай профиль, вступай в кланы и участвуй в событиях.</p><button onclick="showPage('matchesPage')">Перейти к матчам</button></div>
 <div class="card"><h2>Последние новости</h2><div id="homeNews" class="small">Загрузка новостей...</div></div>
 </section>
-
 <section id="matchesPage" class="page">
 <h1>Матчи</h1>
 <div class="grid">
@@ -78,11 +75,9 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 </div>
 <div class="card"><button class="secondary" onclick="leaveMatch()">Покинуть очередь поиска</button></div>
 </section>
-
 <section id="ratingPage" class="page">
 <h1>Рейтинг игроков</h1><div class="card" id="ratingList">Загрузка...</div>
 </section>
-
 <section id="clansPage" class="page">
 <h1>Кланы</h1>
 <div class="card">
@@ -93,7 +88,6 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 </div>
 <div class="card"><h2>Все кланы</h2><div id="clanList">Загрузка...</div></div>
 </section>
-
 <section id="profilePage" class="page">
 <h1>Профиль</h1>
 <div class="card">
@@ -101,12 +95,10 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <div><h2 id="profileName">Игрок</h2><div class="small" id="profileEmail"></div></div>
 <img id="avatar" alt="Аватар">
 </div>
-
 <div class="avatar-actions">
 <input id="avatarFile" type="file" accept="image/*" hidden>
 <button type="button" class="secondary" onclick="document.getElementById('avatarFile').click()">Выбрать фото из галереи</button>
 </div>
-
 <input id="newUsername" placeholder="Новый никнейм">
 <button onclick="saveProfile()">Сохранить профиль</button>
 </div>
@@ -119,17 +111,14 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <div class="card"><h2>Моя игра</h2><p>Статистика, достижения и история матчей будут расширены в следующих модулях.</p></div>
 <button class="secondary" onclick="logout()">Выйти из аккаунта</button>
 </section>
-
 <section id="walletPage" class="page">
 <h1>Кошелёк</h1>
 <div class="card"><div class="small">Баланс Ghost Coins</div><div class="stat purple" id="coinBalance">0 GC</div></div>
 <div class="card"><h2>История операций</h2><div id="transactions">Загрузка...</div></div>
 </section>
-
 <section id="newsPage" class="page">
 <h1>Новости</h1><div id="newsList" class="card">Загрузка...</div>
 </section>
-
 <section id="adminPage" class="page">
 <h1>Админ-панель</h1>
 <div class="card"><h2>Статистика сайта</h2><div id="adminStats">Загрузка...</div></div>
@@ -149,7 +138,6 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 </div>
 </section>
 </main>
-
 <nav id="navigation" class="hidden">
 <button class="active" data-page="homePage">Главная</button>
 <button data-page="matchesPage">Матчи</button>
@@ -159,17 +147,11 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <button id="adminNav" class="hidden" data-page="adminPage">Админ</button>
 </nav>
 <div id="toast"></div>
-
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
-getAuth,
-GoogleAuthProvider,
-signInWithPopup,
-browserLocalPersistence,
-setPersistence,
-onAuthStateChanged,
-signOut
+getAuth,GoogleAuthProvider,signInWithPopup,browserLocalPersistence,
+setPersistence,onAuthStateChanged,signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const firebaseConfig={
@@ -203,21 +185,13 @@ const activeUser=auth.currentUser;
 const freshToken=activeUser?await activeUser.getIdToken():idToken;
 if(freshToken)headers.Authorization="Bearer "+freshToken;
 if(options.body)headers["Content-Type"]="application/json";
-
-const response=await fetch(path,{
-...options,
-headers,
-cache:"no-store"
-});
-
+const response=await fetch(path,{...options,headers,cache:"no-store"});
 const data=await response.json().catch(()=>({}));
-
 if(!response.ok||data.ok===false){
 const error=new Error(data.error||"Ошибка HTTP "+response.status);
 error.status=response.status;
 throw error;
 }
-
 return data;
 };
 
@@ -231,52 +205,32 @@ setTimeout(()=>$("toast").style.display="none",3000);
 $("avatarFile").addEventListener("change",event=>{
 const file=event.target.files?.[0];
 if(!file)return;
-
 if(!file.type.startsWith("image/")){
-toast("Выбери файл изображения");
-return;
+toast("Выбери файл изображения");return;
 }
-
 if(file.size>15*1024*1024){
 toast("Фото слишком большое. Максимум 15 МБ");
-event.target.value="";
-return;
+event.target.value="";return;
 }
-
 const reader=new FileReader();
-
 reader.onload=()=>{
 const img=new Image();
-
 img.onload=()=>{
 const side=Math.min(img.naturalWidth,img.naturalHeight);
 const sx=(img.naturalWidth-side)/2;
 const sy=(img.naturalHeight-side)/2;
-
 const canvas=document.createElement("canvas");
-canvas.width=256;
-canvas.height=256;
-
+canvas.width=256;canvas.height=256;
 const ctx=canvas.getContext("2d");
 ctx.drawImage(img,sx,sy,side,side,0,0,256,256);
-
 selectedAvatarData=canvas.toDataURL("image/jpeg",0.78);
 $("avatar").src=selectedAvatarData;
-
 toast("Фото выбрано. Теперь нажми «Сохранить профиль»");
 };
-
-img.onerror=()=>{
-toast("Не удалось открыть это изображение");
-};
-
+img.onerror=()=>toast("Не удалось открыть это изображение");
 img.src=reader.result;
 };
-
-reader.onerror=()=>{
-toast("Не удалось прочитать файл");
-};
-
+reader.onerror=()=>toast("Не удалось прочитать файл");
 reader.readAsDataURL(file);
 });
 
@@ -296,16 +250,13 @@ window.showPage=async page=>{
 document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
 $(page)?.classList.add("active");
 document.querySelectorAll("nav button[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-
 try{
 if(page==="walletPage")await loadWallet();
 if(page==="newsPage")await loadNews();
 if(page==="ratingPage")await loadRating();
 if(page==="clansPage")await loadClans();
 if(page==="adminPage")await loadAdmin();
-}catch(e){
-toast(e.message);
-}
+}catch(e){toast(e.message);}
 };
 
 document.querySelectorAll("nav button[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
@@ -315,19 +266,13 @@ try{
 const d=await api("/api/stats");
 $("onlineCount").textContent=d.online??0;
 $("registeredCount").textContent=d.registered??0;
-}catch(e){
-console.warn("Stats:",e);
-}
+}catch(e){console.warn("Stats:",e);}
 }
 
 async function heartbeat(){
 if(!currentUser)return;
-try{
-await api("/api/heartbeat",{method:"POST"});
-await loadStats();
-}catch(e){
-console.warn("Heartbeat:",e);
-}
+try{await api("/api/heartbeat",{method:"POST"});await loadStats();}
+catch(e){console.warn("Heartbeat:",e);}
 }
 
 async function loadMe(){
@@ -387,10 +332,8 @@ $("clanList").innerHTML=(d.clans||[]).map(c=>`
 
 async function loadAdmin(){
 if(!currentUser||currentUser.uid!==ADMIN_UID)throw new Error("Нет доступа к админ-панели");
-
 const d=await api("/api/admin/overview");
 $("adminStats").innerHTML=`Аккаунтов: ${escapeHtml(d.registered??0)}<br>Заявок на вывод: ${escapeHtml(d.pendingWithdrawals??0)}<br>Заданий на проверке: ${escapeHtml(d.pendingTasks??0)}<br>Матчей в базе: ${escapeHtml(d.matches??0)}`;
-
 const ud=await api("/api/admin/users");
 $("adminUsers").innerHTML=(ud.users||[]).map(u=>`
 <div class="item">
@@ -401,180 +344,97 @@ $("adminUsers").innerHTML=(ud.users||[]).map(u=>`
 <div>${u.is_banned?"Заблокирован":"Активен"}</div>
 <button class="secondary" data-uid="${escapeHtml(u.uid)}" data-ban="${u.is_banned?"0":"1"}">${u.is_banned?"Разблокировать":"Заблокировать"}</button>
 </div>`).join("")||"Игроков пока нет";
-
 $("adminUsers").querySelectorAll("button[data-uid]").forEach(b=>b.addEventListener("click",async()=>{
 try{
-await api("/api/admin/ban",{
-method:"POST",
-body:JSON.stringify({uid:b.dataset.uid,banned:b.dataset.ban==="1"})
-});
-toast("Статус игрока обновлён");
-await loadAdmin();
-}catch(e){
-toast(e.message);
-}
+await api("/api/admin/ban",{method:"POST",body:JSON.stringify({uid:b.dataset.uid,banned:b.dataset.ban==="1"})});
+toast("Статус игрока обновлён");await loadAdmin();
+}catch(e){toast(e.message);}
 }));
 }
 
 window.saveProfile=async()=>{
 try{
-const payload={
-username:$("newUsername").value
-};
-
-if(selectedAvatarData){
-payload.avatar_data=selectedAvatarData;
-}
-
-await api("/api/profile",{
-method:"POST",
-body:JSON.stringify(payload)
-});
-
+const payload={username:$("newUsername").value};
+if(selectedAvatarData)payload.avatar_data=selectedAvatarData;
+await api("/api/profile",{method:"POST",body:JSON.stringify(payload)});
 selectedAvatarData=null;
 $("avatarFile").value="";
-
 await loadMe();
 toast("Профиль сохранён");
-}catch(e){
-toast(e.message);
-}
+}catch(e){toast(e.message);}
 };
 
 window.joinMatch=async mode=>{
 try{
-const d=await api("/api/matches/join",{
-method:"POST",
-body:JSON.stringify({mode})
-});
+const d=await api("/api/matches/join",{method:"POST",body:JSON.stringify({mode})});
 toast(d.message||"Вы добавлены в очередь");
-}catch(e){
-toast(e.message);
-}
+}catch(e){toast(e.message);}
 };
 
 window.leaveMatch=async()=>{
-try{
-await api("/api/matches/leave",{method:"POST"});
-toast("Вы вышли из очереди");
-}catch(e){
-toast(e.message);
-}
+try{await api("/api/matches/leave",{method:"POST"});toast("Вы вышли из очереди");}
+catch(e){toast(e.message);}
 };
 
 window.createClan=async()=>{
 try{
-await api("/api/clans",{
-method:"POST",
-body:JSON.stringify({
-name:$("clanName").value,
-tag:$("clanTag").value
-})
-});
-toast("Клан создан");
-await loadClans();
-}catch(e){
-toast(e.message);
-}
+await api("/api/clans",{method:"POST",body:JSON.stringify({name:$("clanName").value,tag:$("clanTag").value})});
+toast("Клан создан");await loadClans();
+}catch(e){toast(e.message);}
 };
 
 window.adminCredit=async()=>{
 try{
-await api("/api/admin/wallet/credit",{
-method:"POST",
-body:JSON.stringify({
-uid:$("creditUid").value,
-amount:Number($("creditAmount").value),
-description:$("creditDescription").value
-})
-});
-toast("GC начислены");
-await loadAdmin();
-}catch(e){
-toast(e.message);
-}
+await api("/api/admin/wallet/credit",{method:"POST",body:JSON.stringify({uid:$("creditUid").value,amount:Number($("creditAmount").value),description:$("creditDescription").value})});
+toast("GC начислены");await loadAdmin();
+}catch(e){toast(e.message);}
 };
 
 window.adminNews=async()=>{
 try{
-await api("/api/admin/news",{
-method:"POST",
-body:JSON.stringify({
-title:$("newsTitle").value,
-body:$("newsBody").value
-})
-});
+await api("/api/admin/news",{method:"POST",body:JSON.stringify({title:$("newsTitle").value,body:$("newsBody").value})});
 toast("Новость опубликована");
-$("newsTitle").value="";
-$("newsBody").value="";
+$("newsTitle").value="";$("newsBody").value="";
 await loadNews();
-}catch(e){
-toast(e.message);
-}
+}catch(e){toast(e.message);}
 };
 
 /* ВХОД ЧЕРЕЗ GOOGLE */
 $("loginBtn").addEventListener("click",async()=>{
 const b=$("loginBtn");
 $("loginError").textContent="";
-b.disabled=true;
-b.textContent="Открываем Google…";
-
+b.disabled=true;b.textContent="Открываем Google…";
 try{
 await setPersistence(auth,browserLocalPersistence);
-
 const credential=await signInWithPopup(auth,provider);
-
 currentUser=credential.user;
 idToken=await credential.user.getIdToken(true);
-
 console.info("Google sign-in successful:",credential.user.uid);
-
 }catch(e){
 console.error("Google popup error:",e);
-
 let message=e.code||e.message||"Неизвестная ошибка";
-
-if(e.code==="auth/popup-blocked"){
-message="Браузер заблокировал окно Google. Разреши всплывающие окна для сайта.";
-}
-if(e.code==="auth/popup-closed-by-user"){
-message="Окно Google было закрыто до завершения входа.";
-}
-if(e.code==="auth/unauthorized-domain"){
-message="Firebase не разрешил домен GhostPlay.";
-}
-if(e.code==="auth/operation-not-supported-in-this-environment"){
-message="Этот способ входа не поддерживается браузером. Нужен другой способ авторизации.";
-}
-
+if(e.code==="auth/popup-blocked")message="Браузер заблокировал окно Google. Разреши всплывающие окна для сайта.";
+if(e.code==="auth/popup-closed-by-user")message="Окно Google было закрыто до завершения входа.";
+if(e.code==="auth/unauthorized-domain")message="Firebase не разрешил домен GhostPlay.";
+if(e.code==="auth/operation-not-supported-in-this-environment")message="Этот способ входа не поддерживается браузером. Нужен другой способ авторизации.";
 $("loginError").textContent="Ошибка входа: "+message;
 toast(message);
-
-b.disabled=false;
-b.textContent="Войти через Google";
+b.disabled=false;b.textContent="Войти через Google";
 }
 });
 
 window.logout=async()=>{
-try{
-await signOut(auth);
-location.reload();
-}catch(e){
-toast(e.message);
-}
+try{await signOut(auth);location.reload();}
+catch(e){toast(e.message);}
 };
 
 /* ПРОВЕРКА СОСТОЯНИЯ FIREBASE */
 onAuthStateChanged(auth,async user=>{
 const run=++authRun;
 currentUser=user;
-
 if(heartbeatTimer)clearInterval(heartbeatTimer);
 if(statsTimer)clearInterval(statsTimer);
-heartbeatTimer=null;
-statsTimer=null;
-
+heartbeatTimer=null;statsTimer=null;
 if(!user){
 idToken=null;
 $("loginPage").classList.add("active");
@@ -585,58 +445,39 @@ $("loginBtn").disabled=false;
 $("loginBtn").textContent="Войти через Google";
 return;
 }
-
 $("headerUser").textContent="Проверяем аккаунт…";
 $("loginError").textContent="";
-
 try{
 await user.reload();
 if(run!==authRun)return;
-
 idToken=await user.getIdToken(true);
 if(!idToken)throw new Error("Firebase не выдал токен");
-
 console.info("Firebase UID:",user.uid);
-
-const me=await api("/api/me");
-
+await api("/api/me");
 if(run!==authRun)return;
-
 $("loginPage").classList.remove("active");
 $("navigation").classList.remove("hidden");
 $("headerUser").textContent=user.displayName||user.email||"Игрок";
 $("adminNav").classList.toggle("hidden",user.uid!==ADMIN_UID);
-
 await loadMe();
 if(run!==authRun)return;
-
 await loadStats();
 await loadNews();
 await heartbeat();
-
 if(run!==authRun)return;
-
 await showPage("homePage");
-
 heartbeatTimer=setInterval(heartbeat,30000);
 statsTimer=setInterval(loadStats,30000);
-
 }catch(e){
 console.error("Ошибка авторизации GhostPlay:",e);
-
 $("headerUser").textContent="Ошибка проверки входа";
 $("loginPage").classList.add("active");
 $("navigation").classList.add("hidden");
-
-const message=e.status===401
-?"Worker отклонил Firebase-токен. Проверь настройки Firebase API Key в Cloudflare."
-:(e.message||"Неизвестная ошибка");
-
+const message=e.status===401?"Worker отклонил Firebase-токен. Проверь настройки Firebase API Key в Cloudflare.":(e.message||"Неизвестная ошибка");
 $("loginError").textContent=message;
 toast(message);
 }
 });
-
 loadStats();
 </script>
 </body>
