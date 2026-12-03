@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -27,12 +28,15 @@ p{color:var(--muted);line-height:1.5}
 nav{position:fixed;bottom:0;left:0;right:0;background:#10141e;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px 3px calc(9px + env(safe-area-inset-bottom));z-index:10}
 nav button{background:transparent;color:var(--muted);padding:9px 7px;font-size:12px;border-radius:9px}
 nav button.active{background:var(--panel2);color:white}
-input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0d111a;color:white;margin:6px 0 12px}
+input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:#0d111a;color:white;margin:6px 0 12px;font:inherit}
+textarea{min-height:100px;resize:vertical}
+label{display:block;font-size:13px;color:var(--muted);margin-top:8px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .hidden{display:none!important}
 .item{padding:12px 0;border-bottom:1px solid var(--line)}
 #toast{position:fixed;bottom:85px;left:15px;right:15px;background:#282f40;padding:13px;border-radius:12px;display:none;z-index:20}
 #avatar{width:82px;height:82px;border-radius:50%;object-fit:cover;background:#252c3b;border:2px solid var(--accent)}
+.social-link{display:inline-block;margin:5px 8px 5px 0;color:#b69aff;overflow-wrap:anywhere}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
@@ -138,6 +142,7 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 
 <section id="profilePage" class="page">
 <h1>Профиль</h1>
+
 <div class="card">
 <div class="row">
 <div style="min-width:0;flex:1">
@@ -146,17 +151,48 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 </div>
 <img id="avatar" alt="Аватар профиля">
 </div>
+
 <input id="avatarFile" type="file" accept="image/*" hidden>
 <button type="button" class="secondary" style="width:100%;margin:12px 0" onclick="document.getElementById('avatarFile').click()">Выбрать фото из галереи</button>
-<input id="newUsername" placeholder="Новый никнейм" maxlength="24">
-<button onclick="saveProfile()">Сохранить профиль</button>
+
+<label for="newUsername">Никнейм</label>
+<input id="newUsername" placeholder="Твой никнейм" maxlength="24">
+
+<label for="profileBio">Описание профиля</label>
+<textarea id="profileBio" maxlength="500" placeholder="Расскажи о себе, своей игре и достижениях..."></textarea>
+
+<h2 style="margin-top:15px">Мои социальные сети</h2>
+
+<label for="profileTiktok">TikTok</label>
+<input id="profileTiktok" type="url" placeholder="https://www.tiktok.com/@username">
+
+<label for="profileYoutube">YouTube</label>
+<input id="profileYoutube" type="url" placeholder="https://www.youtube.com/@username">
+
+<label for="profileTelegram">Telegram</label>
+<input id="profileTelegram" type="url" placeholder="https://t.me/username">
+
+<label for="profileOtherLabel">Название другой соцсети</label>
+<input id="profileOtherLabel" maxlength="40" placeholder="Например, Discord">
+
+<label for="profileOtherUrl">Ссылка на другую соцсеть</label>
+<input id="profileOtherUrl" type="url" placeholder="https://...">
+
+<button id="saveProfileBtn" onclick="saveProfile()" style="width:100%;margin-top:8px">Сохранить профиль</button>
 </div>
+
+<div class="card">
+<h2>Мои ссылки</h2>
+<div id="profileSocialLinks" class="small">Добавь ссылки на свои социальные сети.</div>
+</div>
+
 <div class="grid">
 <div class="card"><div class="small">ELO</div><div class="stat" id="elo">1000</div></div>
 <div class="card"><div class="small">Победы</div><div class="stat" id="wins">0</div></div>
 <div class="card"><div class="small">Поражения</div><div class="stat" id="losses">0</div></div>
 <div class="card"><div class="small">Сыграно матчей</div><div class="stat" id="games">0</div></div>
 </div>
+
 <div class="card">
 <h2>Моя игра</h2>
 <p>Статистика, достижения и история матчей будут расширены в следующих модулях.</p>
@@ -167,7 +203,7 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <section id="walletPage" class="page">
 <h1>Кошелёк</h1>
 <div class="card">
-<div class="small">Баланс Ghost Coins</div>
+<div class="small">Баланс GC Points</div>
 <div class="stat purple" id="coinBalance">0 GC</div>
 </div>
 <div class="card">
@@ -192,9 +228,9 @@ input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(-
 <div id="adminUsers">Загрузка...</div>
 </div>
 <div class="card">
-<h2>Начислить Ghost Coins</h2>
+<h2>Начислить GC Points</h2>
 <input id="creditUid" placeholder="UID игрока">
-<input id="creditAmount" type="number" min="1" placeholder="Количество GC">
+<input id="creditAmount" type="number" min="1" placeholder="Количество GC Points">
 <input id="creditDescription" placeholder="Причина начисления">
 <button onclick="adminCredit()">Начислить</button>
 </div>
@@ -301,6 +337,16 @@ return String(value??"").replace(/[&<>"']/g,c=>({
 }[c]));
 }
 
+function safeUrl(value){
+try{
+const url = new URL(String(value||""));
+if(url.protocol!=="https:" || url.username || url.password)return null;
+return url.href;
+}catch{
+return null;
+}
+}
+
 function formatDate(value){
 if(!value)return "";
 const d = typeof value==="number"
@@ -310,10 +356,26 @@ const d = typeof value==="number"
 return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
 }
 
+function renderSocialLinks(u){
+const links = [
+["TikTok",u.tiktok_url],
+["YouTube",u.youtube_url],
+["Telegram",u.telegram_url],
+[u.other_label||"Другая ссылка",u.other_url]
+];
+
+const html = links.map(([label,value])=>{
+const url = safeUrl(value);
+if(!url)return "";
+return `<a class="social-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)}</a>`;
+}).filter(Boolean).join("");
+
+$("profileSocialLinks").innerHTML = html || "Добавь ссылки на свои социальные сети.";
+}
+
 window.showPage = async page => {
 
 document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-
 $(page)?.classList.add("active");
 
 document.querySelectorAll("nav button[data-page]").forEach(b=>{
@@ -326,6 +388,7 @@ if(page==="newsPage") await loadNews();
 if(page==="ratingPage") await loadRating();
 if(page==="clansPage") await loadClans();
 if(page==="adminPage") await loadAdmin();
+if(page==="profilePage") await loadMe();
 }catch(e){
 toast(e.message);
 }
@@ -348,7 +411,6 @@ console.warn("Stats:",e);
 
 async function heartbeat(){
 if(!currentUser)return;
-
 try{
 await api("/api/heartbeat",{method:"POST"});
 await loadStats();
@@ -365,6 +427,13 @@ const u = d.user||{};
 $("profileName").textContent = u.username||"Игрок";
 $("profileEmail").textContent = u.email||currentUser?.email||"";
 $("newUsername").value = u.username||"";
+$("profileBio").value = u.bio||"";
+$("profileTiktok").value = u.tiktok_url||"";
+$("profileYoutube").value = u.youtube_url||"";
+$("profileTelegram").value = u.telegram_url||"";
+$("profileOtherLabel").value = u.other_label||"";
+$("profileOtherUrl").value = u.other_url||"";
+
 $("avatar").src = u.photo_url||currentUser?.photoURL||"";
 
 $("elo").textContent = u.elo??1000;
@@ -374,6 +443,7 @@ $("games").textContent = u.games_played??0;
 
 $("coinBalance").textContent = (u.coins??0)+" GC";
 
+renderSocialLinks(u);
 }
 
 async function loadWallet(){
@@ -462,7 +532,7 @@ $("adminUsers").innerHTML = (ud.users||[]).map(u=>`
 <b>${escapeHtml(u.username)}</b>
 <div class="small">${escapeHtml(u.email)}</div>
 <div class="small">UID: ${escapeHtml(u.uid)}</div>
-<div class="small">Баланс: ${escapeHtml(u.coins)} GC · ELO: ${escapeHtml(u.elo)}</div>
+<div class="small">Баланс: ${escapeHtml(u.coins)} GC Points · ELO: ${escapeHtml(u.elo)}</div>
 <div>${u.is_banned?"Заблокирован":"Активен"}</div>
 <button class="secondary" data-uid="${escapeHtml(u.uid)}" data-ban="${u.is_banned?"0":"1"}">
 ${u.is_banned?"Разблокировать":"Заблокировать"}
@@ -490,7 +560,7 @@ toast(e.message);
 
 }
 
-// Загрузка и обработка фото профиля
+// Обработка фото профиля
 
 $("avatarFile").addEventListener("change",event=>{
 
@@ -511,7 +581,6 @@ const img = new Image();
 img.onload = ()=>{
 
 const side = Math.min(img.naturalWidth,img.naturalHeight);
-
 const sx = (img.naturalWidth-side)/2;
 const sy = (img.naturalHeight-side)/2;
 
@@ -521,11 +590,7 @@ canvas.height = 256;
 
 const ctx = canvas.getContext("2d");
 
-ctx.drawImage(
-img,
-sx,sy,side,side,
-0,0,256,256
-);
+ctx.drawImage(img,sx,sy,side,side,0,0,256,256);
 
 let quality = 0.78;
 selectedAvatarData = canvas.toDataURL("image/jpeg",quality);
@@ -556,12 +621,24 @@ reader.readAsDataURL(file);
 
 });
 
+// Сохранение собственного профиля
+
 window.saveProfile = async()=>{
+
+const b = $("saveProfileBtn");
+b.disabled = true;
+b.textContent = "Сохраняем...";
 
 try{
 
 const payload = {
-username:$("newUsername").value
+username:$("newUsername").value.trim(),
+bio:$("profileBio").value.trim(),
+tiktok_url:$("profileTiktok").value.trim(),
+youtube_url:$("profileYoutube").value.trim(),
+telegram_url:$("profileTelegram").value.trim(),
+other_label:$("profileOtherLabel").value.trim(),
+other_url:$("profileOtherUrl").value.trim()
 };
 
 if(selectedAvatarData){
@@ -582,6 +659,9 @@ toast("Профиль сохранён");
 
 }catch(e){
 toast(e.message);
+}finally{
+b.disabled = false;
+b.textContent = "Сохранить профиль";
 }
 
 };
@@ -589,14 +669,11 @@ toast(e.message);
 window.joinMatch = async mode=>{
 
 try{
-
 const d = await api("/api/matches/join",{
 method:"POST",
 body:JSON.stringify({mode})
 });
-
 toast(d.message||"Вы добавлены в очередь");
-
 }catch(e){
 toast(e.message);
 }
@@ -617,7 +694,6 @@ toast(e.message);
 window.createClan = async()=>{
 
 try{
-
 await api("/api/clans",{
 method:"POST",
 body:JSON.stringify({
@@ -625,10 +701,8 @@ name:$("clanName").value,
 tag:$("clanTag").value
 })
 });
-
 toast("Клан создан");
 await loadClans();
-
 }catch(e){
 toast(e.message);
 }
@@ -638,7 +712,6 @@ toast(e.message);
 window.adminCredit = async()=>{
 
 try{
-
 await api("/api/admin/wallet/credit",{
 method:"POST",
 body:JSON.stringify({
@@ -647,10 +720,8 @@ amount:Number($("creditAmount").value),
 description:$("creditDescription").value
 })
 });
-
-toast("GC начислены");
+toast("GC Points начислены");
 await loadAdmin();
-
 }catch(e){
 toast(e.message);
 }
@@ -660,7 +731,6 @@ toast(e.message);
 window.adminNews = async()=>{
 
 try{
-
 await api("/api/admin/news",{
 method:"POST",
 body:JSON.stringify({
@@ -670,10 +740,8 @@ body:$("newsBody").value
 });
 
 toast("Новость опубликована");
-
 $("newsTitle").value="";
 $("newsBody").value="";
-
 await loadNews();
 
 }catch(e){
@@ -682,12 +750,11 @@ toast(e.message);
 
 };
 
-// Вход через Google
+// Вход через Google — пока оставлен прежним
 
 $("loginBtn").addEventListener("click",async()=>{
 
 const b = $("loginBtn");
-
 $("loginError").textContent = "";
 b.disabled = true;
 b.textContent = "Открываем Google…";
@@ -712,21 +779,17 @@ let message = e.code||e.message||"Неизвестная ошибка";
 if(e.code==="auth/popup-blocked"){
 message="Браузер заблокировал окно Google. Разреши всплывающие окна для сайта.";
 }
-
 if(e.code==="auth/popup-closed-by-user"){
 message="Окно Google было закрыто до завершения входа.";
 }
-
 if(e.code==="auth/unauthorized-domain"){
 message="Firebase не разрешил домен GhostPlay.";
 }
-
 if(e.code==="auth/operation-not-supported-in-this-environment"){
 message="Этот способ входа не поддерживается браузером.";
 }
 
 $("loginError").textContent = "Ошибка входа: "+message;
-
 toast(message);
 
 b.disabled = false;
@@ -747,7 +810,7 @@ toast(e.message);
 
 };
 
-// Проверка авторизации и подключение профиля
+// Проверка авторизации
 
 onAuthStateChanged(auth,async user=>{
 
@@ -780,7 +843,6 @@ $("loginError").textContent = "";
 try{
 
 await user.reload();
-
 if(run!==authRun)return;
 
 idToken = await user.getIdToken(true);
@@ -791,35 +853,23 @@ throw new Error("Firebase не выдал токен");
 
 console.info("Firebase UID:",user.uid);
 
-// Проверяем вход на сервере
-
 let me;
 
 try{
-
 me = await api("/api/me");
-
 }catch(firstError){
-
-if(firstError.status!==401){
-throw firstError;
-}
-
+if(firstError.status!==401)throw firstError;
 idToken = await user.getIdToken(true);
-
 me = await api("/api/me");
-
 }
 
 if(run!==authRun)return;
 
 $("loginPage").classList.remove("active");
 $("navigation").classList.remove("hidden");
-
 $("adminNav").classList.toggle("hidden",user.uid!==ADMIN_UID);
 
 await loadMe();
-
 if(run!==authRun)return;
 
 await loadStats();
