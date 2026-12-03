@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -109,7 +108,7 @@ footer{padding:25px;text-align:center;color:#687184;font-size:12px}
   <header class="topbar">
     <div class="logo">GHOST<span>PLAY</span></div>
     <div class="user-mini">
-      <span id="headerName">Игрок</span>
+      <span id="headerName" class="hidden">Игрок</span>
       <img id="headerAvatar" class="avatar" alt="Аватар">
     </div>
   </header>
@@ -135,22 +134,17 @@ footer{padding:25px;text-align:center;color:#687184;font-size:12px}
     <main>
       <section class="page active" id="page-home">
         <h1>Добро пожаловать в GHOSTPLAY</h1>
-        <p class="muted">Твоя игровая площадка. Играй, развивайся и получай GC Points.</p>
+        <p class="muted">Играй, развивайся и участвуй в жизни сообщества.</p>
         <div class="grid3">
-          <div class="stat"><span class="muted">GC Points</span><strong id="homeCoins">0</strong></div>
-          <div class="stat"><span class="muted">ELO</span><strong id="homeElo">1000</strong></div>
-          <div class="stat"><span class="muted">Матчи</span><strong id="homeMatches">0</strong></div>
-        </div>
-        <div class="card" style="margin-top:16px">
-          <h2>Твой профиль</h2>
-          <div class="profile-head">
-            <img id="homeAvatar" class="profile-avatar" alt="Аватар">
-            <div><h3 id="homeName">Игрок</h3><p class="muted" id="homeBio">Добавь описание в профиле</p><span class="pill" id="homeBadge">Игрок GHOSTPLAY</span></div>
-          </div>
-          <div class="divider"></div>
-          <button class="btn" onclick="showPage('profile')">Открыть профиль</button>
+          <div class="stat"><span class="muted">Сейчас онлайн</span><strong id="homeOnline">—</strong></div>
+          <div class="stat"><span class="muted">Зарегистрировано игроков</span><strong id="homeRegistered">—</strong></div>
+          <div class="stat"><span class="muted">Выводы средств</span><strong id="homeWithdrawals">—</strong></div>
+          <div class="stat"><span class="muted">Выплаты турниров</span><strong id="homePayouts">—</strong></div>
+          <div class="stat"><span class="muted">Кланы</span><strong id="homeClans">—</strong></div>
+          <div class="stat"><span class="muted">Матчи</span><strong id="homeMatches">—</strong></div>
         </div>
         <div class="card"><h2>Последние новости</h2><div id="homeNews" class="muted">Загрузка...</div></div>
+        <div class="card"><h2>Предстоящие турниры</h2><div id="homeTournaments" class="muted">Загрузка...</div></div>
       </section>
 
       <section class="page" id="page-matches">
@@ -158,12 +152,13 @@ footer{padding:25px;text-align:center;color:#687184;font-size:12px}
         <div class="card">
           <h2>Поиск матча</h2>
           <p class="muted">Выбери режим и присоединяйся к поиску соперника.</p>
-          <select id="matchMode"><option value="1v1">1 на 1</option><option value="2v2">2 на 2</option><option value="5v5">5 на 5</option></select>
+          <select id="matchMode"><option value="1v1">1 на 1</option><option value="2v2">2 на 2</option></select>
           <div class="row"><button class="btn" id="joinMatchBtn">Найти матч</button><button class="btn secondary" id="leaveMatchBtn">Отменить поиск</button></div>
           <p id="matchStatus" class="muted small"></p>
         </div>
         <div class="card"><h2>История матчей</h2><div id="matchHistory" class="muted">Загрузка...</div></div>
       </section>
+            </section>
 
       <section class="page" id="page-rating">
         <h1>Рейтинг игроков</h1>
@@ -317,13 +312,12 @@ footer{padding:25px;text-align:center;color:#687184;font-size:12px}
           <textarea id="adminTaskDescription" placeholder="Описание и условия"></textarea>
           <div class="grid2">
             <div><label>Награда GC Points</label><input id="adminTaskReward" type="number" min="0" placeholder="100"></div>
-            <div><label>Тип задания</label><select id="adminTaskType"><option value="daily">Ежедневное</option><option value="weekly">Еженедельное</option></select></div>
             <div><label>Дорожка</label><select id="adminTaskTrack"><option value="free">Бесплатная</option><option value="premium">Premium</option></select></div>
             <div><label>Срок выполнения</label><input id="adminTaskDeadline" type="date"></div>
           </div>
           <button class="btn" id="adminTaskCreate">Создать задание</button>
           <div class="divider"></div><h3>Задания</h3><div id="adminTasksList"></div>
-        </div>
+                  </div>
         <div class="card"><h2>Проверка заданий Battle Pass</h2><div id="adminSubmissions"></div></div>
         <div class="card"><h2>Заявки на вывод</h2><div id="adminWithdrawals"></div></div>
         <div class="card"><h2>Заявки GHOSTPLAY MEDIA</h2><div id="adminPartnerApplications"></div></div>
@@ -483,7 +477,7 @@ async function loadMatches(){
     $("matchHistory").innerHTML=list.map(m=>`<div class="item"><b>${esc(m.mode||"Матч")}</b><span class="pill">${esc(m.status||"")}</span><p class="muted small">${fmtDate(m.created_at)}</p></div>`).join("")||'<div class="empty">История матчей пока пуста</div>';
   }catch(e){}
 }
-$("joinMatchBtn").onclick=async()=>{
+  $("joinMatchBtn").onclick=async()=>{
   try{const d=await post("/api/matches/join",{mode:$("matchMode").value});setText("matchStatus",d.message||"Ты добавлен в очередь поиска матча.");toast("Поиск матча запущен")}
   catch(e){}
 };
@@ -642,160 +636,4 @@ window.sendPartnerContent=async()=>{
   try{await post("/api/partner/content",{title:$("partnerContentTitle").value,url:$("partnerContentUrl").value});toast("Материал отправлен");loadPartner()}
   catch(e){}
 };
-$("partnerApplyBtn").onclick=async()=>{
-  try{
-    await post("/api/partner/apply",{social_url:$("partnerSocial").value,subscribers:Number($("partnerSubscribers").value)||0,about:$("partnerAbout").value,promotion_plan:$("partnerPlan").value});
-    toast("Заявка отправлена на рассмотрение");
-  }catch(e){}
-};
-
-async function compressImage(file,maxSize=256,quality=0.78){
-  if(!file.type.startsWith("image/"))throw new Error("Это не изображение");
-  const img=new Image(),url=URL.createObjectURL(file);
-  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});
-  const scale=Math.min(1,maxSize/Math.max(img.width,img.height));
-  const canvas=document.createElement("canvas");
-  canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-  canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-  URL.revokeObjectURL(url);
-  let q=quality,data=canvas.toDataURL("image/jpeg",q);
-  while(data.length>280000&&q>0.35){q-=0.08;data=canvas.toDataURL("image/jpeg",q)}
-  if(data.length>300000)throw new Error("Фото слишком большое");
-  return data;
-}
-$("avatarFile").onchange=async e=>{
-  const file=e.target.files?.[0];if(!file)return;
-  try{
-    avatarData=await compressImage(file,256,0.78);
-    $("profileAvatar").src=avatarData;toast("Фото готово. Нажми «Сохранить профиль»");
-  }catch(err){toast(err.message)}
-};
-$("saveProfileBtn").onclick=async()=>{
-  try{
-    const body={
-      username:$("profileUsername").value.trim(),
-      bio:$("profileBio").value.trim(),
-      tiktok_url:$("profileTikTok").value.trim(),
-      youtube_url:$("profileYouTube").value.trim(),
-      telegram_url:$("profileTelegram").value.trim()
-    };
-    if(avatarData)body.avatar_data=avatarData;
-    me=await post("/api/profile",body);avatarData="";
-    const refreshed=await api("/api/me");me=refreshed;updateIdentity();toast("Профиль сохранён");
-  }catch(e){}
-};
-
-/* ADMIN */
-async function loadAdmin(){
-  if(!me?.isAdmin)return;
-  try{
-    const d=await api("/api/admin/overview");
-    $("adminOverview").innerHTML=Object.entries(d).filter(([k,v])=>typeof v==="number"||typeof v==="string").map(([k,v])=>`<div class="item row space"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")||"Обзор загружен";
-  }catch(e){}
-  loadAdminTasks();loadAdminSubmissions();loadAdminWithdrawals();loadAdminPartnerApplications();loadAdminPartners();loadAdminPartnerContent();
-}
-$("adminSearchBtn").onclick=async()=>{
-  try{
-    const d=await api("/api/admin/users?q="+encodeURIComponent($("adminUserSearch").value.trim()));
-    const list=Array.isArray(d)?d:(d.users||[]);
-    $("adminUsers").innerHTML=list.map(u=>`<div class="item row space"><div><b>${esc(u.username||u.nickname||"Игрок")}</b><div class="muted small">${esc(u.uid)} · ${esc(u.coins??0)} GC</div></div><button class="btn smallbtn" onclick="selectAdminUser('${esc(u.uid)}','${esc(u.username||u.nickname||"Игрок")}')">Выбрать</button></div>`).join("")||'<div class="empty">Игроки не найдены</div>';
-  }catch(e){}
-};
-window.selectAdminUser=(uid,name)=>{
-  selectedAdminUid=uid;$("adminSelectedUser").textContent=name+" · "+uid;$("adminWalletTools").classList.remove("hidden");
-};
-window.setAdminAmount=value=>$("adminAmount").value=value;
-async function adminWallet(operation){
-  if(!selectedAdminUid)return toast("Сначала выбери игрока");
-  const amount=Number($("adminAmount").value);
-  if(!Number.isInteger(amount)||amount<=0)return toast("Укажи корректную сумму");
-  try{
-    await post("/api/admin/wallet/credit",{uid:selectedAdminUid,amount,description:$("adminReason").value.trim()||"Операция администратора",operation});
-    toast(operation==="credit"?"GC Points начислены":"GC Points списаны");$("adminAmount").value="";$("adminReason").value="";$("adminSearchBtn").click();
-  }catch(e){}
-}
-$("adminCreditBtn").onclick=()=>adminWallet("credit");
-$("adminDebitBtn").onclick=()=>adminWallet("debit");
-$("adminNewsPublish").onclick=async()=>{
-  try{
-    let image_data="";
-    const file=$("adminNewsImage").files?.[0];
-    if(file)image_data=await compressImage(file,900,0.72);
-    await post("/api/admin/news",{title:$("adminNewsTitle").value,content:$("adminNewsContent").value,image_data});
-    toast("Новость опубликована");$("adminNewsTitle").value="";$("adminNewsContent").value="";$("adminNewsImage").value="";
-  }catch(e){}
-};
-$("adminTaskCreate").onclick=async()=>{
-  try{
-    await post("/api/admin/battlepass/tasks",{
-      title:$("adminTaskTitle").value,
-      description:$("adminTaskDescription").value,
-      reward:Number($("adminTaskReward").value)||0,
-      task_type:$("adminTaskType").value,
-      track:$("adminTaskTrack").value,
-      deadline:$("adminTaskDeadline").value||null
-    });
-    toast("Задание создано");$("adminTaskTitle").value="";$("adminTaskDescription").value="";loadAdminTasks();
-  }catch(e){}
-};
-async function loadAdminTasks(){
-  try{
-    const d=await api("/api/admin/battlepass/tasks");const list=Array.isArray(d)?d:(d.tasks||[]);
-    $("adminTasksList").innerHTML=list.map(t=>`<div class="item row space"><div><b>${esc(t.title)}</b><p class="muted small">${esc(t.track)} · ${esc(t.task_type)} · ${esc(t.reward)} GC</p></div><button class="btn smallbtn secondary" onclick="toggleTask('${esc(t.id)}',${t.active?0:1})">${t.active?"Отключить":"Включить"}</button></div>`).join("")||"Заданий пока нет";
-  }catch(e){}
-}
-window.toggleTask=async(id,active)=>{try{await post("/api/admin/battlepass/task-toggle",{id,active:!!active});loadAdminTasks();toast("Статус задания изменён")}catch(e){}};
-async function loadAdminSubmissions(){
-  try{
-    const d=await api("/api/admin/battlepass/submissions");const list=Array.isArray(d)?d:(d.submissions||[]);
-    $("adminSubmissions").innerHTML=list.map(s=>`<div class="item"><b>${esc(s.username||s.uid||"Игрок")}</b> · ${esc(s.title||"Задание")}<p class="muted small">${esc(s.status||"На проверке")} · ${fmtDate(s.created_at)}</p>${s.proof_url?`<p><a href="${esc(s.proof_url)}" target="_blank" rel="noopener">Открыть доказательство</a></p>`:""}<input id="subreason-${esc(s.id)}" placeholder="Причина отказа (если отклоняешь)"><div class="row"><button class="btn success smallbtn" onclick="reviewSubmission('${esc(s.id)}','approve')">Одобрить</button><button class="btn danger smallbtn" onclick="reviewSubmission('${esc(s.id)}','reject')">Отклонить</button></div></div>`).join("")||'<div class="empty">Нет заданий на проверке</div>';
-  }catch(e){}
-}
-window.reviewSubmission=async(id,action)=>{
-  try{await post("/api/admin/battlepass/review",{id,action,reason:$("subreason-"+id)?.value||""});toast("Решение сохранено");loadAdminSubmissions()}
-  catch(e){}
-};
-async function loadAdminWithdrawals(){
-  try{
-    const d=await api("/api/admin/withdrawals");const list=Array.isArray(d)?d:(d.withdrawals||[]);
-    $("adminWithdrawals").innerHTML=list.map(w=>`<div class="item"><b>${esc(w.username||w.uid)} · ${esc(w.amount)} GC</b><p>${esc(w.details||"")}</p><p class="muted small">${esc(w.status)} · ${fmtDate(w.created_at)}</p><input id="withdrawreason-${esc(w.id)}" placeholder="Причина отказа"><div class="row"><button class="btn success smallbtn" onclick="reviewWithdrawal('${esc(w.id)}','approve')">Одобрить</button><button class="btn danger smallbtn" onclick="reviewWithdrawal('${esc(w.id)}','reject')">Отклонить</button></div></div>`).join("")||'<div class="empty">Заявок нет</div>';
-  }catch(e){}
-}
-window.reviewWithdrawal=async(id,action)=>{
-  try{await post("/api/admin/withdrawals/review",{id,action,reason:$("withdrawreason-"+id)?.value||""});toast("Заявка обработана");loadAdminWithdrawals()}
-  catch(e){}
-};
-async function loadAdminPartnerApplications(){
-  try{
-    const d=await api("/api/admin/partners/applications");const list=Array.isArray(d)?d:(d.applications||[]);
-    $("adminPartnerApplications").innerHTML=list.map(a=>`<div class="item"><b>${esc(a.username||a.uid)}</b><p>${esc(a.social_url||"")}</p><p class="muted small">Подписчики: ${esc(a.subscribers??0)}</p><p>${esc(a.about||"")}</p><p>${esc(a.promotion_plan||"")}</p><input id="partnerreason-${esc(a.id)}" placeholder="Причина отказа"><div class="row"><button class="btn success smallbtn" onclick="reviewPartnerApplication('${esc(a.id)}','approve')">Одобрить</button><button class="btn danger smallbtn" onclick="reviewPartnerApplication('${esc(a.id)}','reject')">Отклонить</button></div></div>`).join("")||'<div class="empty">Новых заявок нет</div>';
-  }catch(e){}
-}
-window.reviewPartnerApplication=async(id,action)=>{
-  try{await post("/api/admin/partners/review",{id,action,reason:$("partnerreason-"+id)?.value||""});toast("Заявка обработана");loadAdminPartnerApplications();loadAdminPartners()}
-  catch(e){}
-};
-async function loadAdminPartners(){
-  try{
-    const d=await api("/api/admin/partners");const list=Array.isArray(d)?d:(d.partners||[]);
-    $("adminPartners").innerHTML=list.map(p=>`<div class="item row space"><div><b>${esc(p.username||p.uid)}</b><p class="muted small">${esc(p.referral_code||"")} · ${p.active?"Активен":"Отключён"}</p></div><button class="btn smallbtn secondary" onclick="togglePartner('${esc(p.uid)}',${p.active?0:1})">${p.active?"Отключить":"Включить"}</button></div>`).join("")||'<div class="empty">Партнёров пока нет</div>';
-  }catch(e){}
-}
-window.togglePartner=async(uid,active)=>{try{await post("/api/admin/partners/toggle",{uid,active:!!active});toast("Статус изменён");loadAdminPartners()}catch(e){}};
-async function loadAdminPartnerContent(){
-  try{
-    const d=await api("/api/admin/partners/content");const list=Array.isArray(d)?d:(d.content||[]);
-    $("adminPartnerContent").innerHTML=list.map(c=>`<div class="item"><b>${esc(c.title)}</b><p><a href="${esc(c.url)}" target="_blank" rel="noopener">Открыть публикацию</a></p><p class="muted small">${esc(c.username||c.uid)} · ${esc(c.status||"На проверке")}</p><input id="contentreward-${esc(c.id)}" type="number" min="0" max="500" placeholder="Награда 0–500 GC Points"><input id="contentreason-${esc(c.id)}" placeholder="Комментарий"><div class="row"><button class="btn success smallbtn" onclick="reviewPartnerContent('${esc(c.id)}','approve')">Одобрить</button><button class="btn danger smallbtn" onclick="reviewPartnerContent('${esc(c.id)}','reject')">Отклонить</button></div></div>`).join("")||'<div class="empty">Материалов на проверке нет</div>';
-  }catch(e){}
-}
-window.reviewPartnerContent=async(id,action)=>{
-  try{
-    const reward=Math.min(500,Math.max(0,Number($("contentreward-"+id)?.value)||0));
-    await post("/api/admin/partners/content/review",{id,action,reward,reason:$("contentreason-"+id)?.value||""});
-    toast("Материал обработан");loadAdminPartnerContent();
-  }catch(e){}
-};
-
-</script>
-</body>
-</html>
+$("partnerApplyBtn").onclick=async()=>{ 
