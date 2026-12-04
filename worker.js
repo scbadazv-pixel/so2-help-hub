@@ -1130,6 +1130,15 @@ async function handle(request, env) {
       return response({ ok: true });
     }
 
+    if (path === "/api/admin/news/delete" && method === "POST") {
+      const data = await body(request);
+      const id = Number(data.id);
+      if (!Number.isInteger(id) || id < 1) return error("Некорректная новость");
+      const result = await run(db, "DELETE FROM news WHERE id = ?", id);
+      if (!result.meta?.changes) return error("Новость не найдена");
+      return response({ ok: true });
+    }
+
     if (path === "/api/admin/battlepass/tasks" && method === "GET") {
       const tasks = await all(
         db,
