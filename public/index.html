@@ -105,18 +105,10 @@ footer{text-align:center;color:var(--muted);padding:30px}
   <main>
    <section class="page active" id="page-home">
     <h1>Главная</h1>
-    <div class="card row">
-     <img id="homeAvatar" class="profile-avatar" alt="">
-     <div><h2 id="homeName">Игрок</h2><p class="muted">Добро пожаловать в GhostPlay!</p></div>
-    </div>
     <div class="grid">
-     <div class="stat">Твой баланс<strong id="homeCoins">0</strong><span class="muted">GC Points</span></div>
-     <div class="stat">Твой ELO<strong id="homeElo">1000</strong></div>
-     <div class="stat">Всего матчей<strong id="homeMatches">0</strong></div>
      <div class="stat">Игроков онлайн<strong id="statOnline">0</strong></div>
-     <div class="stat">Всего игроков<strong id="statRegistered">0</strong></div>
+     <div class="stat">Всего зарегистрировано<strong id="statRegistered">0</strong></div>
     </div>
-    <div class="card"><h2>Последние новости</h2><div id="homeNews" class="empty">Загрузка...</div></div>
    </section>
 
    <section class="page" id="page-matches">
@@ -350,11 +342,9 @@ onAuthStateChanged(auth,async user=>{
 
 async function loadHome(){
  try{
-  const [s,n]=await Promise.all([api("/api/stats"),api("/api/news")]);
-  setText("statOnline",s.online??0);setText("statRegistered",s.registered??s.users??0);
-  setText("homeCoins",profile().coins??0);setText("homeElo",profile().elo??1000);setText("homeMatches",s.matches??0);
-  const list=n.news||[];
-  $("homeNews").innerHTML=list.slice(0,3).map(x=>`<div class="item"><b>${esc(x.title)}</b><p>${esc(x.content)}</p></div>`).join("")||"Новостей пока нет";
+  const s=await api("/api/stats");
+  setText("statOnline",s.online??0);
+  setText("statRegistered",s.registered??s.users??0);
  }catch(e){toast(e.message)}
 }
 async function loadMatches(){
@@ -497,7 +487,8 @@ async function loadAdmin(){
  if(!me?.isAdmin)return;
  try{
   const [o,u,s]=await Promise.all([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions")]);
-  $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number").map(([k,v])=>`<div class="stat">${esc(k)}<strong>${esc(v)}</strong></div>`).join("");
+  const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC Points",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке"};
+  $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
   window.adminUserData=u.users||[];
   renderAdminUsers();
   $("adminSubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p><p class="muted">${esc(x.proof_url||"")}</p><button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button></div>`).join("")||"Нет заданий на проверке";
