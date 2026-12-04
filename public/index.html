@@ -658,6 +658,7 @@ $("emailAuthBtn").onclick=async()=>{const email=$("authEmail").value.trim(),pass
 $("logoutBtn").onclick=()=>signOut(auth);
 
 onAuthStateChanged(auth,async user=>{
+ if(window.__ghostplayStarted)window.__ghostplayStarted();
  currentUser=user;
  if(!user){
   me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("siteSplash").classList.add("hidden");return;
