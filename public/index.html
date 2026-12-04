@@ -434,10 +434,7 @@ async function loadFriends(){
   }).join("")||"Пока нет друзей и заявок";
  }catch(e){toast(e.message)}
 }
-$("friendAddBtn").onclick=async()=>{
- try{await post("/api/friends/add",{uid:$("friendUid").value.trim()});toast("Заявка отправлена");loadFriends()}
- catch(e){toast(e.message)}
-};
+// Старый ручной ввод UID удалён из интерфейса; добавление друзей работает через поиск по нику.
 async function loadMessages(){
  if(activeChatUid)await loadChat();
  else $("chatBox").innerHTML='<div class="empty">Введи UID игрока, чтобы открыть переписку</div>';
