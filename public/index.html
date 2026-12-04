@@ -135,7 +135,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .topbar{overflow:visible;gap:12px}
 .topbar-right{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
 .top-search-wrap,.top-notifications-wrap{position:relative}
-.top-search{width:205px;margin:0;padding:9px 11px;font-size:13px;border-radius:10px}
+.top-search{width:42px;margin:0;padding:9px 8px;font-size:17px;text-align:center;border-radius:10px;transition:width .18s ease}.top-search:focus{width:190px;text-align:left}.top-search::placeholder{opacity:1;color:var(--text)}
 .top-search-results,.top-notifications-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(340px,calc(100vw - 24px));max-height:min(60vh,420px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 12px 35px #0007;z-index:30}
 .top-search-results .empty{padding:9px 4px;font-size:12px}
 .top-search-results .item,.top-notifications-list .item{padding:8px;margin:5px 0}
@@ -150,7 +150,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
  .topbar{padding:0 9px;gap:7px}
  .topbar .logo{font-size:16px;letter-spacing:1px}
  .topbar-right{gap:6px}
- .top-search{width:clamp(105px,29vw,155px);padding:8px 7px;font-size:11px}
+ .top-search{width:38px;padding:7px 6px;font-size:16px}.top-search:focus{width:min(190px,48vw)}
  .topbar-right #headerName{display:none}
  .topbar-right .avatar{width:30px;height:30px}
  .topbar-right #logoutBtn{padding:8px 9px;font-size:11px}
@@ -177,7 +177,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
  <header class="topbar">
   <div class="logo"><span style="color:#fff">GHOST</span><span style="color:#a78bfa">PLAY</span></div>
   <div class="topbar-right">
-   <div class="top-search-wrap"><input id="homePlayerSearch" class="top-search" placeholder="🔎 Поиск игроков..." autocomplete="off"><div id="homePlayerResults" class="top-search-results hidden">Введи минимум 2 символа.</div></div>
+   <div class="top-search-wrap"><input id="homePlayerSearch" class="top-search" placeholder="🔎" aria-label="Поиск игроков" title="Поиск игроков" autocomplete="off"><div id="homePlayerResults" class="top-search-results hidden">Введи минимум 2 символа.</div></div>
    <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn" id="notificationsToggle" aria-label="Уведомления">🔔</button><div class="top-notifications-panel hidden" id="notificationsPanel"><div class="row space"><b>Уведомления</b><button class="btn secondary smallbtn" id="refreshNotifications">↻</button></div><div id="homeNotifications" class="top-notifications-list">Загрузка...</div></div></div>
    <b id="headerName">Игрок</b>
   </div>
