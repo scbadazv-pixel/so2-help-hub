@@ -74,10 +74,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
 .home-pass p{color:var(--muted);margin:7px 0 13px}.home-progress{height:8px;background:#303044;border-radius:20px;overflow:hidden;margin:12px 0}
 .home-progress i{display:block;width:0;height:100%;background:var(--accent)}
 .clan-tabs{display:flex;gap:9px;margin-bottom:14px}.clan-tabs button{flex:1}
-.clan-cover{position:relative;overflow:hidden;min-height:145px;border-radius:16px;padding:20px;background:radial-gradient(circle at 80% 20%,#8b5cf655,transparent 30%),linear-gradient(125deg,#111827,#202c45 55%,#33204e);border:1px solid #39445d}
-.clan-cover:after{content:"🛡️";position:absolute;right:24px;top:24px;font-size:76px;opacity:.22}
-.clan-cover h2{position:relative;z-index:1;font-size:25px;margin:12px 0 5px}.clan-cover p{position:relative;z-index:1;color:#c5ccdc;margin:0}
-.clan-tag{font-size:12px;color:#c4b5fd;letter-spacing:1px;font-weight:800}
+.clan-cover{display:flex;align-items:center;justify-content:space-between;gap:18px;position:relative;overflow:hidden;min-height:158px;border-radius:16px;padding:20px;background:radial-gradient(circle at 80% 20%,#8b5cf633,transparent 34%),linear-gradient(125deg,#111827,#202c45 55%,#33204e);border:1px solid #39445d}.clan-cover-info{min-width:0;flex:1;position:relative;z-index:1}.clan-cover h2{font-size:24px;margin:9px 0 5px;overflow-wrap:anywhere}.clan-cover p{color:#c5ccdc;margin:0 0 10px;overflow-wrap:anywhere}.clan-cover-photo{width:clamp(104px,30%,170px);height:124px;flex:0 0 auto;object-fit:cover;border-radius:13px;border:1px solid #ffffff35;background:linear-gradient(135deg,#252b40,#111827);box-shadow:0 8px 24px #0005}.clan-tag{display:inline-block;font-size:12px;color:#d7c8ff;letter-spacing:1px;font-weight:900;background:#8b5cf633;border:1px solid #a78bfa55;border-radius:7px;padding:5px 8px}.page.active{min-height:55vh;animation:gpPageReveal .18s ease-out both}@keyframes gpPageReveal{from{opacity:.82}to{opacity:1}}.page-loading{display:flex;align-items:center;gap:10px;padding:22px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:12px 0}.page-loading:before{content:"";width:17px;height:17px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:gpSpin .7s linear infinite}@keyframes gpSpin{to{transform:rotate(360deg)}}@media(max-width:480px){.clan-cover{padding:14px;gap:12px;min-height:132px}.clan-cover-photo{width:108px;height:108px}.clan-cover h2{font-size:19px}.clan-cover p{font-size:13px}}
 .clan-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
 .clan-metric{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px;text-align:center}
 .clan-metric strong{display:block;font-size:20px}.clan-metric span{font-size:11px;color:var(--muted)}
@@ -509,8 +506,11 @@ function updateIdentity(){
 function showPage(name){
  if(name==="admin"&&!me?.isAdmin){toast("Нет доступа");return}
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
- $("page-"+name)?.classList.add("active");
+ const target=$("page-"+name);target?.classList.add("active");
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));
+ if(name==="clans"){if($("myClan"))$("myClan").innerHTML='<div class="page-loading">Загружаем кланы…</div>';if($("clanList"))$("clanList").innerHTML='<div class="page-loading">Загружаем список кланов…</div>'}
+ if(name==="clan-public"&&$("publicClanContent"))$("publicClanContent").innerHTML='<div class="page-loading">Загружаем страницу клана…</div>';
+ requestAnimationFrame(()=>target?.classList.add("active"));
  const loaders={home:loadHome,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,"clan-public":loadPublicClan};
  loaders[name]?.();
 }
@@ -578,7 +578,7 @@ async function loadClans(){
    const members=m.members||[],pub=await api("/api/clans/public?id="+encodeURIComponent(clan.id)),st=pub.statistics||{};
    $("myClan").className="";
    $("myClan").innerHTML=`<div class="card">
-    <div class="clan-cover"><img src="${esc(clan.image_url||"")}" alt="" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px"><span class="clan-tag">GHOSTPLAY CLAN</span><h2>${esc(clan.name)}</h2><p>${esc(clan.description||"Клан GhostPlay")}</p><span class="pill">Публичный клан</span><button class="btn secondary" id="openClanPublic">Открыть паблик клана</button></div>
+    <div class="clan-cover"><div class="clan-cover-info"><span class="clan-tag">ТЕГ: GP-${esc(clan.id)}</span><h2>${esc(clan.name)}</h2><p>${esc(clan.description||"Клан GhostPlay")}</p><span class="pill">Публичный клан</span><div style="margin-top:12px"><button class="btn secondary" id="openClanPublic">Открыть паблик клана</button></div></div><img class="clan-cover-photo" src="${esc(clan.image_url||"")}" alt="Фото клана" loading="eager"></div>
     <div class="item"><b>Фото клана</b><input type="file" id="clanPhotoFile" accept="image/*"><button class="btn" id="saveClanPhoto">Сохранить фото</button></div>
     <div class="clan-metrics"><div class="clan-metric"><strong>${esc(st.members??members.length)}/10</strong><span>Участники</span></div><div class="clan-metric"><strong>${Math.round(Number(st.avg_elo||0))}</strong><span>Средний ELO</span></div><div class="clan-metric"><strong>${esc(st.wins??0)}</strong><span>Победы участников</span></div><div class="clan-metric"><strong>${esc(st.matches??0)}</strong><span>Матчи участников</span></div></div>
     <div class="card"><h2>Чат клана</h2><div id="clanChatMessages" class="empty">Загрузка...</div><form id="clanChatForm" class="row"><input id="clanChatText" placeholder="Сообщение участникам..." required style="flex:1"><button class="btn">Отправить</button></form></div>
@@ -614,7 +614,7 @@ async function loadPublicClan(){
  try{
   const d=await api("/api/clans/public?id="+encodeURIComponent(activePublicClanId));
   const c=d.clan,st=d.statistics||{};
-  $("publicClanContent").innerHTML=`<div class="clan-cover"><img src="${esc(c.image_url||"")}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px"><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div></div>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}<button class="btn secondary" id="backToClans">Назад к кланам</button>`;
+  $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><span class="clan-tag">ТЕГ: GP-${esc(c.id)}</span><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div></div>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}<button class="btn secondary" id="backToClans">Назад к кланам</button>`;
   $("backToClans").onclick=()=>showPage("clans");
  }catch(e){$("publicClanContent").textContent=e.message}
 }
