@@ -534,10 +534,10 @@ function compressImage(file){
    img.onerror=reject;
    img.onload=()=>{
     const canvas=document.createElement("canvas");
-    const scale=Math.min(1,500/Math.max(img.width,img.height));
+    const scale=Math.min(1,320/Math.max(img.width,img.height));
     canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
     canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-    resolve(canvas.toDataURL("image/jpeg",.65));
+    resolve(canvas.toDataURL("image/jpeg",.45));
    };
    img.src=reader.result;
   };
@@ -548,7 +548,10 @@ function compressImage(file){
 async function loadAdmin(){
  if(!me?.isAdmin)return;
  try{
-  const [o,u,s,n,t]=await Promise.all([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks")]);
+  const results=await Promise.allSettled([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks")]);
+  const value=(i,fallback)=>results[i].status==="fulfilled"?results[i].value:fallback;
+  const o=value(0,{}),u=value(1,{users:[]}),s=value(2,{submissions:[]}),n=value(3,{news:[]}),t=value(4,{tasks:[]});
+  if(results[3].status==="rejected") $("adminNewsList").innerHTML="Не удалось загрузить новости: "+esc(results[3].reason?.message||"ошибка");
   const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC Points",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке",clans:"Всего кланов",withdrawnTotal:"Выведено денег, ₽"};
   $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
   window.adminUserData=u.users||[];
@@ -585,13 +588,25 @@ $("debitBtn").onclick=async()=>{
  catch(e){toast(e.message)}
 };
 $("createNewsBtn").onclick=async()=>{
+ const button=$("createNewsBtn");
  try{
-  const data={title:$("newsTitle").value.trim(),content:$("newsContent").value.trim()};
+  const title=$("newsTitle").value.trim(),content=$("newsContent").value.trim();
+  if(!title||!content)throw new Error("Заполни заголовок и текст новости.");
+  button.disabled=true;button.textContent="Публикуем...";
+  const data={title,content};
   const file=$("newsImageFile").files[0];
-  if(file){data.image_data=await compressImage(file);if(data.image_data.length>300000)throw new Error("Фото слишком большое. Выбери другое изображение.");}
-  await post("/api/admin/news",data);
-  toast("Новость опубликована");$("newsTitle").value="";$("newsContent").value="";$("newsImageFile").value="";loadNews();loadAdmin();
- }catch(e){toast(e.message)}
+  if(file){
+   if(!file.type.startsWith("image/"))throw new Error("Выбери изображение.");
+   data.image_data=await compressImage(file);
+   if(data.image_data.length>300000)throw new Error("Фото всё ещё слишком большое. Попробуй другое фото.");
+  }
+  const result=await post("/api/admin/news",data);
+  if(!result?.ok)throw new Error(result?.error||"Сервер не подтвердил публикацию.");
+  toast("Новость опубликована");
+  $("newsTitle").value="";$("newsContent").value="";$("newsImageFile").value="";
+  await loadNews();await loadAdmin();
+ }catch(e){toast("Не удалось опубликовать: "+(e.message||"ошибка"))}
+ finally{button.disabled=false;button.textContent="Опубликовать"}
 };
 $("createTaskBtn").onclick=async()=>{
  try{await post("/api/admin/battlepass/tasks",{title:$("taskTitle").value.trim(),description:$("taskDescription").value.trim(),reward:Number($("taskReward").value),track:$("taskTrack").value});toast("Задание создано");$("taskTitle").value="";$("taskDescription").value="";$("taskReward").value="";loadAdmin()}
