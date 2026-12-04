@@ -51,7 +51,7 @@ h2{font-size:19px}
 .mobile-nav{display:none}
 .msg{max-width:80%;background:#252d3e;padding:10px;border-radius:10px;margin:8px 0}
 .msg.mine{margin-left:auto;background:#49347c}
-#chatBox{height:300px;overflow:auto;background:#0d111b;padding:12px;border-radius:10px}
+#chatBox,#communityChatBox{height:300px;overflow:auto;background:#0d111b;padding:12px;border-radius:10px}
 footer{text-align:center;color:var(--muted);padding:30px}
 @media(max-width:750px){
  .sidebar{display:none}
@@ -549,7 +549,7 @@ async function loadAdmin(){
  if(!me?.isAdmin)return;
  try{
   const [o,u,s,n,t]=await Promise.all([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks")]);
-  const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC Points",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке"};
+  const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC Points",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке",clans:"Всего кланов",withdrawnTotal:"Выведено денег, ₽"};
   $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
   window.adminUserData=u.users||[];
   renderAdminUsers();
