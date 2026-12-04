@@ -211,7 +211,7 @@ async function stats(db) {
     "SELECT COUNT(*) AS count FROM matches"
   );
   const clans = await one(db, "SELECT COUNT(*) AS count FROM clans");
-  const withdrawn = await one(db, "SELECT COALESCE(SUM(amount), 0) AS total FROM withdrawals WHERE status IN ('completed','paid','approved','success')");
+  const withdrawn = await one(db, "SELECT COALESCE(SUM(amount), 0) AS total FROM withdrawals WHERE status IN ('completed','paid','success')");
 
   return {
     registered: registered?.count || 0,
