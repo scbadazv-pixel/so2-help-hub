@@ -1426,6 +1426,14 @@ async function handle(request, env) {
         );
       }
 
+      const taskInfo = await one(db, "SELECT title FROM battlepass_tasks WHERE id = ?", submission.task_id);
+      const notificationTitle = decision === "approved" ? "Задание Battle Pass одобрено" : "Задание Battle Pass отклонено";
+      const notificationBody = decision === "approved"
+        ? "Твоё выполнение задания «" + (taskInfo?.title || "Battle Pass") + "» принято. Начислено: " + Number(submission.reward || 0) + " GC Points."
+        : "Твоё выполнение задания «" + (taskInfo?.title || "Battle Pass") + "» отклонено." + (reason.trim() ? " Причина: " + reason.trim() : " Проверь требования задания.");
+
+      await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, notificationTitle, notificationBody);
+
       return response({
         ok: true,
         reward: decision === "approved" ? submission.reward : 0
