@@ -1072,7 +1072,7 @@ async function handle(request, env) {
     if (admin.response) return admin.response;
 
     if(path==="/api/admin/media/applications"&&method==="GET"){
-      const applications=await all(db,"SELECT a.*,u.username FROM media_applications a JOIN users u ON u.uid=a.uid ORDER BY a.id DESC LIMIT 200");
+      const applications=await all(db,"SELECT a.*,u.username FROM media_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' ORDER BY a.id DESC LIMIT 200");
       return response({ok:true,applications});
     }
     if(path==="/api/admin/media/decision"&&method==="POST"){
