@@ -951,12 +951,86 @@ async function handle(request, env) {
     return response({ ok: true, rewards });
   }
 
+  // GHOSTPLAY MEDIA
+  if(path==="/api/media/me"&&method==="GET"){
+    const application=await one(db,"SELECT * FROM media_applications WHERE uid=? ORDER BY id DESC LIMIT 1",uid);
+    const partner=await one(db,"SELECT * FROM media_partners WHERE uid=? AND active=1",uid);
+    const codes=partner?await all(db,"SELECT code, used FROM media_codes WHERE partner_uid=? ORDER BY id",uid):[];
+    const materials=partner?await all(db,"SELECT id,title,content,created_at FROM media_materials ORDER BY id DESC LIMIT 100"):[];
+    return response({ok:true,application,partner:!!partner,codes,materials});
+  }
+  if(path==="/api/media/apply"&&method==="POST"){
+    const data=await body(request),social=String(data.social_url||"").trim().slice(0,500),about=String(data.about||"").trim().slice(0,1500);
+    if(!/^https:\/\//i.test(social))return error("Укажи ссылку на свою соцсеть (https://)");
+    if(about.length<20)return error("Расскажи о себе подробнее (минимум 20 символов)");
+    const old=await one(db,"SELECT status FROM media_applications WHERE uid=? ORDER BY id DESC LIMIT 1",uid);
+    if(old?.status==="pending")return error("Твоя заявка уже на рассмотрении");
+    if(await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid))return error("Ты уже медиа-партнёр");
+    await run(db,"INSERT INTO media_applications(uid,username,social_url,about,status) VALUES(?,?,?,?,'pending')",uid,user.username,social,about);
+    return response({ok:true});
+  }
+  if(path==="/api/media/redeem"&&method==="POST"){
+    const data=await body(request),code=String(data.code||"").trim().toUpperCase();
+    if(!code)return error("Введи Premium-код");
+    const row=await one(db,"SELECT id,used FROM media_codes WHERE code=?",code);
+    if(!row)return error("Код не найден");
+    if(row.used)return error("Этот код уже использован");
+    await db.batch([
+      db.prepare("UPDATE media_codes SET used=1,used_by=?,used_at=CURRENT_TIMESTAMP WHERE id=? AND used=0").bind(uid,row.id),
+      db.prepare("UPDATE users SET is_premium=1 WHERE uid=?").bind(uid)
+    ]);
+    const check=await one(db,"SELECT used_by FROM media_codes WHERE id=?",row.id);
+    if(check?.used_by!==uid)return error("Код уже активирован другим игроком");
+    return response({ok:true});
+  }
+
   // АДМИНИСТРАТИВНЫЕ МАРШРУТЫ
 
   if (path.startsWith("/api/admin/")) {
     const admin = await requireAdmin(request, env);
 
     if (admin.response) return admin.response;
+
+    if(path==="/api/admin/media/applications"&&method==="GET"){
+      const applications=await all(db,"SELECT a.*,u.username FROM media_applications a JOIN users u ON u.uid=a.uid ORDER BY a.id DESC LIMIT 200");
+      return response({ok:true,applications});
+    }
+    if(path==="/api/admin/media/decision"&&method==="POST"){
+      const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
+      if(!Number.isInteger(id)||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      const a=await one(db,"SELECT * FROM media_applications WHERE id=?",id);
+      if(!a||a.status!=="pending")return error("Заявка уже обработана");
+      const reason=String(data.reason||"").slice(0,500);
+      await run(db,"UPDATE media_applications SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",decision,decision==="rejected"?reason:null,id);
+      if(decision==="approved"){
+        await run(db,"INSERT INTO media_partners(uid,application_id,social_url) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET active=1,social_url=excluded.social_url",a.uid,id,a.social_url);
+        for(let i=0;i<10;i++){const code="GPM-"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();await run(db,"INSERT INTO media_codes(partner_uid,code) VALUES(?,?)",a.uid,code);}
+      }
+      return response({ok:true});
+    }
+    if(path==="/api/admin/media/partners"&&method==="GET"){
+      const partners=await all(db,`SELECT p.uid,u.username,p.social_url,p.active,
+       (SELECT COUNT(*) FROM media_codes c WHERE c.partner_uid=p.uid) total_codes,
+       (SELECT COUNT(*) FROM media_codes c WHERE c.partner_uid=p.uid AND c.used=1) used_codes
+       FROM media_partners p JOIN users u ON u.uid=p.uid ORDER BY p.id DESC`);
+      return response({ok:true,partners});
+    }
+    if(path==="/api/admin/media/materials"&&method==="GET"){
+      const materials=await all(db,"SELECT * FROM media_materials ORDER BY id DESC LIMIT 100");
+      return response({ok:true,materials});
+    }
+    if(path==="/api/admin/media/materials"&&method==="POST"){
+      const data=await body(request),title=String(data.title||"").trim().slice(0,120),content=String(data.content||"").trim().slice(0,3000);
+      if(!title||!content)return error("Заполни название и содержание материала");
+      await run(db,"INSERT INTO media_materials(title,content,created_by) VALUES(?,?,?)",title,content,uid);
+      return response({ok:true});
+    }
+    if(path==="/api/admin/media/materials/delete"&&method==="POST"){
+      const data=await body(request),id=Number(data.id);
+      if(!Number.isInteger(id)||id<1)return error("Некорректный материал");
+      await run(db,"DELETE FROM media_materials WHERE id=?",id);
+      return response({ok:true});
+    }
 
     if (path === "/api/admin/overview" && method === "GET") {
       const counts = await stats(db);
