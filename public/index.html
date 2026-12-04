@@ -458,7 +458,8 @@ $("leaveMatchBtn").onclick=async()=>{
 async function loadRating(){
  try{
   const d=await api("/api/leaderboard");
-  $("leaderboard").innerHTML=(d.leaderboard||[]).map((p,i)=>`<div class="item row space"><div><b>${i+1}. ${esc(p.username)}</b><p class="muted small">ELO: ${esc(p.elo)}</p></div><span class="pill">${esc(p.wins)} побед</span></div>`).join("")||"Игроков пока нет";
+  $("leaderboard").innerHTML=(d.leaderboard||[]).map((p,i)=>`<div class="item row space"><div><b>${i+1}. ${esc(p.username)}</b><p class="muted small">ELO: ${esc(p.elo)}</p></div><div class="row"><span class="pill">${esc(p.wins)} побед</span><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div></div>`).join("")||"Игроков пока нет";
+  document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
  }catch(e){toast(e.message)}
 }
 async function loadClans(){
@@ -546,7 +547,7 @@ async function loadBattlepass(){
   const freeTasks=(d.tasks||[]).filter(t=>t.track!=="premium");
   const premiumTasks=(d.tasks||[]).filter(t=>t.track==="premium");
   $("battlepassTasks").innerHTML=renderTasks(freeTasks)||"Бесплатных заданий пока нет";
-  $("premiumBattlepassTasks").innerHTML=d.premium?(renderTasks(premiumTasks)||"Премиум-заданий пока нет"):"Премиум-пропуск пока закрыт. Обратись к администратору для активации.";
+  $("premiumBattlepassTasks").innerHTML=d.premium?(renderTasks(premiumTasks)||"Премиум-заданий пока нет"):"Премиум-пропуск закрыт. Введи код выше, чтобы открыть его.";
   document.querySelectorAll("[data-submit]").forEach(b=>b.onclick=async()=>{
    const id=b.dataset.submit,proof=$("proof-"+id).value.trim();
    if(!proof)return toast("Добавь ссылку на доказательство");
