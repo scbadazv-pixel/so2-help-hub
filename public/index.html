@@ -157,6 +157,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
  .top-notifications-btn{padding:7px 9px}
 }
 
+ .top-settings-btn{padding:8px 11px;font-size:16px}.settings-logout{display:flex;justify-content:flex-end;margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--line)}.settings-logout .btn{min-width:190px}@media(max-width:600px){.top-settings-btn{padding:7px 8px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -178,9 +179,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
   <div class="topbar-right">
    <div class="top-search-wrap"><input id="homePlayerSearch" class="top-search" placeholder="🔎 Поиск игроков..." autocomplete="off"><div id="homePlayerResults" class="top-search-results hidden">Введи минимум 2 символа.</div></div>
    <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn" id="notificationsToggle" aria-label="Уведомления">🔔</button><div class="top-notifications-panel hidden" id="notificationsPanel"><div class="row space"><b>Уведомления</b><button class="btn secondary smallbtn" id="refreshNotifications">↻</button></div><div id="homeNotifications" class="top-notifications-list">Загрузка...</div></div></div>
+   <button class="btn secondary top-settings-btn" id="topSettingsBtn" aria-label="Настройки" title="Настройки">⚙️</button>
    <img id="headerAvatar" class="avatar" alt="">
    <b id="headerName">Игрок</b>
-   <button class="btn secondary" id="logoutBtn">Выйти</button>
   </div>
  </header>
 
@@ -338,7 +339,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <section class="page" id="page-player"><h1>Профиль игрока</h1><div id="publicPlayerProfile" class="card">Загрузка...</div></section>
    <section class="page" id="page-clan-public"><h1>Публичная страница клана</h1><div id="publicClanContent" class="card">Загрузка...</div></section>
    <section class="page" id="page-profile">
-    <div class="settings-heading"><div><p class="settings-kicker">GHOSTPLAY ACCOUNT</p><h1>Настройки профиля</h1><p class="muted">Управляй внешним видом и данными своего аккаунта</p></div><div class="settings-avatar"><img id="profileAvatar" class="profile-avatar" alt=""></div></div>
+    <div class="settings-heading"><div><p class="settings-kicker">ПОД СЕБЯ</p><h1>Настройки</h1><p class="muted">Всё важное для вашего аккаунта</p></div><div class="settings-avatar"><img id="profileAvatar" class="profile-avatar" alt=""></div></div>
     <div class="settings-overview card">
      <div class="row"><div><div class="profile-owner-line"><h2 id="profileHeading">Игрок</h2><span class="owner-badge"><span>♛</span> Владелец сайта</span></div><p id="profileEmail" class="muted"></p></div><span class="pill">Мой аккаунт</span></div>
      <div class="grid">
@@ -353,6 +354,8 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <button class="settings-tile" data-settings-tab="privacy"><span class="settings-icon">🛡️</span><span><b>Приватность</b><small>Личные сообщения и чёрный список</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="notifications"><span class="settings-icon">🔔</span><span><b>Уведомления</b><small>Что и куда присылать</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">🔐</span><span><b>Аккаунт и вход</b><small>Telegram, почта и пароль</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">🎙️</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">ℹ️</span><span><b>О приложении</b><small>Помощь, документы и ссылки</small></span><span class="settings-arrow">›</span></button>
     </div>
     <div class="settings-panel card" id="settingsPanel-appearance">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Оформление</h2><p class="muted">Настрой GhostPlay под себя</p></div></div>
@@ -382,6 +385,15 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <label>Почта аккаунта</label><input id="settingsAccountEmail" type="email" disabled>
      <div class="settings-coming">🔐 Вход сейчас выполняется через Google. Смена почты, установка пароля и привязка дополнительного Telegram требуют отдельного подключения к авторизации.</div>
     </div>
+    <div class="settings-panel card hidden" id="settingsPanel-voice">
+     <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Войс</h2><p class="muted">Микрофон и окно поверх игры</p></div></div>
+     <div class="settings-coming">🎙️ Голосовой чат, выбор микрофона и режим окна поверх игры пока не подключены.</div>
+    </div>
+    <div class="settings-panel card hidden" id="settingsPanel-about">
+     <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>О приложении</h2><p class="muted">Помощь, документы и ссылки</p></div></div>
+     <div class="settings-coming">ℹ️ GhostPlay — игровое сообщество. Раздел помощи и документы будут добавлены позже.</div>
+    </div>
+    <div class="settings-logout"><button class="btn danger" id="logoutBtn">Выйти из аккаунта</button></div>
    </section>
 
    <section class="page" id="page-admin">
@@ -562,6 +574,7 @@ $("loginBtn").onclick=async()=>{
  catch(e){$("loginError").textContent=e.message}
 };
 $("logoutBtn").onclick=()=>signOut(auth);
+$("topSettingsBtn").onclick=()=>showPage("profile");
 
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
