@@ -521,6 +521,7 @@ const firebaseConfig={
  measurementId:"G-EZCY0FGB71"
 };
 
+const $=id=>document.getElementById(id);
 const appFirebase=initializeApp(firebaseConfig);
 const auth=getAuth(appFirebase);
 try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("Firebase persistence недоступен, продолжаем без него:",e)}
@@ -529,7 +530,6 @@ const provider=new GoogleAuthProvider();
 provider.setCustomParameters({prompt:"select_account"});
 
 let currentUser=null,me=null,activeChatUid="",activePublicClanId=0;
-const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const date=v=>v?new Date(v).toLocaleString("ru-RU"):"";
 
