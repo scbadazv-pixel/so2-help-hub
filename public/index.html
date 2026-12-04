@@ -120,11 +120,13 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .home-stat{background:var(--panel2);border-color:var(--line)}
 .profile-owner-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.profile-owner-line h2{margin:0}
 .owner-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:20px;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.3px}.owner-badge span{font-size:15px}
+ .site-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#090b12;color:#f4f6fb;transition:opacity .2s ease,visibility .2s ease}.site-splash.hidden{opacity:0;visibility:hidden;pointer-events:none}.site-splash .logo{font-size:32px;letter-spacing:4px}.site-splash-spinner{width:34px;height:34px;border:3px solid #293143;border-top-color:#8b5cf6;border-radius:50%;animation:gpSpin .75s linear infinite}.site-splash p{margin:0;color:#929bad;font-size:13px}
 </style>
 </head>
 <body>
+<div id="siteSplash" class="site-splash"><div class="logo">GHOSTPLAY</div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
 
-<section id="loginScreen">
+<section id="loginScreen" class="hidden">
  <div class="login-card">
   <div class="logo">GHOSTPLAY</div>
   <h2>Игровое сообщество</h2>
@@ -429,6 +431,7 @@ const firebaseConfig={
 
 const appFirebase=initializeApp(firebaseConfig);
 const auth=getAuth(appFirebase);
+await setPersistence(auth,browserLocalPersistence);
 const provider=new GoogleAuthProvider();
 provider.setCustomParameters({prompt:"select_account"});
 
@@ -518,7 +521,7 @@ document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dat
 
 $("loginBtn").onclick=async()=>{
  $("loginError").textContent="";
- try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,provider)}
+ try{await signInWithPopup(auth,provider)}
  catch(e){$("loginError").textContent=e.message}
 };
 $("logoutBtn").onclick=()=>signOut(auth);
@@ -526,7 +529,7 @@ $("logoutBtn").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
  if(!user){
-  me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");return;
+  me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("siteSplash").classList.add("hidden");return;
  }
  $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
  try{
@@ -534,8 +537,9 @@ onAuthStateChanged(auth,async user=>{
   const referralCode=new URLSearchParams(location.search).get("ref")||sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
   showPage("home");
+  $("siteSplash").classList.add("hidden");
   api("/api/heartbeat",{method:"POST"}).catch(()=>{});
- }catch(e){toast("Ошибка входа: "+e.message)}
+ }catch(e){$("siteSplash").classList.add("hidden");$("loginScreen").classList.remove("hidden");toast("Ошибка входа: "+e.message)}
 });
 
 async function loadHome(){
@@ -578,7 +582,7 @@ async function loadClans(){
    const members=m.members||[],pub=await api("/api/clans/public?id="+encodeURIComponent(clan.id)),st=pub.statistics||{};
    $("myClan").className="";
    $("myClan").innerHTML=`<div class="card">
-    <div class="clan-cover"><div class="clan-cover-info"><span class="clan-tag">ТЕГ: GP-${esc(clan.id)}</span><h2>${esc(clan.name)}</h2><p>${esc(clan.description||"Клан GhostPlay")}</p><span class="pill">Публичный клан</span><div style="margin-top:12px"><button class="btn secondary" id="openClanPublic">Открыть паблик клана</button></div></div><img class="clan-cover-photo" src="${esc(clan.image_url||"")}" alt="Фото клана" loading="eager"></div>
+    <div class="clan-cover"><div class="clan-cover-info"><h2>${esc(clan.name)}</h2><p>${esc(clan.description||"Клан GhostPlay")}</p><span class="pill">Публичный клан</span><div style="margin-top:12px"><button class="btn secondary" id="openClanPublic">Открыть паблик клана</button></div></div><img class="clan-cover-photo" src="${esc(clan.image_url||"")}" alt="Фото клана" loading="eager"></div>
     <div class="item"><b>Фото клана</b><input type="file" id="clanPhotoFile" accept="image/*"><button class="btn" id="saveClanPhoto">Сохранить фото</button></div>
     <div class="clan-metrics"><div class="clan-metric"><strong>${esc(st.members??members.length)}/10</strong><span>Участники</span></div><div class="clan-metric"><strong>${Math.round(Number(st.avg_elo||0))}</strong><span>Средний ELO</span></div><div class="clan-metric"><strong>${esc(st.wins??0)}</strong><span>Победы участников</span></div><div class="clan-metric"><strong>${esc(st.matches??0)}</strong><span>Матчи участников</span></div></div>
     <div class="card"><h2>Чат клана</h2><div id="clanChatMessages" class="empty">Загрузка...</div><form id="clanChatForm" class="row"><input id="clanChatText" placeholder="Сообщение участникам..." required style="flex:1"><button class="btn">Отправить</button></form></div>
@@ -614,7 +618,7 @@ async function loadPublicClan(){
  try{
   const d=await api("/api/clans/public?id="+encodeURIComponent(activePublicClanId));
   const c=d.clan,st=d.statistics||{};
-  $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><span class="clan-tag">ТЕГ: GP-${esc(c.id)}</span><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div></div>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}<button class="btn secondary" id="backToClans">Назад к кланам</button>`;
+  $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div></div>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}<button class="btn secondary" id="backToClans">Назад к кланам</button>`;
   $("backToClans").onclick=()=>showPage("clans");
  }catch(e){$("publicClanContent").textContent=e.message}
 }
