@@ -523,7 +523,7 @@ const firebaseConfig={
 
 const appFirebase=initializeApp(firebaseConfig);
 const auth=getAuth(appFirebase);
-await setPersistence(auth,browserLocalPersistence);
+try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("Firebase persistence недоступен, продолжаем без него:",e)}
 const provider=new GoogleAuthProvider();
  const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral&&$("authReferralCode"))$("authReferralCode").value=queryReferral;
 provider.setCustomParameters({prompt:"select_account"});
