@@ -1,0 +1,37 @@
+CREATE TABLE IF NOT EXISTS media_applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  uid TEXT NOT NULL,
+  username TEXT NOT NULL,
+  social_url TEXT NOT NULL,
+  about TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  admin_reason TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_media_applications_uid ON media_applications(uid);
+CREATE TABLE IF NOT EXISTS media_partners (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  uid TEXT NOT NULL UNIQUE,
+  application_id INTEGER NOT NULL,
+  social_url TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS media_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  partner_uid TEXT NOT NULL,
+  code TEXT NOT NULL UNIQUE,
+  used INTEGER NOT NULL DEFAULT 0,
+  used_by TEXT,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_media_codes_partner ON media_codes(partner_uid);
+CREATE TABLE IF NOT EXISTS media_materials (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  content TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
