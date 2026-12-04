@@ -18,7 +18,7 @@ button{cursor:pointer;border:0}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .btn{background:var(--accent);color:white;padding:11px 16px;border-radius:10px;font-weight:700}
-.btn:hover{filter:brightness(1.12)}
+.btn{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;box-shadow:0 3px 10px rgba(0,0,0,.14)}.btn:hover{filter:brightness(1.12);transform:translateY(-1px);box-shadow:0 6px 16px rgba(0,0,0,.2)}.btn:active{transform:translateY(0) scale(.98)}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .btn.secondary{background:var(--panel2);border:1px solid var(--line)}
 .btn.danger{background:#7f1d1d}
 .btn.green{background:#166534}
