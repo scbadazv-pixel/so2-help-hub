@@ -932,8 +932,12 @@ async function handle(request, env) {
       return error("Некорректное задание");
     }
 
-    if (!proofURL || proofURL.length > 2000) {
-      return error("Добавь ссылку на доказательство");
+    const isUploadedProof =
+      /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proofURL) ||
+      /^data:video\/(mp4|webm|quicktime);base64,[A-Za-z0-9+/=]+$/.test(proofURL);
+    const isLegacyLink = /^https?:\/\//i.test(proofURL);
+    if (!proofURL || proofURL.length > 7000000 || (!isUploadedProof && !isLegacyLink)) {
+      return error("Прикрепи фото или видео размером до 5 МБ");
     }
 
     const task = await one(
