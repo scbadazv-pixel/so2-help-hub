@@ -546,7 +546,7 @@ async function handle(request, env) {
     return response({ ok: true, id: clanID });
   }
 
-  if(path==="/api/clans/photo"&&method==="POST"){const data=await body(request),image=String(data.image_data||"");if(image.length>300000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))return error("Фото не подходит или слишком большое");const clan=await one(db,"SELECT c.id,cm.role FROM clans c JOIN clan_members cm ON cm.clan_id=c.id WHERE cm.uid=?",uid);if(!clan)return error("Сначала вступи в клан");if(clan.role!=="owner")return error("Фото клана может менять только лидер");await run(db,"UPDATE clans SET image_url=? WHERE id=?",image,clan.id);return response({ok:true});}
+  if(path==="/api/clans/photo"&&method==="POST"){const data=await body(request),image=String(data.image_data||"");if(image.length>300000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))return error("Фото не подходит или слишком большое");const clan=await one(db,"SELECT c.id,cm.role FROM clans c JOIN clan_members cm ON cm.clan_id=c.id WHERE cm.uid=?",uid);if(!clan)return error("Сначала вступи в клан");await run(db,"UPDATE clans SET image_url=? WHERE id=?",image,clan.id);return response({ok:true});}
 
   if (path === "/api/clans/me" && method === "GET") {
     const clan = await one(db, `
