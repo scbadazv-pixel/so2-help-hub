@@ -862,11 +862,13 @@ async function loadNews(){
 $("profileSettingsGear").onclick=()=>{$("profileSettingsArea").classList.remove("hidden");$("settings-overview")?.classList.add("hidden");$("profilePageTitle").textContent="Настройки";$("profileSettingsGear").classList.add("hidden")};
 $("settingsMenuBack").onclick=()=>{$("profileSettingsArea").classList.add("hidden");$("settings-overview")?.classList.remove("hidden");$("profilePageTitle").textContent="Профиль";$("profileSettingsGear").classList.remove("hidden");closeSettingsPanels()};
 function openSettingsPanel(name){
+ $("settingsMenuBack")?.classList.add("hidden");
  document.querySelectorAll(".settings-panel").forEach(p=>p.classList.add("hidden"));
  document.querySelectorAll(".settings-tile").forEach(b=>b.classList.toggle("hidden",true));
  const panel=$("settingsPanel-"+name);if(panel)panel.classList.remove("hidden");
 }
 function closeSettingsPanels(){
+ $("settingsMenuBack")?.classList.remove("hidden");
  document.querySelectorAll(".settings-panel").forEach(p=>p.classList.add("hidden"));
  document.querySelectorAll(".settings-tile").forEach(b=>b.classList.remove("hidden"));
 }
