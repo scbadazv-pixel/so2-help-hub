@@ -832,9 +832,9 @@ async function handle(request, env) {
       FROM battlepass_tasks t
       LEFT JOIN battlepass_submissions s
         ON s.task_id = t.id AND s.uid = ?
-      WHERE t.active = 1
+      WHERE t.active = 1 AND (COALESCE(t.track, "free") = "free" OR ? = 1)
       ORDER BY t.id DESC
-    `, uid);
+    `, uid, user.is_premium ? 1 : 0);
 
     return response({
       ok: true,
@@ -1134,6 +1134,7 @@ async function handle(request, env) {
       const title = String(data.title || "").trim();
       const description = String(data.description || "").trim();
       const reward = Math.floor(Number(data.reward));
+      const track = data.track === "premium" ? "premium" : "free";
 
       if (!title) return error("Укажи название задания");
 
@@ -1142,9 +1143,9 @@ async function handle(request, env) {
       }
 
       const result = await run(db, `
-        INSERT INTO battlepass_tasks (title, description, reward, active)
-        VALUES (?, ?, ?, 1)
-      `, title, description, reward);
+        INSERT INTO battlepass_tasks (title, description, reward, active, track)
+        VALUES (?, ?, ?, 1, ?)
+      `, title, description, reward, track);
 
       return response({
         ok: true,
