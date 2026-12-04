@@ -173,6 +173,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
        <button class="btn secondary" data-page="clans">🛡️ Кланы</button>
        <button class="btn secondary" data-page="messages">💬 Общение</button>
       </div>
+      <div class="card home-player-search"><h2>🔎 Поиск игроков</h2><input id="homePlayerSearch" placeholder="Введи ник игрока..." autocomplete="off"><div id="homePlayerResults" class="empty">Введи минимум 2 символа, чтобы найти игрока.</div></div>
      </div>
      <div class="card"><div class="row space"><h2>🔔 Уведомления</h2><button class="btn secondary" id="refreshNotifications">Обновить</button></div><div id="homeNotifications" class="empty">Загрузка...</div></div>
      <div class="grid">
@@ -646,6 +647,20 @@ async function searchFriends(){
  }catch(e){toast(e.message)}
 }
 $("friendSearch").oninput=searchFriends;
+
+async function searchHomePlayers(){
+ const q=$("homePlayerSearch").value.trim();
+ if(q.length<2){$("homePlayerResults").textContent="Введи минимум 2 символа, чтобы найти игрока.";return;}
+ $("homePlayerResults").textContent="Ищем игроков...";
+ try{
+  const d=await api("/api/users/search?q="+encodeURIComponent(q));
+  $("homePlayerResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><div class="row"><button class="btn secondary" data-home-view-player="${esc(u.uid)}">Профиль</button><button class="btn" data-home-add-friend="${esc(u.uid)}">Добавить</button></div></div>`).join("")||"Игроки не найдены";
+  document.querySelectorAll("[data-home-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.homeViewPlayer));
+  document.querySelectorAll("[data-home-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.homeAddFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});
+ }catch(e){$("homePlayerResults").textContent=e.message||"Не удалось найти игроков";}
+}
+$("homePlayerSearch").oninput=searchHomePlayers;
+
 async function loadFriends(){
  try{
   const d=await api("/api/friends");
