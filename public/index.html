@@ -130,6 +130,33 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .home-player-search .item{padding:8px 10px;margin:5px 0;font-size:13px}
 .home-player-search .item .btn{padding:7px 10px;font-size:12px}
 
+
+/* Top-right player search and notifications */
+.topbar{overflow:visible;gap:12px}
+.topbar-right{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
+.top-search-wrap,.top-notifications-wrap{position:relative}
+.top-search{width:205px;margin:0;padding:9px 11px;font-size:13px;border-radius:10px}
+.top-search-results,.top-notifications-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(340px,calc(100vw - 24px));max-height:min(60vh,420px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;box-shadow:0 12px 35px #0007;z-index:30}
+.top-search-results .empty{padding:9px 4px;font-size:12px}
+.top-search-results .item,.top-notifications-list .item{padding:8px;margin:5px 0}
+.top-search-results .btn{padding:7px 9px;font-size:12px}
+.top-notifications-btn{padding:9px 12px;font-size:17px}
+.top-notifications-panel{width:min(360px,calc(100vw - 24px))}
+.top-notifications-panel>.row{margin-bottom:8px}
+.top-notifications-list{max-height:330px;overflow:auto}
+.top-notifications-list .item{font-size:13px}
+.top-notifications-list .item p{margin:5px 0}
+@media(max-width:600px){
+ .topbar{padding:0 9px;gap:7px}
+ .topbar .logo{font-size:16px;letter-spacing:1px}
+ .topbar-right{gap:6px}
+ .top-search{width:clamp(105px,29vw,155px);padding:8px 7px;font-size:11px}
+ .topbar-right #headerName{display:none}
+ .topbar-right .avatar{width:30px;height:30px}
+ .topbar-right #logoutBtn{padding:8px 9px;font-size:11px}
+ .top-notifications-btn{padding:7px 9px}
+}
+
 </style>
 </head>
 <body>
@@ -148,7 +175,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 <div id="app" class="hidden">
  <header class="topbar">
   <div class="logo">GHOSTPLAY</div>
-  <div class="row">
+  <div class="topbar-right">
+   <div class="top-search-wrap"><input id="homePlayerSearch" class="top-search" placeholder="🔎 Поиск игроков..." autocomplete="off"><div id="homePlayerResults" class="top-search-results hidden">Введи минимум 2 символа.</div></div>
+   <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn" id="notificationsToggle" aria-label="Уведомления">🔔</button><div class="top-notifications-panel hidden" id="notificationsPanel"><div class="row space"><b>Уведомления</b><button class="btn secondary smallbtn" id="refreshNotifications">↻</button></div><div id="homeNotifications" class="top-notifications-list">Загрузка...</div></div></div>
    <img id="headerAvatar" class="avatar" alt="">
    <b id="headerName">Игрок</b>
    <button class="btn secondary" id="logoutBtn">Выйти</button>
@@ -182,9 +211,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
        <button class="btn secondary" data-page="clans">🛡️ Кланы</button>
        <button class="btn secondary" data-page="messages">💬 Общение</button>
       </div>
-      <div class="card home-player-search"><h2>🔎 Поиск игроков</h2><input id="homePlayerSearch" placeholder="Введи ник игрока..." autocomplete="off"><div id="homePlayerResults" class="empty">Введи минимум 2 символа, чтобы найти игрока.</div></div>
-     </div>
-     <div class="card"><div class="row space"><h2>🔔 Уведомления</h2><button class="btn secondary" id="refreshNotifications">Обновить</button></div><div id="homeNotifications" class="empty">Загрузка...</div></div>
+      </div>
      <div class="grid">
       <div class="home-stat"><span>Сейчас онлайн</span><strong id="statOnline">0</strong></div>
       <div class="home-stat"><span>Игроков зарегистрировано</span><strong id="statRegistered">0</strong></div>
@@ -787,6 +814,9 @@ $("mediaSubmitContent").onclick=async()=>{try{await post("/api/media/submissions
 
 async function loadNotifications(){try{const d=await api("/api/notifications");$("homeNotifications").innerHTML=(d.notifications||[]).map(n=>"<div class=\"item\"><b>"+esc(n.title)+"</b><p>"+esc(n.body)+"</p><span class=\"small muted\">"+date(n.created_at)+"</span></div>").join("")||"Новых уведомлений пока нет";}catch(e){$("homeNotifications").textContent="Не удалось загрузить уведомления"}}
 $("refreshNotifications").onclick=loadNotifications;
+$("notificationsToggle").onclick=()=>{$("notificationsPanel").classList.toggle("hidden");if(!$("notificationsPanel").classList.contains("hidden"))loadNotifications();};
+document.addEventListener("click",e=>{if(!e.target.closest(".top-notifications-wrap"))$("notificationsPanel").classList.add("hidden");if(!e.target.closest(".top-search-wrap"))$("homePlayerResults").classList.add("hidden");});
+$("homePlayerSearch").addEventListener("focus",()=>{if($("homePlayerSearch").value.trim().length>=2)$("homePlayerResults").classList.remove("hidden");});
 async function loadNews(){
  try{
   const d=await api("/api/news");
