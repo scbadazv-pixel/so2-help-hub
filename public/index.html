@@ -102,6 +102,10 @@ footer{text-align:center;color:var(--muted);padding:30px}
 /* Owner identity and complete theme/accent support */
 :root{--field:#0d111b;--chat:#0d111b;--nav:#131722;--accent-contrast:#fff}
 :root[data-theme="light"]{color-scheme:light;--bg:#f1f3f8;--panel:#fff;--panel2:#e9edf5;--text:#172033;--muted:#687386;--line:#d8deea;--field:#f7f8fc;--chat:#f0f2f8;--nav:#fff;--accent-contrast:#fff}
+:root[data-theme="light"] button:not(.btn):not(.sidebar button):not(.mobile-nav button):not(.home-tile):not(.settings-tile){background-color:var(--panel2);color:var(--text);border-color:var(--line)}
+:root[data-theme="light"] .sidebar button,:root[data-theme="light"] .mobile-nav button{background:transparent;color:var(--muted)}
+:root[data-theme="light"] .sidebar button.active,:root[data-theme="light"] .sidebar button:hover,:root[data-theme="light"] .mobile-nav button.active{background:var(--accent-soft);color:var(--accent)}
+:root[data-theme="light"] .btn.secondary{background:var(--panel2);color:var(--text);border-color:var(--line)}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#090b12;--panel:#131722;--panel2:#1b2230;--text:#f4f6fb;--muted:#929bad;--line:#293143;--field:#0d111b;--chat:#0d111b;--nav:#131722;--accent-contrast:#fff}
 body{background:var(--bg);color:var(--text);transition:background .2s,color .2s}
 .card,.login-card,.settings-tile,.clan-empty-panel{background:var(--panel);border-color:var(--line);color:var(--text)}
