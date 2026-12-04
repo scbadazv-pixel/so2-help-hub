@@ -108,6 +108,8 @@ footer{text-align:center;color:var(--muted);padding:30px}
     <div class="grid">
      <div class="stat">Игроков онлайн<strong id="statOnline">0</strong></div>
      <div class="stat">Всего зарегистрировано<strong id="statRegistered">0</strong></div>
+     <div class="stat">Всего выведено денег<strong id="statWithdrawn">0 ₽</strong></div>
+     <div class="stat">Всего кланов<strong id="statClans">0</strong></div>
     </div>
    </section>
 
@@ -158,6 +160,14 @@ footer{text-align:center;color:var(--muted);padding:30px}
      <div id="chatBox"></div>
      <form id="messageForm" class="row">
       <input id="messageText" placeholder="Напиши сообщение..." required style="flex:1">
+      <button class="btn">Отправить</button>
+     </form>
+    </div>
+    <div class="card">
+     <h2>Общий чат GhostPlay</h2>
+     <div id="communityChatBox" class="chatbox"></div>
+     <form id="communityMessageForm" class="row">
+      <input id="communityMessageText" placeholder="Напиши сообщение всем игрокам..." required style="flex:1">
       <button class="btn">Отправить</button>
      </form>
     </div>
@@ -229,7 +239,11 @@ footer{text-align:center;color:var(--muted);padding:30px}
      <h2>Опубликовать новость</h2>
      <input id="newsTitle" placeholder="Заголовок">
      <textarea id="newsContent" placeholder="Текст новости"></textarea>
+     <label>Фотография новости из галереи</label>
+     <input id="newsImageFile" type="file" accept="image/*">
      <button class="btn" id="createNewsBtn">Опубликовать</button>
+     <h3>Опубликованные новости</h3>
+     <div id="adminNewsList" class="empty">Загрузка...</div>
     </div>
     <div class="card">
      <h2>Создать задание Battle Pass</h2>
@@ -238,9 +252,11 @@ footer{text-align:center;color:var(--muted);padding:30px}
      <input id="taskReward" type="number" min="1" placeholder="Награда GC Points">
      <select id="taskTrack"><option value="free">Бесплатный пропуск</option><option value="premium">Премиум-пропуск</option></select>
      <button class="btn" id="createTaskBtn">Создать задание</button>
+     <h3>Управление заданиями</h3>
+     <div id="adminTasksList" class="empty">Загрузка...</div>
     </div>
-    <div class="card"><h2>Игроки</h2><input id="adminUserSearch" placeholder="Поиск по нику или UID"><div id="adminUsers"></div></div>
     <div class="card"><h2>Задания на проверке</h2><div id="adminSubmissions"></div></div>
+    <div class="card"><h2>Игроки</h2><input id="adminUserSearch" placeholder="Поиск по нику или UID"><div id="adminUsers"></div></div>
    </section>
 
    <footer>GHOSTPLAY · Играй. Побеждай. Развивайся.</footer>
@@ -250,6 +266,8 @@ footer{text-align:center;color:var(--muted);padding:30px}
  <nav class="mobile-nav">
   <button class="active" data-page="home"><span>🏠</span>Главная</button>
   <button data-page="matches"><span>🎮</span>Матчи</button>
+  <button data-page="clans"><span>🛡️</span>Кланы</button>
+  <button data-page="messages"><span>💬</span>Чат</button>
   <button data-page="friends"><span>👥</span>Друзья</button>
   <button data-page="battlepass"><span>🎯</span>Pass</button>
   <button data-page="wallet"><span>💰</span>Кошелёк</button>
@@ -358,6 +376,8 @@ async function loadHome(){
   const s=await api("/api/stats");
   setText("statOnline",s.online??0);
   setText("statRegistered",s.registered??s.users??0);
+  setText("statWithdrawn",Number(s.withdrawnTotal||0).toLocaleString("ru-RU")+" ₽");
+  setText("statClans",s.clans??0);
  }catch(e){toast(e.message)}
 }
 async function loadMatches(){
@@ -421,7 +441,22 @@ $("friendAddBtn").onclick=async()=>{
 async function loadMessages(){
  if(activeChatUid)await loadChat();
  else $("chatBox").innerHTML='<div class="empty">Введи UID игрока, чтобы открыть переписку</div>';
+ await loadCommunityChat();
 }
+async function loadCommunityChat(){
+ try{
+  const d=await api("/api/community/messages");
+  $("communityChatBox").innerHTML=(d.messages||[]).map(m=>`<div class="msg ${m.uid===profile().uid?"mine":""}"><b>${esc(m.username||"Игрок")}</b><br>${esc(m.content)}<div class="small muted">${date(m.created_at)}</div></div>`).join("")||'<div class="empty">Пока никто не написал. Начни разговор!</div>';
+  $("communityChatBox").scrollTop=$("communityChatBox").scrollHeight;
+ }catch(e){toast(e.message)}
+}
+$("communityMessageForm").onsubmit=async e=>{
+ e.preventDefault();
+ const content=$("communityMessageText").value.trim();
+ if(!content)return;
+ try{await post("/api/community/messages",{content});$("communityMessageText").value="";await loadCommunityChat()}
+ catch(e){toast(e.message)}
+};
 $("openChatBtn").onclick=async()=>{
  activeChatUid=$("chatUid").value.trim();
  if(!activeChatUid)return toast("Введи UID игрока");
@@ -475,7 +510,7 @@ async function loadWallet(){
 async function loadNews(){
  try{
   const d=await api("/api/news");
-  $("newsList").innerHTML=(d.news||[]).map(n=>`<article class="card"><h2>${esc(n.title)}</h2><p>${esc(n.content)}</p><p class="muted small">${date(n.created_at)}</p></article>`).join("")||"Новостей пока нет";
+  $("newsList").innerHTML=(d.news||[]).map(n=>`<article class="card">${n.image_url?`<img src="${esc(n.image_url)}" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:10px;margin-bottom:12px">`:""}<h2>${esc(n.title)}</h2><p>${esc(n.content)}</p><p class="muted small">${date(n.created_at)}</p></article>`).join("")||"Новостей пока нет";
  }catch(e){toast(e.message)}
 }
 $("saveProfileBtn").onclick=async()=>{
@@ -513,12 +548,16 @@ function compressImage(file){
 async function loadAdmin(){
  if(!me?.isAdmin)return;
  try{
-  const [o,u,s]=await Promise.all([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions")]);
+  const [o,u,s,n,t]=await Promise.all([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks")]);
   const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC Points",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке"};
   $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
   window.adminUserData=u.users||[];
   renderAdminUsers();
   $("adminSubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p><p class="muted">${esc(x.proof_url||"")}</p><button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button></div>`).join("")||"Нет заданий на проверке";
+  $("adminNewsList").innerHTML=(n.news||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.active?"Опубликована":"Снята"}</span><button class="btn danger" data-hide-news="${esc(x.id)}" ${x.active?"":"disabled"}>Снять с публикации</button></div>`).join("")||"Новостей пока нет";
+  document.querySelectorAll("[data-hide-news]").forEach(b=>b.onclick=async()=>{if(!confirm("Снять новость с публикации?"))return;try{await post("/api/admin/news/deactivate",{id:b.dataset.hideNews});toast("Новость снята с публикации");loadAdmin();loadNews()}catch(e){toast(e.message)}});
+  $("adminTasksList").innerHTML=(t.tasks||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.track==="premium"?"Премиум":"Бесплатное"}</span> <span class="pill">${x.active?"Активно":"Отменено"}</span><p class="muted small">Награда: ${esc(x.reward)} GC Points</p><button class="btn danger" data-cancel-task="${esc(x.id)}" ${x.active?"":"disabled"}>Отменить задание</button></div>`).join("")||"Заданий пока нет";
+  document.querySelectorAll("[data-cancel-task]").forEach(b=>b.onclick=async()=>{if(!confirm("Отменить задание Battle Pass?"))return;try{await post("/api/admin/battlepass/tasks/deactivate",{id:b.dataset.cancelTask});toast("Задание отменено");loadAdmin()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{
    try{await post("/api/admin/battlepass/submissions",{id:b.dataset.review,decision:b.dataset.decision});toast("Решение сохранено");loadAdmin()}
    catch(e){toast(e.message)}
@@ -545,8 +584,13 @@ $("debitBtn").onclick=async()=>{
  catch(e){toast(e.message)}
 };
 $("createNewsBtn").onclick=async()=>{
- try{await post("/api/admin/news",{title:$("newsTitle").value.trim(),content:$("newsContent").value.trim()});toast("Новость опубликована");$("newsTitle").value="";$("newsContent").value="";loadNews()}
- catch(e){toast(e.message)}
+ try{
+  const data={title:$("newsTitle").value.trim(),content:$("newsContent").value.trim()};
+  const file=$("newsImageFile").files[0];
+  if(file){data.image_data=await compressImage(file);if(data.image_data.length>300000)throw new Error("Фото слишком большое. Выбери другое изображение.");}
+  await post("/api/admin/news",data);
+  toast("Новость опубликована");$("newsTitle").value="";$("newsContent").value="";$("newsImageFile").value="";loadNews();loadAdmin();
+ }catch(e){toast(e.message)}
 };
 $("createTaskBtn").onclick=async()=>{
  try{await post("/api/admin/battlepass/tasks",{title:$("taskTitle").value.trim(),description:$("taskDescription").value.trim(),reward:Number($("taskReward").value),track:$("taskTrack").value});toast("Задание создано");$("taskTitle").value="";$("taskDescription").value="";$("taskReward").value="";loadAdmin()}
