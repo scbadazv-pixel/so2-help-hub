@@ -715,6 +715,7 @@ async function handle(request, env) {
       receiver,
       content
     );
+    await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",receiver,"Новое личное сообщение","Тебе написал "+(user.username||"игрок"));
 
     return response({ ok: true });
   }
