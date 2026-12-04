@@ -975,12 +975,9 @@ async function handle(request, env) {
     const row=await one(db,"SELECT id,used FROM media_codes WHERE code=?",code);
     if(!row)return error("Код не найден");
     if(row.used)return error("Этот код уже использован");
-    await db.batch([
-      db.prepare("UPDATE media_codes SET used=1,used_by=?,used_at=CURRENT_TIMESTAMP WHERE id=? AND used=0").bind(uid,row.id),
-      db.prepare("UPDATE users SET is_premium=1 WHERE uid=?").bind(uid)
-    ]);
-    const check=await one(db,"SELECT used_by FROM media_codes WHERE id=?",row.id);
-    if(check?.used_by!==uid)return error("Код уже активирован другим игроком");
+    const claimed=await run(db,"UPDATE media_codes SET used=1,used_by=?,used_at=CURRENT_TIMESTAMP WHERE id=? AND used=0",uid,row.id);
+    if(!claimed.meta?.changes)return error("Код уже активирован другим игроком");
+    await run(db,"UPDATE users SET is_premium=1 WHERE uid=?",uid);
     return response({ok:true});
   }
 
