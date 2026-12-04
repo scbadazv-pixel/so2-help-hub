@@ -685,6 +685,7 @@ async function searchFriends(){
 $("friendSearch").oninput=searchFriends;
 
 async function searchHomePlayers(){
+ $("homePlayerResults").classList.remove("hidden");
  const q=$("homePlayerSearch").value.trim();
  if(q.length<2){$("homePlayerResults").textContent="Введи минимум 2 символа, чтобы найти игрока.";return;}
  $("homePlayerResults").textContent="Ищем игроков...";
