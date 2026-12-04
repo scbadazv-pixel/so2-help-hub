@@ -179,7 +179,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
   <div class="topbar-right">
    <div class="top-search-wrap"><input id="homePlayerSearch" class="top-search" placeholder="🔎 Поиск игроков..." autocomplete="off"><div id="homePlayerResults" class="top-search-results hidden">Введи минимум 2 символа.</div></div>
    <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn" id="notificationsToggle" aria-label="Уведомления">🔔</button><div class="top-notifications-panel hidden" id="notificationsPanel"><div class="row space"><b>Уведомления</b><button class="btn secondary smallbtn" id="refreshNotifications">↻</button></div><div id="homeNotifications" class="top-notifications-list">Загрузка...</div></div></div>
-   <button class="btn secondary top-settings-btn" id="topSettingsBtn" aria-label="Настройки" title="Настройки">⚙️</button>
    <img id="headerAvatar" class="avatar" alt="">
    <b id="headerName">Игрок</b>
   </div>
@@ -352,7 +351,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon">🎨</span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">👤</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="privacy"><span class="settings-icon">🛡️</span><span><b>Приватность</b><small>Личные сообщения и чёрный список</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="notifications"><span class="settings-icon">🔔</span><span><b>Уведомления</b><small>Что и куда присылать</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">🔐</span><span><b>Аккаунт и вход</b><small>Telegram, почта и пароль</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">🎙️</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">ℹ️</span><span><b>О приложении</b><small>Помощь, документы и ссылки</small></span><span class="settings-arrow">›</span></button>
@@ -375,10 +373,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     <div class="settings-panel card hidden" id="settingsPanel-privacy">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Приватность</h2><p class="muted">Контроль общения и доступа к профилю</p></div></div>
      <div class="settings-coming">🛡️ Настройки личных сообщений и чёрного списка пока не подключены. Сейчас блокировка пользователей и ограничения сообщений не изменяются.</div>
-    </div>
-    <div class="settings-panel card hidden" id="settingsPanel-notifications">
-     <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Уведомления</h2><p class="muted">Управление оповещениями</p></div></div>
-     <div class="settings-coming">🔔 Уведомления GhostPlay отображаются внутри сайта. Персональные настройки каналов и типов уведомлений пока не подключены.</div>
     </div>
     <div class="settings-panel card hidden" id="settingsPanel-account">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Аккаунт и вход</h2><p class="muted">Данные для входа и связи</p></div></div>
@@ -574,7 +568,6 @@ $("loginBtn").onclick=async()=>{
  catch(e){$("loginError").textContent=e.message}
 };
 $("logoutBtn").onclick=()=>signOut(auth);
-$("topSettingsBtn").onclick=()=>showPage("profile");
 
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
