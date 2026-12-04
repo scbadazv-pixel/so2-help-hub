@@ -220,7 +220,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
     </div>
     <div class="card">
      <div class="row space"><h2>Премиум-пропуск</h2><span class="pill" id="premiumStatus">Заблокирован</span></div>
-     <p class="muted">Введи Premium-код прямо здесь, чтобы открыть пропуск.</p><div class="row"><input id="battlepassPremiumCode" placeholder="Premium-код" style="flex:1"><button class="btn" id="battlepassRedeemBtn">Активировать</button></div>
+     <p class="muted" id="premiumCodeHint">Введи Premium-код, чтобы один раз открыть пропуск.</p><div class="row" id="premiumCodeEntry"><input id="battlepassPremiumCode" placeholder="Premium-код" style="flex:1"><button class="btn" id="battlepassRedeemBtn">Активировать</button></div><button class="btn hidden" id="premiumActiveButton" type="button" disabled>✓ Premium активирован</button>
      <div id="premiumBattlepassTasks" class="empty">Загрузка...</div>
     </div>
     <div class="card"><h2>Мои отправленные задания</h2><div id="mySubmissions" class="empty">Загрузка...</div></div>
@@ -637,6 +637,9 @@ async function loadBattlepass(){
  try{
   const [d,s]=await Promise.all([api("/api/battlepass"),api("/api/battlepass/submissions")]);
   setText("premiumStatus",d.premium?"Премиум активен":"Требуется премиум");
+   $("premiumCodeEntry").classList.toggle("hidden",!!d.premium);
+   $("premiumCodeHint").classList.toggle("hidden",!!d.premium);
+   $("premiumActiveButton").classList.toggle("hidden",!d.premium);
   const renderTasks=items=>(items||[]).map(t=>`<div class="item">
    <b>${esc(t.title)}</b><p>${esc(t.description)}</p>
    <p class="muted">Награда: ${esc(t.reward)} GC Points</p>
