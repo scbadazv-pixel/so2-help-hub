@@ -249,7 +249,6 @@ async function handle(request, env) {
   if (!env.DB) {
     return error("D1 binding DB не настроен", 500);
   }
-    }
 
   if (!path.startsWith("/api/")) {
     if (!env.ASSETS) {
