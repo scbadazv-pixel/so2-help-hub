@@ -666,7 +666,7 @@ async function loadBattlepass(){
     toast("Отправлено на проверку");loadBattlepass()
    }catch(e){toast(e.message)}
   });
-  $("mySubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b><span class="pill">${esc(x.status)}</span>${x.admin_reason?`<p>${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Ты ещё не отправлял задания";
+  $("mySubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b><span class="pill">${x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}</span>${x.status==="rejected"?"<p>Задание отклонено администрацией.</p>":""}${x.admin_reason?`<p>Причина: ${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Ты ещё не отправлял задания";
  }catch(e){toast(e.message)}
 }
 async function loadWallet(){
@@ -802,7 +802,9 @@ async function loadAdmin(){
   $("adminTasksList").innerHTML=(t.tasks||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.track==="premium"?"Премиум":"Бесплатное"}</span> <span class="pill">${x.active?"Активно":"Отменено"}</span><p class="muted small">Награда: ${esc(x.reward)} GC Points</p><button class="btn danger" data-cancel-task="${esc(x.id)}" ${x.active?"":"disabled"}>Отменить задание</button></div>`).join("")||"Заданий пока нет";
   document.querySelectorAll("[data-cancel-task]").forEach(b=>b.onclick=async()=>{if(!confirm("Отменить задание Battle Pass?"))return;try{await post("/api/admin/battlepass/tasks/deactivate",{id:b.dataset.cancelTask});toast("Задание отменено");loadAdmin()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{
-   try{await post("/api/admin/battlepass/submissions",{id:b.dataset.review,decision:b.dataset.decision});toast("Решение сохранено");loadAdmin()}
+   const decision=b.dataset.decision;
+   const reason=decision==="rejected"?(prompt("Укажи причину отклонения задания:")||"Задание не соответствует требованиям"):"";
+   try{await post("/api/admin/battlepass/submissions",{id:b.dataset.review,decision,reason});toast(decision==="rejected"?"Задание отклонено, игроку отправлено уведомление":"Задание одобрено, игроку отправлено уведомление");loadAdmin()}
    catch(e){toast(e.message)}
   });
  }catch(e){toast(e.message)}
