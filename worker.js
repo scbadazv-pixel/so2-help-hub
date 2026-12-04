@@ -1027,8 +1027,8 @@ async function handle(request, env) {
     }
     const codes=partner?await all(db,"SELECT code, used, used_at FROM media_codes WHERE partner_uid=? ORDER BY id",uid):[];
     const submissions=partner?await all(db,"SELECT id,content_url,status,reward,admin_reason,created_at,reviewed_at FROM media_submissions WHERE uid=? ORDER BY id DESC LIMIT 100",uid):[];
-    const referralCount=await one(db,"SELECT COUNT(*) AS count FROM invite_uses iu JOIN invites i ON i.code=iu.code WHERE i.uid=?",uid);
-    const referrals=await all(db,"SELECT u.uid AS referred_uid,u.username,iu.created_at FROM invite_uses iu JOIN invites i ON i.code=iu.code JOIN users u ON u.uid=iu.invited_uid WHERE i.uid=? ORDER BY iu.created_at DESC",uid);
+    const referralCount=await one(db,"SELECT (SELECT COUNT(*) FROM invite_uses iu JOIN invites i ON i.code=iu.code WHERE i.uid=?)+(SELECT COUNT(*) FROM media_referrals WHERE partner_uid=?) AS count",uid,uid);
+    const referrals=await all(db,"SELECT u.uid AS referred_uid,u.username,iu.created_at FROM invite_uses iu JOIN invites i ON i.code=iu.code JOIN users u ON u.uid=iu.invited_uid WHERE i.uid=? UNION ALL SELECT u.uid AS referred_uid,u.username,mr.rowid AS created_at FROM media_referrals mr JOIN users u ON u.uid=mr.referred_uid WHERE mr.partner_uid=? ORDER BY created_at DESC",uid,uid);
     const earnings=await one(db,"SELECT COALESCE(SUM(CASE WHEN description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS referral_total,COALESCE(SUM(CASE WHEN created_at>=date('now','start of month') AND description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS month_total FROM transactions WHERE uid=? AND amount>0",uid);
     const referralLink=invite?.code?new URL("/?ref="+encodeURIComponent(invite.code),url.origin).toString():"";
     return response({ok:true,application,partner:!!partner,partnerInfo:{level:partner?.level||0,referral_code:invite?.code||""},codes,submissions,referrals,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings:{...earnings,content_total:0}});
