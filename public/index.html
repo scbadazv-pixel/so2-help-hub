@@ -14,7 +14,7 @@ button{cursor:pointer;border:0}
 .hidden{display:none!important}
 #loginScreen{min-height:100vh;display:grid;place-items:center;padding:20px}
 .login-card{width:min(420px,100%);background:var(--panel);padding:30px;border:1px solid var(--line);border-radius:20px;text-align:center}
-.logo{font-size:30px;font-weight:900;letter-spacing:2px;color:#a78bfa}
+.logo{font-size:30px;font-weight:900;letter-spacing:2px;color:#fff}
 .muted{color:var(--muted)}
 .small{font-size:12px}
 .btn{background:var(--accent);color:white;padding:11px 16px;border-radius:10px;font-weight:700}
@@ -161,7 +161,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 </style>
 </head>
 <body>
-<div id="siteSplash" class="site-splash"><div class="logo">GHOSTPLAY</div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
+<div id="siteSplash" class="site-splash"><div class="logo">GHOST<span style="color:#a78bfa">PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
 
 <section id="loginScreen" class="hidden">
  <div class="login-card">
@@ -179,7 +179,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
   <div class="topbar-right">
    <div class="top-search-wrap"><input id="homePlayerSearch" class="top-search" placeholder="🔎 Поиск игроков..." autocomplete="off"><div id="homePlayerResults" class="top-search-results hidden">Введи минимум 2 символа.</div></div>
    <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn" id="notificationsToggle" aria-label="Уведомления">🔔</button><div class="top-notifications-panel hidden" id="notificationsPanel"><div class="row space"><b>Уведомления</b><button class="btn secondary smallbtn" id="refreshNotifications">↻</button></div><div id="homeNotifications" class="top-notifications-list">Загрузка...</div></div></div>
-   <img id="headerAvatar" class="avatar" alt="">
    <b id="headerName">Игрок</b>
   </div>
  </header>
