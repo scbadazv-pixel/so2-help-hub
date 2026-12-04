@@ -67,6 +67,22 @@ footer{text-align:center;color:var(--muted);padding:30px}
 .home-pass{background:linear-gradient(120deg,#201a36,#171c2a);border:1px solid #41335f;border-radius:15px;padding:17px}
 .home-pass p{color:var(--muted);margin:7px 0 13px}.home-progress{height:8px;background:#303044;border-radius:20px;overflow:hidden;margin:12px 0}
 .home-progress i{display:block;width:0;height:100%;background:var(--accent)}
+.clan-tabs{display:flex;gap:9px;margin-bottom:14px}.clan-tabs button{flex:1}
+.clan-cover{position:relative;overflow:hidden;min-height:145px;border-radius:16px;padding:20px;background:radial-gradient(circle at 80% 20%,#8b5cf655,transparent 30%),linear-gradient(125deg,#111827,#202c45 55%,#33204e);border:1px solid #39445d}
+.clan-cover:after{content:"🛡️";position:absolute;right:24px;top:24px;font-size:76px;opacity:.22}
+.clan-cover h2{position:relative;z-index:1;font-size:25px;margin:12px 0 5px}.clan-cover p{position:relative;z-index:1;color:#c5ccdc;margin:0}
+.clan-tag{font-size:12px;color:#c4b5fd;letter-spacing:1px;font-weight:800}
+.clan-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.clan-metric{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px;text-align:center}
+.clan-metric strong{display:block;font-size:20px}.clan-metric span{font-size:11px;color:var(--muted)}
+.clan-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.clan-tool{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:13px;color:var(--text);text-align:left}
+.clan-tool b{display:block;margin-bottom:4px}.clan-tool small{color:var(--muted)}
+.clan-member{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.clan-member:last-child{border-bottom:0}.clan-member img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#30384a}
+.clan-empty-panel{padding:25px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:15px}
+@media(max-width:750px){.clan-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 @media(max-width:750px){
  .sidebar{display:none}
  main{padding:15px 12px 90px}
@@ -136,17 +152,6 @@ footer{text-align:center;color:var(--muted);padding:30px}
       <div class="home-stat"><span>Всего выведено</span><strong id="statWithdrawn">0 ₽</strong></div>
       <div class="home-stat"><span>Кланов создано</span><strong id="statClans">0</strong></div>
      </div>
-     <div class="home-section-title"><h2>Быстрый доступ</h2><span class="muted small">Все разделы GhostPlay</span></div>
-     <div class="home-tiles">
-      <button class="home-tile" data-page="matches"><span class="tile-icon">🏆</span><b>Турниры и матчи</b><small>Играй и побеждай</small></button>
-      <button class="home-tile" data-page="rating"><span class="tile-icon">⭐</span><b>Лидеры сезона</b><small>Рейтинг игроков</small></button>
-      <button class="home-tile" data-page="clans"><span class="tile-icon">🛡️</span><b>Сообщество кланов</b><small>Найди свою команду</small></button>
-      <button class="home-tile" data-page="friends"><span class="tile-icon">👥</span><b>Поиск игроков</b><small>Найди напарников</small></button>
-      <button class="home-tile" data-page="messages"><span class="tile-icon">💬</span><b>Чаты</b><small>Общайся с игроками</small></button>
-      <button class="home-tile" data-page="battlepass"><span class="tile-icon">🎯</span><b>Battle Pass</b><small>Задания и награды</small></button>
-      <button class="home-tile" data-page="news"><span class="tile-icon">📰</span><b>Новости</b><small>Обновления проекта</small></button>
-      <button class="home-tile" data-page="media"><span class="tile-icon">🎬</span><b>GHOSTPLAY MEDIA</b><small>Стать партнёром</small></button>
-     </div>
      <div class="home-section-title"><h2>Battle Pass</h2><button class="btn secondary" data-page="battlepass">К заданиям →</button></div>
      <div class="home-pass">
       <div class="row space"><b>🎯 Сезон GhostPlay</b><span class="pill">Free + Premium</span></div>
@@ -175,16 +180,14 @@ footer{text-align:center;color:var(--muted);padding:30px}
    </section>
 
    <section class="page" id="page-clans">
-    <h1>Кланы</h1>
-    <div class="card"><h2>Мой клан</h2><div id="myClan" class="empty">Загрузка...</div></div>
-    <div class="card">
-     <h2>Создать клан</h2>
-     <input id="clanName" placeholder="Название клана">
-     <textarea id="clanDescription" placeholder="Описание клана"></textarea>
-     <button class="btn" id="createClanBtn">Создать клан</button>
-    </div>
-    <div class="card"><h2>Все кланы</h2><div id="clanList" class="empty">Загрузка...</div></div>
-   </section>
+     <h1>Кланы</h1>
+     <div class="clan-tabs"><button class="btn" id="showMyClanBtn">Мой клан</button><button class="btn secondary" id="showAllClansBtn">Все кланы</button></div>
+     <div id="myClanPanel"><div id="myClan" class="empty card">Загрузка...</div></div>
+     <div id="allClansPanel" class="hidden">
+      <div class="card"><h2>Все кланы</h2><input id="clanSearch" placeholder="Название или тег клана"><div id="clanList" class="empty">Загрузка...</div></div>
+      <div class="card"><h2>Создать клан</h2><input id="clanName" placeholder="Название клана"><textarea id="clanDescription" placeholder="Описание клана"></textarea><button class="btn" id="createClanBtn">Создать клан</button></div>
+     </div>
+    </section>
 
    <section class="page" id="page-friends">
     <h1>Друзья</h1>
@@ -344,13 +347,9 @@ footer{text-align:center;color:var(--muted);padding:30px}
 
  <nav class="mobile-nav">
   <button class="active" data-page="home"><span>🏠</span>Главная</button>
-  <button data-page="matches"><span>🎮</span>Матчи</button>
+  <button data-page="matches"><span>🎮</span>Играть</button>
   <button data-page="clans"><span>🛡️</span>Кланы</button>
   <button data-page="messages"><span>💬</span>Чат</button>
-  <button data-page="friends"><span>👥</span>Друзья</button>
-  <button data-page="battlepass"><span>🎯</span>Pass</button>
-  <button data-page="wallet"><span>💰</span>Кошелёк</button>
-  <button data-page="media"><span>🎬</span>MEDIA</button>
   <button data-page="profile"><span>👤</span>Профиль</button>
   <button data-page="admin" id="mobileAdminNav" class="hidden"><span>⚙️</span>Админ</button>
  </nav>
@@ -484,11 +483,33 @@ async function loadRating(){
 async function loadClans(){
  try{
   const [a,m]=await Promise.all([api("/api/clans"),api("/api/clans/me")]);
-  $("myClan").innerHTML=m.clan?`<b>${esc(m.clan.name)}</b><p>${esc(m.clan.description)}</p><p class="muted">Участников: ${m.members.length}</p>`:"Ты пока не состоишь в клане";
-  $("clanList").innerHTML=(a.clans||[]).map(c=>`<div class="item row space"><div><b>${esc(c.name)}</b><p class="muted small">${esc(c.description)}</p><span class="pill">${esc(c.members)} участников</span></div><button class="btn smallbtn" data-join="${esc(c.id)}">Вступить</button></div>`).join("")||"Кланов пока нет";
+  const clan=m.clan;
+  if(clan){
+   const members=m.members||[],owner=members.find(x=>x.role==="owner")||members[0];
+   $("myClan").className="";
+   $("myClan").innerHTML=`<div class="card">
+    <div class="clan-cover"><span class="clan-tag">GHOSTPLAY CLAN</span><h2>${esc(clan.name)}</h2><p>${esc(clan.description||"Клан GhostPlay")}</p><span class="pill">Набор открыт</span></div>
+    <div class="clan-metrics"><div class="clan-metric"><strong>${members.length}/10</strong><span>Участники</span></div><div class="clan-metric"><strong>${Number(owner?.elo||0)}</strong><span>ELO лидера</span></div><div class="clan-metric"><strong>0</strong><span>Победы</span></div><div class="clan-metric"><strong>0%</strong><span>Винрейт</span></div></div>
+    <div class="clan-tools"><div class="clan-tool"><b>📊 Статистика клана</b><small>Матчи и турниры появятся здесь</small></div><div class="clan-tool"><b>💬 Чат клана</b><small>Общение участников — скоро</small></div><div class="clan-tool"><b>👥 Пригласить</b><small>Название клана: ${esc(clan.name)}</small></div><div class="clan-tool"><b>🌐 Паблик клана</b><small>Публикации клана — скоро</small></div></div></div>
+    <div class="card"><div class="row space"><h2>Казна клана</h2><span class="pill">0 GC</span></div><p class="muted">Функция казны появится позже.</p></div>
+    <div class="card"><h2>Трофеи клана</h2><div class="empty">Трофеи за турниры появятся здесь.</div></div>
+    <div class="card"><h2>Состав • ${members.length}/10</h2>${members.map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} • ELO ${esc(p.elo??0)}</div></div></div>`).join("")}</div>
+    <div class="card"><h2>Новости клана</h2><div class="empty">Новостей клана пока нет</div></div><div class="card"><h2>История клана</h2><div class="empty">Клан ещё не играл турниров.</div></div>`;
+  }else{
+   $("myClan").className="clan-empty-panel";
+   $("myClan").innerHTML='<div style="font-size:42px">🛡️</div><h2>Ты пока не состоишь в клане</h2><p class="muted">Найди команду или создай собственный клан.</p><button class="btn" id="emptyBrowseClans">Найти клан</button>';
+   $("emptyBrowseClans").onclick=()=>showClanTab("all");
+  }
+  $("clanList").innerHTML=(a.clans||[]).map(c=>`<div class="item row space"><div><b>${esc(c.name)}</b><p class="muted small">${esc(c.description||"Клан GhostPlay")}</p><span class="pill">${esc(c.members)} / 10 участников</span></div><button class="btn smallbtn" data-join="${esc(c.id)}">Вступить</button></div>`).join("")||"Кланов пока нет";
   document.querySelectorAll("[data-join]").forEach(b=>b.onclick=async()=>{try{await post("/api/clans/join",{clan_id:b.dataset.join});toast("Ты вступил в клан");loadClans()}catch(e){toast(e.message)}});
  }catch(e){toast(e.message)}
 }
+function showClanTab(tab){
+ $("myClanPanel").classList.toggle("hidden",tab!=="mine");$("allClansPanel").classList.toggle("hidden",tab!=="all");
+ $("showMyClanBtn").classList.toggle("secondary",tab!=="mine");$("showAllClansBtn").classList.toggle("secondary",tab!=="all");
+}
+$("showMyClanBtn").onclick=()=>showClanTab("mine");$("showAllClansBtn").onclick=()=>showClanTab("all");
+$("clanSearch").oninput=()=>document.querySelectorAll("[data-join]").forEach(b=>{const item=b.closest(".item");if(item)item.classList.toggle("hidden",!item.textContent.toLowerCase().includes($("clanSearch").value.toLowerCase()))});
 $("createClanBtn").onclick=async()=>{
  try{
   await post("/api/clans",{name:$("clanName").value,description:$("clanDescription").value});
