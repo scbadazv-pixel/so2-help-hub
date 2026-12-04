@@ -334,7 +334,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
      <h2>🎬 Кабинет GHOSTPLAY MEDIA</h2>
      <p class="muted">Управление заявками и медиа-партнёрами.</p>
      <h3>Заявки на вступление</h3><div id="adminMediaApplications">Загрузка...</div>
-     <h3>Действующие партнёры</h3><div id="adminMediaPartners">Загрузка...</div>
+     <h3>Действующие партнёры</h3><input id="adminMediaPartnerSearch" placeholder="Поиск партнёра по никнейму" autocomplete="off"><div id="adminMediaPartners">Загрузка...</div>
      <h3>Публикации на проверке</h3><div id="adminMediaSubmissions">Загрузка...</div>
     </div>
     <div class="card"><h2>Игроки</h2><input id="adminUserSearch" placeholder="Поиск по нику или UID"><div id="adminUsers"></div></div>
@@ -629,9 +629,10 @@ async function loadWallet(){
 async function loadMedia(){
  try{
   const d=await api("/api/media/me"),a=d.application;
-  $("mediaApplicationStatus").textContent=a?(a.status==="pending"?"Заявка отправлена и ожидает рассмотрения":a.status==="rejected"?"Заявка отклонена"+(a.admin_reason?": "+a.admin_reason:""):"Заявка одобрена"):"Заявки пока нет";
-  if(a){$("mediaSocial").value=a.social_url||"";$("mediaAbout").value=a.about||""}
   const partner=!!d.partner;
+  $("mediaSocial").closest(".card").classList.toggle("hidden",partner);
+  $("mediaApplicationStatus").textContent=partner?"":a?(a.status==="pending"?"Заявка отправлена и ожидает рассмотрения":a.status==="rejected"?"Заявка отклонена"+(a.admin_reason?": "+a.admin_reason:""):""):"Заявки пока нет";
+  if(a&&!partner){$("mediaSocial").value=a.social_url||"";$("mediaAbout").value=a.about||""}
   $("mediaPartnerCabinet").classList.toggle("hidden",!partner);
   if(partner){
    const level=Number(d.partnerInfo?.level||1),levelNames={1:"Новичок",2:"Основной",3:"Старший",4:"CEO направления"};
@@ -739,8 +740,8 @@ async function loadAdmin(){
   document.querySelectorAll("[data-media-approve]").forEach(b=>b.onclick=async()=>{try{await post("/api/admin/media/decision",{id:Number(b.dataset.mediaApprove),decision:"approved"});toast("Партнёр одобрен, создано 10 Premium-кодов");loadAdmin()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-media-reject]").forEach(b=>b.onclick=async()=>{const reason=prompt("Причина отказа")||"Заявка отклонена";try{await post("/api/admin/media/decision",{id:Number(b.dataset.mediaReject),decision:"rejected",reason});toast("Заявка отклонена");loadAdmin()}catch(e){toast(e.message)}});
   const mp=await api("/api/admin/media/partners");
-  $("adminMediaPartners").innerHTML=(mp.partners||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p class="muted small">${esc(p.social_url)}</p><span class="pill">Кодов использовано: ${p.used_codes}/${p.total_codes} · Приглашено: ${p.referrals||0}</span><div class="row"><label>Уровень</label><select data-media-level="${esc(p.uid)}"><option value="1" ${Number(p.level)===1?"selected":""}>1 · Новичок</option><option value="2" ${Number(p.level)===2?"selected":""}>2 · Основной</option><option value="3" ${Number(p.level)===3?"selected":""}>3 · Старший</option><option value="4" ${Number(p.level)===4?"selected":""}>4 · CEO направления</option></select><button class="btn secondary" data-save-media-level="${esc(p.uid)}">Сохранить</button></div></div>`).join("")||"Партнёров пока нет";
-  document.querySelectorAll("[data-save-media-level]").forEach(b=>b.onclick=async()=>{try{const uid=b.dataset.saveMediaLevel,level=Number(document.querySelector('[data-media-level="'+uid+'"]').value);await post("/api/admin/media/level",{uid,level});toast("Уровень партнёра обновлён")}catch(e){toast(e.message)}});
+  window.adminMediaPartnerData=mp.partners||[];
+  renderAdminMediaPartners();
   const ms=await api("/api/admin/media/submissions");
   $("adminMediaSubmissions").innerHTML=(ms.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username)}</b><p><a href="${esc(x.content_url)}" target="_blank" rel="noopener">${esc(x.content_url)}</a></p><span class="pill">${esc(x.status)}</span>${x.status==="pending"?`<div class="row"><input type="number" min="0" max="500" value="50" id="mediaReward-${x.id}" placeholder="0–500 GC"><button class="btn green" data-media-review="${x.id}" data-media-decision="approved">Одобрить</button><button class="btn danger" data-media-review="${x.id}" data-media-decision="rejected">Отклонить</button></div>`:""} </div>`).join("")||"Публикаций на проверке нет";
   document.querySelectorAll("[data-media-review]").forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.mediaReview),decision=b.dataset.mediaDecision,reward=decision==="approved"?Number($("mediaReward-"+id).value):0;try{await post("/api/admin/media/submissions/review",{id,decision,reward,reason:decision==="rejected"?"Не соответствует правилам":""});toast("Проверка сохранена");loadAdmin()}catch(e){toast(e.message)}});
@@ -757,6 +758,13 @@ async function loadAdmin(){
   });
  }catch(e){toast(e.message)}
 }
+function renderAdminMediaPartners(){
+ const q=($("adminMediaPartnerSearch")?.value||"").trim().toLowerCase();
+ const partners=window.adminMediaPartnerData||[];
+ $("adminMediaPartners").innerHTML=partners.filter(p=>(p.username||"").toLowerCase().includes(q)).map(p=>`<div class="item"><b>${esc(p.username)}</b><p class="muted small">${esc(p.social_url)}</p><span class="pill">Кодов использовано: ${p.used_codes}/${p.total_codes} · Приглашено: ${p.referrals||0}</span><div class="row"><label>Уровень</label><select data-media-level="${esc(p.uid)}"><option value="1" ${Number(p.level)===1?"selected":""}>1 · Новичок</option><option value="2" ${Number(p.level)===2?"selected":""}>2 · Основной</option><option value="3" ${Number(p.level)===3?"selected":""}>3 · Старший</option><option value="4" ${Number(p.level)===4?"selected":""}>4 · CEO направления</option></select><button class="btn secondary" data-save-media-level="${esc(p.uid)}">Сохранить</button></div></div>`).join("")||(q?"Партнёры не найдены":"Партнёров пока нет");
+ document.querySelectorAll("[data-save-media-level]").forEach(b=>b.onclick=async()=>{try{const uid=b.dataset.saveMediaLevel,level=Number(document.querySelector('[data-media-level="'+uid+'"]').value);await post("/api/admin/media/level",{uid,level});toast("Уровень партнёра обновлён")}catch(e){toast(e.message)}});
+}
+$("adminMediaPartnerSearch")?.addEventListener("input",renderAdminMediaPartners);
 function renderAdminUsers(){
  const q=$("adminUserSearch").value.toLowerCase();
  $("adminUsers").innerHTML=(window.adminUserData||[]).filter(u=>(u.username+" "+u.uid).toLowerCase().includes(q)).map(u=>`<div class="item"><b>${esc(u.username)}</b><p class="muted small">UID: ${esc(u.uid)}</p><p>Баланс: ${esc(u.coins)} GC · ELO: ${esc(u.elo)}</p><button class="btn smallbtn" data-ban="${esc(u.uid)}">Заблокировать</button></div>`).join("")||"Игроки не найдены";
