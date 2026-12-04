@@ -640,7 +640,8 @@ async function loadBattlepass(){
   const renderTasks=items=>(items||[]).map(t=>`<div class="item">
    <b>${esc(t.title)}</b><p>${esc(t.description)}</p>
    <p class="muted">Награда: ${esc(t.reward)} GC Points</p>
-   <input id="proof-${esc(t.id)}" placeholder="Ссылка на доказательство">
+   <label>Фото или видео выполнения</label>
+   <input id="proof-${esc(t.id)}" type="file" accept="image/*,video/mp4,video/webm,video/quicktime">
    <button class="btn" data-submit="${esc(t.id)}">Отправить на проверку</button>
   </div>`).join("");
   const freeTasks=(d.tasks||[]).filter(t=>t.track!=="premium");
@@ -648,10 +649,19 @@ async function loadBattlepass(){
   $("battlepassTasks").innerHTML=renderTasks(freeTasks)||"Бесплатных заданий пока нет";
   $("premiumBattlepassTasks").innerHTML=d.premium?(renderTasks(premiumTasks)||"Премиум-заданий пока нет"):"Премиум-пропуск закрыт. Введи код выше, чтобы открыть его.";
   document.querySelectorAll("[data-submit]").forEach(b=>b.onclick=async()=>{
-   const id=b.dataset.submit,proof=$("proof-"+id).value.trim();
-   if(!proof)return toast("Добавь ссылку на доказательство");
-   try{await post("/api/battlepass/submit",{task_id:id,proof_url:proof});toast("Отправлено на проверку");loadBattlepass()}
-   catch(e){toast(e.message)}
+   const id=b.dataset.submit,file=$("proof-"+id).files[0];
+   if(!file)return toast("Выбери фото или видео");
+   try{
+    if(file.size>5*1024*1024)throw new Error("Файл должен быть меньше 5 МБ");
+    let proof;
+    if(file.type.startsWith("image/"))proof=await compressNewsImage(file);
+    else if(["video/mp4","video/webm","video/quicktime"].includes(file.type)){
+     proof=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+    }else throw new Error("Поддерживаются фото и видео MP4, WebM или MOV");
+    if(proof.length>7000000)throw new Error("Файл слишком большой после обработки");
+    await post("/api/battlepass/submit",{task_id:id,proof_url:proof});
+    toast("Отправлено на проверку");loadBattlepass()
+   }catch(e){toast(e.message)}
   });
   $("mySubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b><span class="pill">${esc(x.status)}</span>${x.admin_reason?`<p>${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Ты ещё не отправлял задания";
  }catch(e){toast(e.message)}
@@ -782,7 +792,7 @@ async function loadAdmin(){
   $("adminMediaSubmissions").innerHTML=(ms.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username)}</b><p><a href="${esc(x.content_url)}" target="_blank" rel="noopener">${esc(x.content_url)}</a></p><span class="pill">${esc(x.status)}</span>${x.status==="pending"?`<div class="row"><input type="number" min="0" max="500" value="50" id="mediaReward-${x.id}" placeholder="0–500 GC"><button class="btn green" data-media-review="${x.id}" data-media-decision="approved">Одобрить</button><button class="btn danger" data-media-review="${x.id}" data-media-decision="rejected">Отклонить</button></div>`:""} </div>`).join("")||"Публикаций на проверке нет";
   document.querySelectorAll("[data-media-review]").forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.mediaReview),decision=b.dataset.mediaDecision,reward=decision==="approved"?Number($("mediaReward-"+id).value):0;try{await post("/api/admin/media/submissions/review",{id,decision,reward,reason:decision==="rejected"?"Не соответствует правилам":""});toast("Проверка сохранена");loadAdmin()}catch(e){toast(e.message)}});
 
-  $("adminSubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p><p class="muted">${esc(x.proof_url||"")}</p><button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button></div>`).join("")||"Нет заданий на проверке";
+  $("adminSubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p>${x.proof_url?(x.proof_url.startsWith("data:image/")?`<img src="${x.proof_url}" alt="Доказательство" style="display:block;max-width:100%;max-height:320px;border-radius:12px;margin:8px 0">`:x.proof_url.startsWith("data:video/")?`<video src="${x.proof_url}" controls playsinline style="display:block;width:100%;max-height:320px;border-radius:12px;margin:8px 0"></video>`:`<p><a href="${esc(x.proof_url)}" target="_blank" rel="noopener">Открыть старое доказательство</a></p>`):""}<button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button></div>`).join("")||"Нет заданий на проверке";
   $("adminNewsList").innerHTML=(n.news||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.active?"Опубликована":"Снята"}</span><div class="row" style="gap:8px;margin-top:8px"><button class="btn danger" data-hide-news="${esc(x.id)}" ${x.active?"":"disabled"}>Снять с публикации</button><button class="btn danger" data-delete-news="${esc(x.id)}">Удалить навсегда</button></div></div>`).join("")||"Новостей пока нет";
   document.querySelectorAll("[data-hide-news]").forEach(b=>b.onclick=async()=>{if(!confirm("Снять новость с публикации?"))return;try{await post("/api/admin/news/deactivate",{id:b.dataset.hideNews});toast("Новость снята с публикации");loadAdmin();loadNews()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-delete-news]").forEach(b=>b.onclick=async()=>{if(!confirm("Удалить эту новость навсегда? Восстановить её будет нельзя."))return;try{await post("/api/admin/news/delete",{id:b.dataset.deleteNews});toast("Новость удалена");loadAdmin();loadNews()}catch(e){toast(e.message)}});
