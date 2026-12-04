@@ -1293,7 +1293,7 @@ async function handle(request, env) {
       const content = String(data.content || data.body || "").trim().slice(0, 5000);
       const image = String(data.image_data || "");
       if (!title || !content) return error("Заполни заголовок и текст");
-      if (image && (image.length > 300000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Фото не подходит или слишком большое");
+      if (image && (image.length > 2500000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Фото не подходит или слишком большое");
       await run(db, "INSERT INTO news (title, content, author, image_url, active) VALUES (?, ?, ?, ?, 1)", title, content, user.username, image || null);
       return response({ ok: true });
     }
