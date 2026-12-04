@@ -183,27 +183,21 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
 
 .profile-dashboard{display:grid;gap:14px}.profile-cover{padding:22px;background:linear-gradient(125deg,#17152b,#222044 58%,#38265b);border:1px solid #55417d;min-height:180px;color:#fff}.profile-cover-top{display:flex;justify-content:space-between;align-items:center}.profile-role{font-size:11px;letter-spacing:2px;font-weight:900;color:#c5a5ff}.profile-cover h2{font-size:30px;margin:17px 0 4px;color:#fff}.profile-motto{margin:0;color:#d2cbe2}.profile-socials{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.profile-socials a{color:#fff;text-decoration:none;padding:8px 12px;border:1px solid #66558a;border-radius:20px;background:#ffffff12;font-size:13px}.profile-stats-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.profile-stat-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:17px;border-radius:15px;background:var(--panel);border:1px solid var(--line);color:var(--text)}.profile-stat-card strong{font-size:26px}.profile-stat-card span{font-weight:700}.profile-stat-card small{color:var(--muted);margin-top:5px}.profile-tabs{display:flex;gap:8px;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:9px}.profile-tabs button{white-space:nowrap;padding:10px 14px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--muted)}.profile-tabs button.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.profile-content-panel{display:grid;gap:12px}.profile-game-card{display:flex;align-items:center;justify-content:space-between;padding:18px}.profile-game-card h3{margin:7px 0 3px}.profile-game-card p{margin:0;color:var(--muted)}.profile-rank{width:60px;height:60px;border-radius:16px;background:var(--panel2);display:grid;place-items:center;font-size:13px;color:var(--muted)}.profile-rank strong{font-size:20px;color:var(--text)}.profile-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.profile-shortcuts button{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:15px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);text-align:left}.profile-shortcuts button span{color:var(--accent);font-weight:800}.profile-invite{padding:18px}.profile-invite h3{margin:0 0 7px}.profile-invite p{color:var(--muted);font-size:13px;line-height:1.5}.profile-invite-meta{display:flex;gap:20px;margin:13px 0;color:var(--muted);font-size:13px}.profile-invite-meta b{color:var(--text)}@media(max-width:500px){.profile-shortcuts{grid-template-columns:1fr 1fr}.profile-cover h2{font-size:26px}}
+
+.auth-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0}.auth-switch button{padding:10px;border-radius:9px;background:var(--panel2);color:var(--muted);border:1px solid var(--line)}.auth-switch button.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.auth-divider{font-size:12px;color:var(--muted);margin:14px}.auth-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}.auth-stats div{display:flex;flex-direction:column;gap:3px}.auth-stats b{font-size:20px}.auth-stats span{font-size:11px;color:var(--muted)}.profile-owner-block{display:flex;align-items:center;gap:13px}.profile-card-avatar{width:64px;height:64px;object-fit:cover;border-radius:50%;border:2px solid #a78bfa;background:#30384a}.profile-owner-block .owner-badge{margin-top:7px}.profile-cover h2{margin-top:14px}.profile-cover-top{justify-content:flex-start}.profile-invite-meta{flex-wrap:wrap}.top-settings-btn{font-size:19px;min-width:42px}.profile-shortcuts button{min-height:54px}
 </style>
 </head>
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo">GHOST<span style="color:#a78bfa">PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
 
-<section id="loginScreen" class="hidden">
- <div class="login-card">
-  <div class="logo"><span style="color:#fff">GHOST</span><span style="color:#a78bfa">PLAY</span></div>
-  <h2>Игровое сообщество</h2>
-  <p class="muted">Играй. Побеждай. Развивайся.</p>
-  <button class="btn" id="loginBtn" style="width:100%">Войти через Google</button>
-  <p id="loginError" style="color:#f87171"></p>
- </div>
-</section>
+<section id="loginScreen" class="hidden"><div class="login-card"><div class="logo">STOPLAY</div><h2 id="authTitle">Вход</h2><div class="auth-switch"><button id="showLogin" class="active">Вход</button><button id="showRegister">Регистрация</button></div><button class="btn secondary" id="loginBtn" style="width:100%">G Войти через Google</button><div class="auth-divider">или через почту</div><input id="authUsername" class="hidden" placeholder="Ник" autocomplete="nickname"><input id="authEmail" type="email" placeholder="Почта" autocomplete="email"><input id="authPassword" type="password" placeholder="Пароль" autocomplete="current-password"><input id="authPasswordRepeat" type="password" placeholder="Повторите пароль" class="hidden" autocomplete="new-password"><input id="authReferralCode" placeholder="Код приглашения (если есть)" autocomplete="off"><button class="btn" id="emailAuthBtn" style="width:100%">Войти</button><p id="loginError" style="color:#f87171"></p><div class="auth-stats"><div><b id="authPlayers">0</b><span>игроков</span></div><div><b id="authOnline">0</b><span>сейчас онлайн</span></div><div><b id="authTournaments">0</b><span>турниров проведено</span></div><div><b id="authPrizes">0 ₽</b><span>выплачено призов</span></div></div></div></section>
 
 <div id="app" class="hidden">
  <header class="topbar">
   <div class="logo"><span style="color:#fff">GHOST</span><span style="color:#a78bfa">PLAY</span></div>
   <div class="topbar-right">
    <div class="top-search-wrap"><input id="homePlayerSearch" class="top-search" placeholder="🔎" aria-label="Поиск игроков" title="Поиск игроков" autocomplete="off"><div id="homePlayerResults" class="top-search-results hidden">Введи минимум 2 символа.</div></div>
-   <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn" id="notificationsToggle" aria-label="Уведомления">🔔</button><div class="top-notifications-panel hidden" id="notificationsPanel"><div class="row space"><b>Уведомления</b><button class="btn secondary smallbtn" id="refreshNotifications">↻</button></div><div id="homeNotifications" class="top-notifications-list">Загрузка...</div></div></div>
+   <button class="btn secondary top-settings-btn" id="topSettingsBtn" aria-label="Настройки" title="Настройки">⚙️</button>
    <b id="headerName">Игрок</b>
   </div>
  </header>
@@ -361,16 +355,17 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
    <section class="page" id="page-player"><h1>Профиль игрока</h1><div id="publicPlayerProfile" class="card">Загрузка...</div></section>
    <section class="page" id="page-clan-public"><h1>Публичная страница клана</h1><div id="publicClanContent" class="card">Загрузка...</div></section>
+   <section class="page" id="page-referrals"><div class="row space"><div><p class="settings-kicker">ПРИГЛАШЕНИЯ</p><h1>Мои приглашения</h1></div><button class="btn secondary" data-page="profile">← Профиль</button></div><div class="card"><h2>Пригласить друзей</h2><p class="muted">За каждого друга, который зарегистрируется по вашей ссылке или введёт ваш код при регистрации, вы получаете 10 GC Points.</p><div class="profile-invite-meta"><span>Друзей: <b id="myReferralCount">0</b></span><span>Награды: <b id="myReferralRewards">0 GC</b></span></div><label>Ваша ссылка</label><div class="row"><input id="myReferralLink" readonly><button class="btn secondary" id="copyMyReferralLink">Скопировать ссылку</button></div><label>Ваш код приглашения</label><div class="row"><input id="myReferralCode" readonly><button class="btn secondary" id="copyMyReferralCode">Копировать код</button></div></div><div class="card"><h3>Приглашённые • <span id="myReferralCount2">0</span></h3><div id="myReferralUsers" class="empty">Пока никого. Отправьте ссылку друзьям, с которыми играете.</div><p class="muted small">Мультиаккаунты проверяются при выводе. Аккаунты-«пустышки» не принесут коинов.</p></div></section>
    <section class="page" id="page-profile">
     <div class="settings-heading"><div><p class="settings-kicker">ВАШ АККАУНТ</p><h1 id="profilePageTitle">Профиль</h1><p class="muted">Ваш аккаунт GhostPlay</p></div><div class="profile-heading-actions"></div></div>
     <div class="profile-dashboard" id="settings-overview">
-     <div class="profile-cover card"><div class="profile-cover-top"><span class="profile-role">МЕДИА</span><button class="btn secondary profile-settings-gear" id="profileSettingsGear" aria-label="Открыть настройки" title="Настройки">⚙️</button></div><h2 id="profileHeading">TyphoOn</h2><p id="profileBioView" class="profile-motto">Я добьюсь высот</p><div class="profile-socials"><a id="profileTikTokLink" href="#" target="_blank" rel="noopener">Tik Tok</a><a id="profileTelegramLink" href="#" target="_blank" rel="noopener">Telegram</a><a id="profileYoutubeLink" href="#" target="_blank" rel="noopener">YouTube</a></div></div>
+     <div class="profile-cover card"><div class="profile-cover-top"><div class="profile-owner-block"><img id="profileCardAvatar" class="profile-card-avatar" alt="Аватар"><div><span class="profile-role">ПРОФИЛЬ ИГРОКА</span><div id="profileOwnerBadge" class="owner-badge hidden">♛ Владелец сайта</div></div></div></div><h2 id="profileHeading">TyphoOn</h2><p id="profileBioView" class="profile-motto">Я добьюсь высот</p><div class="profile-socials"><a id="profileTikTokLink" href="#" target="_blank" rel="noopener">Tik Tok</a><a id="profileTelegramLink" href="#" target="_blank" rel="noopener">Telegram</a><a id="profileYoutubeLink" href="#" target="_blank" rel="noopener">YouTube</a></div></div>
      <div class="profile-stats-row"><button class="profile-stat-card" data-page="wallet"><strong id="profilePoints">0</strong><span>GC Points</span></button><button class="profile-stat-card" data-page="friends"><strong id="profileFriendsCount">0</strong><span>Друзья</span><small>Ваша команда рядом</small></button></div>
      <div class="profile-tabs"><button class="active" data-profile-tab="overview">Обзор</button><button data-profile-tab="stats">Статистика</button><button data-profile-tab="awards">Награды</button><button data-page="media">＋ Кабинет медиа</button></div>
-     <div class="profile-content-panel" id="profileTabOverview"><div class="card profile-game-card"><div><span class="muted">МОЯ ИГРА</span><h3>Counter-Strike 2</h3><p>Рейтинговые матчи</p></div><div class="profile-rank">R<strong id="profileElo">1000</strong></div></div>
-      <div class="profile-shortcuts"><button data-page="matches"><b>Игры</b><span id="profileGamesCount">22</span></button><button data-page="friends"><b>Друзья</b><span id="profileFriendsSmall">0</span></button><button data-profile-tab="awards"><b>Награды</b><span>›</span></button></div>
+     <div class="profile-content-panel" id="profileTabOverview"><div class="card profile-game-card"><div><span class="muted">МОЯ ИГРА</span><h3>Standoff 2</h3><p>Рейтинговые матчи</p></div><div class="profile-rank">R<strong id="profileElo">1000</strong></div></div>
+      <div class="profile-shortcuts"><button data-page="matches"><b>Игры</b><span id="profileGamesCount">0</span></button><button data-page="friends"><b>Друзья</b><span id="profileFriendsSmall">0</span></button><button data-profile-tab="awards"><b>Награды</b><span>›</span></button></div>
       <div class="profile-shortcuts"><button data-page="clans"><b>Сообщество</b><span>›</span></button><button data-page="home"><b>Помощь</b><span>›</span></button></div>
-      <div class="card profile-invite"><h3>Пригласить друзей</h3><p>Приглашайте друзей в GhostPlay и получайте GC Points за их регистрацию по вашей ссылке.</p><div class="profile-invite-meta"><span>Друзей: <b id="profileReferralCount">0</b></span><span>Награды: <b id="profileReferralRewards">0 GC</b></span></div><button class="btn" data-page="friends">Пригласить друзей</button></div></div>
+      <div class="card profile-invite"><h3>Пригласить друзей</h3><p>Приглашайте друзей в GhostPlay и получайте GC Points за их регистрацию по вашей ссылке.</p><div class="profile-invite-meta"><span>Друзей: <b id="profileReferralCount">0</b></span><span>Награды: <b id="profileReferralRewards">0 GC</b></span></div><button class="btn" data-page="referrals">Мои приглашения</button></div></div>
      <div class="card hidden" id="profileTabStats"><h3>Статистика</h3><div class="grid"><div class="stat">Рейтинг<strong id="profileEloStats">1000</strong></div><div class="stat">Победы<strong id="profileWins">0</strong></div><div class="stat">Поражения<strong id="profileLosses">0</strong></div></div></div>
      <div class="card hidden" id="profileTabAwards"><h3>Награды</h3><p class="muted">Ваши достижения и награды GhostPlay.</p><button class="btn secondary" data-page="battlepass">Открыть Battle Pass</button></div>
     </div>
@@ -489,6 +484,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
  getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,
+ signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,
  signOut,setPersistence,browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
@@ -506,6 +502,7 @@ const appFirebase=initializeApp(firebaseConfig);
 const auth=getAuth(appFirebase);
 await setPersistence(auth,browserLocalPersistence);
 const provider=new GoogleAuthProvider();
+ const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral&&$("authReferralCode"))$("authReferralCode").value=queryReferral;
 provider.setCustomParameters({prompt:"select_account"});
 
 let currentUser=null,me=null,activeChatUid="",activePublicClanId=0;
@@ -574,6 +571,9 @@ function updateIdentity(){
  social("profileTikTokLink",u.tiktok_url||u.tiktok||"");social("profileTelegramLink",u.telegram_url||"");social("profileYoutubeLink",u.youtube_url||u.youtube||"");
  setText("profileElo",u.elo??1000);setText("profileWins",u.wins??0);setText("profileLosses",u.losses??0);
  ["headerAvatar","homeAvatar","profileAvatar"].forEach(id=>{if($(id))$(id).src=photo});
+ if($("profileCardAvatar"))$("profileCardAvatar").src=photo||"";
+ $("profileOwnerBadge").classList.toggle("hidden",!me?.isAdmin);
+ setText("profileGamesCount",u.games_played??0);
  if($("profileUsername"))$("profileUsername").value=u.username||"";
  if($("profileBio"))$("profileBio").value=u.bio||"";
  if($("profileTelegram"))$("profileTelegram").value=u.telegram_url||"";
@@ -590,16 +590,17 @@ function showPage(name){
  if(name==="clans"){if($("myClan"))$("myClan").innerHTML='<div class="page-loading">Загружаем кланы…</div>';if($("clanList"))$("clanList").innerHTML='<div class="page-loading">Загружаем список кланов…</div>'}
  if(name==="clan-public"&&$("publicClanContent"))$("publicClanContent").innerHTML='<div class="page-loading">Загружаем страницу клана…</div>';
  requestAnimationFrame(()=>target?.classList.add("active"));
- const loaders={home:loadHome,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,"clan-public":loadPublicClan};
+ const loaders={home:loadHome,referrals:loadMyReferrals,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,"clan-public":loadPublicClan};
  loaders[name]?.();
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
 
-$("loginBtn").onclick=async()=>{
- $("loginError").textContent="";
- try{await signInWithPopup(auth,provider)}
- catch(e){$("loginError").textContent=e.message}
-};
+let authMode="login";
+function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("authUsername").classList.toggle("hidden",!registering);$("authPasswordRepeat").classList.toggle("hidden",!registering);$("authReferralCode").classList.toggle("hidden",!registering);$("emailAuthBtn").textContent=registering?"Создать аккаунт":"Войти";$("authPassword").autocomplete=registering?"new-password":"current-password";$("loginError").textContent="";}
+$("showLogin").onclick=()=>setAuthMode("login");$("showRegister").onclick=()=>setAuthMode("register");
+$("loginBtn").onclick=async()=>{ $("loginError").textContent="";try{const code=$("authReferralCode").value.trim().toUpperCase();if(code)sessionStorage.setItem("gp_ref",code);await signInWithPopup(auth,provider)}catch(e){$("loginError").textContent=e.message}};
+$("emailAuthBtn").onclick=async()=>{const email=$("authEmail").value.trim(),password=$("authPassword").value,code=$("authReferralCode").value.trim().toUpperCase();$("loginError").textContent="";try{if(!email||!password)throw new Error("Заполни почту и пароль");if(authMode==="register"){const username=$("authUsername").value.trim();if(!username)throw new Error("Укажи ник");if(password.length<6)throw new Error("Пароль должен содержать минимум 6 символов");if(password!==$("authPasswordRepeat").value)throw new Error("Пароли не совпадают");if(code)sessionStorage.setItem("gp_ref",code);const credential=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(credential.user,{displayName:username});}else{await signInWithEmailAndPassword(auth,email,password);}}catch(e){$("loginError").textContent=e.code==="auth/email-already-in-use"?"Эта почта уже зарегистрирована":e.code==="auth/invalid-credential"?"Неверная почта или пароль":e.message}};
+
 $("logoutBtn").onclick=()=>signOut(auth);
 
 onAuthStateChanged(auth,async user=>{
@@ -619,7 +620,6 @@ onAuthStateChanged(auth,async user=>{
 });
 
 async function loadHome(){
- await loadNotifications();
  try{
   const s=await api("/api/stats");
   setText("statOnline",s.online??0);
@@ -816,6 +816,9 @@ async function loadBattlepass(){
   $("mySubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b><span class="pill">${x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}</span>${x.status==="rejected"?"<p>Задание отклонено администрацией.</p>":""}${x.admin_reason?`<p>Причина: ${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Ты ещё не отправлял задания";
  }catch(e){toast(e.message)}
 }
+async function loadMyReferrals(){try{const d=await api("/api/media/me");const code=d.partnerInfo?.referral_code||"";const link=d.referralLink||"";const count=Number(d.referralCount||0);setText("myReferralCount",count);setText("myReferralCount2",count);setText("myReferralRewards",Number(d.earnings?.referral_total||0)+" GC");$("myReferralLink").value=link;$("myReferralCode").value=code;$("myReferralUsers").innerHTML=(d.referrals||[]).map(x=>'<div class="item row space"><b>'+esc(x.username||"Игрок")+'</b><span class="muted small">'+date(x.created_at)+'</span></div>').join("")||"Пока никого. Отправьте ссылку друзьям, с которыми играете.";}catch(e){$("myReferralUsers").textContent=e.message;}}
+$("copyMyReferralLink").onclick=async()=>{try{await navigator.clipboard.writeText($("myReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать ссылку")}};
+$("copyMyReferralCode").onclick=async()=>{try{await navigator.clipboard.writeText($("myReferralCode").value);toast("Код скопирован")}catch{toast("Не удалось скопировать код")}};
 async function loadWallet(){
  try{
   const d=await api("/api/wallet");setText("walletCoins",(d.balance??0)+" GC");setText("homeCoins",d.balance??0);setText("profilePoints",d.balance??0);
@@ -869,8 +872,9 @@ async function loadNews(){
 
 // Profile settings navigation and local appearance preferences
 document.querySelectorAll("[data-profile-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-profile-tab]").forEach(x=>x.classList.toggle("active",x===b));["overview","stats","awards"].forEach(n=>$("profileTab"+n[0].toUpperCase()+n.slice(1))?.classList.toggle("hidden",n!==b.dataset.profileTab));});
-$("profileSettingsGear").onclick=()=>{$("profileSettingsArea").classList.remove("hidden");$("settings-overview")?.classList.add("hidden");$("profilePageTitle").textContent="Настройки";$("profileSettingsGear").classList.add("hidden")};
-$("settingsMenuBack").onclick=()=>{$("profileSettingsArea").classList.add("hidden");$("settings-overview")?.classList.remove("hidden");$("profilePageTitle").textContent="Профиль";$("profileSettingsGear").classList.remove("hidden");closeSettingsPanels()};
+function openProfileSettings(){showPage("profile");$("profileSettingsArea").classList.remove("hidden");$("settings-overview")?.classList.add("hidden");$("profilePageTitle").textContent="Настройки";}
+$("topSettingsBtn").onclick=openProfileSettings;
+$("settingsMenuBack").onclick=()=>{$("profileSettingsArea").classList.add("hidden");$("settings-overview")?.classList.remove("hidden");$("profilePageTitle").textContent="Профиль";closeSettingsPanels()};
 function openSettingsPanel(name){
  $("settingsMenuBack")?.classList.add("hidden");
  document.querySelectorAll(".settings-panel").forEach(p=>p.classList.add("hidden"));
