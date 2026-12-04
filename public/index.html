@@ -172,6 +172,11 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 :root[data-theme="light"] .home-pass p{color:#596579}
 :root[data-theme="light"] .home-progress{background:#e1e5ef}
 
+
+/* Keep the white GHOST logo readable in light theme */
+:root[data-theme="light"] .logo span:first-child,
+:root[data-theme="light"] .logo:not(:has(span)){ -webkit-text-stroke:1px #111827; paint-order:stroke fill; }
+
 </style>
 </head>
 <body>
