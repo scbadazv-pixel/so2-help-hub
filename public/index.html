@@ -143,8 +143,8 @@ footer{text-align:center;color:var(--muted);padding:30px}
     <h1>Друзья</h1>
     <div class="card">
      <h2>Добавить игрока</h2>
-     <input id="friendUid" placeholder="UID игрока">
-     <button class="btn" id="friendAddBtn">Отправить заявку</button>
+     <input id="friendSearch" placeholder="Найти игрока по никнейму" autocomplete="off">
+     <div id="friendSearchResults" class="empty">Введи минимум 2 символа</div>
     </div>
     <div class="card"><h2>Мои друзья и заявки</h2><div id="friendsList" class="empty">Загрузка...</div></div>
    </section>
@@ -195,6 +195,10 @@ footer{text-align:center;color:var(--muted);padding:30px}
     <div class="card">
      <h2>Редактировать профиль</h2>
      <label>Никнейм</label><input id="profileUsername" maxlength="24">
+     <label>О себе</label><textarea id="profileBio" maxlength="300" placeholder="Расскажи о себе"></textarea>
+     <label>Ссылка TikTok</label><input id="profileTiktok" type="url" placeholder="https://www.tiktok.com/@...">
+     <label>Ссылка YouTube</label><input id="profileYoutube" type="url" placeholder="https://www.youtube.com/@...">
+     <label>Другие соцсети (ссылки через запятую)</label><input id="profileSocials" placeholder="https://... , https://...">
      <label>Фотография профиля</label><input id="avatarFile" type="file" accept="image/*">
      <button class="btn" id="saveProfileBtn">Сохранить профиль</button>
     </div>
@@ -228,6 +232,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
      <input id="taskTitle" placeholder="Название задания">
      <textarea id="taskDescription" placeholder="Описание задания"></textarea>
      <input id="taskReward" type="number" min="1" placeholder="Награда GC Points">
+     <select id="taskTrack"><option value="free">Бесплатный пропуск</option><option value="premium">Премиум-пропуск</option></select>
      <button class="btn" id="createTaskBtn">Создать задание</button>
     </div>
     <div class="card"><h2>Игроки</h2><input id="adminUserSearch" placeholder="Поиск по нику или UID"><div id="adminUsers"></div></div>
@@ -307,6 +312,10 @@ function updateIdentity(){
  setText("profileElo",u.elo??1000);setText("profileWins",u.wins??0);setText("profileLosses",u.losses??0);
  ["headerAvatar","homeAvatar","profileAvatar"].forEach(id=>{if($(id))$(id).src=photo});
  if($("profileUsername"))$("profileUsername").value=u.username||"";
+ if($("profileBio"))$("profileBio").value=u.bio||"";
+ if($("profileTiktok"))$("profileTiktok").value=u.tiktok_url||"";
+ if($("profileYoutube"))$("profileYoutube").value=u.youtube_url||"";
+ if($("profileSocials"))$("profileSocials").value=u.social_links||"";
  $("adminNav").classList.toggle("hidden",!me?.isAdmin);
  $("mobileAdminNav").classList.toggle("hidden",!me?.isAdmin);
 }
@@ -381,6 +390,16 @@ $("createClanBtn").onclick=async()=>{
   toast("Клан создан");loadClans();
  }catch(e){toast(e.message)}
 };
+async function searchFriends(){
+ const q=$("friendSearch").value.trim();
+ if(q.length<2){$("friendSearchResults").textContent="Введи минимум 2 символа";return;}
+ try{
+  const d=await api("/api/users/search?q="+encodeURIComponent(q));
+  $("friendSearchResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><button class="btn" data-add-friend="${esc(u.uid)}">Добавить</button></div>`).join("")||"Игроки не найдены";
+  document.querySelectorAll("[data-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.addFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});
+ }catch(e){toast(e.message)}
+}
+$("friendSearch").oninput=searchFriends;
 async function loadFriends(){
  try{
   const d=await api("/api/friends");
@@ -453,7 +472,7 @@ async function loadNews(){
 }
 $("saveProfileBtn").onclick=async()=>{
  try{
-  const data={username:$("profileUsername").value.trim()};
+  const data={username:$("profileUsername").value.trim(),bio:$("profileBio").value,tiktok_url:$("profileTiktok").value.trim(),youtube_url:$("profileYoutube").value.trim(),social_links:$("profileSocials").value.trim()};
   const file=$("avatarFile").files[0];
   if(file){
    if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");
@@ -522,7 +541,7 @@ $("createNewsBtn").onclick=async()=>{
  catch(e){toast(e.message)}
 };
 $("createTaskBtn").onclick=async()=>{
- try{await post("/api/admin/battlepass/tasks",{title:$("taskTitle").value.trim(),description:$("taskDescription").value.trim(),reward:Number($("taskReward").value)});toast("Задание создано");$("taskTitle").value="";$("taskDescription").value="";$("taskReward").value="";loadAdmin()}
+ try{await post("/api/admin/battlepass/tasks",{title:$("taskTitle").value.trim(),description:$("taskDescription").value.trim(),reward:Number($("taskReward").value),track:$("taskTrack").value});toast("Задание создано");$("taskTitle").value="";$("taskDescription").value="";$("taskReward").value="";loadAdmin()}
  catch(e){toast(e.message)}
 };
 </script>
