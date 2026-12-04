@@ -111,6 +111,10 @@ footer{text-align:center;color:var(--muted);padding:30px}
      <div class="stat">Всего выведено денег<strong id="statWithdrawn">0 ₽</strong></div>
      <div class="stat">Всего кланов<strong id="statClans">0</strong></div>
     </div>
+    <div class="card" style="margin-top:18px">
+     <h2>📰 Новости GhostPlay</h2>
+     <div id="homeNewsList" class="empty">Загрузка новостей...</div>
+    </div>
    </section>
 
    <section class="page" id="page-matches">
@@ -379,6 +383,7 @@ async function loadHome(){
   setText("statWithdrawn",Number(s.withdrawnTotal||0).toLocaleString("ru-RU")+" ₽");
   setText("statClans",s.clans??0);
  }catch(e){toast(e.message)}
+ await loadNews();
 }
 async function loadMatches(){
  try{
@@ -507,8 +512,10 @@ async function loadWallet(){
 async function loadNews(){
  try{
   const d=await api("/api/news");
-  $("newsList").innerHTML=(d.news||[]).map(n=>`<article class="card">${n.image_url?`<img src="${esc(n.image_url)}" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:10px;margin-bottom:12px">`:""}<h2>${esc(n.title)}</h2><p>${esc(n.content)}</p><p class="muted small">${date(n.created_at)}</p></article>`).join("")||"Новостей пока нет";
- }catch(e){toast(e.message)}
+  const html=(d.news||[]).map(n=>`<article class="card">${n.image_url?`<img src="${esc(n.image_url)}" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:10px;margin-bottom:12px">`:""}<h2>${esc(n.title)}</h2><p>${esc(n.content)}</p><p class="muted small">${date(n.created_at)}</p></article>`).join("")||'<div class="empty">Новостей пока нет</div>';
+  if($("newsList"))$("newsList").innerHTML=html;
+  if($("homeNewsList"))$("homeNewsList").innerHTML=html;
+ }catch(e){toast("Не удалось загрузить новости: "+e.message)}
 }
 $("saveProfileBtn").onclick=async()=>{
  try{
