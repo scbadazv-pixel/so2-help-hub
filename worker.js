@@ -252,16 +252,18 @@ async function handle(request, env) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const method = request.method;
 
-  if (!env.DB) {
-    return error("D1 binding DB не настроен", 500);
-  }
-
+  // Сначала отдаём статические страницы сайта: для загрузки HTML/CSS/JS
+  // не требуется доступ к D1. Проверка базы нужна только API-маршрутам.
   if (!path.startsWith("/api/")) {
     if (!env.ASSETS) {
       return error("ASSETS binding не настроен", 500);
     }
 
     return env.ASSETS.fetch(request);
+  }
+
+  if (!env.DB) {
+    return error("D1 binding DB не настроен", 500);
   }
 
   if (path === "/api/health" && method === "GET") {
