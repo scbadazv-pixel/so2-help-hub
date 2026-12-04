@@ -146,6 +146,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
        <button class="btn secondary" data-page="messages">💬 Общение</button>
       </div>
      </div>
+     <div class="card"><div class="row space"><h2>🔔 Уведомления</h2><button class="btn secondary" id="refreshNotifications">Обновить</button></div><div id="homeNotifications" class="empty">Загрузка...</div></div>
      <div class="grid">
       <div class="home-stat"><span>Сейчас онлайн</span><strong id="statOnline">0</strong></div>
       <div class="home-stat"><span>Игроков зарегистрировано</span><strong id="statRegistered">0</strong></div>
@@ -200,25 +201,9 @@ footer{text-align:center;color:var(--muted);padding:30px}
    </section>
 
    <section class="page" id="page-messages">
-    <h1>Сообщения</h1>
-    <div class="card">
-     <input id="chatUid" placeholder="UID собеседника">
-     <button class="btn" id="openChatBtn">Открыть переписку</button>
-     <h2 id="chatTitle">Переписка</h2>
-     <div id="chatBox"></div>
-     <form id="messageForm" class="row">
-      <input id="messageText" placeholder="Напиши сообщение..." required style="flex:1">
-      <button class="btn">Отправить</button>
-     </form>
-    </div>
-    <div class="card">
-     <h2>Общий чат GhostPlay</h2>
-     <div id="communityChatBox" class="chatbox"></div>
-     <form id="communityMessageForm" class="row">
-      <input id="communityMessageText" placeholder="Напиши сообщение всем игрокам..." required style="flex:1">
-      <button class="btn">Отправить</button>
-     </form>
-    </div>
+    <h1>Чаты GhostPlay</h1>
+    <div class="card"><h2>Общие чаты</h2><div class="row"><button class="btn" data-room="general">💬 Общий</button><button class="btn secondary" data-room="team">🎮 Поиск команды</button><button class="btn secondary" data-room="offtopic">☕ Общение</button></div><h2 id="groupChatTitle">Общий чат</h2><div id="groupChatBox"></div><form id="groupChatForm" class="row"><input id="groupChatText" placeholder="Напиши сообщение..." required style="flex:1"><button class="btn">Отправить</button></form></div>
+    <div class="card"><h2>Личные сообщения</h2><div id="dmConversations" class="empty">Загрузка...</div><h2 id="chatTitle">Выбери собеседника</h2><div id="chatBox"></div><form id="messageForm" class="row"><input id="messageText" placeholder="Напиши сообщение..." required style="flex:1"><button class="btn">Отправить</button></form></div>
    </section>
 
    <section class="page" id="page-battlepass">
@@ -229,6 +214,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
     </div>
     <div class="card">
      <div class="row space"><h2>Премиум-пропуск</h2><span class="pill" id="premiumStatus">Заблокирован</span></div>
+     <p class="muted">Введи Premium-код прямо здесь, чтобы открыть пропуск.</p><div class="row"><input id="battlepassPremiumCode" placeholder="Premium-код" style="flex:1"><button class="btn" id="battlepassRedeemBtn">Активировать</button></div>
      <div id="premiumBattlepassTasks" class="empty">Загрузка...</div>
     </div>
     <div class="card"><h2>Мои отправленные задания</h2><div id="mySubmissions" class="empty">Загрузка...</div></div>
@@ -264,6 +250,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
     </div>
    </section>
 
+   <section class="page" id="page-player"><h1>Профиль игрока</h1><div id="publicPlayerProfile" class="card">Загрузка...</div></section>
    <section class="page" id="page-profile">
     <h1>Мой профиль</h1>
     <div class="card">
@@ -343,6 +330,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
   <button data-page="clans"><span>🛡️</span>Кланы</button>
   <button data-page="messages"><span>💬</span>Чат</button>
   <button data-page="profile"><span>👤</span>Профиль</button>
+  <button data-page="media"><span>🎬</span>MEDIA</button>
   <button data-page="admin" id="mobileAdminNav" class="hidden"><span>⚙️</span>Админ</button>
  </nav>
 </div>
