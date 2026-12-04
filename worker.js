@@ -1372,6 +1372,7 @@ async function handle(request, env) {
         FROM battlepass_submissions s
         JOIN battlepass_tasks t ON t.id = s.task_id
         JOIN users u ON u.uid = s.uid
+        WHERE s.status = 'pending'
         ORDER BY s.id DESC
         LIMIT 300
       `);
