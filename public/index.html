@@ -469,13 +469,15 @@ async function loadClans(){
    const members=m.members||[],owner=members.find(x=>x.role==="owner")||members[0];
    $("myClan").className="";
    $("myClan").innerHTML=`<div class="card">
-    <div class="clan-cover"><span class="clan-tag">GHOSTPLAY CLAN</span><h2>${esc(clan.name)}</h2><p>${esc(clan.description||"Клан GhostPlay")}</p><span class="pill">Набор открыт</span></div>
+    <div class="clan-cover"><img src="${esc(clan.image_url||"")}" alt="" style="width:100%;max-height:150px;object-fit:cover;border-radius:10px"><span class="clan-tag">GHOSTPLAY CLAN</span><h2>${esc(clan.name)}</h2><p>${esc(clan.description||"Клан GhostPlay")}</p><span class="pill">Набор открыт</span></div>
+    <div class="item"><b>Фото клана</b><input type="file" id="clanPhotoFile" accept="image/*"><button class="btn" id="saveClanPhoto">Сохранить фото</button></div>
     <div class="clan-metrics"><div class="clan-metric"><strong>${members.length}/10</strong><span>Участники</span></div><div class="clan-metric"><strong>${Number(owner?.elo||0)}</strong><span>ELO лидера</span></div><div class="clan-metric"><strong>0</strong><span>Победы</span></div><div class="clan-metric"><strong>0%</strong><span>Винрейт</span></div></div>
     <div class="clan-tools"><div class="clan-tool"><b>📊 Статистика клана</b><small>Матчи и турниры появятся здесь</small></div><div class="clan-tool"><b>💬 Чат клана</b><small>Общение участников — скоро</small></div><div class="clan-tool"><b>👥 Пригласить</b><small>Название клана: ${esc(clan.name)}</small></div><div class="clan-tool"><b>🌐 Паблик клана</b><small>Публикации клана — скоро</small></div></div></div>
     <div class="card"><div class="row space"><h2>Казна клана</h2><span class="pill">0 GC</span></div><p class="muted">Функция казны появится позже.</p></div>
     <div class="card"><h2>Трофеи клана</h2><div class="empty">Трофеи за турниры появятся здесь.</div></div>
     <div class="card"><h2>Состав • ${members.length}/10</h2>${members.map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} • ELO ${esc(p.elo??0)}</div></div></div>`).join("")}</div>
     <div class="card"><h2>Новости клана</h2><div class="empty">Новостей клана пока нет</div></div><div class="card"><h2>История клана</h2><div class="empty">Клан ещё не играл турниров.</div></div>`;
+   $("saveClanPhoto").onclick=async()=>{try{const file=$("clanPhotoFile").files[0];if(!file)throw new Error("Выбери фото");if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");await post("/api/clans/photo",{image_data:await compressImage(file)});toast("Фото клана сохранено");loadClans()}catch(e){toast(e.message)}};
   }else{
    $("myClan").className="clan-empty-panel";
    $("myClan").innerHTML='<div style="font-size:42px">🛡️</div><h2>Ты пока не состоишь в клане</h2><p class="muted">Найди команду или создай собственный клан.</p><button class="btn" id="emptyBrowseClans">Найти клан</button>';
