@@ -181,6 +181,8 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 :root[data-theme="light"] .logo span:first-child,
 :root[data-theme="light"] .logo:not(:has(span)){ -webkit-text-stroke:1px #111827; paint-order:stroke fill; }
 
+
+.profile-dashboard{display:grid;gap:14px}.profile-cover{padding:22px;background:linear-gradient(125deg,#17152b,#222044 58%,#38265b);border:1px solid #55417d;min-height:180px;color:#fff}.profile-cover-top{display:flex;justify-content:space-between;align-items:center}.profile-role{font-size:11px;letter-spacing:2px;font-weight:900;color:#c5a5ff}.profile-cover h2{font-size:30px;margin:17px 0 4px;color:#fff}.profile-motto{margin:0;color:#d2cbe2}.profile-socials{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}.profile-socials a{color:#fff;text-decoration:none;padding:8px 12px;border:1px solid #66558a;border-radius:20px;background:#ffffff12;font-size:13px}.profile-stats-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.profile-stat-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:17px;border-radius:15px;background:var(--panel);border:1px solid var(--line);color:var(--text)}.profile-stat-card strong{font-size:26px}.profile-stat-card span{font-weight:700}.profile-stat-card small{color:var(--muted);margin-top:5px}.profile-tabs{display:flex;gap:8px;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:9px}.profile-tabs button{white-space:nowrap;padding:10px 14px;border:1px solid var(--line);border-radius:20px;background:var(--panel);color:var(--muted)}.profile-tabs button.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}.profile-content-panel{display:grid;gap:12px}.profile-game-card{display:flex;align-items:center;justify-content:space-between;padding:18px}.profile-game-card h3{margin:7px 0 3px}.profile-game-card p{margin:0;color:var(--muted)}.profile-rank{width:60px;height:60px;border-radius:16px;background:var(--panel2);display:grid;place-items:center;font-size:13px;color:var(--muted)}.profile-rank strong{font-size:20px;color:var(--text)}.profile-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.profile-shortcuts button{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:15px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel);color:var(--text);text-align:left}.profile-shortcuts button span{color:var(--accent);font-weight:800}.profile-invite{padding:18px}.profile-invite h3{margin:0 0 7px}.profile-invite p{color:var(--muted);font-size:13px;line-height:1.5}.profile-invite-meta{display:flex;gap:20px;margin:13px 0;color:var(--muted);font-size:13px}.profile-invite-meta b{color:var(--text)}@media(max-width:500px){.profile-shortcuts{grid-template-columns:1fr 1fr}.profile-cover h2{font-size:26px}}
 </style>
 </head>
 <body>
@@ -360,14 +362,17 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <section class="page" id="page-player"><h1>Профиль игрока</h1><div id="publicPlayerProfile" class="card">Загрузка...</div></section>
    <section class="page" id="page-clan-public"><h1>Публичная страница клана</h1><div id="publicClanContent" class="card">Загрузка...</div></section>
    <section class="page" id="page-profile">
-    <div class="settings-heading"><div><p class="settings-kicker">ВАШ АККАУНТ</p><h1 id="profilePageTitle">Профиль</h1><p class="muted">Ваш аккаунт GhostPlay</p></div><div class="profile-heading-actions"><button class="btn secondary profile-settings-gear" id="profileSettingsGear" aria-label="Открыть настройки" title="Настройки">⚙️</button></div></div>
-    <div class="settings-overview card" id="settings-overview">
-     <div class="row"><div><div class="profile-owner-line"><h2 id="profileHeading">Игрок</h2><span class="owner-badge"><span>♛</span> Владелец сайта</span></div><p id="profileEmail" class="muted"></p></div><span class="pill">Мой аккаунт</span></div>
-     <div class="grid">
-      <div class="stat">ELO<strong id="profileElo">1000</strong></div>
-      <div class="stat">Победы<strong id="profileWins">0</strong></div>
-      <div class="stat">Поражения<strong id="profileLosses">0</strong></div>
-     </div>
+    <div class="settings-heading"><div><p class="settings-kicker">ВАШ АККАУНТ</p><h1 id="profilePageTitle">Профиль</h1><p class="muted">Ваш аккаунт GhostPlay</p></div><div class="profile-heading-actions"></div></div>
+    <div class="profile-dashboard" id="settings-overview">
+     <div class="profile-cover card"><div class="profile-cover-top"><span class="profile-role">МЕДИА</span><button class="btn secondary profile-settings-gear" id="profileSettingsGear" aria-label="Открыть настройки" title="Настройки">⚙️</button></div><h2 id="profileHeading">TyphoOn</h2><p id="profileBioView" class="profile-motto">Я добьюсь высот</p><div class="profile-socials"><a id="profileTikTokLink" href="#" target="_blank" rel="noopener">Tik Tok</a><a id="profileTelegramLink" href="#" target="_blank" rel="noopener">Telegram</a><a id="profileYoutubeLink" href="#" target="_blank" rel="noopener">YouTube</a></div></div>
+     <div class="profile-stats-row"><button class="profile-stat-card" data-page="wallet"><strong id="profilePoints">0</strong><span>GC Points</span></button><button class="profile-stat-card" data-page="friends"><strong id="profileFriendsCount">0</strong><span>Друзья</span><small>Ваша команда рядом</small></button></div>
+     <div class="profile-tabs"><button class="active" data-profile-tab="overview">Обзор</button><button data-profile-tab="stats">Статистика</button><button data-profile-tab="awards">Награды</button><button data-page="media">＋ Кабинет медиа</button></div>
+     <div class="profile-content-panel" id="profileTabOverview"><div class="card profile-game-card"><div><span class="muted">МОЯ ИГРА</span><h3>Counter-Strike 2</h3><p>Рейтинговые матчи</p></div><div class="profile-rank">R<strong id="profileElo">1000</strong></div></div>
+      <div class="profile-shortcuts"><button data-page="matches"><b>Игры</b><span id="profileGamesCount">22</span></button><button data-page="friends"><b>Друзья</b><span id="profileFriendsSmall">0</span></button><button data-profile-tab="awards"><b>Награды</b><span>›</span></button></div>
+      <div class="profile-shortcuts"><button data-page="clans"><b>Сообщество</b><span>›</span></button><button data-page="home"><b>Помощь</b><span>›</span></button></div>
+      <div class="card profile-invite"><h3>Пригласить друзей</h3><p>Приглашайте друзей в GhostPlay и получайте GC Points за их регистрацию по вашей ссылке.</p><div class="profile-invite-meta"><span>Друзей: <b id="profileReferralCount">0</b></span><span>Награды: <b id="profileReferralRewards">0 GC</b></span></div><button class="btn" data-page="friends">Пригласить друзей</button></div></div>
+     <div class="card hidden" id="profileTabStats"><h3>Статистика</h3><div class="grid"><div class="stat">Рейтинг<strong id="profileEloStats">1000</strong></div><div class="stat">Победы<strong id="profileWins">0</strong></div><div class="stat">Поражения<strong id="profileLosses">0</strong></div></div></div>
+     <div class="card hidden" id="profileTabAwards"><h3>Награды</h3><p class="muted">Ваши достижения и награды GhostPlay.</p><button class="btn secondary" data-page="battlepass">Открыть Battle Pass</button></div>
     </div>
     <div id="profileSettingsArea" class="hidden">
      <div class="settings-menu-back"><button class="btn secondary" id="settingsMenuBack">← Назад</button></div>
@@ -564,6 +569,9 @@ function updateIdentity(){
  const photo=u.photo_url||currentUser?.photoURL||"";
  setText("headerName",name);setText("homeName",name);setText("profileHeading",name);
  setText("profileEmail",currentUser?.email||"");
+ setText("profileBioView",u.bio||"Я добьюсь высот");
+ const social=(id,url)=>{const a=$(id);if(a){a.href=url||"#";a.classList.toggle("hidden",!url)}};
+ social("profileTikTokLink",u.tiktok_url||u.tiktok||"");social("profileTelegramLink",u.telegram_url||"");social("profileYoutubeLink",u.youtube_url||u.youtube||"");
  setText("profileElo",u.elo??1000);setText("profileWins",u.wins??0);setText("profileLosses",u.losses??0);
  ["headerAvatar","homeAvatar","profileAvatar"].forEach(id=>{if($(id))$(id).src=photo});
  if($("profileUsername"))$("profileUsername").value=u.username||"";
@@ -732,6 +740,7 @@ $("homePlayerSearch").oninput=searchHomePlayers;
 async function loadFriends(){
  try{
   const d=await api("/api/friends");
+  const friendCount=(d.friends||[]).filter(f=>f.status==="accepted").length;setText("profileFriendsCount",friendCount);setText("profileFriendsSmall",friendCount);setText("profileReferralCount",friendCount);
   $("friendsList").innerHTML=(d.friends||[]).map(f=>{
    const incoming=f.friend_uid===profile().uid;
    const name=f.username||"Игрок";
@@ -809,7 +818,7 @@ async function loadBattlepass(){
 }
 async function loadWallet(){
  try{
-  const d=await api("/api/wallet");setText("walletCoins",(d.balance??0)+" GC");setText("homeCoins",d.balance??0);
+  const d=await api("/api/wallet");setText("walletCoins",(d.balance??0)+" GC");setText("homeCoins",d.balance??0);setText("profilePoints",d.balance??0);
   $("transactionsList").innerHTML=(d.transactions||[]).map(t=>`<div class="item row space"><div><b>${esc(t.description)}</b><p class="muted small">${date(t.created_at)}</p></div><b>${Number(t.amount)>0?"+":""}${esc(t.amount)} GC</b></div>`).join("")||"Операций пока нет";
  }catch(e){toast(e.message)}
 }
@@ -859,6 +868,7 @@ async function loadNews(){
 }
 
 // Profile settings navigation and local appearance preferences
+document.querySelectorAll("[data-profile-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-profile-tab]").forEach(x=>x.classList.toggle("active",x===b));["overview","stats","awards"].forEach(n=>$("profileTab"+n[0].toUpperCase()+n.slice(1))?.classList.toggle("hidden",n!==b.dataset.profileTab));});
 $("profileSettingsGear").onclick=()=>{$("profileSettingsArea").classList.remove("hidden");$("settings-overview")?.classList.add("hidden");$("profilePageTitle").textContent="Настройки";$("profileSettingsGear").classList.add("hidden")};
 $("settingsMenuBack").onclick=()=>{$("profileSettingsArea").classList.add("hidden");$("settings-overview")?.classList.remove("hidden");$("profilePageTitle").textContent="Профиль";$("profileSettingsGear").classList.remove("hidden");closeSettingsPanels()};
 function openSettingsPanel(name){
