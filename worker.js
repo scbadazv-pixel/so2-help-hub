@@ -1084,7 +1084,8 @@ async function handle(request, env) {
       await run(db,"UPDATE media_applications SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",decision,decision==="rejected"?reason:null,id);
       if(decision==="approved"){
         await run(db,"INSERT INTO media_partners(uid,application_id,social_url) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET active=1,social_url=excluded.social_url",a.uid,id,a.social_url);
-        for(let i=0;i<10;i++){const code="GPM-"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();await run(db,"INSERT INTO media_codes(partner_uid,code) VALUES(?,?)",a.uid,code);}
+        const issued=await one(db,"SELECT COUNT(*) AS count FROM media_codes WHERE partner_uid=?",a.uid);
+        for(let i=Number(issued?.count||0);i<10;i++){const code="GPM-"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();await run(db,"INSERT INTO media_codes(partner_uid,code) VALUES(?,?)",a.uid,code);}
       }
       return response({ok:true});
     }
