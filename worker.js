@@ -210,12 +210,16 @@ async function stats(db) {
     db,
     "SELECT COUNT(*) AS count FROM matches"
   );
+  const clans = await one(db, "SELECT COUNT(*) AS count FROM clans");
+  const withdrawn = await one(db, "SELECT COALESCE(SUM(amount), 0) AS total FROM withdrawals WHERE status IN ('completed','paid','approved','success')");
 
   return {
     registered: registered?.count || 0,
     users: registered?.count || 0,
     online: online?.count || 0,
-    matches: matches?.count || 0
+    matches: matches?.count || 0,
+    clans: clans?.count || 0,
+    withdrawnTotal: withdrawn?.total || 0
   };
 }
 
@@ -398,8 +402,9 @@ async function handle(request, env) {
 
   if (path === "/api/news" && method === "GET") {
     const news = await all(db, `
-      SELECT id, title, content, content AS body, author, created_at
+      SELECT id, title, content, content AS body, image_url, author, created_at
       FROM news
+      WHERE active = 1
       ORDER BY id DESC
       LIMIT 50
     `);
@@ -1100,23 +1105,28 @@ async function handle(request, env) {
       });
     }
 
+    if (path === "/api/admin/news" && method === "GET") {
+      const news = await all(db, "SELECT id, title, content, image_url, author, active, created_at FROM news ORDER BY id DESC LIMIT 100");
+      return response({ ok: true, news });
+    }
+
     if (path === "/api/admin/news" && method === "POST") {
       const data = await body(request);
-      const title = String(data.title || "").trim();
-      const content = String(data.content || data.body || "").trim();
+      const title = String(data.title || "").trim().slice(0, 120);
+      const content = String(data.content || data.body || "").trim().slice(0, 5000);
+      const image = String(data.image_data || "");
+      if (!title || !content) return error("Заполни заголовок и текст");
+      if (image && (image.length > 300000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Фото не подходит или слишком большое");
+      await run(db, "INSERT INTO news (title, content, author, image_url, active) VALUES (?, ?, ?, ?, 1)", title, content, user.username, image || null);
+      return response({ ok: true });
+    }
 
-      if (!title || !content) {
-        return error("Заполни заголовок и текст");
-      }
-
-      await run(
-        db,
-        "INSERT INTO news (title, content, author) VALUES (?, ?, ?)",
-        title,
-        content,
-        user.username
-      );
-
+    if (path === "/api/admin/news/deactivate" && method === "POST") {
+      const data = await body(request);
+      const id = Number(data.id);
+      if (!Number.isInteger(id) || id < 1) return error("Некорректная новость");
+      const result = await run(db, "UPDATE news SET active = 0 WHERE id = ?", id);
+      if (!result.meta?.changes) return error("Новость не найдена");
       return response({ ok: true });
     }
 
@@ -1151,6 +1161,15 @@ async function handle(request, env) {
         ok: true,
         id: result.meta?.last_row_id
       });
+    }
+
+    if (path === "/api/admin/battlepass/tasks/deactivate" && method === "POST") {
+      const data = await body(request);
+      const id = Number(data.id);
+      if (!Number.isInteger(id) || id < 1) return error("Некорректное задание");
+      const result = await run(db, "UPDATE battlepass_tasks SET active = 0 WHERE id = ?", id);
+      if (!result.meta?.changes) return error("Задание не найдено");
+      return response({ ok: true });
     }
 
     if (
