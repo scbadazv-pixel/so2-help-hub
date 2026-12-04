@@ -166,8 +166,12 @@ footer{text-align:center;color:var(--muted);padding:30px}
    <section class="page" id="page-battlepass">
     <h1>Battle Pass</h1>
     <div class="card">
-     <div class="row space"><h2>Сезонные задания</h2><span class="pill" id="premiumStatus">Бесплатный пропуск</span></div>
+     <div class="row space"><h2>Бесплатный пропуск</h2><span class="pill">Доступен всем</span></div>
      <div id="battlepassTasks" class="empty">Загрузка...</div>
+    </div>
+    <div class="card">
+     <div class="row space"><h2>Премиум-пропуск</h2><span class="pill" id="premiumStatus">Заблокирован</span></div>
+     <div id="premiumBattlepassTasks" class="empty">Загрузка...</div>
     </div>
     <div class="card"><h2>Мои отправленные задания</h2><div id="mySubmissions" class="empty">Загрузка...</div></div>
    </section>
@@ -442,13 +446,17 @@ $("messageForm").onsubmit=async e=>{
 async function loadBattlepass(){
  try{
   const [d,s]=await Promise.all([api("/api/battlepass"),api("/api/battlepass/submissions")]);
-  setText("premiumStatus",d.premium?"Premium активен":"Бесплатный пропуск");
-  $("battlepassTasks").innerHTML=(d.tasks||[]).map(t=>`<div class="item">
+  setText("premiumStatus",d.premium?"Премиум активен":"Требуется премиум");
+  const renderTasks=items=>(items||[]).map(t=>`<div class="item">
    <b>${esc(t.title)}</b><p>${esc(t.description)}</p>
    <p class="muted">Награда: ${esc(t.reward)} GC Points</p>
    <input id="proof-${esc(t.id)}" placeholder="Ссылка на доказательство">
    <button class="btn" data-submit="${esc(t.id)}">Отправить на проверку</button>
-  </div>`).join("")||"Активных заданий пока нет";
+  </div>`).join("");
+  const freeTasks=(d.tasks||[]).filter(t=>t.track!=="premium");
+  const premiumTasks=(d.tasks||[]).filter(t=>t.track==="premium");
+  $("battlepassTasks").innerHTML=renderTasks(freeTasks)||"Бесплатных заданий пока нет";
+  $("premiumBattlepassTasks").innerHTML=d.premium?(renderTasks(premiumTasks)||"Премиум-заданий пока нет"):"Премиум-пропуск пока закрыт. Обратись к администратору для активации.";
   document.querySelectorAll("[data-submit]").forEach(b=>b.onclick=async()=>{
    const id=b.dataset.submit,proof=$("proof-"+id).value.trim();
    if(!proof)return toast("Добавь ссылку на доказательство");
