@@ -508,7 +508,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-
 import {
  getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,
  signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,
- signOut,setPersistence,browserLocalPersistence
+ signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 
 const firebaseConfig={
@@ -524,7 +524,6 @@ const firebaseConfig={
 const $=id=>document.getElementById(id);
 const appFirebase=initializeApp(firebaseConfig);
 const auth=getAuth(appFirebase);
-try{await setPersistence(auth,browserLocalPersistence)}catch(e){console.warn("Firebase persistence недоступен, продолжаем без него:",e)}
 const provider=new GoogleAuthProvider();
  const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral&&$("authReferralCode"))$("authReferralCode").value=queryReferral;
 provider.setCustomParameters({prompt:"select_account"});
