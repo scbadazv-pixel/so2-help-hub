@@ -1020,9 +1020,10 @@ async function handle(request, env) {
     const codes=partner?await all(db,"SELECT code, used, used_at FROM media_codes WHERE partner_uid=? ORDER BY id",uid):[];
     const submissions=partner?await all(db,"SELECT id,content_url,status,reward,admin_reason,created_at,reviewed_at FROM media_submissions WHERE uid=? ORDER BY id DESC LIMIT 100",uid):[];
     const referralCount=partner?await one(db,"SELECT COUNT(*) AS count FROM media_referrals WHERE partner_uid=?",uid):{count:0};
+    const referrals=partner?await all(db,"SELECT mr.referred_uid,u.username FROM media_referrals mr LEFT JOIN users u ON u.uid=mr.referred_uid WHERE mr.partner_uid=? ORDER BY mr.rowid DESC",uid):[];
     const earnings=partner?await one(db,"SELECT COALESCE(SUM(CASE WHEN description LIKE '%GHOSTPLAY MEDIA%' THEN amount ELSE 0 END),0) AS content_total,COALESCE(SUM(CASE WHEN description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS referral_total,COALESCE(SUM(CASE WHEN created_at>=date('now','start of month') AND (description LIKE '%GHOSTPLAY MEDIA%' OR description='Бонус за приглашённого игрока') THEN amount ELSE 0 END),0) AS month_total FROM transactions WHERE uid=? AND amount>0",uid):{content_total:0,referral_total:0,month_total:0};
     const referralLink=partner?new URL("/?ref="+encodeURIComponent(partner.referral_code),url.origin).toString():"";
-    return response({ok:true,application,partner:!!partner,partnerInfo:partner?{level:partner.level,referral_code:partner.referral_code}:null,codes,submissions,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings});
+    return response({ok:true,application,partner:!!partner,partnerInfo:partner?{level:partner.level,referral_code:partner.referral_code}:null,codes,submissions,referrals,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings});
   }
   if(path==="/api/media/submissions"&&method==="POST"){
     const partner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
