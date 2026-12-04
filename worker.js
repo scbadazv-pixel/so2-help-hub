@@ -546,6 +546,8 @@ async function handle(request, env) {
     return response({ ok: true, id: clanID });
   }
 
+  if(path==="/api/clans/photo"&&method==="POST"){const data=await body(request),image=String(data.image_data||"");if(image.length>300000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))return error("Фото не подходит или слишком большое");const clan=await one(db,"SELECT c.id,cm.role FROM clans c JOIN clan_members cm ON cm.clan_id=c.id WHERE cm.uid=?",uid);if(!clan)return error("Сначала вступи в клан");if(clan.role!=="owner")return error("Фото клана может менять только лидер");await run(db,"UPDATE clans SET image_url=? WHERE id=?",image,clan.id);return response({ok:true});}
+
   if (path === "/api/clans/me" && method === "GET") {
     const clan = await one(db, `
       SELECT c.*, cm.role
@@ -658,6 +660,10 @@ async function handle(request, env) {
     return response({ ok: true });
   }
 
+  // ПУБЛИЧНЫЕ ПРОФИЛИ
+  if(path==="/api/users/profile"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const p=await one(db,"SELECT uid,username,photo_url,bio,tiktok_url,youtube_url,social_links,elo,wins,losses,games_played,is_premium,created_at FROM users WHERE uid=? AND is_banned=0",target);if(!p)return error("Игрок не найден",404);return response({ok:true,user:p});}
+  if(path==="/api/users/achievements"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? ORDER BY a.id",target);return response({ok:true,achievements});}
+
   // ЛИЧНЫЕ СООБЩЕНИЯ
 
   if (path === "/api/messages" && method === "GET") {
@@ -712,6 +718,12 @@ async function handle(request, env) {
 
     return response({ ok: true });
   }
+
+  // УВЕДОМЛЕНИЯ
+  if(path==="/api/notifications"&&method==="GET"){const notifications=await all(db,"SELECT id,title,body,created_at,read_at FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 30",uid);return response({ok:true,notifications});}
+  // ТРИ ОБЩИХ ЧАТА
+  if(path==="/api/group-chats"&&method==="GET"){const room=String(url.searchParams.get("room")||"general");if(!["general","team","offtopic"].includes(room))return error("Чат не найден");const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);return response({ok:true,messages:messages.reverse()});}
+  if(path==="/api/group-chats"&&method==="POST"){const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");await run(db,"INSERT INTO group_chat_messages(room,uid,content) VALUES(?,?,?)",room,uid,content);return response({ok:true});}
 
   // ОБЩЕСТВЕННЫЙ ЧАТ
 
