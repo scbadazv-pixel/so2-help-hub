@@ -98,6 +98,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
    <button data-page="battlepass">🎯 Battle Pass</button>
    <button data-page="wallet">💰 GC Points</button>
    <button data-page="news">📰 Новости</button>
+   <button data-page="media">🎬 GHOSTPLAY MEDIA</button>
    <button data-page="profile">👤 Профиль</button>
    <button data-page="admin" id="adminNav" class="hidden">⚙️ Админ-панель</button>
   </aside>
@@ -200,6 +201,27 @@ footer{text-align:center;color:var(--muted);padding:30px}
     <h1>Новости</h1><div id="newsList"></div>
    </section>
 
+   <section class="page" id="page-media">
+    <h1>GHOSTPLAY MEDIA</h1>
+    <div class="card">
+     <h2>Стать медиа-партнёром</h2>
+     <p class="muted">Заполни заявку. Администратор рассмотрит её. После одобрения появится личный кабинет партнёра и 10 одноразовых Premium-кодов.</p>
+     <label>Ссылка на твою соцсеть</label><input id="mediaSocial" placeholder="https://tiktok.com/@... или YouTube">
+     <label>Расскажи о себе и своей аудитории</label><textarea id="mediaAbout" maxlength="1500" placeholder="Чем занимаешься, сколько подписчиков, как планируешь рассказывать о GhostPlay"></textarea>
+     <button class="btn" id="mediaApplyBtn">Отправить заявку</button>
+     <div id="mediaApplicationStatus" class="muted"></div>
+    </div>
+    <div id="mediaPartnerCabinet" class="hidden">
+     <div class="card"><h2>Мой кабинет партнёра</h2><p>Статус: <span class="pill">Партнёр GHOSTPLAY MEDIA</span></p><p class="muted">Твои Premium-коды. Каждый код можно использовать только один раз.</p><div id="mediaCodes"></div></div>
+     <div class="card"><h2>Материалы партнёров</h2><div id="mediaMaterials"></div></div>
+    </div>
+    <div class="card">
+     <h2>Активировать Premium-код</h2>
+     <input id="mediaRedeemCode" placeholder="Введи Premium-код">
+     <button class="btn secondary" id="mediaRedeemBtn">Активировать</button>
+    </div>
+   </section>
+
    <section class="page" id="page-profile">
     <h1>Мой профиль</h1>
     <div class="card">
@@ -260,6 +282,19 @@ footer{text-align:center;color:var(--muted);padding:30px}
      <div id="adminTasksList" class="empty">Загрузка...</div>
     </div>
     <div class="card"><h2>Задания на проверке</h2><div id="adminSubmissions"></div></div>
+    <div class="card">
+     <h2>Заявки GHOSTPLAY MEDIA</h2><div id="adminMediaApplications">Загрузка...</div>
+    </div>
+    <div class="card">
+     <h2>Партнёры</h2><div id="adminMediaPartners">Загрузка...</div>
+    </div>
+    <div class="card">
+     <h2>Материалы партнёров</h2>
+     <input id="mediaMaterialTitle" placeholder="Название материала">
+     <textarea id="mediaMaterialText" placeholder="Рекламный текст, описание или ссылка"></textarea>
+     <button class="btn" id="mediaMaterialAddBtn">Добавить материал</button>
+     <div id="adminMediaMaterials"></div>
+    </div>
     <div class="card"><h2>Игроки</h2><input id="adminUserSearch" placeholder="Поиск по нику или UID"><div id="adminUsers"></div></div>
    </section>
 
@@ -275,6 +310,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
   <button data-page="friends"><span>👥</span>Друзья</button>
   <button data-page="battlepass"><span>🎯</span>Pass</button>
   <button data-page="wallet"><span>💰</span>Кошелёк</button>
+  <button data-page="media"><span>🎬</span>MEDIA</button>
   <button data-page="profile"><span>👤</span>Профиль</button>
   <button data-page="admin" id="mobileAdminNav" class="hidden"><span>⚙️</span>Админ</button>
  </nav>
@@ -351,7 +387,7 @@ function showPage(name){
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  $("page-"+name)?.classList.add("active");
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));
- const loaders={home:loadHome,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,admin:loadAdmin};
+ const loaders={home:loadHome,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin};
  loaders[name]?.();
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
@@ -509,6 +545,36 @@ async function loadWallet(){
   $("transactionsList").innerHTML=(d.transactions||[]).map(t=>`<div class="item row space"><div><b>${esc(t.description)}</b><p class="muted small">${date(t.created_at)}</p></div><b>${Number(t.amount)>0?"+":""}${esc(t.amount)} GC</b></div>`).join("")||"Операций пока нет";
  }catch(e){toast(e.message)}
 }
+async function loadMedia(){
+ try{
+  const d=await api("/api/media/me");
+  const a=d.application;
+  $("mediaApplicationStatus").textContent=a?(a.status==="pending"?"Заявка отправлена и ожидает рассмотрения":a.status==="rejected"?"Заявка отклонена"+(a.admin_reason?": "+a.admin_reason:""):"Заявка одобрена"):"Заявки пока нет";
+  if(a){$("mediaSocial").value=a.social_url||"";$("mediaAbout").value=a.about||""}
+  const partner=!!d.partner;
+  $("mediaPartnerCabinet").classList.toggle("hidden",!partner);
+  if(partner){
+   $("mediaCodes").innerHTML=(d.codes||[]).map(c=>`<div class="item row space"><code>${esc(c.code)}</code><span class="pill">${c.used?"Использован":"Не использован"}</span><button class="btn secondary" data-copy-code="${esc(c.code)}">Копировать</button></div>`).join("")||"Кодов пока нет";
+   document.querySelectorAll("[data-copy-code]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyCode);toast("Код скопирован")}catch{toast("Не удалось скопировать")}});
+   $("mediaMaterials").innerHTML=(d.materials||[]).map(m=>`<div class="item"><b>${esc(m.title)}</b><p>${esc(m.content)}</p></div>`).join("")||"Материалов пока нет";
+  }
+ }catch(e){toast("MEDIA: "+e.message)}
+}
+$("mediaApplyBtn").onclick=async()=>{
+ try{
+  await post("/api/media/apply",{social_url:$("mediaSocial").value.trim(),about:$("mediaAbout").value.trim()});
+  toast("Заявка отправлена");await loadMedia();
+ }catch(e){toast(e.message)}
+};
+$("mediaRedeemBtn").onclick=async()=>{
+ try{await post("/api/media/redeem",{code:$("mediaRedeemCode").value.trim()});$("mediaRedeemCode").value="";toast("Premium активирован!");await loadMedia()}
+ catch(e){toast(e.message)}
+};
+$("mediaMaterialAddBtn").onclick=async()=>{
+ try{await post("/api/admin/media/materials",{title:$("mediaMaterialTitle").value.trim(),content:$("mediaMaterialText").value.trim()});$("mediaMaterialTitle").value="";$("mediaMaterialText").value="";toast("Материал добавлен");await loadAdmin()}
+ catch(e){toast(e.message)}
+};
+
 async function loadNews(){
  try{
   const d=await api("/api/news");
@@ -560,6 +626,16 @@ async function loadAdmin(){
   $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
   window.adminUserData=u.users||[];
   renderAdminUsers();
+  const ma=await api("/api/admin/media/applications");
+  $("adminMediaApplications").innerHTML=(ma.applications||[]).map(a=>`<div class="item"><b>${esc(a.username)}</b> <span class="pill">${esc(a.status)}</span><p>${esc(a.social_url)}</p><p>${esc(a.about)}</p>${a.status==="pending"?`<button class="btn green" data-media-approve="${a.id}">Одобрить</button> <button class="btn danger" data-media-reject="${a.id}">Отклонить</button>`:""}</div>`).join("")||"Заявок нет";
+  document.querySelectorAll("[data-media-approve]").forEach(b=>b.onclick=async()=>{try{await post("/api/admin/media/decision",{id:Number(b.dataset.mediaApprove),decision:"approved"});toast("Партнёр одобрен, создано 10 Premium-кодов");loadAdmin()}catch(e){toast(e.message)}});
+  document.querySelectorAll("[data-media-reject]").forEach(b=>b.onclick=async()=>{const reason=prompt("Причина отказа")||"Заявка отклонена";try{await post("/api/admin/media/decision",{id:Number(b.dataset.mediaReject),decision:"rejected",reason});toast("Заявка отклонена");loadAdmin()}catch(e){toast(e.message)}});
+  const mp=await api("/api/admin/media/partners");
+  $("adminMediaPartners").innerHTML=(mp.partners||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p class="muted small">${esc(p.social_url)}</p><span class="pill">Кодов использовано: ${p.used_codes}/${p.total_codes}</span></div>`).join("")||"Партнёров пока нет";
+  const mm=await api("/api/admin/media/materials");
+  $("adminMediaMaterials").innerHTML=(mm.materials||[]).map(m=>`<div class="item"><b>${esc(m.title)}</b><p>${esc(m.content)}</p><button class="btn danger" data-media-delete="${m.id}">Удалить</button></div>`).join("")||"Материалов пока нет";
+  document.querySelectorAll("[data-media-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Удалить материал?"))return;try{await post("/api/admin/media/materials/delete",{id:Number(b.dataset.mediaDelete)});loadAdmin()}catch(e){toast(e.message)}});
+
   $("adminSubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p><p class="muted">${esc(x.proof_url||"")}</p><button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button></div>`).join("")||"Нет заданий на проверке";
   $("adminNewsList").innerHTML=(n.news||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.active?"Опубликована":"Снята"}</span><div class="row" style="gap:8px;margin-top:8px"><button class="btn danger" data-hide-news="${esc(x.id)}" ${x.active?"":"disabled"}>Снять с публикации</button><button class="btn danger" data-delete-news="${esc(x.id)}">Удалить навсегда</button></div></div>`).join("")||"Новостей пока нет";
   document.querySelectorAll("[data-hide-news]").forEach(b=>b.onclick=async()=>{if(!confirm("Снять новость с публикации?"))return;try{await post("/api/admin/news/deactivate",{id:b.dataset.hideNews});toast("Новость снята с публикации");loadAdmin();loadNews()}catch(e){toast(e.message)}});
