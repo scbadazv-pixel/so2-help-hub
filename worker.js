@@ -181,9 +181,7 @@ function publicUser(user) {
     email: user.email,
     photo_url: user.photo_url,
     bio: user.bio || "",
-    tiktok_url: user.tiktok_url || "",
-    youtube_url: user.youtube_url || "",
-    social_links: user.social_links || "",
+    telegram_url: user.telegram_url || "",
     elo: user.elo,
     wins: user.wins,
     losses: user.losses,
@@ -347,15 +345,13 @@ async function handle(request, env) {
     }
 
     const bio = String(data.bio ?? user.bio ?? "").trim().slice(0, 300);
-    const tiktok = String(data.tiktok_url ?? user.tiktok_url ?? "").trim().slice(0, 300);
-    const youtube = String(data.youtube_url ?? user.youtube_url ?? "").trim().slice(0, 300);
-    const socials = String(data.social_links ?? user.social_links ?? "").trim().slice(0, 1000);
+    const telegram = String(data.telegram_url ?? user.telegram_url ?? "").trim().slice(0, 300);
     const validLink = value => !value || /^https:\/\//i.test(value);
-    if (!validLink(tiktok) || !validLink(youtube)) return error("Ссылки на соцсети должны начинаться с https://");
+    if (!validLink(telegram)) return error("Ссылка Telegram должна начинаться с https://");
     if (avatar !== null) {
-      await run(db, "UPDATE users SET username = ?, photo_url = ?, bio = ?, tiktok_url = ?, youtube_url = ?, social_links = ? WHERE uid = ?", username, avatar || null, bio, tiktok, youtube, socials, uid);
+      await run(db, "UPDATE users SET username = ?, photo_url = ?, bio = ?, telegram_url = ? WHERE uid = ?", username, avatar || null, bio, telegram, uid);
     } else {
-      await run(db, "UPDATE users SET username = ?, bio = ?, tiktok_url = ?, youtube_url = ?, social_links = ? WHERE uid = ?", username, bio, tiktok, youtube, socials, uid);
+      await run(db, "UPDATE users SET username = ?, bio = ?, telegram_url = ? WHERE uid = ?", username, bio, telegram, uid);
     }
 
     const updated = await one(
@@ -495,6 +491,17 @@ async function handle(request, env) {
 
   // КЛАНЫ
 
+  if (path === "/api/clans/public" && method === "GET") {
+    const clanID = Number(url.searchParams.get("id"));
+    if (!Number.isInteger(clanID) || clanID < 1) return error("Клан не найден", 404);
+    const clan = await one(db, "SELECT c.*, (SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c WHERE c.id=?", clanID);
+    if (!clan) return error("Клан не найден", 404);
+    const members = await all(db, "SELECT u.uid,u.username,u.photo_url,u.elo,u.wins,u.losses,cm.role FROM clan_members cm JOIN users u ON u.uid=cm.uid WHERE cm.clan_id=? ORDER BY CASE cm.role WHEN 'owner' THEN 0 ELSE 1 END,u.username", clanID);
+    const statistics = await one(db, `SELECT COUNT(*) AS members,COALESCE(SUM(u.wins),0) AS wins,COALESCE(SUM(u.losses),0) AS losses,COALESCE(AVG(u.elo),0) AS avg_elo,(SELECT COUNT(DISTINCT m.id) FROM match_players mp JOIN matches m ON m.id=mp.match_id JOIN clan_members cm2 ON cm2.uid=mp.uid WHERE cm2.clan_id=?) AS matches FROM clan_members cm JOIN users u ON u.uid=cm.uid WHERE cm.clan_id=?`, clanID, clanID);
+    const posts = await all(db, "SELECT p.id,p.content,p.created_at,u.uid,u.username,u.photo_url FROM clan_posts p JOIN users u ON u.uid=p.uid WHERE p.clan_id=? ORDER BY p.id DESC LIMIT 50", clanID);
+    return response({ok:true,clan,members,statistics,posts});
+  }
+
   if (path === "/api/clans" && method === "GET") {
     const clans = await all(db, `
       SELECT c.*,
@@ -570,6 +577,29 @@ async function handle(request, env) {
     return response({ ok: true, clan, members });
   }
 
+  if (path === "/api/clans/chat" && method === "GET") {
+    const membership = await one(db, "SELECT clan_id FROM clan_members WHERE uid=?", uid);
+    if (!membership) return error("Ты не состоишь в клане", 403);
+    const messages = await all(db, "SELECT m.id,m.content,m.created_at,m.uid,u.username,u.photo_url FROM clan_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.clan_id=? ORDER BY m.id DESC LIMIT 100", membership.clan_id);
+    return response({ok:true,messages:messages.reverse()});
+  }
+  if (path === "/api/clans/chat" && method === "POST") {
+    const membership = await one(db, "SELECT clan_id FROM clan_members WHERE uid=?", uid);
+    if (!membership) return error("Ты не состоишь в клане", 403);
+    const data = await body(request), content = String(data.content || "").trim();
+    if (!content || content.length > 1000) return error("Сообщение должно быть от 1 до 1000 символов");
+    await run(db, "INSERT INTO clan_chat_messages(clan_id,uid,content) VALUES(?,?,?)", membership.clan_id, uid, content);
+    return response({ok:true});
+  }
+  if (path === "/api/clans/posts" && method === "POST") {
+    const membership = await one(db, "SELECT clan_id FROM clan_members WHERE uid=?", uid);
+    if (!membership) return error("Только участники клана могут публиковать записи", 403);
+    const data = await body(request), content = String(data.content || "").trim();
+    if (!content || content.length > 1200) return error("Публикация должна быть от 1 до 1200 символов");
+    await run(db, "INSERT INTO clan_posts(clan_id,uid,content) VALUES(?,?,?)", membership.clan_id, uid, content);
+    return response({ok:true});
+  }
+
   if (path === "/api/clans/join" && method === "POST") {
     const data = await body(request);
     const clanID = Number(data.clan_id || data.id);
@@ -602,6 +632,16 @@ async function handle(request, env) {
     );
 
     return response({ ok: true });
+  }
+
+  // ПОИСК КОМАНД: кланы и игроки
+  if (path === "/api/team/search" && method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim().slice(0, 40);
+    if (q.length < 2) return response({ok:true,clans:[],players:[]});
+    const pattern = "%" + q + "%";
+    const clans = await all(db, "SELECT c.id,c.name,c.description,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c WHERE c.name LIKE ? COLLATE NOCASE OR c.description LIKE ? COLLATE NOCASE ORDER BY members DESC LIMIT 15", pattern, pattern);
+    const players = await all(db, "SELECT uid,username,photo_url,elo FROM users WHERE is_banned=0 AND uid<>? AND username LIKE ? COLLATE NOCASE ORDER BY username LIMIT 15", uid, pattern);
+    return response({ok:true,clans,players});
   }
 
   // ПОИСК ИГРОКОВ ПО НИКНЕЙМУ
@@ -967,10 +1007,37 @@ async function handle(request, env) {
   // GHOSTPLAY MEDIA
   if(path==="/api/media/me"&&method==="GET"){
     const application=await one(db,"SELECT * FROM media_applications WHERE uid=? ORDER BY id DESC LIMIT 1",uid);
-    const partner=await one(db,"SELECT * FROM media_partners WHERE uid=? AND active=1",uid);
-    const codes=partner?await all(db,"SELECT code, used FROM media_codes WHERE partner_uid=? ORDER BY id",uid):[];
-    const materials=partner?await all(db,"SELECT id,title,content,created_at FROM media_materials ORDER BY id DESC LIMIT 100"):[];
-    return response({ok:true,application,partner:!!partner,codes,materials});
+    let partner=await one(db,"SELECT * FROM media_partners WHERE uid=? AND active=1",uid);
+    if(partner && !partner.referral_code){
+      const code="GP"+crypto.randomUUID().replace(/-/g,"").slice(0,8).toUpperCase();
+      await run(db,"UPDATE media_partners SET referral_code=? WHERE uid=? AND (referral_code IS NULL OR referral_code='')",code,uid);
+      partner=await one(db,"SELECT * FROM media_partners WHERE uid=? AND active=1",uid);
+    }
+    const codes=partner?await all(db,"SELECT code, used, used_at FROM media_codes WHERE partner_uid=? ORDER BY id",uid):[];
+    const submissions=partner?await all(db,"SELECT id,content_url,status,reward,admin_reason,created_at,reviewed_at FROM media_submissions WHERE uid=? ORDER BY id DESC LIMIT 100",uid):[];
+    const referralCount=partner?await one(db,"SELECT COUNT(*) AS count FROM media_referrals WHERE partner_uid=?",uid):{count:0};
+    const referralLink=partner?new URL("/?ref="+encodeURIComponent(partner.referral_code),url.origin).toString():"";
+    return response({ok:true,application,partner:!!partner,partnerInfo:partner?{level:partner.level,referral_code:partner.referral_code}:null,codes,submissions,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0});
+  }
+  if(path==="/api/media/submissions"&&method==="POST"){
+    const partner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
+    if(!partner)return error("Кабинет доступен только медиа-партнёрам",403);
+    const data=await body(request),link=String(data.content_url||"").trim().slice(0,1000);
+    if(!/^https:\/\//i.test(link))return error("Отправь действующую ссылку https://");
+    await run(db,"INSERT INTO media_submissions(uid,content_url) VALUES(?,?)",uid,link);
+    return response({ok:true});
+  }
+  if(path==="/api/referrals/claim"&&method==="POST"){
+    const data=await body(request),code=String(data.code||"").trim().toUpperCase();
+    if(!code)return error("Реферальный код не указан");
+    const partner=await one(db,"SELECT uid FROM media_partners WHERE referral_code=? AND active=1",code);
+    if(!partner)return error("Реферальная ссылка недействительна");
+    if(partner.uid===uid)return error("Нельзя приглашать самого себя");
+    const result=await run(db,"INSERT OR IGNORE INTO media_referrals(partner_uid,referred_uid) VALUES(?,?)",partner.uid,uid);
+    if(!result.meta?.changes)return response({ok:true,already_claimed:true});
+    await addCoins(db,partner.uid,10,"Бонус за приглашённого игрока");
+    await addCoins(db,uid,10,"Бонус за регистрацию по приглашению");
+    return response({ok:true,reward:10});
   }
   if(path==="/api/media/apply"&&method==="POST"){
     const data=await body(request),social=String(data.social_url||"").trim().slice(0,500),about=String(data.about||"").trim().slice(0,1500);
@@ -1019,11 +1086,33 @@ async function handle(request, env) {
       return response({ok:true});
     }
     if(path==="/api/admin/media/partners"&&method==="GET"){
-      const partners=await all(db,`SELECT p.uid,u.username,p.social_url,p.active,
+      const partners=await all(db,`SELECT p.uid,u.username,p.social_url,p.active,p.level,p.referral_code,
        (SELECT COUNT(*) FROM media_codes c WHERE c.partner_uid=p.uid) total_codes,
-       (SELECT COUNT(*) FROM media_codes c WHERE c.partner_uid=p.uid AND c.used=1) used_codes
+       (SELECT COUNT(*) FROM media_codes c WHERE c.partner_uid=p.uid AND c.used=1) used_codes,
+       (SELECT COUNT(*) FROM media_referrals r WHERE r.partner_uid=p.uid) referrals
        FROM media_partners p JOIN users u ON u.uid=p.uid ORDER BY p.id DESC`);
       return response({ok:true,partners});
+    }
+    if(path==="/api/admin/media/submissions"&&method==="GET"){
+      const submissions=await all(db,"SELECT s.*,u.username FROM media_submissions s JOIN users u ON u.uid=s.uid ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END,s.id DESC LIMIT 200");
+      return response({ok:true,submissions});
+    }
+    if(path==="/api/admin/media/submissions/review"&&method==="POST"){
+      const data=await body(request),id=Number(data.id),decision=String(data.decision||""),reward=Math.floor(Number(data.reward||0));
+      if(!Number.isInteger(id)||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      if(decision==="approved"&&(!Number.isInteger(reward)||reward<0||reward>500))return error("Награда должна быть от 0 до 500 GC Points");
+      const item=await one(db,"SELECT * FROM media_submissions WHERE id=?",id);
+      if(!item||item.status!=="pending")return error("Публикация уже проверена");
+      const reason=String(data.reason||"").slice(0,500);
+      await run(db,"UPDATE media_submissions SET status=?,reward=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",decision,decision==="approved"?reward:0,decision==="rejected"?reason:null,id);
+      if(decision==="approved"&&reward>0)await addCoins(db,item.uid,reward,"Награда GHOSTPLAY MEDIA за публикацию");
+      return response({ok:true});
+    }
+    if(path==="/api/admin/media/level"&&method==="POST"){
+      const data=await body(request),target=String(data.uid||""),level=Math.floor(Number(data.level));
+      if(!target||!Number.isInteger(level)||level<1||level>4)return error("Уровень должен быть от 1 до 4");
+      await run(db,"UPDATE media_partners SET level=? WHERE uid=? AND active=1",level,target);
+      return response({ok:true});
     }
     if(path==="/api/admin/media/materials"&&method==="GET"){
       const materials=await all(db,"SELECT * FROM media_materials ORDER BY id DESC LIMIT 100");
