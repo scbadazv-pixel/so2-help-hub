@@ -590,7 +590,7 @@ function showPage(name){
  if(name==="clans"){if($("myClan"))$("myClan").innerHTML='<div class="page-loading">Загружаем кланы…</div>';if($("clanList"))$("clanList").innerHTML='<div class="page-loading">Загружаем список кланов…</div>'}
  if(name==="clan-public"&&$("publicClanContent"))$("publicClanContent").innerHTML='<div class="page-loading">Загружаем страницу клана…</div>';
  requestAnimationFrame(()=>target?.classList.add("active"));
- const loaders={home:loadHome,referrals:loadMyReferrals,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,"clan-public":loadPublicClan};
+ const loaders={home:loadHome,profile:loadProfileDashboard,referrals:loadMyReferrals,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,"clan-public":loadPublicClan};
  loaders[name]?.();
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
@@ -630,6 +630,7 @@ async function loadHome(){
  }catch(e){toast(e.message)}
  await loadNews();
 }
+async function loadProfileDashboard(){try{const d=await api("/api/matches/history");const count=(d.matches||[]).length;setText("profileGamesCount",count);}catch(e){setText("profileGamesCount",0)}loadWallet();loadFriends();}
 async function loadMatches(){
  try{
   const d=await api("/api/matches/history");
