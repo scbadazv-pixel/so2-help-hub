@@ -1323,7 +1323,7 @@ async function handle(request, env) {
     if (path === "/api/admin/battlepass/tasks" && method === "GET") {
       const tasks = await all(
         db,
-        "SELECT * FROM battlepass_tasks ORDER BY id DESC"
+        "SELECT * FROM battlepass_tasks WHERE active = 1 ORDER BY id DESC"
       );
 
       return response({ ok: true, tasks });
