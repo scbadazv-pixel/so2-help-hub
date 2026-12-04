@@ -415,7 +415,7 @@ function setupAdminCollapsibles(){
   const heading=card.querySelector(":scope > h2");
   if(!heading)return;
   card.dataset.collapsible="1";
-  card.classList.add("admin-card");
+  card.classList.add("admin-card","collapsed");
   const head=document.createElement("div");
   head.className="admin-collapse-head";
   const body=document.createElement("div");
@@ -425,8 +425,8 @@ function setupAdminCollapsibles(){
   const toggle=document.createElement("button");
   toggle.type="button";
   toggle.className="admin-collapse-toggle";
-  toggle.textContent="Свернуть";
-  toggle.setAttribute("aria-expanded","true");
+  toggle.textContent="Развернуть";
+  toggle.setAttribute("aria-expanded","false");
   head.appendChild(toggle);
   while(head.nextSibling){body.appendChild(head.nextSibling)}
   card.appendChild(body);
