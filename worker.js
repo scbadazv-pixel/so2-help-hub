@@ -180,6 +180,10 @@ function publicUser(user) {
     display_name: user.username,
     email: user.email,
     photo_url: user.photo_url,
+    bio: user.bio || "",
+    tiktok_url: user.tiktok_url || "",
+    youtube_url: user.youtube_url || "",
+    social_links: user.social_links || "",
     elo: user.elo,
     wins: user.wins,
     losses: user.losses,
@@ -338,21 +342,16 @@ async function handle(request, env) {
       }
     }
 
+    const bio = String(data.bio ?? user.bio ?? "").trim().slice(0, 300);
+    const tiktok = String(data.tiktok_url ?? user.tiktok_url ?? "").trim().slice(0, 300);
+    const youtube = String(data.youtube_url ?? user.youtube_url ?? "").trim().slice(0, 300);
+    const socials = String(data.social_links ?? user.social_links ?? "").trim().slice(0, 1000);
+    const validLink = value => !value || /^https:\/\//i.test(value);
+    if (!validLink(tiktok) || !validLink(youtube)) return error("Ссылки на соцсети должны начинаться с https://");
     if (avatar !== null) {
-      await run(
-        db,
-        "UPDATE users SET username = ?, photo_url = ? WHERE uid = ?",
-        username,
-        avatar || null,
-        uid
-      );
+      await run(db, "UPDATE users SET username = ?, photo_url = ?, bio = ?, tiktok_url = ?, youtube_url = ?, social_links = ? WHERE uid = ?", username, avatar || null, bio, tiktok, youtube, socials, uid);
     } else {
-      await run(
-        db,
-        "UPDATE users SET username = ? WHERE uid = ?",
-        username,
-        uid
-      );
+      await run(db, "UPDATE users SET username = ?, bio = ?, tiktok_url = ?, youtube_url = ?, social_links = ? WHERE uid = ?", username, bio, tiktok, youtube, socials, uid);
     }
 
     const updated = await one(
@@ -596,6 +595,14 @@ async function handle(request, env) {
     );
 
     return response({ ok: true });
+  }
+
+  // ПОИСК ИГРОКОВ ПО НИКНЕЙМУ
+  if (path === "/api/users/search" && method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim().slice(0, 24);
+    if (q.length < 2) return response({ ok: true, users: [] });
+    const found = await all(db, "SELECT uid, username, photo_url, elo FROM users WHERE is_banned = 0 AND uid <> ? AND username LIKE ? COLLATE NOCASE ORDER BY username LIMIT 20", uid, "%" + q + "%");
+    return response({ ok: true, users: found });
   }
 
   // ДРУЗЬЯ
