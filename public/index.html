@@ -431,6 +431,7 @@ onAuthStateChanged(auth,async user=>{
 });
 
 async function loadHome(){
+ await loadNotifications();
  try{
   const s=await api("/api/stats");
   setText("statOnline",s.online??0);
@@ -575,11 +576,14 @@ $("mediaApplyBtn").onclick=async()=>{
   toast("Заявка отправлена");await loadMedia();
  }catch(e){toast(e.message)}
 };
+$("battlepassRedeemBtn").onclick=async()=>{try{await post("/api/media/redeem",{code:$("battlepassPremiumCode").value.trim()});$("battlepassPremiumCode").value="";toast("Premium Battle Pass активирован!");await loadBattlepass()}catch(e){toast(e.message)}};
 $("mediaRedeemBtn").onclick=async()=>{
  try{await post("/api/media/redeem",{code:$("mediaRedeemCode").value.trim()});$("mediaRedeemCode").value="";toast("Premium активирован!");await loadMedia()}
  catch(e){toast(e.message)}
 };
 
+async function loadNotifications(){try{const d=await api("/api/notifications");$("homeNotifications").innerHTML=(d.notifications||[]).map(n=>"<div class=\"item\"><b>"+esc(n.title)+"</b><p>"+esc(n.body)+"</p><span class=\"small muted\">"+date(n.created_at)+"</span></div>").join("")||"Новых уведомлений пока нет";}catch(e){$("homeNotifications").textContent="Не удалось загрузить уведомления"}}
+$("refreshNotifications").onclick=loadNotifications;
 async function loadNews(){
  try{
   const d=await api("/api/news");
