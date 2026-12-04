@@ -37,6 +37,12 @@ main{width:100%;max-width:1250px;margin:auto;padding:25px}
 h1{font-size:26px;margin:0 0 20px}
 h2{font-size:19px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:15px}
+.admin-collapse-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.admin-collapse-head h2{margin:0}
+.admin-collapse-toggle{flex:0 0 auto;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700}
+.admin-card-body{margin-top:14px}
+.admin-card.collapsed .admin-card-body{display:none}
+
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .stat{background:var(--panel2);border:1px solid var(--line);padding:17px;border-radius:12px}
 .stat strong{display:block;font-size:25px;margin-top:8px}
@@ -402,6 +408,36 @@ async function api(path,options={}){
  return data;
 }
 const post=(path,body)=>api(path,{method:"POST",body});
+
+function setupAdminCollapsibles(){
+ document.querySelectorAll("#page-admin > .card").forEach(card=>{
+  if(card.dataset.collapsible==="1")return;
+  const heading=card.querySelector(":scope > h2");
+  if(!heading)return;
+  card.dataset.collapsible="1";
+  card.classList.add("admin-card");
+  const head=document.createElement("div");
+  head.className="admin-collapse-head";
+  const body=document.createElement("div");
+  body.className="admin-card-body";
+  card.insertBefore(head,heading);
+  head.appendChild(heading);
+  const toggle=document.createElement("button");
+  toggle.type="button";
+  toggle.className="admin-collapse-toggle";
+  toggle.textContent="Свернуть";
+  toggle.setAttribute("aria-expanded","true");
+  head.appendChild(toggle);
+  while(head.nextSibling){body.appendChild(head.nextSibling)}
+  card.appendChild(body);
+  toggle.addEventListener("click",()=>{
+   const collapsed=card.classList.toggle("collapsed");
+   toggle.textContent=collapsed?"Развернуть":"Свернуть";
+   toggle.setAttribute("aria-expanded",String(!collapsed));
+  });
+ });
+}
+setupAdminCollapsibles();
 
 function profile(){return me?.user||me||{}}
 function updateIdentity(){
