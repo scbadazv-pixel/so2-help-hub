@@ -51,7 +51,7 @@ h2{font-size:19px}
 .mobile-nav{display:none}
 .msg{max-width:80%;background:#252d3e;padding:10px;border-radius:10px;margin:8px 0}
 .msg.mine{margin-left:auto;background:#49347c}
-#chatBox,#communityChatBox{height:300px;overflow:auto;background:#0d111b;padding:12px;border-radius:10px}
+#chatBox,#communityChatBox,#groupChatBox{height:300px;overflow:auto;background:#0d111b;padding:12px;border-radius:10px}
 footer{text-align:center;color:var(--muted);padding:30px}
 .home-hero{position:relative;overflow:hidden;padding:28px;background:linear-gradient(120deg,#211641,#151b2d 58%,#102b32);border:1px solid #49346f;border-radius:20px;margin-bottom:16px}
 .home-hero:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-65px;top:-95px;background:#8b5cf622;filter:blur(4px)}
@@ -529,7 +529,7 @@ async function loadMessages(){await loadGroupChat();await loadConversations();if
 async function loadGroupChat(){try{const d=await api("/api/group-chats?room="+activeRoom);$("groupChatBox").innerHTML=(d.messages||[]).map(m=>'<div class="msg"><b>'+esc(m.username||"Игрок")+'</b><br>'+esc(m.content)+'</div>').join("")||"Пока сообщений нет";}catch(e){toast(e.message)}}
 document.querySelectorAll("[data-room]").forEach(b=>b.onclick=()=>{activeRoom=b.dataset.room;loadGroupChat()});
 $("groupChatForm").onsubmit=async e=>{e.preventDefault();const content=$("groupChatText").value.trim();if(!content)return;try{await post("/api/group-chats",{room:activeRoom,content});$("groupChatText").value="";await loadGroupChat()}catch(e){toast(e.message)}};
-async function loadConversations(){try{const d=await api("/api/messages");const ids=[...new Set((d.messages||[]).map(m=>m.sender_uid===profile().uid?m.receiver_uid:m.sender_uid))];$("dmConversations").innerHTML=ids.map(id=>'<button class="item" data-open-dm="'+esc(id)+'">Открыть переписку</button>').join("")||"Пока нет личных переписок";document.querySelectorAll("[data-open-dm]").forEach(b=>b.onclick=()=>{activeChatUid=b.dataset.openDm;loadChat()});}catch(e){toast(e.message)}}
+async function loadConversations(){try{const d=await api("/api/messages");const ids=[...new Set((d.messages||[]).map(m=>m.sender_uid===profile().uid?m.receiver_uid:m.sender_uid))];const rows=await Promise.all(ids.map(async id=>{try{const p=await api("/api/users/profile?uid="+encodeURIComponent(id));return {id,name:p.user.username||"Игрок"}}catch{return {id,name:"Игрок"}}}));$("dmConversations").innerHTML=rows.map(x=>'<button class="item" data-open-dm="'+esc(x.id)+'">💬 '+esc(x.name)+'</button>').join("")||"Пока нет личных переписок";document.querySelectorAll("[data-open-dm]").forEach(b=>b.onclick=()=>{activeChatUid=b.dataset.openDm;loadChat()});}catch(e){toast(e.message)}}
 async function loadChat(){try{const d=await api("/api/messages?to="+encodeURIComponent(activeChatUid));const p=await api("/api/users/profile?uid="+encodeURIComponent(activeChatUid));setText("chatTitle","Переписка с "+p.user.username);$("chatBox").innerHTML=(d.messages||[]).map(m=>'<div class="msg">'+esc(m.content)+'</div>').join("")||"Сообщений пока нет";}catch(e){toast(e.message)}}
 $("messageForm").onsubmit=async e=>{e.preventDefault();const content=$("messageText").value.trim();if(!activeChatUid)return toast("Сначала выбери переписку");if(!content)return;try{await post("/api/messages",{receiver:activeChatUid,content});$("messageText").value="";await loadChat()}catch(e){toast(e.message)}};
 
