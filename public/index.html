@@ -53,6 +53,21 @@ h2{font-size:19px}
 .msg.mine{margin-left:auto;background:#49347c}
 #chatBox,#communityChatBox{height:300px;overflow:auto;background:#0d111b;padding:12px;border-radius:10px}
 footer{text-align:center;color:var(--muted);padding:30px}
+.home-hero{position:relative;overflow:hidden;padding:28px;background:linear-gradient(120deg,#211641,#151b2d 58%,#102b32);border:1px solid #49346f;border-radius:20px;margin-bottom:16px}
+.home-hero:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-65px;top:-95px;background:#8b5cf622;filter:blur(4px)}
+.home-hero .eyebrow{color:#c4b5fd;font-size:12px;font-weight:800;letter-spacing:2px}
+.home-hero h1{font-size:30px;margin:9px 0}.home-hero p{color:#c4c9d6;margin:0 0 17px}
+.home-actions{display:flex;gap:9px;flex-wrap:wrap;position:relative;z-index:1}.home-actions button{min-width:125px}
+.home-stat{background:linear-gradient(145deg,#171e2c,#111620);border:1px solid #293449;padding:15px;border-radius:14px}
+.home-stat span{font-size:12px;color:var(--muted)}.home-stat strong{display:block;font-size:24px;margin-top:8px}
+.home-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px}.home-section-title h2{margin:0}
+.home-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.home-tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;text-align:left;color:var(--text);min-height:105px}
+.home-tile b{display:block;margin:9px 0 4px}.home-tile small{color:var(--muted)}.home-tile .tile-icon{font-size:23px}
+.home-pass{background:linear-gradient(120deg,#201a36,#171c2a);border:1px solid #41335f;border-radius:15px;padding:17px}
+.home-pass p{color:var(--muted);margin:7px 0 13px}.home-progress{height:8px;background:#303044;border-radius:20px;overflow:hidden;margin:12px 0}
+.home-progress i{display:block;width:0;height:100%;background:var(--accent)}
+@media(max-width:750px){.home-hero{padding:21px 17px}.home-hero h1{font-size:25px}.home-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.home-stat strong{font-size:21px}
 @media(max-width:750px){
  .sidebar{display:none}
  main{padding:15px 12px 90px}
@@ -105,18 +120,43 @@ footer{text-align:center;color:var(--muted);padding:30px}
 
   <main>
    <section class="page active" id="page-home">
-    <h1>Главная</h1>
-    <div class="grid">
-     <div class="stat">Игроков онлайн<strong id="statOnline">0</strong></div>
-     <div class="stat">Всего зарегистрировано<strong id="statRegistered">0</strong></div>
-     <div class="stat">Всего выведено денег<strong id="statWithdrawn">0 ₽</strong></div>
-     <div class="stat">Всего кланов<strong id="statClans">0</strong></div>
-    </div>
-    <div class="card" style="margin-top:18px">
-     <h2>📰 Новости GhostPlay</h2>
-     <div id="homeNewsList" class="empty">Загрузка новостей...</div>
-    </div>
-   </section>
+     <div class="home-hero">
+      <div class="eyebrow">GHOSTPLAY COMMUNITY</div>
+      <h1>Добро пожаловать в GhostPlay</h1>
+      <p>Турниры · Кланы · Матчи · Общение</p>
+      <div class="home-actions">
+       <button class="btn" data-page="matches">🎮 Найти матч</button>
+       <button class="btn secondary" data-page="clans">🛡️ Кланы</button>
+       <button class="btn secondary" data-page="messages">💬 Общение</button>
+      </div>
+     </div>
+     <div class="grid">
+      <div class="home-stat"><span>Сейчас онлайн</span><strong id="statOnline">0</strong></div>
+      <div class="home-stat"><span>Игроков зарегистрировано</span><strong id="statRegistered">0</strong></div>
+      <div class="home-stat"><span>Всего выведено</span><strong id="statWithdrawn">0 ₽</strong></div>
+      <div class="home-stat"><span>Кланов создано</span><strong id="statClans">0</strong></div>
+     </div>
+     <div class="home-section-title"><h2>Быстрый доступ</h2><span class="muted small">Все разделы GhostPlay</span></div>
+     <div class="home-tiles">
+      <button class="home-tile" data-page="matches"><span class="tile-icon">🏆</span><b>Турниры и матчи</b><small>Играй и побеждай</small></button>
+      <button class="home-tile" data-page="rating"><span class="tile-icon">⭐</span><b>Лидеры сезона</b><small>Рейтинг игроков</small></button>
+      <button class="home-tile" data-page="clans"><span class="tile-icon">🛡️</span><b>Сообщество кланов</b><small>Найди свою команду</small></button>
+      <button class="home-tile" data-page="friends"><span class="tile-icon">👥</span><b>Поиск игроков</b><small>Найди напарников</small></button>
+      <button class="home-tile" data-page="messages"><span class="tile-icon">💬</span><b>Чаты</b><small>Общайся с игроками</small></button>
+      <button class="home-tile" data-page="battlepass"><span class="tile-icon">🎯</span><b>Battle Pass</b><small>Задания и награды</small></button>
+      <button class="home-tile" data-page="news"><span class="tile-icon">📰</span><b>Новости</b><small>Обновления проекта</small></button>
+      <button class="home-tile" data-page="media"><span class="tile-icon">🎬</span><b>GHOSTPLAY MEDIA</b><small>Стать партнёром</small></button>
+     </div>
+     <div class="home-section-title"><h2>Battle Pass</h2><button class="btn secondary" data-page="battlepass">К заданиям →</button></div>
+     <div class="home-pass">
+      <div class="row space"><b>🎯 Сезон GhostPlay</b><span class="pill">Free + Premium</span></div>
+      <p>Выполняй задания, отправляй результаты на проверку и получай GC Points после одобрения.</p>
+      <div class="home-progress"><i></i></div>
+      <button class="btn" data-page="battlepass">Открыть пропуск</button>
+     </div>
+     <div class="home-section-title"><h2>Новости GhostPlay</h2><button class="btn secondary" data-page="news">Все новости →</button></div>
+     <div class="card"><div id="homeNewsList" class="empty">Загрузка новостей...</div></div>
+    </section>
 
    <section class="page" id="page-matches">
     <h1>Матчи</h1>
