@@ -530,7 +530,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     if(reason)showFailure("Ошибка запуска GhostPlay: "+(reason.message||String(reason)));
   });
   startupTimer=setTimeout(function(){
-    showFailure("GhostPlay не завершил запуск за 10 секунд. Не удалось получить ответ от Firebase или завершить проверку входа. Проверь подключение и попробуй обновить страницу. Если сообщение повторяется, проблема в загрузке модуля авторизации или соединении с Firebase.");
+    showFailure("GhostPlay не завершил запуск за 20 секунд. Возможно, зависла проверка авторизации или ответ сервера. Обнови страницу; если ошибка повторится, пришли этот текст.");
   },20000);
   window.__ghostplayStarted=function(){finished=true;if(startupTimer)clearTimeout(startupTimer);};
 })();
