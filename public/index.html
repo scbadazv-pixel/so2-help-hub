@@ -506,9 +506,11 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 <script>
 (function(){
   var finished=false;
+  var startupTimer=null;
   function showFailure(message){
     if(finished)return;
     finished=true;
+    if(startupTimer)clearTimeout(startupTimer);
     var splash=document.getElementById("siteSplash");
     var login=document.getElementById("loginScreen");
     var app=document.getElementById("app");
@@ -527,10 +529,10 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     var reason=e.reason;
     if(reason)showFailure("Ошибка запуска GhostPlay: "+(reason.message||String(reason)));
   });
-  setTimeout(function(){
-    showFailure("GhostPlay не смог завершить запуск Firebase. Проверь интернет и обнови страницу. Если ошибка повторится, пришли этот текст.");
-  },15000);
-  window.__ghostplayStarted=function(){finished=true;};
+  startupTimer=setTimeout(function(){
+    showFailure("GhostPlay не завершил запуск за 20 секунд. Возможно, зависла проверка авторизации или ответ сервера. Обнови страницу; если ошибка повторится, пришли этот текст.");
+  },20000);
+  window.__ghostplayStarted=function(){finished=true;if(startupTimer)clearTimeout(startupTimer);};
 })();
 </script>
 
@@ -658,10 +660,11 @@ $("emailAuthBtn").onclick=async()=>{const email=$("authEmail").value.trim(),pass
 $("logoutBtn").onclick=()=>signOut(auth);
 
 onAuthStateChanged(auth,async user=>{
- if(window.__ghostplayStarted)window.__ghostplayStarted();
  currentUser=user;
  if(!user){
-  me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("siteSplash").classList.add("hidden");return;
+  me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("siteSplash").classList.add("hidden");
+  if(window.__ghostplayStarted)window.__ghostplayStarted();
+  return;
  }
  $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
  try{
@@ -670,8 +673,13 @@ onAuthStateChanged(auth,async user=>{
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
   showPage("home");
   $("siteSplash").classList.add("hidden");
+  if(window.__ghostplayStarted)window.__ghostplayStarted();
   api("/api/heartbeat",{method:"POST"}).catch(()=>{});
- }catch(e){$("siteSplash").classList.add("hidden");$("loginScreen").classList.remove("hidden");toast("Ошибка входа: "+e.message)}
+ }catch(e){
+  $("siteSplash").classList.add("hidden");$("loginScreen").classList.remove("hidden");
+  if(window.__ghostplayStarted)window.__ghostplayStarted();
+  toast("Ошибка входа: "+e.message);
+ }
 });
 
 async function loadHome(){
