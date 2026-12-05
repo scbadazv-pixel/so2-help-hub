@@ -539,7 +539,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
- initializeAuth,inMemoryPersistence,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,
+ getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,
  signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,
  signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
@@ -556,8 +556,7 @@ const firebaseConfig={
 
 const $=id=>document.getElementById(id);
 const appFirebase=initializeApp(firebaseConfig);
-// Avoid IndexedDB/local persistence initialization hangs in embedded iOS browsers.
-const auth=initializeAuth(appFirebase,{persistence:inMemoryPersistence});
+const auth=getAuth(appFirebase);
 const provider=new GoogleAuthProvider();
  const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral&&$("authReferralCode"))$("authReferralCode").value=queryReferral;
 provider.setCustomParameters({prompt:"select_account"});
