@@ -1053,7 +1053,7 @@ function parseProfileLinks(value){
 function renderProfileLinkInputs(links=[]){
  const box=$("profileCustomLinks");if(!box)return;box.innerHTML="";
  const options=PROFILE_PLATFORMS.map(name=>'<option value="'+name+'">'+name+'</option>').join("");
- (links.length?links:[{title:"TikTok",url:""}]).forEach(link=>{
+ links.forEach(link=>{
   const row=document.createElement("div");row.className="profile-link-editor";
   const platform=document.createElement("select");platform.innerHTML=options;platform.value=PROFILE_PLATFORMS.includes(link.title)?link.title:"TikTok";
   const url=document.createElement("input");url.type="url";url.placeholder="Вставь ссылку на "+platform.value;url.value=link.url||"";
@@ -1064,7 +1064,7 @@ function renderProfileLinkInputs(links=[]){
  });
 }
 function readProfileLinkInputs(){
- return [...$("profileCustomLinks").querySelectorAll(".profile-link-editor")].map(row=>{const platform=row.querySelector("select");const url=row.querySelector("input");return {title:platform.value,url:url.value.trim()}}).filter(x=>x.url);
+ return [...$("profileCustomLinks").querySelectorAll(".profile-link-editor")].map(row=>{const platform=row.querySelector("select");const url=row.querySelector("input");return {title:platform.value,url:url.value.trim()}});
 }
 $("addProfileLinkBtn").onclick=()=>{
  const links=readProfileLinkInputs();if(links.length>=4){toast("Можно добавить не более 4 ссылок — по одной на платформу");return}
@@ -1115,6 +1115,7 @@ $("saveProfileBtn").onclick=async()=>{
   if(socialLinks.length>4)throw new Error("Можно добавить не более 4 ссылок");
   const seenPlatforms=new Set();
   for(const link of socialLinks){
+   if(!link.url)throw new Error("Добавь ссылку или удали пустую строку");
    if(seenPlatforms.has(link.title))throw new Error("Можно добавить только одну ссылку на "+link.title);
    seenPlatforms.add(link.title);
    let parsed;try{parsed=new URL(link.url)}catch{throw new Error("Введи правильную ссылку для "+link.title)}
