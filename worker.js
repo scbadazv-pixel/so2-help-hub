@@ -562,7 +562,7 @@ async function handle(request, env) {
     if (membership.role !== "owner") return error("Изменять информацию клана может только лидер", 403);
     const data = await body(request);
     const name = String(data.name || "").trim();
-    const tag = String(data.tag || "").trim().replace(/[^a-zA-Z0-9_]/g, "").slice(0,12);
+    const tag = "GP";
     const description = String(data.description || "").trim().slice(0,1000);
     const recruitment = data.recruitment_open ? 1 : 0;
     const socials = Array.isArray(data.socials) ? data.socials.map(x=>String(x||"").trim()).filter(x=>/^https:\/\//i.test(x)).slice(0,5) : [];
