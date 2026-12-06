@@ -78,6 +78,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
 .home-stat-click small{display:block;margin-top:7px;color:var(--muted);font-size:11px}
 .community-stats-sheet{max-height:82vh;overflow:auto}
 .community-stats-content .item{overflow-wrap:anywhere}
+.community-player-tabs{display:flex;gap:8px;margin:12px 0}.community-player-tabs button{flex:1}.community-player-tabs+.item{margin-top:8px}
 .community-stat-meta{color:var(--muted);font-size:12px;margin-top:4px}
 
 .home-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px}.home-section-title h2{margin:0}
@@ -822,7 +823,15 @@ async function openCommunityStats(kind){
   const data=await api("/api/community/details?kind="+encodeURIComponent(kind));
   const items=data.items||[];
   if(kind==="online"||kind==="registered"){
-   content.innerHTML=items.map(x=>'<div class="item"><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">UID: '+esc(x.uid||"—")+'</div><div class="community-stat-meta">'+(kind==="online"?"Последняя активность: "+esc(communityDate(x.last_seen)):"Регистрация: "+esc(communityDate(x.created_at)))+'</div></div>').join("")||"Пока игроков нет";
+   const onlineItems=kind==="online"?items.filter(x=>Number(x.is_online)===1):[];
+   const offlineItems=kind==="online"?items.filter(x=>Number(x.is_online)!==1):[];
+   const renderPlayers=list=>list.map(x=>'<div class="item row"><img class="avatar" src="'+esc(x.photo_url||"")+'" onerror="this.style.visibility=\'hidden\'" alt=""><div style="min-width:0"><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">'+(kind==="online"?(Number(x.is_online)===1?"🟢 В сети":"⚫ Не в сети"):"Регистрация: "+esc(communityDate(x.created_at)))+'</div></div></div>').join("")||'<div class="empty">Игроков пока нет</div>';
+   if(kind==="online"){
+    content.innerHTML='<div class="community-player-tabs"><button type="button" class="btn" data-player-tab="online">Онлайн ('+onlineItems.length+')</button><button type="button" class="btn secondary" data-player-tab="offline">Не в онлайне ('+offlineItems.length+')</button></div><div id="communityPlayersList">'+renderPlayers(onlineItems)+'</div>';
+    content.querySelectorAll("[data-player-tab]").forEach(btn=>btn.onclick=()=>{content.querySelectorAll("[data-player-tab]").forEach(b=>b.classList.toggle("secondary",b!==btn));$("communityPlayersList").innerHTML=renderPlayers(btn.dataset.playerTab==="online"?onlineItems:offlineItems);});
+   }else{
+    content.innerHTML=renderPlayers(items);
+   }
   }else if(kind==="withdrawals"){
    content.innerHTML=items.map(x=>'<div class="item row space"><div><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">Заявка №'+esc(x.id)+' · '+esc(communityDate(x.created_at))+'</div></div><b>'+(Number(x.amount)/20).toLocaleString("ru-RU")+' ₽</b></div>').join("")||"Одобренных выводов пока нет";
   }else{
