@@ -179,6 +179,18 @@ async function run(db, sql, ...values) {
   return db.prepare(sql).bind(...values).run();
 }
 
+async function ensureNotificationsTable(db) {
+  await run(db, `CREATE TABLE IF NOT EXISTS notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    read_at TEXT
+  )`);
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_notifications_uid_id ON notifications(uid,id)");
+}
+
 async function ensureGroupChatTable(db) {
   // D1 schema used by the original chat table has an outdated CHECK for room names.
   // Copy the history with its original IDs into a compatible table.
@@ -950,6 +962,7 @@ async function handle(request, env) {
       receiver,
       content
     );
+    await ensureNotificationsTable(db);
     await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",receiver,"Новое личное сообщение","Тебе написал "+(user.username||"игрок"));
 
     return response({ ok: true });
@@ -1056,7 +1069,16 @@ async function handle(request, env) {
   }
 
   // УВЕДОМЛЕНИЯ
-  if(path==="/api/notifications"&&method==="GET"){const notifications=await all(db,"SELECT id,title,body,created_at,read_at FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 30",uid);return response({ok:true,notifications});}
+  if(path==="/api/notifications"&&method==="GET"){
+    await ensureNotificationsTable(db);
+    const notifications=await all(db,"SELECT id,title,body,created_at,read_at FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 30",uid);
+    return response({ok:true,notifications});
+  }
+  if(path==="/api/notifications/read"&&method==="POST"){
+    await ensureNotificationsTable(db);
+    await run(db,"UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE uid=? AND read_at IS NULL",uid);
+    return response({ok:true});
+  }
   // ТРИ ОБЩИХ ЧАТА
   if(path==="/api/group-chats"&&method==="GET"){await ensureGroupChatTable(db);const room=String(url.searchParams.get("room")||"general");if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);return response({ok:true,messages:await decorateChatMessages(db,"group",messages.reverse(),uid)});}
   if(path==="/api/group-chats"&&method==="POST"){await ensureGroupChatTable(db);const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room):null;if(replyId&&!original)return error("Сообщение для ответа не найдено",404);const result=await run(db,"INSERT INTO group_chat_messages_v2(room,uid,content) VALUES(?,?,?)",room,uid,content);const messageId=Number(result.meta?.last_row_id||0);if(original)await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});return response({ok:true});}
@@ -1434,9 +1456,19 @@ async function handle(request, env) {
         await run(db,"UPDATE users SET coins=coins+? WHERE uid=?",item.amount,item.uid);
         await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'credit',?)",item.uid,item.amount,"Возврат GC-коинов: заявка на вывод №"+id+" отклонена");
       }
+      const rubles=Number(item.amount)/20;
+      const coinLabel=Number(item.amount).toLocaleString("ru-RU")+" GC-коинов";
       if(decision==="approved"){
-        await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,0,?,?)",item.uid,"info","Вывод одобрен: "+(Number(item.amount)/20)+" ₽ ("+Number(item.amount).toLocaleString("ru-RU")+" GC-коинов)");
+        await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,0,?,?)",item.uid,"info","Вывод одобрен: "+rubles+" ₽ ("+coinLabel+")");
       }
+      await ensureNotificationsTable(db);
+      await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
+        item.uid,
+        decision==="approved"?"Вывод средств одобрен":"Заявка на вывод отклонена",
+        decision==="approved"
+          ?"Твоя заявка №"+id+" одобрена. Сумма: "+rubles+" ₽ ("+coinLabel+")."
+          :"Твоя заявка №"+id+" отклонена. "+coinLabel+" возвращены на баланс."
+      );
       return response({ok:true,status:decision,refunded:decision==="rejected"?item.amount:0});
     }
 
