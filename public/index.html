@@ -435,7 +435,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Профиль и игры</h2><p class="muted">Информация, которую видят другие игроки</p></div></div>
      <label>Никнейм</label><input id="profileUsername" maxlength="24">
      <label>Описание профиля</label><textarea id="profileBio" maxlength="300" placeholder="Расскажи о себе"></textarea>
-     <label>Дополнительные ссылки</label><p class="muted small">Укажи название ссылки и адрес сайта. Можно добавить несколько.</p>
+     <label>Социальные сети</label><p class="muted small">Можно добавить по одной ссылке на TikTok, YouTube, Telegram и Twitch. Название выбирается автоматически.</p>
      <div id="profileCustomLinks"></div>
      <button class="btn secondary" type="button" id="addProfileLinkBtn">＋ Добавить ссылку</button>
      <label>Фотография профиля</label><input id="avatarFile" type="file" accept="image/*">
@@ -1046,26 +1046,31 @@ $("notificationsBtn").onclick=()=>{if($("notificationsPanel").classList.contains
 $("closeNotificationsBtn").onclick=()=>$("notificationsPanel").classList.add("hidden");
 document.addEventListener("click",e=>{if(!e.target.closest(".top-notifications-wrap"))$("notificationsPanel")?.classList.add("hidden")});
 
+const PROFILE_PLATFORMS=["TikTok","YouTube","Telegram","Twitch"];
 function parseProfileLinks(value){
- try{const parsed=typeof value==="string"?JSON.parse(value||"[]"):value;return Array.isArray(parsed)?parsed.filter(x=>x&&typeof x.title==="string"&&typeof x.url==="string").slice(0,10):[]}catch{return []}
+ try{const parsed=typeof value==="string"?JSON.parse(value||"[]"):value;return Array.isArray(parsed)?parsed.filter(x=>x&&PROFILE_PLATFORMS.includes(x.title)&&typeof x.url==="string").slice(0,4):[]}catch{return []}
 }
 function renderProfileLinkInputs(links=[]){
  const box=$("profileCustomLinks");if(!box)return;box.innerHTML="";
- (links.length?links:[{title:"",url:""}]).forEach(link=>{
+ const options=PROFILE_PLATFORMS.map(name=>'<option value="'+name+'">'+name+'</option>').join("");
+ (links.length?links:[{title:"TikTok",url:""}]).forEach(link=>{
   const row=document.createElement("div");row.className="profile-link-editor";
-  const title=document.createElement("input");title.type="text";title.maxLength=30;title.placeholder="Название, например Discord";title.value=link.title||"";
-  const url=document.createElement("input");url.type="url";url.placeholder="https://...";url.value=link.url||"";
+  const platform=document.createElement("select");platform.innerHTML=options;platform.value=PROFILE_PLATFORMS.includes(link.title)?link.title:"TikTok";
+  const url=document.createElement("input");url.type="url";url.placeholder="Вставь ссылку на "+platform.value;url.value=link.url||"";
+  platform.onchange=()=>{url.placeholder="Вставь ссылку на "+platform.value};
   const remove=document.createElement("button");remove.type="button";remove.className="btn danger";remove.textContent="×";remove.setAttribute("aria-label","Удалить ссылку");
   remove.onclick=()=>{row.remove();if(!box.children.length)renderProfileLinkInputs([])};
-  row.append(title,url,remove);box.appendChild(row);
+  row.append(platform,url,remove);box.appendChild(row);
  });
 }
 function readProfileLinkInputs(){
- return [...$("profileCustomLinks").querySelectorAll(".profile-link-editor")].map(row=>{const inputs=row.querySelectorAll("input");return {title:inputs[0].value.trim(),url:inputs[1].value.trim()}}).filter(x=>x.title||x.url);
+ return [...$("profileCustomLinks").querySelectorAll(".profile-link-editor")].map(row=>{const platform=row.querySelector("select");const url=row.querySelector("input");return {title:platform.value,url:url.value.trim()}}).filter(x=>x.url);
 }
 $("addProfileLinkBtn").onclick=()=>{
- const links=readProfileLinkInputs();if(links.length>=10){toast("Можно добавить не более 10 ссылок");return}
- links.push({title:"",url:""});renderProfileLinkInputs(links);
+ const links=readProfileLinkInputs();if(links.length>=4){toast("Можно добавить не более 4 ссылок — по одной на платформу");return}
+ const available=PROFILE_PLATFORMS.find(name=>!links.some(link=>link.title===name));
+ if(!available){toast("Все доступные платформы уже добавлены");return}
+ links.push({title:available,url:""});renderProfileLinkInputs(links);
 };
 
 // Profile settings navigation and local appearance preferences
@@ -1107,8 +1112,22 @@ applyAppearance();
 $("saveProfileBtn").onclick=async()=>{
  try{
   const socialLinks=readProfileLinkInputs();
-  if(socialLinks.length>10)throw new Error("Можно добавить не более 10 ссылок");
-  for(const link of socialLinks){if(!link.title||!link.url)throw new Error("Заполни название и адрес каждой ссылки");if(!/^https:\/\//i.test(link.url))throw new Error("Все ссылки должны начинаться с https://")}
+  if(socialLinks.length>4)throw new Error("Можно добавить не более 4 ссылок");
+  const seenPlatforms=new Set();
+  for(const link of socialLinks){
+   if(seenPlatforms.has(link.title))throw new Error("Можно добавить только одну ссылку на "+link.title);
+   seenPlatforms.add(link.title);
+   let parsed;try{parsed=new URL(link.url)}catch{throw new Error("Введи правильную ссылку для "+link.title)}
+   if(parsed.protocol!=="https:")throw new Error("Ссылка "+link.title+" должна начинаться с https://");
+   const host=parsed.hostname.toLowerCase();
+   const allowed={
+    TikTok:["tiktok.com","www.tiktok.com","m.tiktok.com","vm.tiktok.com","vt.tiktok.com"],
+    YouTube:["youtube.com","www.youtube.com","m.youtube.com","youtu.be"],
+    Telegram:["t.me","www.t.me","telegram.me","www.telegram.me"],
+    Twitch:["twitch.tv","www.twitch.tv"]
+   };
+   if(!allowed[link.title]?.includes(host))throw new Error("Это не ссылка на "+link.title+". Проверь адрес.");
+  }
   const data={username:$("profileUsername").value.trim(),bio:$("profileBio").value,social_links:socialLinks};
   const file=$("avatarFile").files[0];
   if(file){
