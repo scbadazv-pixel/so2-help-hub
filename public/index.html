@@ -833,9 +833,9 @@ async function openCommunityStats(kind){
     content.innerHTML=renderPlayers(items);
    }
   }else if(kind==="withdrawals"){
-   content.innerHTML=items.map(x=>'<div class="item row space"><div><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">Заявка №'+esc(x.id)+' · '+esc(communityDate(x.created_at))+'</div></div><b>'+(Number(x.amount)/20).toLocaleString("ru-RU")+' ₽</b></div>').join("")||"Одобренных выводов пока нет";
+   content.innerHTML=items.map(x=>'<div class="item row space"><div class="row"><img class="avatar" src="'+esc(x.photo_url||"")+'" onerror="this.style.visibility=\'hidden\'" alt=""><div><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">Вывод одобрен · '+esc(communityDate(x.created_at))+'</div></div></div><b>'+(Number(x.amount)/20).toLocaleString("ru-RU")+' ₽</b></div>').join("")||"Одобренных выводов пока нет";
   }else{
-   content.innerHTML=items.map(x=>'<div class="item"><b>'+esc(x.name||("Клан №"+x.id))+'</b><div class="community-stat-meta">Лидер: '+esc(x.owner_username||"Не указан")+' · Участников: '+esc(x.members??0)+'</div><div class="community-stat-meta">Создан: '+esc(communityDate(x.created_at))+'</div></div>').join("")||"Кланов пока нет";
+   content.innerHTML=items.map(x=>'<div class="item"><div class="row"><img class="avatar" src="'+esc(x.owner_photo_url||"")+'" onerror="this.style.visibility=\'hidden\'" alt=""><div><b>'+esc(x.name||"Клан")+'</b><div class="community-stat-meta">Лидер: '+esc(x.owner_username||"Не указан")+'</div></div></div><div class="community-stat-meta">Участников: '+esc(x.members??0)+' · Создан: '+esc(communityDate(x.created_at))+'</div></div>').join("")||"Кланов пока нет";
   }
  }catch(e){content.textContent=e.message||"Не удалось загрузить данные";}
 }
