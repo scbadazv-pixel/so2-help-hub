@@ -367,6 +367,11 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
       <button type="button" class="home-stat home-stat-click" data-community-stat="withdrawals"><span>Всего выведено</span><strong id="statWithdrawn">0 ₽</strong><small>Кому одобрены выплаты</small></button>
       <button type="button" class="home-stat home-stat-click" data-community-stat="clans"><span>Кланов создано</span><strong id="statClans">0</strong><small>Список кланов и лидеров</small></button>
      </div>
+     <div class="home-section-title"><h2>Рейтинг GhostPlay</h2><button class="btn secondary" data-page="rating">Весь рейтинг →</button></div>
+     <div class="grid home-rating-grid">
+      <div class="card"><div class="row space"><h2>🏆 Топ игроков</h2><button class="btn secondary" data-page="rating">Все →</button></div><div id="homeTopPlayers" class="empty">Загрузка...</div></div>
+      <div class="card"><div class="row space"><h2>🛡️ Топ кланов</h2><button class="btn secondary" data-page="rating" data-rating-tab="clans">Все →</button></div><div id="homeTopClans" class="empty">Загрузка...</div></div>
+     </div>
      <div class="home-section-title"><h2>Battle Pass</h2><button class="btn secondary" data-page="battlepass">К заданиям →</button></div>
      <div class="home-pass">
       <div class="row space"><b>🎯 Сезон GhostPlay</b><span class="pill">Free + Premium</span></div>
@@ -396,8 +401,10 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 <div class="card match-history-card"><div class="match-section-heading"><div><span class="match-muted-label">РЕЗУЛЬТАТЫ</span><h2>История матчей</h2></div></div><div class="match-history-tabs"><button class="active" data-match-history="mine">Мои матчи</button><button data-match-history="all">Все матчи</button></div><div id="matchHistory" class="empty">Загрузка...</div></div></section>
 
    <section class="page" id="page-rating">
-    <h1>Рейтинг игроков</h1>
-    <div class="card"><div id="leaderboard" class="empty">Загрузка...</div></div>
+    <h1>Рейтинг GhostPlay</h1>
+    <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn">🛡️ Кланы</button></div>
+    <div id="playerRatingPanel" class="card"><h2>Топ игроков по Elo</h2><div id="leaderboard" class="empty">Загрузка...</div></div>
+    <div id="clanRatingPanel" class="card hidden"><h2>Топ кланов по среднему Elo</h2><div id="clanLeaderboard" class="empty">Загрузка...</div></div>
    </section>
 
    <section class="page" id="page-clans">
@@ -672,6 +679,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
  <nav class="mobile-nav">
   <button class="active" data-page="home"><span>🏠</span>Главная</button>
   <button data-page="matches"><span>🎮</span>Играть</button>
+  <button data-page="rating"><span>🏆</span>Рейтинг</button>
   <button data-page="clans"><span>🛡️</span>Кланы</button>
   <button data-page="messages"><span>💬</span>Чат</button>
   <button data-page="profile"><span>👤</span>Профиль</button>
@@ -894,7 +902,7 @@ async function loadHome(){
   setText("statWithdrawn",Number(s.withdrawnTotal||0).toLocaleString("ru-RU")+" ₽");
   setText("statClans",s.clans??0);
  }catch(e){toast(e.message)}
- await loadNews();
+ await Promise.all([loadNews(),loadHomeRatings()]);
 }
 
 const communityStatTitles={online:"Игроки онлайн",registered:"Зарегистрированные игроки",withdrawals:"Одобренные выводы",clans:"Кланы GhostPlay"};
@@ -937,11 +945,31 @@ async function loadMatches(){const u=profile(),wins=Number(u.wins||0),losses=Num
 $("joinMatchBtn").onclick=async()=>{try{await post("/api/matches/join",{mode:selectedMatchMode});setText("matchStatus","Поиск матча запущен");$("leaveMatchBtn").classList.remove("hidden");toast("Ты добавлен в очередь");loadMatches()}catch(e){toast(e.message)}};
 $("leaveMatchBtn").onclick=async()=>{try{await post("/api/matches/leave",{});setText("matchStatus","Поиск отменён");$("leaveMatchBtn").classList.add("hidden");toast("Поиск отменён");loadMatches()}catch(e){toast(e.message)}};
 $("inviteMatchFriendBtn").onclick=async()=>{const shareData={title:"GhostPlay — рейтинговые матчи",text:"Пойдём сыграем рейтинговый матч 2×2 в GhostPlay!",url:location.origin+"/?mode=2v2"};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);toast("Ссылка скопирована")}else toast("Не удалось поделиться ссылкой")}catch(e){if(e.name!=="AbortError")toast("Не удалось поделиться ссылкой")}};
+function showRatingTab(tab){
+ const clans=tab==="clans";
+ $("playerRatingPanel").classList.toggle("hidden",clans);
+ $("clanRatingPanel").classList.toggle("hidden",!clans);
+ $("showPlayerRatingBtn").classList.toggle("secondary",clans);
+ $("showClanRatingBtn").classList.toggle("secondary",!clans);
+}
+$("showPlayerRatingBtn").onclick=()=>showRatingTab("players");
+$("showClanRatingBtn").onclick=()=>showRatingTab("clans");
 async function loadRating(){
  try{
-  const d=await api("/api/leaderboard");
-  $("leaderboard").innerHTML=(d.leaderboard||[]).map((p,i)=>`<div class="item row space"><div><b>${i+1}. ${esc(p.username)}</b><p class="muted small">ELO: ${esc(p.elo)}</p></div><div class="row"><span class="pill">${esc(p.wins)} побед</span><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div></div>`).join("")||"Игроков пока нет";
+  const [d,c]=await Promise.all([api("/api/leaderboard"),api("/api/clans/leaderboard")]);
+  $("leaderboard").innerHTML=(d.leaderboard||[]).map((p,i)=>`<div class="item row space"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(p.photo_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(p.username||"Игрок")}</b><p class="muted small">ELO: ${esc(p.elo??500)} · ${esc(p.wins??0)} побед</p></div></div><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div>`).join("")||"Игроков пока нет";
+  $("clanLeaderboard").innerHTML=(c.clans||[]).map((cl,i)=>`<button type="button" class="item row space" data-view-clan="${esc(cl.id)}" style="width:100%;text-align:left;color:inherit"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(cl.image_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(cl.name||"Клан")}</b><p class="muted small">Средний Elo: ${Math.round(Number(cl.avg_elo||0))} · ${esc(cl.members||0)} участников</p></div></div><span class="pill">${esc(cl.wins||0)} побед</span></button>`).join("")||"Кланов пока нет";
   document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
+  document.querySelectorAll("[data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
+ }catch(e){toast(e.message)}
+}
+async function loadHomeRatings(){
+ try{
+  const [d,c]=await Promise.all([api("/api/leaderboard"),api("/api/clans/leaderboard")]);
+  $("homeTopPlayers").innerHTML=(d.leaderboard||[]).slice(0,3).map((p,i)=>`<div class="item row space"><div><b>${i+1}. ${esc(p.username||"Игрок")}</b><div class="muted small">${esc(p.elo??500)} Elo</div></div><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div>`).join("")||"Пока нет игроков";
+  $("homeTopClans").innerHTML=(c.clans||[]).slice(0,3).map((cl,i)=>`<button type="button" class="item row space" data-view-clan="${esc(cl.id)}" style="width:100%;text-align:left;color:inherit"><div><b>${i+1}. ${esc(cl.name||"Клан")}</b><div class="muted small">${Math.round(Number(cl.avg_elo||0))} среднего Elo</div></div><span class="pill">${esc(cl.members||0)} уч.</span></button>`).join("")||"Пока нет кланов";
+  document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
+  document.querySelectorAll("[data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
  }catch(e){toast(e.message)}
 }
 function addClanSocialRow(value){const box=$("clanEditSocials");if(!box||box.children.length>=5)return;const row=document.createElement("div");row.className="clan-edit-social-row";const input=document.createElement("input");input.type="url";input.placeholder="https://...";input.value=value||"";input.maxLength=500;const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="×";remove.onclick=()=>row.remove();row.append(input,remove);box.append(row)}
