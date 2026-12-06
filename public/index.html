@@ -219,6 +219,12 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .news-comment:last-child{border-bottom:0}
 .news-comment-form{display:flex;gap:8px;align-items:center;margin-top:10px}
 .news-comment-form input{margin:0;min-width:0;flex:1}
+.media-code-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:7px}
+.media-code-item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:8px 10px!important;margin:0!important;min-width:0}
+.media-code-item code{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.media-code-item .pill{font-size:10px;padding:4px 7px;white-space:nowrap}
+.media-code-item .btn{padding:6px 9px;font-size:11px;white-space:nowrap}
+@media(max-width:420px){.media-code-list{grid-template-columns:1fr}.media-code-item{gap:6px;padding:7px 8px!important}.media-code-item code{font-size:11px}.media-code-item .btn{padding:6px 7px}}
 @media(max-width:750px){.news-card{border-radius:12px}.news-card-image{width:100%;aspect-ratio:16/9;height:auto;max-height:none;object-fit:cover;background:#05070c}.news-card-body{padding:15px}.news-actions{padding:0 15px 14px}.news-comments{padding:12px 15px 15px}}
 </style>
 </head>
@@ -409,7 +415,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     </div>
     <div id="mediaPartnerCabinet" class="hidden">
      <div class="card">
-      <div class="row space"><div class="row"><img id="mediaAvatar" class="profile-avatar" alt=""><h2>Мой кабинет</h2></div><span class="pill">GHOSTPLAY MEDIA</span></div>
+      <div class="row space"><div class="row"><img id="mediaAvatar" class="profile-avatar" alt=""><h2>Мой кабинет</h2></div><span class="pill">МЕДИА-ПАРТНЁР</span></div>
       <div class="grid">
        <div class="stat">Уровень<strong id="mediaLevel">1 · Новичок</strong></div>
        <div class="stat">Кошелёк<strong id="mediaBalance">0 GC</strong></div>
@@ -424,7 +430,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
       <p class="muted">За каждого нового игрока, зарегистрировавшегося по ссылке, начисляется 10 GC Points ему и 10 GC Points тебе.</p>
      </div>
      <div class="card">
-      <h2>Промокоды Premium Battle Pass</h2><p class="muted">10 персональных одноразовых кодов для раздачи подписчикам. Каждый открывает Premium Battle Pass одному игроку.</p>
+      <h2>Промокоды Premium Battle Pass</h2><p class="muted">10 персональных одноразовых кодов для подписчиков. Каждый код можно использовать один раз — он откроет премиум-пропуск одному игроку.</p>
       <div id="mediaCodes"></div>
      </div>
      <div class="card">
@@ -1062,7 +1068,7 @@ async function loadMedia(){
    if($("mediaAvatar"))$("mediaAvatar").src=profile().photo_url||currentUser?.photoURL||"";
    $("mediaReferralLink").value=d.referralLink||"";
    const used=(d.codes||[]).filter(c=>c.used).length;setText("mediaCodesUsed",used+" / 10");
-   $("mediaCodes").innerHTML=(d.codes||[]).map(c=>`<div class="item row space"><code>${esc(c.code)}</code><span class="pill">${c.used?"Использован":"Свободен"}</span><button class="btn secondary" data-copy-code="${esc(c.code)}">Копировать</button></div>`).join("")||"Коды ещё не выпущены";
+   $("mediaCodes").innerHTML=`<div class="media-code-list">${(d.codes||[]).map(c=>`<div class="item media-code-item"><code>${esc(c.code)}</code><span class="pill">${c.used?"Использован":"Свободен"}</span><button class="btn secondary" data-copy-code="${esc(c.code)}">Копировать</button></div>`).join("")}</div>`;
    document.querySelectorAll("[data-copy-code]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyCode);toast("Код скопирован")}catch{toast("Не удалось скопировать")}});
    $("mediaSubmissions").innerHTML=(d.submissions||[]).map(x=>`<div class="item"><b>${esc(x.content_url)}</b><p><span class="pill">${x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}</span> ${x.status==="approved"?"· +"+esc(x.reward)+" GC Points":""}</p>${x.admin_reason?"<p>"+esc(x.admin_reason)+"</p>":""}<span class="muted small">${date(x.created_at)}</span></div>`).join("")||"Публикаций пока нет";
   }
@@ -1074,7 +1080,7 @@ $("mediaApplyBtn").onclick=async()=>{
   toast("Заявка отправлена");await loadMedia();
  }catch(e){toast(e.message)}
 };
-$("battlepassRedeemBtn").onclick=async()=>{try{await post("/api/media/redeem",{code:$("battlepassPremiumCode").value.trim()});$("battlepassPremiumCode").value="";toast("Premium Battle Pass активирован!");await loadBattlepass()}catch(e){toast(e.message)}};
+$("battlepassRedeemBtn").onclick=async()=>{try{await post("/api/media/redeem",{code:$("battlepassPremiumCode").value.trim()});$("battlepassPremiumCode").value="";toast("Премиум-пропуск активирован!");await loadBattlepass()}catch(e){toast(e.message)}};
 $("copyMediaReferral").onclick=async()=>{try{await navigator.clipboard.writeText($("mediaReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать")}};
 $("mediaSubmitContent").onclick=async()=>{try{await post("/api/media/submissions",{content_url:$("mediaContentUrl").value.trim()});$("mediaContentUrl").value="";toast("Ссылка отправлена на проверку");await loadMedia()}catch(e){toast(e.message)}};
 
