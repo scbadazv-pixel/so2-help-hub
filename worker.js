@@ -1148,8 +1148,8 @@ async function handle(request, env) {
     }
     const codes=partner?await all(db,"SELECT code, used, used_at FROM media_codes WHERE partner_uid=? ORDER BY id",uid):[];
     const submissions=partner?await all(db,"SELECT id,content_url,status,reward,admin_reason,created_at,reviewed_at FROM media_submissions WHERE uid=? ORDER BY id DESC LIMIT 100",uid):[];
-    const referralCount=await one(db,"SELECT (SELECT COUNT(*) FROM invite_uses iu JOIN invites i ON i.code=iu.code WHERE i.uid=?)+(SELECT COUNT(*) FROM media_referrals WHERE partner_uid=?) AS count",uid,uid);
-    const referrals=await all(db,"SELECT u.uid AS referred_uid,u.username,iu.created_at FROM invite_uses iu JOIN invites i ON i.code=iu.code JOIN users u ON u.uid=iu.invited_uid WHERE i.uid=? UNION ALL SELECT u.uid AS referred_uid,u.username,mr.rowid AS created_at FROM media_referrals mr JOIN users u ON u.uid=mr.referred_uid WHERE mr.partner_uid=? ORDER BY created_at DESC",uid,uid);
+    const referralCount=await one(db,"SELECT (SELECT COUNT(*) FROM invite_uses iu JOIN invites i ON i.id=iu.invite_id WHERE i.uid=?)+(SELECT COUNT(*) FROM media_referrals WHERE partner_uid=?) AS count",uid,uid);
+    const referrals=await all(db,"SELECT u.uid AS referred_uid,u.username,iu.created_at FROM invite_uses iu JOIN invites i ON i.id=iu.invite_id JOIN users u ON u.uid=iu.invited_uid WHERE i.uid=? UNION ALL SELECT u.uid AS referred_uid,u.username,mr.rowid AS created_at FROM media_referrals mr JOIN users u ON u.uid=mr.referred_uid WHERE mr.partner_uid=? ORDER BY created_at DESC",uid,uid);
     const earnings=await one(db,"SELECT COALESCE(SUM(CASE WHEN description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS referral_total,COALESCE(SUM(CASE WHEN created_at>=date('now','start of month') AND description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS month_total FROM transactions WHERE uid=? AND amount>0",uid);
     const referralLink=invite?.code?new URL("/?ref="+encodeURIComponent(invite.code),url.origin).toString():"";
     return response({ok:true,application,partner:!!partner,partnerInfo:{level:partner?.level||0,referral_code:invite?.code||""},codes,submissions,referrals,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings:{...earnings,content_total:0}});
@@ -1165,7 +1165,7 @@ async function handle(request, env) {
   if(path==="/api/referrals/claim"&&method==="POST"){
     const data=await body(request),code=String(data.code||"").trim().toUpperCase();
     if(!code)return error("Реферальный код не указан");
-    const invite=await one(db,"SELECT uid FROM invites WHERE code=?",code);
+    const invite=await one(db,"SELECT id,uid FROM invites WHERE code=?",code);
     const legacyPartner=invite?null:await one(db,"SELECT uid FROM media_partners WHERE referral_code=? AND active=1",code);
     const inviterUid=invite?.uid||legacyPartner?.uid;
     if(!inviterUid)return error("Код приглашения недействителен");
@@ -1173,7 +1173,7 @@ async function handle(request, env) {
     const newUser=await one(db,"SELECT created_at FROM users WHERE uid=?",uid);
     if(!newUser?.created_at || new Date(newUser.created_at).getTime()<Date.now()-24*60*60*1000)return error("Реферальный бонус доступен только новым аккаунтам в течение первых 24 часов");
     if(invite){
-      const result=await run(db,"INSERT OR IGNORE INTO invite_uses(invited_uid,code) VALUES(?,?)",uid,code);
+      const result=await run(db,"INSERT OR IGNORE INTO invite_uses(invited_uid,invite_id) VALUES(?,?)",uid,invite.id);
       if(!result.meta?.changes)return response({ok:true,already_claimed:true});
     }else{
       const result=await run(db,"INSERT OR IGNORE INTO media_referrals(partner_uid,referred_uid) VALUES(?,?)",inviterUid,uid);
