@@ -1378,7 +1378,7 @@ async function handle(request, env) {
     const referrals=await all(db,"SELECT u.uid AS referred_uid,u.username,iu.created_at FROM invite_uses iu JOIN invites i ON i.id=iu.invite_id JOIN users u ON u.uid=iu.invited_uid WHERE i.uid=? UNION ALL SELECT u.uid AS referred_uid,u.username,mr.rowid AS created_at FROM media_referrals mr JOIN users u ON u.uid=mr.referred_uid WHERE mr.partner_uid=? ORDER BY created_at DESC",uid,uid);
     const earnings=await one(db,"SELECT COALESCE(SUM(CASE WHEN description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS referral_total,COALESCE(SUM(CASE WHEN created_at>=date('now','start of month') AND description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS month_total FROM transactions WHERE uid=? AND amount>0",uid);
     const referralLink=invite?.code?new URL("/?ref="+encodeURIComponent(invite.code),url.origin).toString():"";
-    return response({ok:true,application,partner:!!partner,partnerInfo:{level:partner?.level||0,referral_code:invite?.code||""},codes,submissions,referrals,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings:{...earnings,content_total:0}});
+    return response({ok:true,application,partner:!!partner,partnerInfo:{referral_code:invite?.code||""},codes,submissions,referrals,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings:{...earnings,content_total:0}});
   }
   if(path==="/api/media/submissions"&&method==="POST"){
     const partner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
@@ -1491,7 +1491,7 @@ async function handle(request, env) {
       return response({ok:true});
     }
     if(path==="/api/admin/media/partners"&&method==="GET"){
-      const partners=await all(db,`SELECT p.uid,u.username,p.social_url,p.active,p.level,p.referral_code,
+      const partners=await all(db,`SELECT p.uid,u.username,p.social_url,p.active,p.referral_code,
        (SELECT COUNT(*) FROM media_codes c WHERE c.partner_uid=p.uid) total_codes,
        (SELECT COUNT(*) FROM media_codes c WHERE c.partner_uid=p.uid AND c.used=1) used_codes,
        (SELECT COUNT(*) FROM media_referrals r WHERE r.partner_uid=p.uid) referrals
@@ -1521,12 +1521,7 @@ async function handle(request, env) {
       if(decision==="approved"&&reward>0)await addCoins(db,item.uid,reward,"Награда GHOSTPLAY MEDIA за публикацию");
       return response({ok:true});
     }
-    if(path==="/api/admin/media/level"&&method==="POST"){
-      const data=await body(request),target=String(data.uid||""),level=Math.floor(Number(data.level));
-      if(!target||!Number.isInteger(level)||level<1||level>4)return error("Уровень должен быть от 1 до 4");
-      await run(db,"UPDATE media_partners SET level=? WHERE uid=? AND active=1",level,target);
-      return response({ok:true});
-    }
+
     if(path==="/api/admin/media/materials"&&method==="GET"){
       const materials=await all(db,"SELECT * FROM media_materials ORDER BY id DESC LIMIT 100");
       return response({ok:true,materials});
