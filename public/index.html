@@ -573,7 +573,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <h3>Действующие партнёры</h3><input id="adminMediaPartnerSearch" placeholder="Поиск партнёра по никнейму" autocomplete="off"><div id="adminMediaPartners">Загрузка...</div>
      <h3>Публикации на проверке</h3><div id="adminMediaSubmissions">Загрузка...</div>
     </div>
-    <div class="card"><h2>Игроки</h2><input id="adminUserSearch" placeholder="Поиск по нику или UID"><div id="adminUsers"></div></div>
+    <div class="card"><h2>Игроки</h2><p class="muted small">Введи ник игрока — админ-панель найдёт его UID по всей базе.</p><input id="adminUserSearch" placeholder="Введи ник игрока или UID" autocomplete="off"><div id="adminUsers"></div></div>
    </section>
 
    <footer>GHOSTPLAY · Играй. Побеждай. Развивайся.</footer>
@@ -1383,16 +1383,27 @@ function renderAdminMediaPartners(){
  document.querySelectorAll("[data-save-media-level]").forEach(b=>b.onclick=async()=>{try{const uid=b.dataset.saveMediaLevel,level=Number(document.querySelector('[data-media-level="'+uid+'"]').value);await post("/api/admin/media/level",{uid,level});toast("Уровень партнёра обновлён")}catch(e){toast(e.message)}});
 }
 $("adminMediaPartnerSearch")?.addEventListener("input",renderAdminMediaPartners);
-function renderAdminUsers(){
- const q=$("adminUserSearch").value.toLowerCase();
- $("adminUsers").innerHTML=(window.adminUserData||[]).filter(u=>(u.username+" "+u.uid).toLowerCase().includes(q)).map(u=>`<div class="item"><b>${esc(u.username)}</b><p class="muted small">UID: ${esc(u.uid)}</p><p>Баланс: ${esc(u.coins)} GC · ELO: ${esc(u.elo)}</p><button class="btn smallbtn" data-ban="${esc(u.uid)}">Заблокировать</button></div>`).join("")||"Игроки не найдены";
+function renderAdminUsers(users){
+ const list=users||window.adminUserData||[];
+ $("adminUsers").innerHTML=list.map(u=>`<div class="item"><b>${esc(u.username)}</b><p class="muted small">UID: ${esc(u.uid)}</p><p>Баланс: ${esc(u.coins)} GC · ELO: ${esc(u.elo)}</p><button class="btn smallbtn" data-ban="${esc(u.uid)}">Заблокировать</button></div>`).join("")||"Игроки не найдены";
  document.querySelectorAll("[data-ban]").forEach(b=>b.onclick=async()=>{
   const reason=prompt("Причина блокировки");if(reason===null)return;
   try{await post("/api/admin/ban",{uid:b.dataset.ban,reason});toast("Игрок заблокирован");loadAdmin()}
   catch(e){toast(e.message)}
  });
 }
-$("adminUserSearch").oninput=renderAdminUsers;
+let adminUserSearchTimer=null;
+$("adminUserSearch").oninput=()=>{
+ clearTimeout(adminUserSearchTimer);
+ const q=$("adminUserSearch").value.trim();
+ if(!q){renderAdminUsers(window.adminUserData||[]);return;}
+ if(q.length<2){$("adminUsers").textContent="Введи минимум 2 символа";return;}
+ $("adminUsers").textContent="Ищем игрока...";
+ adminUserSearchTimer=setTimeout(async()=>{
+  try{const result=await api("/api/admin/users/search?q="+encodeURIComponent(q));renderAdminUsers(result.users||[])}
+  catch(e){$("adminUsers").textContent=e.message||"Не удалось выполнить поиск"}
+ },250);
+};
 
 $("creditBtn").onclick=async()=>{
  try{await post("/api/admin/wallet/credit",{uid:$("creditUid").value.trim(),amount:Number($("creditAmount").value),description:$("creditReason").value.trim()});toast("GC-коинов начислены");loadAdmin()}
