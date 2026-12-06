@@ -849,7 +849,7 @@ function showPage(name){
  const loaders={home:loadHome,profile:loadProfileDashboard,referrals:loadMyReferrals,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,tournaments:loadTournaments,"clan-public":loadPublicClan};
  loaders[name]?.();
 }
-document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{showPage(b.dataset.page);if(b.dataset.page==="rating"&&b.dataset.ratingTab)showRatingTab(b.dataset.ratingTab)});
 $("backFromPlayer").onclick=()=>showPage("home");
 $("backFromPublicClan").onclick=()=>showPage("clans");
 
