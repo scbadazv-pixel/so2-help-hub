@@ -204,6 +204,22 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
 /* Chat previews, replies, copy and reactions */
 .chat-room-copy{overflow:hidden}.chat-room-time{white-space:nowrap;align-self:flex-start;padding-top:3px}.chat-reply-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin-top:9px;background:var(--panel2);border-left:3px solid var(--accent);border-radius:8px;font-size:12px;color:var(--muted)}.chat-reply-preview button{flex:0 0 auto;background:transparent;color:var(--text);font-size:18px;padding:2px 7px}.msg{overflow-wrap:anywhere;position:relative}.msg-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}.msg-meta b{min-width:0}.msg-time{flex:0 0 auto;font-size:10px;color:var(--muted);white-space:nowrap}.msg-content{white-space:pre-wrap;overflow-wrap:anywhere}.msg-reply-quote{padding:7px 9px;margin:0 0 8px;border-left:3px solid #a78bfa;background:#ffffff0b;border-radius:6px;font-size:12px;color:#c7c9d4}.msg-tools{display:none;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}.msg.tools-open .msg-tools{display:flex}.msg.tools-open{outline:1px solid var(--accent-border);outline-offset:1px}.msg-tools button{font-size:11px;padding:4px 7px;border-radius:7px;background:#ffffff12;color:var(--text);border:1px solid #ffffff18}.msg-tools button.mine{background:#8b5cf633;border-color:#a78bfa;color:#e8ddff}.msg-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.msg-reactions button{font-size:12px;padding:4px 7px;border-radius:20px;background:#ffffff10;color:var(--text);border:1px solid #ffffff1a}.msg-reactions button.mine{background:#8b5cf633;border-color:#a78bfa}
+
+/* News feed: full-width photo above article text */
+.news-card{padding:0;overflow:hidden}
+.news-card-image{display:block;width:100%;height:auto;max-height:none;object-fit:cover;border-radius:0;margin:0}
+.news-card-body{padding:18px 20px}
+.news-card-body h2{margin:0 0 10px;font-size:22px}
+.news-card-body p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.news-actions{display:flex;align-items:center;gap:12px;padding:0 20px 16px}
+.news-like{display:inline-flex;align-items:center;gap:7px;background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:9px 13px;border-radius:10px}
+.news-like.liked{color:#fb7185;border-color:#fb7185;background:#fb71851a}
+.news-comments{border-top:1px solid var(--line);padding:14px 20px 18px}
+.news-comment{padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.news-comment:last-child{border-bottom:0}
+.news-comment-form{display:flex;gap:8px;align-items:center;margin-top:10px}
+.news-comment-form input{margin:0;min-width:0;flex:1}
+@media(max-width:750px){.news-card{border-radius:12px}.news-card-image{width:100%;max-height:none;object-fit:contain;background:#05070c}.news-card-body{padding:15px}.news-actions{padding:0 15px 14px}.news-comments{padding:12px 15px 15px}}
 </style>
 </head>
 <body>
@@ -1067,9 +1083,24 @@ if(homePlayerSearchInput)homePlayerSearchInput.addEventListener("focus",()=>{con
 async function loadNews(){
  try{
   const d=await api("/api/news");
-  const html=(d.news||[]).map(n=>`<article class="card">${n.image_url?`<img src="${esc(n.image_url)}" alt="" style="width:100%;max-height:360px;object-fit:cover;border-radius:10px;margin-bottom:12px">`:""}<h2>${esc(n.title)}</h2><p>${esc(n.content)}</p><p class="muted small">${date(n.created_at)}</p></article>`).join("")||'<div class="empty">Новостей пока нет</div>';
+  const commentsByNews={};
+  (d.comments||[]).forEach(c=>(commentsByNews[c.news_id]??=[]).push(c));
+  const html=(d.news||[]).map(n=>{
+   const comments=commentsByNews[n.id]||[];
+   return `<article class="card news-card">
+    ${n.image_url?`<img class="news-card-image" src="${esc(n.image_url)}" alt="">`:""}
+    <div class="news-card-body"><h2>${esc(n.title)}</h2><p>${esc(n.content)}</p><p class="muted small">${date(n.created_at)} · ${esc(n.author||"GHOSTPLAY")}</p></div>
+    <div class="news-actions"><button class="news-like ${n.liked?"liked":""}" data-news-like="${n.id}">${n.liked?"♥":"♡"} Нравится <b>${Number(n.likes||0)}</b></button><span class="muted small">💬 ${Number(n.comments_count||0)} комментариев</span></div>
+    <div class="news-comments"><b>Комментарии</b>
+     <div>${comments.filter(c=>Number(c.news_id)===Number(n.id)).slice(0,30).reverse().map(c=>`<div class="news-comment"><b>${esc(c.username||"Игрок")}</b><div>${esc(c.content)}</div><span class="muted small">${date(c.created_at)}</span></div>`).join("")||'<div class="muted small" style="padding:10px 0">Пока нет комментариев</div>'}</div>
+     <form class="news-comment-form" data-news-comment="${n.id}"><input name="content" maxlength="1000" placeholder="Написать комментарий..." required><button class="btn" type="submit">Отправить</button></form>
+    </div>
+   </article>`;
+  }).join("")||'<div class="empty">Новостей пока нет</div>';
   if($("newsList"))$("newsList").innerHTML=html;
   if($("homeNewsList"))$("homeNewsList").innerHTML=html;
+  document.querySelectorAll("[data-news-like]").forEach(b=>b.onclick=async()=>{try{await post("/api/news/like",{id:Number(b.dataset.newsLike)});await loadNews()}catch(e){toast(e.message)}});
+  document.querySelectorAll("[data-news-comment]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();const input=f.querySelector("input[name=content]");try{await post("/api/news/comments",{id:Number(f.dataset.newsComment),content:input.value});await loadNews()}catch(err){toast(err.message)}});
  }catch(e){toast("Не удалось загрузить новости: "+e.message)}
 }
 
