@@ -1405,9 +1405,9 @@ async function handle(request, env) {
       const result=await run(db,"INSERT OR IGNORE INTO media_referrals(partner_uid,referred_uid) VALUES(?,?)",inviterUid,uid);
       if(!result.meta?.changes)return response({ok:true,already_claimed:true});
     }
-    await addCoins(db,inviterUid,10,"Бонус за приглашённого игрока");
-    await addCoins(db,uid,10,"Бонус за регистрацию по приглашению");
-    return response({ok:true,reward:10});
+    await addCoins(db,inviterUid,20,"Бонус за приглашённого игрока");
+    await addCoins(db,uid,20,"Бонус за регистрацию по приглашению");
+    return response({ok:true,reward:20});
   }
   if(path==="/api/media/apply"&&method==="POST"){
     const data=await body(request),social=String(data.social_url||"").trim().slice(0,500),about=String(data.about||"").trim().slice(0,1500);
