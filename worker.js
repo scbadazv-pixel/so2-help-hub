@@ -173,6 +173,20 @@ async function run(db, sql, ...values) {
   return db.prepare(sql).bind(...values).run();
 }
 
+async function ensureGroupChatTable(db) {
+  // D1 schema used by the original chat table has an outdated CHECK for room names.
+  // Copy the history with its original IDs into a compatible table.
+  await run(db, `CREATE TABLE IF NOT EXISTS group_chat_messages_v2 (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    room TEXT NOT NULL,
+    uid TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
+  await run(db, `INSERT OR IGNORE INTO group_chat_messages_v2 (id,room,uid,content,created_at)
+    SELECT id,room,uid,content,created_at FROM group_chat_messages`);
+}
+
 async function ensureChatExtras(db) {
   await run(db, `CREATE TABLE IF NOT EXISTS chat_message_meta (
     chat_type TEXT NOT NULL, message_id INTEGER NOT NULL,
@@ -963,15 +977,15 @@ async function handle(request, env) {
   // УВЕДОМЛЕНИЯ
   if(path==="/api/notifications"&&method==="GET"){const notifications=await all(db,"SELECT id,title,body,created_at,read_at FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 30",uid);return response({ok:true,notifications});}
   // ТРИ ОБЩИХ ЧАТА
-  if(path==="/api/group-chats"&&method==="GET"){const room=String(url.searchParams.get("room")||"general");if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);return response({ok:true,messages:await decorateChatMessages(db,"group",messages.reverse(),uid)});}
-  if(path==="/api/group-chats"&&method==="POST"){const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room):null;if(replyId&&!original)return error("Сообщение для ответа не найдено",404);const result=await run(db,"INSERT INTO group_chat_messages(room,uid,content) VALUES(?,?,?)",room,uid,content);const messageId=Number(result.meta?.last_row_id||0);if(original)await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});return response({ok:true});}
+  if(path==="/api/group-chats"&&method==="GET"){await ensureGroupChatTable(db);const room=String(url.searchParams.get("room")||"general");if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);return response({ok:true,messages:await decorateChatMessages(db,"group",messages.reverse(),uid)});}
+  if(path==="/api/group-chats"&&method==="POST"){await ensureGroupChatTable(db);const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room):null;if(replyId&&!original)return error("Сообщение для ответа не найдено",404);const result=await run(db,"INSERT INTO group_chat_messages_v2(room,uid,content) VALUES(?,?,?)",room,uid,content);const messageId=Number(result.meta?.last_row_id||0);if(original)await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});return response({ok:true});}
 
   if(path==="/api/chat/reaction"&&method==="POST"){
     await ensureChatExtras(db);
     const data=await body(request),type=String(data.chat_type||""),messageId=Number(data.message_id),reaction=String(data.reaction||"");
     const allowed=["👍","❤️","😂","🔥","😮","👏"];
     if(!messageId||!allowed.includes(reaction)||!["group","clan","custom"].includes(type))return error("Некорректная реакция");
-    if(type==="group"){const room=String(data.room||"");if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room)||!await one(db,"SELECT id FROM group_chat_messages WHERE id=? AND room=?",messageId,room))return error("Сообщение не найдено",404);}
+    if(type==="group"){await ensureGroupChatTable(db);const room=String(data.room||"");if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room)||!await one(db,"SELECT id FROM group_chat_messages_v2 WHERE id=? AND room=?",messageId,room))return error("Сообщение не найдено",404);}
     if(type==="clan"){const member=await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",uid);if(!member||!await one(db,"SELECT id FROM clan_chat_messages WHERE id=? AND clan_id=?",messageId,member.clan_id))return error("Сообщение не найдено",404);}
     if(type==="custom"){const id=Number(data.chat_id),member=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);if(!member||!await one(db,"SELECT id FROM custom_chat_messages WHERE id=? AND chat_id=?",messageId,id))return error("Сообщение не найдено",404);}
     const existing=await one(db,"SELECT reaction FROM chat_message_reactions WHERE chat_type=? AND message_id=? AND uid=?",type,messageId,uid);
