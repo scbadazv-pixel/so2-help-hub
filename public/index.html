@@ -239,6 +239,57 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 </style>
 <style>
 .wallet-main-card{padding:22px}.wallet-balance-line{display:flex;align-items:baseline;gap:9px}.wallet-balance-line strong{font-size:38px}.wallet-balance-line span{color:var(--muted)}.wallet-ruble-value{font-size:20px;margin:6px 0 17px}.wallet-ruble-value b{font-size:25px}.wallet-withdraw-open{width:100%;margin-top:5px}.wallet-modal{position:fixed;inset:0;z-index:10020;background:#050610c9;display:flex;align-items:center;justify-content:center;padding:14px}.wallet-modal.hidden{display:none}.wallet-modal-sheet{width:min(100%,480px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px #0008}.wallet-modal-sheet h2{margin:0}.wallet-modal-close{width:36px;height:36px;border-radius:10px;font-size:25px;background:var(--panel2);color:var(--text)}.wallet-payout-preview{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin:9px 0 14px}.wallet-payout-preview strong{font-size:21px}.wallet-modal-sheet label{display:block;font-weight:700;margin:12px 0 5px}.wallet-modal-sheet input,.wallet-modal-sheet select{margin:0}.wallet-modal-sheet .btn{width:100%;margin-top:14px}
+
+/* Clan photo picker: keep the image and the "change photo" label inside one exact frame. */
+.clan-cover .clan-photo-picker{
+  position:relative;
+  display:block;
+  width:clamp(104px,30%,170px);
+  height:124px;
+  flex:0 0 clamp(104px,30%,170px);
+  box-sizing:border-box;
+  overflow:hidden;
+  padding:0;
+  margin:0;
+  line-height:0;
+  border:1px solid #ffffff45;
+  border-radius:13px;
+  background:linear-gradient(135deg,#252b40,#111827);
+  box-shadow:0 8px 24px #0005;
+  vertical-align:top;
+}
+.clan-cover .clan-photo-picker .clan-cover-photo{
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  object-fit:cover;
+}
+.clan-cover .clan-photo-picker:after{
+  left:0;
+  right:0;
+  bottom:0;
+  box-sizing:border-box;
+  display:block;
+  width:100%;
+  margin:0;
+  padding:8px 4px;
+  line-height:1.2;
+  border-radius:0 0 12px 12px;
+}
+@media(max-width:480px){
+  .clan-cover .clan-photo-picker{
+    width:108px;
+    height:108px;
+    flex-basis:108px;
+  }
+}
 </style>
 </head>
 <body>
