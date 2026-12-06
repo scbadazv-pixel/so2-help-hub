@@ -363,11 +363,11 @@ async function handle(request, env) {
     }
     if(kind==="withdrawals"){
       await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
-      const items=await all(db,"SELECT w.id,w.uid,w.amount,w.status,w.created_at,u.username FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid WHERE w.status IN ('approved','completed','paid','success') ORDER BY w.id DESC LIMIT 100");
+      const items=await all(db,"SELECT w.amount,w.created_at,u.username,u.photo_url FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid WHERE w.status IN ('approved','completed','paid','success') ORDER BY w.id DESC LIMIT 100");
       return response({ok:true,kind,items});
     }
     if(kind==="clans"){
-      const items=await all(db,"SELECT c.*,u.username AS owner_username,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c LEFT JOIN users u ON u.uid=c.owner_uid ORDER BY c.id DESC LIMIT 100");
+      const items=await all(db,"SELECT c.name,c.created_at,u.username AS owner_username,u.photo_url AS owner_photo_url,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c LEFT JOIN users u ON u.uid=c.owner_uid ORDER BY c.id DESC LIMIT 100");
       return response({ok:true,kind,items});
     }
     return error("Неизвестный раздел",400);
