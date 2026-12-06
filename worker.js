@@ -286,6 +286,13 @@ async function addCoins(db, uid, amount, description, type = "credit") {
   ]);
 }
 
+async function ensureNewsEngagement(db) {
+  await run(db, "CREATE TABLE IF NOT EXISTS news_likes (id INTEGER PRIMARY KEY AUTOINCREMENT, news_id INTEGER NOT NULL, uid TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(news_id, uid))");
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_news_likes_news ON news_likes(news_id)");
+  await run(db, "CREATE TABLE IF NOT EXISTS news_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, news_id INTEGER NOT NULL, uid TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_news_comments_news ON news_comments(news_id, id)");
+}
+
 async function handle(request, env) {
   if (request.method === "OPTIONS") {
     return new Response(null, {
@@ -474,15 +481,43 @@ async function handle(request, env) {
   // НОВОСТИ
 
   if (path === "/api/news" && method === "GET") {
+    await ensureNewsEngagement(db);
     const news = await all(db, `
-      SELECT id, title, content, content AS body, image_url, author, created_at
-      FROM news
-      WHERE active = 1
-      ORDER BY id DESC
-      LIMIT 50
+      SELECT n.id, n.title, n.content, n.content AS body, n.image_url, n.author, n.created_at,
+        (SELECT COUNT(*) FROM news_likes l WHERE l.news_id=n.id) AS likes,
+        (SELECT COUNT(*) FROM news_comments c WHERE c.news_id=n.id) AS comments_count,
+        EXISTS(SELECT 1 FROM news_likes l WHERE l.news_id=n.id AND l.uid=?) AS liked
+      FROM news n WHERE n.active = 1 ORDER BY n.id DESC LIMIT 50
+    `, uid);
+    const comments = await all(db, `
+      SELECT c.id,c.news_id,c.content,c.created_at,u.username
+      FROM news_comments c JOIN users u ON u.uid=c.uid
+      JOIN news n ON n.id=c.news_id WHERE n.active=1
+      ORDER BY c.id DESC LIMIT 500
     `);
+    return response({ok:true,news,comments});
+  }
 
-    return response({ ok: true, news });
+  if (path === "/api/news/like" && method === "POST") {
+    await ensureNewsEngagement(db);
+    const data=await body(request), id=Number(data.id);
+    if(!Number.isInteger(id)||id<1) return error("Некорректная новость");
+    if(!await one(db,"SELECT id FROM news WHERE id=? AND active=1",id)) return error("Новость не найдена",404);
+    const existing=await one(db,"SELECT id FROM news_likes WHERE news_id=? AND uid=?",id,uid);
+    if(existing) await run(db,"DELETE FROM news_likes WHERE news_id=? AND uid=?",id,uid);
+    else await run(db,"INSERT OR IGNORE INTO news_likes(news_id,uid) VALUES(?,?)",id,uid);
+    const count=await one(db,"SELECT COUNT(*) AS count FROM news_likes WHERE news_id=?",id);
+    return response({ok:true,liked:!existing,likes:Number(count?.count||0)});
+  }
+
+  if (path === "/api/news/comments" && method === "POST") {
+    await ensureNewsEngagement(db);
+    const data=await body(request),id=Number(data.id),content=String(data.content||"").trim().slice(0,1000);
+    if(!Number.isInteger(id)||id<1) return error("Некорректная новость");
+    if(!content) return error("Напиши комментарий");
+    if(!await one(db,"SELECT id FROM news WHERE id=? AND active=1",id)) return error("Новость не найдена",404);
+    await run(db,"INSERT INTO news_comments(news_id,uid,content) VALUES(?,?,?)",id,uid,content);
+    return response({ok:true});
   }
 
   // РЕЙТИНГ
