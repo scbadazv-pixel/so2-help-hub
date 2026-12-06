@@ -507,6 +507,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 (function(){
   var finished=false;
   var startupTimer=null;
+  window.__ghostplayStage="ожидание загрузки Firebase SDK";
   function showFailure(message){
     if(finished)return;
     finished=true;
@@ -522,7 +523,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
   }
   window.addEventListener("error",function(e){
     if(e.target&&e.target.tagName==="SCRIPT"&&e.target.type==="module"){
-      showFailure("Не загрузился модуль GhostPlay/Firebase. Проверь интернет, отключи блокировщик контента и обнови страницу.");
+      showFailure("Не загрузился модуль GhostPlay/Firebase. Проверь интернет или блокировщик контента.");
+    } else if(e.message){
+      showFailure("Ошибка JavaScript на этапе \""+window.__ghostplayStage+"\": "+e.message);
     }
   },true);
   window.addEventListener("unhandledrejection",function(e){
@@ -530,7 +533,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     if(reason)showFailure("Ошибка запуска GhostPlay: "+(reason.message||String(reason)));
   });
   startupTimer=setTimeout(function(){
-    showFailure("GhostPlay не завершил запуск за 20 секунд. Возможно, зависла проверка авторизации или ответ сервера. Обнови страницу; если ошибка повторится, пришли этот текст.");
+    showFailure("GhostPlay остановился на этапе: "+window.__ghostplayStage+". Это диагностическое сообщение поможет точно найти причину.");
   },20000);
   window.__ghostplayStarted=function(){finished=true;if(startupTimer)clearTimeout(startupTimer);};
 })();
@@ -555,9 +558,12 @@ const firebaseConfig={
 };
 
 const $=id=>document.getElementById(id);
+window.__ghostplayStage="инициализация Firebase";
 const appFirebase=initializeApp(firebaseConfig);
-// Avoid IndexedDB initialization stalls in Safari; persist in browser storage with an in-memory fallback.
+window.__ghostplayStage="инициализация Firebase Auth";
+// Safari-safe persistence: use browser storage, then fall back to memory.
 const auth=initializeAuth(appFirebase,{persistence:[browserLocalPersistence,inMemoryPersistence]});
+window.__ghostplayStage="Firebase Auth создан, ожидаем проверку входа";
 const provider=new GoogleAuthProvider();
  const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral&&$("authReferralCode"))$("authReferralCode").value=queryReferral;
 provider.setCustomParameters({prompt:"select_account"});
@@ -661,6 +667,7 @@ $("emailAuthBtn").onclick=async()=>{const email=$("authEmail").value.trim(),pass
 $("logoutBtn").onclick=()=>signOut(auth);
 
 onAuthStateChanged(auth,async user=>{
+ window.__ghostplayStage="состояние входа получено";
  currentUser=user;
  if(!user){
   me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("siteSplash").classList.add("hidden");
