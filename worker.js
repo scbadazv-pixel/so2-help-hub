@@ -351,6 +351,28 @@ async function handle(request, env) {
   const uid = auth.identity.uid;
   const user = auth.user;
 
+  if (path === "/api/community/details" && method === "GET") {
+    const kind=String(url.searchParams.get("kind")||"online");
+    if(kind==="online"){
+      const users=await all(db,"SELECT uid,username,photo_url,last_seen,created_at FROM users WHERE last_seen>=datetime('now','-90 seconds') AND is_banned=0 ORDER BY last_seen DESC LIMIT 100");
+      return response({ok:true,kind,items:users});
+    }
+    if(kind==="registered"){
+      const users=await all(db,"SELECT uid,username,photo_url,created_at FROM users ORDER BY created_at DESC LIMIT 100");
+      return response({ok:true,kind,items:users});
+    }
+    if(kind==="withdrawals"){
+      await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const items=await all(db,"SELECT w.id,w.uid,w.amount,w.status,w.created_at,u.username FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid WHERE w.status IN ('approved','completed','paid','success') ORDER BY w.id DESC LIMIT 100");
+      return response({ok:true,kind,items});
+    }
+    if(kind==="clans"){
+      const items=await all(db,"SELECT c.*,u.username AS owner_username,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c LEFT JOIN users u ON u.uid=c.owner_uid ORDER BY c.id DESC LIMIT 100");
+      return response({ok:true,kind,items});
+    }
+    return error("Неизвестный раздел",400);
+  }
+
   if (path === "/api/heartbeat" && method === "POST") {
     await run(
       db,
