@@ -548,21 +548,10 @@ async function handle(request, env) {
   }
   if (path === "/api/clans" && method === "POST") {
     const data = await body(request);
-    const description = String(data.description || "").trim();
-
-    if (name.length < 3 || name.length > 32) {
-      return error("Название клана должно быть от 3 до 32 символов");
-    }
-
-    const existing = await one(
-      db,
-      "SELECT clan_id FROM clan_members WHERE uid = ?",
-      uid
-    );
-
-    if (existing) {
-      return error("Ты уже состоишь в клане");
-    }
+    const name = "GHOST PLAY";
+    const description = String(data.description || "").trim().slice(0,1000);
+    const existing = await one(db, "SELECT clan_id FROM clan_members WHERE uid = ?", uid);
+    if (existing) return error("Ты уже состоишь в клане. Сначала покинь его.");
 
     const result = await run(
       db,
@@ -653,6 +642,26 @@ async function handle(request, env) {
     await run(db, "DELETE FROM clan_chat_messages WHERE clan_id=?", membership.clan_id);
     await run(db, "DELETE FROM clan_members WHERE clan_id=?", membership.clan_id);
     await run(db, "DELETE FROM clans WHERE id=?", membership.clan_id);
+    return response({ok:true});
+  }
+
+  if (path === "/api/clans/leave" && method === "POST") {
+    const membership = await one(db, "SELECT clan_id,role FROM clan_members WHERE uid=?", uid);
+    if (!membership) return error("Ты не состоишь в клане", 403);
+    if (membership.role === "owner") {
+      const successor = await one(db, "SELECT uid FROM clan_members WHERE clan_id=? AND uid<>? ORDER BY joined_at ASC, uid ASC LIMIT 1", membership.clan_id, uid);
+      if (successor) {
+        await run(db, "UPDATE clan_members SET role='owner' WHERE clan_id=? AND uid=?", membership.clan_id, successor.uid);
+        await run(db, "UPDATE clan_members SET role='member' WHERE clan_id=? AND uid=?", membership.clan_id, uid);
+      } else {
+        await run(db, "DELETE FROM clan_posts WHERE clan_id=?", membership.clan_id);
+        await run(db, "DELETE FROM clan_chat_messages WHERE clan_id=?", membership.clan_id);
+        await run(db, "DELETE FROM clan_members WHERE clan_id=?", membership.clan_id);
+        await run(db, "DELETE FROM clans WHERE id=?", membership.clan_id);
+        return response({ok:true,dissolved:true});
+      }
+    }
+    await run(db, "DELETE FROM clan_members WHERE clan_id=? AND uid=?", membership.clan_id, uid);
     return response({ok:true});
   }
 
