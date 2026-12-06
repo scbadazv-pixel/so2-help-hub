@@ -518,7 +518,6 @@ async function handle(request, env) {
   }
   if (path === "/api/clans" && method === "POST") {
     const data = await body(request);
-    const name = String(data.name || "").trim();
     const description = String(data.description || "").trim();
 
     if (name.length < 3 || name.length > 32) {
@@ -567,8 +566,7 @@ async function handle(request, env) {
     const description = String(data.description || "").trim().slice(0,1000);
     const recruitment = data.recruitment_open ? 1 : 0;
     const socials = Array.isArray(data.socials) ? data.socials.map(x=>String(x||"").trim()).filter(x=>/^https:\/\//i.test(x)).slice(0,5) : [];
-    if (name.length < 3 || name.length > 32) return error("Название клана должно быть от 3 до 32 символов");
-    await run(db, "UPDATE clans SET name=?,tag=?,description=?,recruitment_open=?,socials_json=? WHERE id=?", name,tag,description,recruitment,JSON.stringify(socials),membership.clan_id);
+    await run(db, "UPDATE clans SET name=?,tag=?,description=?,recruitment_open=?,socials_json=? WHERE id=?", "GHOST PLAY",tag,description,recruitment,JSON.stringify(socials),membership.clan_id);
     return response({ok:true});
   }
   if (path === "/api/clans/me" && method === "GET") {
