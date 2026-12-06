@@ -368,9 +368,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
       <button type="button" class="home-stat home-stat-click" data-community-stat="clans"><span>Кланов создано</span><strong id="statClans">0</strong><small>Список кланов и лидеров</small></button>
      </div>
      <div class="home-section-title"><h2>Рейтинг GhostPlay</h2><button class="btn secondary" data-page="rating">Весь рейтинг →</button></div>
-     <div class="grid home-rating-grid">
-      <div class="card"><div class="row space"><h2>🏆 Топ игроков</h2><button class="btn secondary" data-page="rating">Все →</button></div><div id="homeTopPlayers" class="empty">Загрузка...</div></div>
-      <div class="card"><div class="row space"><h2>🛡️ Топ кланов</h2><button class="btn secondary" data-page="rating" data-rating-tab="clans">Все →</button></div><div id="homeTopClans" class="empty">Загрузка...</div></div>
+     <div class="home-rating-stack">
+      <div class="card home-ranking-card"><div class="row space"><h2>🏆 Топ-3 игроков</h2><button type="button" class="btn secondary" id="toggleHomePlayers">Развернуть</button></div><div id="homeTopPlayers" class="empty">Загрузка...</div></div>
+      <div class="card home-ranking-card"><div class="row space"><h2>🛡️ Топ-3 кланов</h2><button type="button" class="btn secondary" id="toggleHomeClans">Развернуть</button></div><div id="homeTopClans" class="empty">Загрузка...</div></div>
      </div>
      <div class="home-section-title"><h2>Battle Pass</h2><button class="btn secondary" data-page="battlepass">К заданиям →</button></div>
      <div class="home-pass">
@@ -963,13 +963,24 @@ async function loadRating(){
   document.querySelectorAll("[data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
  }catch(e){toast(e.message)}
 }
+let homePlayerRanking=[],homeClanRanking=[],homePlayersExpanded=false,homeClansExpanded=false;
+function renderHomeRankings(){
+ const players=homePlayersExpanded?homePlayerRanking:homePlayerRanking.slice(0,3);
+ const clans=homeClansExpanded?homeClanRanking:homeClanRanking.slice(0,3);
+ $("homeTopPlayers").innerHTML=players.map((p,i)=>`<div class="item row space"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(p.photo_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(p.username||"Игрок")}</b><div class="muted small">${esc(p.elo??500)} Elo · ${esc(p.wins??0)} побед</div></div></div><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div>`).join("")||"Пока нет игроков";
+ $("homeTopClans").innerHTML=clans.map((cl,i)=>`<button type="button" class="item row space" data-view-clan="${esc(cl.id)}" style="width:100%;text-align:left;color:inherit"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(cl.image_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(cl.name||"Клан")}</b><div class="muted small">${Math.round(Number(cl.avg_elo||0))} среднего Elo · ${esc(cl.members||0)} участников</div></div></div><span class="pill">${esc(cl.wins||0)} побед</span></button>`).join("")||"Пока нет кланов";
+ $("toggleHomePlayers").textContent=homePlayersExpanded?"← Назад":"Развернуть";
+ $("toggleHomeClans").textContent=homeClansExpanded?"← Назад":"Развернуть";
+ document.querySelectorAll("#homeTopPlayers [data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
+ document.querySelectorAll("#homeTopClans [data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
+}
+$("toggleHomePlayers").onclick=()=>{homePlayersExpanded=!homePlayersExpanded;renderHomeRankings()};
+$("toggleHomeClans").onclick=()=>{homeClansExpanded=!homeClansExpanded;renderHomeRankings()};
 async function loadHomeRatings(){
  try{
   const [d,c]=await Promise.all([api("/api/leaderboard"),api("/api/clans/leaderboard")]);
-  $("homeTopPlayers").innerHTML=(d.leaderboard||[]).slice(0,3).map((p,i)=>`<div class="item row space"><div><b>${i+1}. ${esc(p.username||"Игрок")}</b><div class="muted small">${esc(p.elo??500)} Elo</div></div><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div>`).join("")||"Пока нет игроков";
-  $("homeTopClans").innerHTML=(c.clans||[]).slice(0,3).map((cl,i)=>`<button type="button" class="item row space" data-view-clan="${esc(cl.id)}" style="width:100%;text-align:left;color:inherit"><div><b>${i+1}. ${esc(cl.name||"Клан")}</b><div class="muted small">${Math.round(Number(cl.avg_elo||0))} среднего Elo</div></div><span class="pill">${esc(cl.members||0)} уч.</span></button>`).join("")||"Пока нет кланов";
-  document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
-  document.querySelectorAll("[data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
+  homePlayerRanking=d.leaderboard||[];homeClanRanking=c.clans||[];
+  homePlayersExpanded=false;homeClansExpanded=false;renderHomeRankings();
  }catch(e){toast(e.message)}
 }
 function addClanSocialRow(value){const box=$("clanEditSocials");if(!box||box.children.length>=5)return;const row=document.createElement("div");row.className="clan-edit-social-row";const input=document.createElement("input");input.type="url";input.placeholder="https://...";input.value=value||"";input.maxLength=500;const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="×";remove.onclick=()=>row.remove();row.append(input,remove);box.append(row)}
