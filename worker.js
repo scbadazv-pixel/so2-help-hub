@@ -652,9 +652,11 @@ async function handle(request, env) {
     if (!membership) return error("Ты не состоишь в клане", 403);
     const data = await body(request), content = String(data.content || "").trim();
     if (!content || content.length > 1000) return error("Сообщение должно быть от 1 до 1000 символов");
+    const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM clan_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.clan_id=?",replyId,membership.clan_id):null;
+    if(replyId&&!original)return error("Сообщение для ответа не найдено",404);
     const result=await run(db, "INSERT INTO clan_chat_messages(clan_id,uid,content) VALUES(?,?,?)", membership.clan_id, uid, content);
-    const messageId=Number(result.meta?.last_row_id||0),replyId=Number(data.reply_to_id||0);
-    if(replyId){const original=await one(db,"SELECT m.id,m.content,u.username FROM clan_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.clan_id=?",replyId,membership.clan_id);if(!original)return error("Сообщение для ответа не найдено",404);await saveChatReply(db,"clan",messageId,{id:original.id,username:original.username,content:original.content});}
+    const messageId=Number(result.meta?.last_row_id||0);
+    if(original)await saveChatReply(db,"clan",messageId,{id:original.id,username:original.username,content:original.content});
     return response({ok:true});
   }
   if (path === "/api/clans/posts" && method === "POST") {
@@ -863,7 +865,8 @@ async function handle(request, env) {
     const chats = await all(db, `
       SELECT c.id,c.name,c.avatar_data,c.invite_token,c.owner_uid,c.created_at,
         (SELECT COUNT(*) FROM custom_chat_members m WHERE m.chat_id=c.id) AS members,
-        (SELECT content FROM custom_chat_messages x WHERE x.chat_id=c.id ORDER BY x.id DESC LIMIT 1) AS last_message
+        (SELECT content FROM custom_chat_messages x WHERE x.chat_id=c.id ORDER BY x.id DESC LIMIT 1) AS last_message,
+        (SELECT created_at FROM custom_chat_messages x WHERE x.chat_id=c.id ORDER BY x.id DESC LIMIT 1) AS last_message_at
       FROM custom_chat_members mine
       JOIN custom_chats c ON c.id=mine.chat_id
       WHERE mine.uid=?
@@ -949,9 +952,11 @@ async function handle(request, env) {
     const member=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
     if(!member) return error("Ты не состоишь в этой беседе",403);
     if(!content||content.length>1000) return error("Сообщение должно быть от 1 до 1000 символов");
+    const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM custom_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.chat_id=?",replyId,id):null;
+    if(replyId&&!original)return error("Сообщение для ответа не найдено",404);
     const result=await run(db,"INSERT INTO custom_chat_messages(chat_id,uid,content) VALUES(?,?,?)",id,uid,content);
-    const messageId=Number(result.meta?.last_row_id||0),replyId=Number(data.reply_to_id||0);
-    if(replyId){const original=await one(db,"SELECT m.id,m.content,u.username FROM custom_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.chat_id=?",replyId,id);if(!original)return error("Сообщение для ответа не найдено",404);await saveChatReply(db,"custom",messageId,{id:original.id,username:original.username,content:original.content});}
+    const messageId=Number(result.meta?.last_row_id||0);
+    if(original)await saveChatReply(db,"custom",messageId,{id:original.id,username:original.username,content:original.content});
     return response({ok:true});
   }
 
@@ -959,7 +964,7 @@ async function handle(request, env) {
   if(path==="/api/notifications"&&method==="GET"){const notifications=await all(db,"SELECT id,title,body,created_at,read_at FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 30",uid);return response({ok:true,notifications});}
   // ТРИ ОБЩИХ ЧАТА
   if(path==="/api/group-chats"&&method==="GET"){const room=String(url.searchParams.get("room")||"general");if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);return response({ok:true,messages:await decorateChatMessages(db,"group",messages.reverse(),uid)});}
-  if(path==="/api/group-chats"&&method==="POST"){const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");const result=await run(db,"INSERT INTO group_chat_messages(room,uid,content) VALUES(?,?,?)",room,uid,content);const messageId=Number(result.meta?.last_row_id||0),replyId=Number(data.reply_to_id||0);if(replyId){const original=await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room);if(!original)return error("Сообщение для ответа не найдено",404);await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});}return response({ok:true});}
+  if(path==="/api/group-chats"&&method==="POST"){const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room):null;if(replyId&&!original)return error("Сообщение для ответа не найдено",404);const result=await run(db,"INSERT INTO group_chat_messages(room,uid,content) VALUES(?,?,?)",room,uid,content);const messageId=Number(result.meta?.last_row_id||0);if(original)await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});return response({ok:true});}
 
   if(path==="/api/chat/reaction"&&method==="POST"){
     await ensureChatExtras(db);
