@@ -397,9 +397,28 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
    <section class="page" id="page-wallet">
     <h1>Кошелёк</h1>
-    <div class="card"><p class="muted">Твой баланс</p><h1 id="walletCoins">0 GC</h1><p class="muted">Единая валюта GhostPlay — GC Points.</p><p><b>Курс:</b> 50 GC Points = 1 рубль.</p></div>
+    <div class="card wallet-main-card">
+     <p class="muted">Ваш баланс</p><div class="wallet-balance-line"><strong id="walletCoins">0</strong><span>коинов</span></div>
+     <p class="wallet-ruble-value">= <b id="walletRubles">0,00 ₽</b></p>
+     <p class="muted">50 коинов = 1 ₽</p>
+     <button class="btn wallet-withdraw-open" id="openWalletWithdraw">₽ Вывести в рубли</button>
+    </div>
     <div class="card"><h2>История операций</h2><div id="transactionsList" class="empty">Загрузка...</div></div>
    </section>
+   <div class="wallet-modal hidden" id="walletWithdrawModal" role="dialog" aria-modal="true" aria-labelledby="walletWithdrawTitle">
+    <div class="wallet-modal-sheet">
+     <div class="row space"><h2 id="walletWithdrawTitle">₽ Вывод в рубли</h2><button class="wallet-modal-close" id="closeWalletWithdraw" type="button" aria-label="Закрыть">×</button></div>
+     <p class="muted small">От 500 до 10 000 коинов за заявку. Лимит — 10 000 коинов в месяц. Сумма должна быть кратна 10.</p>
+     <label for="withdrawCoins">Сколько коинов</label><input id="withdrawCoins" type="number" inputmode="numeric" min="500" max="10000" step="10" placeholder="Например, 500">
+     <div class="wallet-payout-preview">К получению <strong id="withdrawRubles">0 ₽</strong></div>
+     <label>Как получить</label>
+     <select id="withdrawMethod"><option value="sbp">СБП (по номеру телефона)</option><option value="card">Банковская карта РФ</option></select>
+     <label id="withdrawDetailsLabel" for="withdrawDetails">Номер телефона для СБП</label><input id="withdrawDetails" type="text" autocomplete="off" placeholder="+7 900 000-00-00">
+     <p class="muted small" id="withdrawLimitHint">Доступно для вывода в этом месяце: загрузка...</p>
+     <button class="btn block" id="submitWalletWithdraw">Отправить заявку</button>
+     <p class="muted small">Заявка будет отправлена администрации на проверку.</p>
+    </div>
+   </div>
 
    <section class="page" id="page-news">
     <h1>Новости</h1><div id="newsList"></div>
@@ -1051,10 +1070,27 @@ $("copyMyReferralLink").onclick=async()=>{try{await navigator.clipboard.writeTex
 $("copyMyReferralCode").onclick=async()=>{try{await navigator.clipboard.writeText($("myReferralCode").value);toast("Код скопирован")}catch{toast("Не удалось скопировать код")}};
 async function loadWallet(){
  try{
-  const d=await api("/api/wallet");setText("walletCoins",(d.balance??0)+" GC");setText("homeCoins",d.balance??0);setText("profilePoints",d.balance??0);
+  const d=await api("/api/wallet"),balance=Number(d.balance??0);
+  setText("walletCoins",balance.toLocaleString("ru-RU"));setText("walletRubles",(balance/50).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");
+  setText("homeCoins",balance);setText("profilePoints",balance);
+  setText("withdrawLimitHint","Доступно для вывода в этом месяце: "+Number(d.monthlyRemaining??10000).toLocaleString("ru-RU")+" коинов");
   $("transactionsList").innerHTML=(d.transactions||[]).map(t=>`<div class="item row space"><div><b>${esc(t.description)}</b><p class="muted small">${date(t.created_at)}</p></div><b>${Number(t.amount)>0?"+":""}${esc(t.amount)} GC</b></div>`).join("")||"Операций пока нет";
  }catch(e){toast(e.message)}
 }
+function updateWithdrawPreview(){const n=Math.max(0,Math.floor(Number($("withdrawCoins").value)||0));setText("withdrawRubles",(n/50).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");}
+$("openWalletWithdraw").onclick=async()=>{$("walletWithdrawModal").classList.remove("hidden");await loadWallet();};
+$("closeWalletWithdraw").onclick=()=>$("walletWithdrawModal").classList.add("hidden");
+$("walletWithdrawModal").addEventListener("click",e=>{if(e.target===$("walletWithdrawModal"))$("walletWithdrawModal").classList.add("hidden")});
+$("withdrawCoins").addEventListener("input",updateWithdrawPreview);
+$("withdrawMethod").onchange=()=>{const sbp=$("withdrawMethod").value==="sbp";setText("withdrawDetailsLabel",sbp?"Номер телефона для СБП":"Номер банковской карты РФ");$("withdrawDetails").placeholder=sbp?"+7 900 000-00-00":"0000 0000 0000 0000";$("withdrawDetails").value="";};
+$("submitWalletWithdraw").onclick=async()=>{
+ const amount=Number($("withdrawCoins").value),method=$("withdrawMethod").value,details=$("withdrawDetails").value.trim(),button=$("submitWalletWithdraw");
+ if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0){toast("Укажи от 500 до 10 000 коинов, кратно 10");return;}
+ if(!details){toast("Укажи реквизиты для получения");return;}
+ button.disabled=true;
+ try{await post("/api/wallet/withdraw",{amount,method,details});toast("Заявка на вывод отправлена");$("walletWithdrawModal").classList.add("hidden");$("withdrawCoins").value="";$("withdrawDetails").value="";updateWithdrawPreview();await loadWallet();}
+ catch(e){toast(e.message);}finally{button.disabled=false;}
+};
 async function loadMedia(){
  try{
   const d=await api("/api/media/me"),a=d.application;
@@ -1389,3 +1425,7 @@ $("createTaskBtn").onclick=async()=>{
 </script>
 </body>
 </html>
+
+<style>
+.wallet-main-card{padding:22px}.wallet-balance-line{display:flex;align-items:baseline;gap:9px}.wallet-balance-line strong{font-size:38px}.wallet-balance-line span{color:var(--muted)}.wallet-ruble-value{font-size:20px;margin:6px 0 17px}.wallet-ruble-value b{font-size:25px}.wallet-withdraw-open{width:100%;margin-top:5px}.wallet-modal{position:fixed;inset:0;z-index:10020;background:#050610c9;display:flex;align-items:center;justify-content:center;padding:14px}.wallet-modal.hidden{display:none}.wallet-modal-sheet{width:min(100%,480px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px #0008}.wallet-modal-sheet h2{margin:0}.wallet-modal-close{width:36px;height:36px;border-radius:10px;font-size:25px;background:var(--panel2);color:var(--text)}.wallet-payout-preview{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin:9px 0 14px}.wallet-payout-preview strong{font-size:21px}.wallet-modal-sheet label{display:block;font-weight:700;margin:12px 0 5px}.wallet-modal-sheet input,.wallet-modal-sheet select{margin:0}.wallet-modal-sheet .btn{width:100%;margin-top:14px}
+</style>
