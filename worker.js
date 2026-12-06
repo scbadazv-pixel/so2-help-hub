@@ -670,6 +670,25 @@ async function handle(request, env) {
 
   // КЛАНЫ
 
+  if (path === "/api/clans/leaderboard" && method === "GET") {
+    const clans = await all(db, `
+      SELECT c.id,c.name,c.tag,c.image_url,c.owner_uid,
+        u.username AS owner_username,u.photo_url AS owner_photo_url,
+        COUNT(cm.uid) AS members,
+        COALESCE(AVG(u2.elo),500) AS avg_elo,
+        COALESCE(SUM(u2.wins),0) AS wins,
+        COALESCE(SUM(u2.losses),0) AS losses
+      FROM clans c
+      LEFT JOIN users u ON u.uid=c.owner_uid
+      LEFT JOIN clan_members cm ON cm.clan_id=c.id
+      LEFT JOIN users u2 ON u2.uid=cm.uid
+      GROUP BY c.id
+      ORDER BY avg_elo DESC,wins DESC,members DESC
+      LIMIT 100
+    `);
+    return response({ok:true,clans});
+  }
+
   if (path === "/api/clans/public" && method === "GET") {
     const clanID = Number(url.searchParams.get("id"));
     if (!Number.isInteger(clanID) || clanID < 1) return error("Клан не найден", 404);
