@@ -833,7 +833,7 @@ async function openCommunityStats(kind){
     content.innerHTML=renderPlayers(items);
    }
   }else if(kind==="withdrawals"){
-   content.innerHTML=items.map(x=>'<div class="item row space"><div class="row"><img class="avatar" src="'+esc(x.photo_url||"")+'" onerror="this.style.visibility=\'hidden\'" alt=""><div><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">Вывод одобрен · '+esc(communityDate(x.created_at))+'</div></div></div><b>'+(Number(x.amount)/20).toLocaleString("ru-RU")+' ₽</b></div>').join("")||"Одобренных выводов пока нет";
+   content.innerHTML=items.map(x=>'<button type="button" class="item row space" data-view-player="'+esc(x.uid)+'" style="width:100%;text-align:left;color:inherit"><div class="row"><img class="avatar" src="'+esc(x.photo_url||"")+'" onerror="this.style.visibility=\'hidden\'" alt=""><div><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">Вывод одобрен · '+esc(communityDate(x.created_at))+'</div></div></div><b>'+(Number(x.amount)/20).toLocaleString("ru-RU")+' ₽</b></button>').join("")||"Одобренных выводов пока нет";
   }else{
    content.innerHTML=items.map(x=>'<button type="button" class="item" data-view-clan="'+esc(x.id)+'" style="width:100%;text-align:left;color:inherit"><div class="row"><img class="avatar" src="'+esc(x.owner_photo_url||"")+'" onerror="this.style.visibility=\'hidden\'" alt=""><div><b>'+esc(x.name||"Клан")+'</b><div class="community-stat-meta">Лидер: '+esc(x.owner_username||"Не указан")+'</div></div></div><div class="community-stat-meta">Участников: '+esc(x.members??0)+' · Создан: '+esc(communityDate(x.created_at))+'</div><div class="community-stat-meta">Нажми, чтобы открыть страницу клана</div></button>').join("")||"Кланов пока нет";
   }
