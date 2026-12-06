@@ -182,6 +182,7 @@ function publicUser(user) {
     photo_url: user.photo_url,
     bio: user.bio || "",
     telegram_url: user.telegram_url || "",
+    social_links: user.social_links || "[]",
     elo: user.elo,
     wins: user.wins,
     losses: user.losses,
@@ -350,10 +351,24 @@ async function handle(request, env) {
     const telegram = String(data.telegram_url ?? user.telegram_url ?? "").trim().slice(0, 300);
     const validLink = value => !value || /^https:\/\//i.test(value);
     if (!validLink(telegram)) return error("Ссылка Telegram должна начинаться с https://");
+    let socialLinks = [];
+    try {
+      const rawLinks = data.social_links ?? user.social_links ?? "[]";
+      socialLinks = typeof rawLinks === "string" ? JSON.parse(rawLinks || "[]") : rawLinks;
+      if (!Array.isArray(socialLinks) || socialLinks.length > 10) return error("Можно добавить не более 10 ссылок");
+      socialLinks = socialLinks.map(link => ({
+        title: String(link?.title || "").trim().slice(0, 30),
+        url: String(link?.url || "").trim().slice(0, 500)
+      }));
+      if (socialLinks.some(link => !link.title || !/^https:\/\//i.test(link.url))) return error("У каждой ссылки должны быть название и адрес https://");
+    } catch {
+      return error("Проверь дополнительные ссылки профиля");
+    }
+    const socialLinksJson = JSON.stringify(socialLinks);
     if (avatar !== null) {
-      await run(db, "UPDATE users SET username = ?, photo_url = ?, bio = ?, telegram_url = ? WHERE uid = ?", username, avatar || null, bio, telegram, uid);
+      await run(db, "UPDATE users SET username = ?, photo_url = ?, bio = ?, telegram_url = ?, social_links = ? WHERE uid = ?", username, avatar || null, bio, telegram, socialLinksJson, uid);
     } else {
-      await run(db, "UPDATE users SET username = ?, bio = ?, telegram_url = ? WHERE uid = ?", username, bio, telegram, uid);
+      await run(db, "UPDATE users SET username = ?, bio = ?, telegram_url = ?, social_links = ? WHERE uid = ?", username, bio, telegram, socialLinksJson, uid);
     }
 
     const updated = await one(
