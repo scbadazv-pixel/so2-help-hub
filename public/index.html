@@ -525,11 +525,8 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    </div>
    <section class="page" id="page-battlepass">
     <h1>Battle Pass</h1>
-    <div class="card bp-levels-card">
-     <div class="row space"><div><h2 style="margin:0">Прогресс пропуска</h2><p class="muted small" style="margin:5px 0 0">За каждое одобренное задание начисляется 100 BP XP</p></div><span class="pill" id="bpXpTotal">0 / 12000 XP</span></div>
-     <div class="bp-xp-track"><i id="bpXpFill"></i></div>
-     <div class="row space muted small"><span id="bpXpText">0% заполнено</span><span>Максимум — 12000 XP</span></div>
-    </div>
+    <div class="card bp-levels-card"><h2>Прогресс бесплатного пропуска</h2><div class="row space"><span class="pill" id="bpFreeLevel">Уровень 0 / 30</span><span class="muted small" id="bpFreeXp">0 / 300 XP</span></div><div class="bp-xp-track"><i id="bpFreeFill"></i></div><p class="muted small">Бесплатное задание: +5 GC на баланс и +5 XP</p></div>
+    <div class="card bp-levels-card"><h2>Прогресс Premium-пропуска</h2><div class="row space"><span class="pill" id="bpPremiumLevel">Уровень 0 / 30</span><span class="muted small" id="bpPremiumXp">0 / 300 XP</span></div><div class="bp-xp-track"><i id="bpPremiumFill"></i></div><p class="muted small">Premium-задание: +10 GC на баланс и +10 XP</p></div>
     <div class="card">
      <div class="row space"><h2>Бесплатный пропуск</h2><span class="pill">Доступен всем</span></div>
      <div id="battlepassTasks" class="empty">Загрузка...</div>
@@ -708,7 +705,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <h2>Создать задание Battle Pass</h2>
      <input id="taskTitle" placeholder="Название задания">
      <textarea id="taskDescription" placeholder="Описание задания"></textarea>
-     <input id="taskReward" type="number" min="1" placeholder="Награда GC-коинов">
+     <p class="muted small">Награда автоматически: 5 GC за бесплатное задание и 10 GC за Premium. После одобрения поинты идут на баланс и в прогресс соответствующего пропуска.</p>
      <select id="taskTrack"><option value="free">Бесплатный пропуск</option><option value="premium">Премиум-пропуск</option></select>
      <button class="btn" id="createTaskBtn">Создать задание</button>
      <h3>Управление заданиями</h3>
@@ -1252,10 +1249,8 @@ $("toggleMySubmissions").onclick=()=>{
  $("toggleMySubmissions").textContent=open?"✕ Скрыть мои задания":"📋 Мои задания";
 };
 function renderBattlepassLevels(data){
- const xp=Math.max(0,Number(data.bpXp||0)),maxXp=12000,progress=Math.min(100,xp/maxXp*100);
- setText("bpXpText",Math.round(progress)+"% заполнено");
- setText("bpXpTotal",Math.min(xp,maxXp)+" / "+maxXp+" XP");
- $("bpXpFill").style.width=progress+"%";
+ const render=(xp,prefix)=>{const n=Math.min(300,Math.max(0,Number(xp||0)));setText(prefix+"Level","Уровень "+Math.min(30,Math.floor(n/10))+" / 30");setText(prefix+"Xp",n+" / 300 XP");$(prefix+"Fill").style.width=(n/300*100)+"%";};
+ render(data.freeXp,"bpFree");render(data.premiumXp,"bpPremium");
 }
 async function loadBattlepass(){
  try{
