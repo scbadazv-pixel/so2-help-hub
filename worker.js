@@ -594,8 +594,9 @@ async function handle(request, env) {
     return response({ok:true});
   }
   if (path === "/api/clans/posts" && method === "POST") {
-    const membership = await one(db, "SELECT clan_id FROM clan_members WHERE uid=?", uid);
-    if (!membership) return error("Только участники клана могут публиковать записи", 403);
+    const membership = await one(db, "SELECT clan_id,role FROM clan_members WHERE uid=?", uid);
+    if (!membership) return error("Ты не состоишь в клане", 403);
+    if (membership.role !== "owner") return error("Публиковать записи клана может только лидер", 403);
     const data = await body(request), content = String(data.content || "").trim();
     if (!content || content.length > 1200) return error("Публикация должна быть от 1 до 1200 символов");
     await run(db, "INSERT INTO clan_posts(clan_id,uid,content) VALUES(?,?,?)", membership.clan_id, uid, content);
