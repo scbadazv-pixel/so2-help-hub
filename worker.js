@@ -859,7 +859,7 @@ async function handle(request, env) {
     if(!member) return error("Ты не состоишь в этой беседе",403);
     if(member.role==="owner"){
       const next=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid<>? ORDER BY joined_at LIMIT 1",id,uid);
-      if(next) await run(db,"UPDATE custom_chat_members SET role='owner' WHERE chat_id=? AND uid=?",id,next.uid);
+      if(next){await run(db,"UPDATE custom_chat_members SET role='owner' WHERE chat_id=? AND uid=?",id,next.uid);await run(db,"UPDATE custom_chats SET owner_uid=? WHERE id=?",next.uid,id);}
       else {await run(db,"DELETE FROM custom_chat_messages WHERE chat_id=?",id);await run(db,"DELETE FROM custom_chat_members WHERE chat_id=?",id);await run(db,"DELETE FROM custom_chats WHERE id=?",id);return response({ok:true,deleted:true});}
     }
     await run(db,"DELETE FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
