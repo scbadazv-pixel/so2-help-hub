@@ -384,7 +384,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
        <div class="stat">Коды использованы<strong id="mediaCodesUsed">0 / 10</strong></div>
       </div>
       <button class="btn secondary" data-page="wallet">Открыть кошелёк GC Points</button>
-      <h3>Чат роли в Telegram</h3><p class="muted">Ссылка на официальный чат роли будет добавлена администрацией.</p>
       <h3>Твоя реферальная ссылка</h3><div class="row"><input id="mediaReferralLink" readonly style="flex:1"><button class="btn secondary" id="copyMediaReferral">Копировать</button></div>
       <p class="muted">За каждого нового игрока, зарегистрировавшегося по ссылке, начисляется 10 GC Points ему и 10 GC Points тебе.</p>
      </div>
@@ -423,7 +422,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon">🎨</span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">👤</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="privacy"><span class="settings-icon">🛡️</span><span><b>Приватность</b><small>Личные сообщения и чёрный список</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">🔐</span><span><b>Аккаунт и вход</b><small>Telegram, почта и пароль</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">🎙️</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">ℹ️</span><span><b>О приложении</b><small>Помощь, документы и ссылки</small></span><span class="settings-arrow">›</span></button>
     </div>
@@ -437,13 +435,11 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Профиль и игры</h2><p class="muted">Информация, которую видят другие игроки</p></div></div>
      <label>Никнейм</label><input id="profileUsername" maxlength="24">
      <label>Описание профиля</label><textarea id="profileBio" maxlength="300" placeholder="Расскажи о себе"></textarea>
-     <label>Telegram</label><input id="profileTelegram" type="url" placeholder="https://t.me/username">
      <label>Дополнительные ссылки</label><p class="muted small">Укажи название ссылки и адрес сайта. Можно добавить несколько.</p>
      <div id="profileCustomLinks"></div>
      <button class="btn secondary" type="button" id="addProfileLinkBtn">＋ Добавить ссылку</button>
      <label>Фотография профиля</label><input id="avatarFile" type="file" accept="image/*">
      <button class="btn" id="saveProfileBtn">Сохранить профиль</button>
-     <p class="muted small">Сейчас сохраняются никнейм, описание, Telegram и аватар. Дополнительные игровые ссылки и список любимых игр ещё не подключены.</p>
     </div>
     <div class="settings-panel card hidden" id="settingsPanel-privacy">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Приватность</h2><p class="muted">Контроль общения и доступа к профилю</p></div></div>
@@ -452,7 +448,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     <div class="settings-panel card hidden" id="settingsPanel-account">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Аккаунт и вход</h2><p class="muted">Данные для входа и связи</p></div></div>
      <label>Почта аккаунта</label><input id="settingsAccountEmail" type="email" disabled>
-     <div class="settings-coming">🔐 Вход сейчас выполняется через Google. Смена почты, установка пароля и привязка дополнительного Telegram требуют отдельного подключения к авторизации.</div>
+     <div class="settings-coming">🔐 Вход сейчас выполняется через Google. Смена почты и установка пароля требуют отдельного подключения к авторизации.</div>
     </div>
     <div class="settings-panel card hidden" id="settingsPanel-voice">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Войс</h2><p class="muted">Микрофон и окно поверх игры</p></div></div>
@@ -658,7 +654,7 @@ function updateIdentity(){
  setText("profileEmail",currentUser?.email||"");
  setText("profileBioView",u.bio||"");
  const social=(id,url)=>{const a=$(id);if(a){a.href=url||"#";a.classList.toggle("hidden",!url)}};
- social("profileTikTokLink",u.tiktok_url||u.tiktok||"");social("profileTelegramLink",u.telegram_url||"");social("profileYoutubeLink",u.youtube_url||u.youtube||"");
+ social("profileTikTokLink",u.tiktok_url||u.tiktok||"");social("profileYoutubeLink",u.youtube_url||u.youtube||"");
  const customLinks=parseProfileLinks(u.social_links);
  const customView=$("profileCustomLinksView");if(customView){customView.innerHTML="";customLinks.forEach(link=>{const a=document.createElement("a");a.href=link.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=link.title;customView.appendChild(a)})}
  renderProfileLinkInputs(customLinks);
@@ -1113,7 +1109,7 @@ $("saveProfileBtn").onclick=async()=>{
   const socialLinks=readProfileLinkInputs();
   if(socialLinks.length>10)throw new Error("Можно добавить не более 10 ссылок");
   for(const link of socialLinks){if(!link.title||!link.url)throw new Error("Заполни название и адрес каждой ссылки");if(!/^https:\/\//i.test(link.url))throw new Error("Все ссылки должны начинаться с https://")}
-  const data={username:$("profileUsername").value.trim(),bio:$("profileBio").value,telegram_url:$("profileTelegram").value.trim(),social_links:socialLinks};
+  const data={username:$("profileUsername").value.trim(),bio:$("profileBio").value,social_links:socialLinks};
   const file=$("avatarFile").files[0];
   if(file){
    if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");
