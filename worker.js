@@ -1145,6 +1145,22 @@ async function handle(request, env) {
     return response({ ok: true, submissions });
   }
 
+  if (path === "/api/battlepass/submissions/delete" && method === "POST") {
+    const data = await body(request);
+    const id = Number(data.id);
+    if (!Number.isInteger(id) || id <= 0) return error("Некорректная отправка");
+    const submission = await one(db,
+      "SELECT id,status FROM battlepass_submissions WHERE id=? AND uid=?",
+      id, uid
+    );
+    if (!submission) return error("Отправка не найдена", 404);
+    if (submission.status === "approved") {
+      return error("Одобренное задание нельзя удалить: награда уже начислена", 403);
+    }
+    await run(db, "DELETE FROM battlepass_submissions WHERE id=? AND uid=?", id, uid);
+    return response({ ok: true });
+  }
+
   if (
     (path === "/api/battlepass/submissions" ||
      path === "/api/battlepass/submit") &&
