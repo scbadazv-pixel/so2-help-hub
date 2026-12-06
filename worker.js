@@ -477,8 +477,8 @@ async function handle(request, env) {
     const debit=await run(db,"UPDATE users SET coins=coins-? WHERE uid=? AND coins>=?",amount,uid,amount);
     if(!debit.meta?.changes)return error("Недостаточно коинов на балансе");
     await run(db,"INSERT INTO wallet_withdrawals(uid,amount,method,details,status) VALUES(?,?,?,?, 'pending')",uid,amount,method,details);
-    await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'debit',?)",uid,-amount,"Заявка на вывод "+(amount/50)+" ₽");
-    return response({ok:true,amount,rubles:amount/50});
+    await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'debit',?)",uid,-amount,"Заявка на вывод "+(amount/20)+" ₽");
+    return response({ok:true,amount,rubles:amount/20});
   }
 
   // НОВОСТИ
