@@ -985,7 +985,7 @@ async function loadClans(){
    };
    $("openClanPublic").onclick=()=>openPublicClan(clan.id);
    if(clan.role==="owner"){const editBtn=document.createElement("button");editBtn.type="button";editBtn.className="btn secondary";editBtn.textContent="✎ Редактировать";editBtn.onclick=()=>openClanEditSheet(clan);$("openClanPublic").parentElement.append(editBtn)}
-   const extra=document.createElement("div");extra.className="clan-extra-meta";const tag=document.createElement("span");tag.textContent=(clan.tag?"["+clan.tag+"] ":"")+"Уровень "+(clan.level||1);const recruit=document.createElement("span");recruit.className=Number(clan.recruitment_open??1)?"recruit-open":"";recruit.textContent=Number(clan.recruitment_open??1)?"Набор открыт":"Набор закрыт";extra.append(tag,recruit);$("openClanPublic").parentElement.insertAdjacentElement("afterend",extra);
+   const extra=document.createElement("div");extra.className="clan-extra-meta";const tag=document.createElement("span");tag.textContent=clan.tag?"["+clan.tag+"] ":"";const recruit=document.createElement("span");recruit.className=Number(clan.recruitment_open??1)?"recruit-open":"";recruit.textContent=Number(clan.recruitment_open??1)?"Набор открыт":"Набор закрыт";extra.append(tag,recruit);$("openClanPublic").parentElement.insertAdjacentElement("afterend",extra);
    
    const dissolveClanBtn=$("dissolveClanBtn");
    if(dissolveClanBtn)dissolveClanBtn.onclick=async()=>{if(!confirm("Распустить клан? Все участники, сообщения и публикации клана будут удалены. Это действие нельзя отменить."))return;try{await post("/api/clans/dissolve",{});toast("Клан распущен");loadClans()}catch(e){toast(e.message)}};
