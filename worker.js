@@ -1259,27 +1259,6 @@ async function handle(request, env) {
     return response({ok:true,tasks,premium:!!user.is_premium,progress:Number(approved?.count||0),bpXp,level:Math.min(30,Math.floor(bpXp/100)+1),claimedLevels});
   }
 
-  if (path === "/api/battlepass/claim" && method === "POST") {
-    const data = await body(request);
-    const level = Number(data.level), track = String(data.track || "");
-    const freeRewards = {10:10,20:20,30:30};
-    const premiumRewards = {10:20,20:40,30:60};
-    if (!Number.isInteger(level) || ![10,20,30].includes(level) || !["free","premium"].includes(track)) return error("Награды доступны только на 10, 20 и 30 уровнях");
-    if (track === "premium" && !user.is_premium) return error("Сначала активируй Premium-пропуск",403);
-    const approved = await one(db,"SELECT COUNT(*) AS count FROM battlepass_submissions WHERE uid=? AND status='approved'",uid);
-    const currentLevel = Math.min(30,Math.floor(Number(approved?.count||0))+1);
-    if (level > currentLevel) return error("Этот уровень ещё не открыт");
-    await run(db,"CREATE TABLE IF NOT EXISTS battlepass_level_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, level INTEGER NOT NULL, track TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(uid, level, track))");
-    const amount = (track === "premium" ? premiumRewards : freeRewards)[level];
-    try {
-      await run(db,"INSERT INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)",uid,level,track);
-    } catch(e) {
-      if(String(e.message).includes("UNIQUE")) return error("Эта награда уже получена",409);
-      throw e;
-    }
-    await addCoins(db,uid,amount,"Награда Battle Pass: уровень "+level+" ("+(track==="premium"?"Premium":"Бесплатный")+")");
-    return response({ok:true,level,track,reward:amount});
-  }
 
   if (path === "/api/battlepass/submissions" && method === "GET") {
     const submissions = await all(db, `
@@ -1893,6 +1872,28 @@ async function handle(request, env) {
         : "Твоё выполнение задания «" + (taskInfo?.title || "Battle Pass") + "» отклонено." + (reason.trim() ? " Причина: " + reason.trim() : " Проверь требования задания.");
 
       await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, notificationTitle, notificationBody);
+
+      // Автоматически выдаём награды за контрольные отметки 10, 20 и 30 уровней.
+      if (decision === "approved") {
+        await run(db, "CREATE TABLE IF NOT EXISTS battlepass_level_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, level INTEGER NOT NULL, track TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(uid, level, track))");
+        const approvedCount = await one(db, "SELECT COUNT(*) AS count FROM battlepass_submissions WHERE uid=? AND status='approved'", submission.uid);
+        const reachedXp = Number(approvedCount?.count || 0) * 100;
+        const freeRewards = {10:10,20:20,30:30};
+        const premiumRewards = {10:20,20:40,30:60};
+        const targetUser = await one(db, "SELECT is_premium FROM users WHERE uid=?", submission.uid);
+        await ensureNotificationsTable(db);
+        for (const milestone of [10,20,30]) {
+          if (reachedXp < milestone * 100) continue;
+          const tracks = ["free", ...(targetUser?.is_premium ? ["premium"] : [])];
+          for (const track of tracks) {
+            const inserted = await run(db, "INSERT OR IGNORE INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)", submission.uid, milestone, track);
+            if (!inserted.meta?.changes) continue;
+            const amount = (track === "premium" ? premiumRewards : freeRewards)[milestone];
+            await addCoins(db, submission.uid, amount, "Награда Battle Pass: " + milestone + " уровень (" + (track === "premium" ? "Premium" : "Бесплатный") + ")");
+            await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, "Новая награда Battle Pass!", "Ты достиг " + milestone + " уровня! На баланс начислено " + amount + " GC-коинов.");
+          }
+        }
+      }
 
       return response({
         ok: true,
