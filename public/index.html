@@ -617,7 +617,7 @@ async function api(path,options={}){
  const r=await fetch(path,{...options,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});
  const raw=await r.text();let data={};
  try{data=raw?JSON.parse(raw):{}}catch{data={error:raw}}
- if(!r.ok)throw new Error(data.error||"Ошибка сервера: "+r.status);
+ if(!r.ok)throw new Error([data.error||"Ошибка сервера: "+r.status,data.details?String(data.details):""].filter(Boolean).join(" — "));
  return data;
 }
 const post=(path,body)=>api(path,{method:"POST",body});
