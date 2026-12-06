@@ -1,0 +1,6 @@
+-- Clan profile details and recruitment settings
+ALTER TABLE clans ADD COLUMN tag TEXT NOT NULL DEFAULT '';
+ALTER TABLE clans ADD COLUMN level INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE clans ADD COLUMN recruitment_open INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE clans ADD COLUMN games_json TEXT NOT NULL DEFAULT '["SO2"]';
+ALTER TABLE clans ADD COLUMN socials_json TEXT NOT NULL DEFAULT '[]';
