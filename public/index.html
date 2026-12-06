@@ -362,7 +362,13 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <p class="muted" id="premiumCodeHint">Введи Premium-код, чтобы один раз открыть пропуск.</p><div class="row" id="premiumCodeEntry"><input id="battlepassPremiumCode" placeholder="Premium-код" style="flex:1"><button class="btn" id="battlepassRedeemBtn">Активировать</button></div><button class="btn hidden" id="premiumActiveButton" type="button" disabled>✓ Premium активирован</button>
      <div id="premiumBattlepassTasks" class="empty">Загрузка...</div>
     </div>
-    <div class="card"><h2>Мои отправленные задания</h2><div id="mySubmissions" class="empty">Загрузка...</div></div>
+    <div class="card">
+     <button class="btn secondary" id="toggleMySubmissions" type="button" aria-expanded="false">📋 Мои задания</button>
+     <div id="mySubmissionsPanel" class="hidden" style="margin-top:14px">
+      <h2>Мои отправленные задания</h2>
+      <div id="mySubmissions" class="empty">Загрузка...</div>
+     </div>
+    </div>
    </section>
 
    <section class="page" id="page-wallet">
@@ -956,6 +962,12 @@ async function openDirectChat(uid,name){activeChatReply=null;activeChatUid=uid;a
 async function loadChat(){try{const d=await api("/api/messages?to="+encodeURIComponent(activeChatUid));const p=await api("/api/users/profile?uid="+encodeURIComponent(activeChatUid));$("groupChatTitle").textContent=p.user.username||"Игрок";$("activeChatSubtitle").textContent="Личная переписка";$("chatBox").innerHTML=(d.messages||[]).map(m=>'<div class="msg">'+esc(m.content)+'</div>').join("")||'<div class="empty">Сообщений пока нет</div>';}catch(e){toast(e.message)}}
 $("messageForm").onsubmit=async e=>{e.preventDefault();const content=$("messageText").value.trim();if(!activeChatUid)return toast("Сначала выбери переписку");if(!content)return;try{await post("/api/messages",{receiver:activeChatUid,content});$("messageText").value="";await loadChat()}catch(e){toast(e.message)}};
 
+$("toggleMySubmissions").onclick=()=>{
+ const panel=$("mySubmissionsPanel"),open=panel.classList.contains("hidden");
+ panel.classList.toggle("hidden",!open);
+ $("toggleMySubmissions").setAttribute("aria-expanded",String(open));
+ $("toggleMySubmissions").textContent=open?"✕ Скрыть мои задания":"📋 Мои задания";
+};
 async function loadBattlepass(){
  try{
   const [d,s]=await Promise.all([api("/api/battlepass"),api("/api/battlepass/submissions")]);
@@ -989,7 +1001,25 @@ async function loadBattlepass(){
     toast("Отправлено на проверку");loadBattlepass()
    }catch(e){toast(e.message)}
   });
-  $("mySubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b><span class="pill">${x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}</span>${x.status==="rejected"?"<p>Задание отклонено администрацией.</p>":""}${x.admin_reason?`<p>Причина: ${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Ты ещё не отправлял задания";
+  const submissions=s.submissions||[];
+  $("mySubmissions").innerHTML=submissions.map(x=>{
+   const approved=x.status==="approved",rejected=x.status==="rejected";
+   const status=approved?"Одобрено":rejected?"Не одобрено":"На проверке";
+   const statusColor=approved?"#22c55e":rejected?"#ef4444":"#eab308";
+   return `<div class="item">
+    <div class="row space"><b>${esc(x.title)}</b><span class="pill" style="color:${statusColor}">${status}</span></div>
+    <p class="muted">${esc(x.description||"")}</p>
+    <p class="muted small">Награда: ${esc(x.reward)} GC Points · ${date(x.created_at)}</p>
+    ${x.admin_reason?`<p>Комментарий администрации: ${esc(x.admin_reason)}</p>`:""}
+    ${!approved?`<button class="btn danger" data-delete-bp="${esc(x.id)}" type="button">Удалить</button>`:""}
+   </div>`;
+  }).join("")||"Ты ещё не отправлял задания";
+  document.querySelectorAll("[data-delete-bp]").forEach(button=>button.onclick=async()=>{
+   if(!confirm("Удалить эту отправку задания?"))return;
+   button.disabled=true;
+   try{await post("/api/battlepass/submissions/delete",{id:Number(button.dataset.deleteBp)});toast("Отправка удалена");await loadBattlepass();}
+   catch(e){button.disabled=false;toast(e.message);}
+  });
  }catch(e){toast(e.message)}
 }
 async function loadMyReferrals(){try{const d=await api("/api/media/me");const code=d.partnerInfo?.referral_code||"";const link=d.referralLink||"";const count=Number(d.referralCount||0);setText("myReferralCount",count);setText("myReferralCount2",count);setText("myReferralRewards",Number(d.earnings?.referral_total||0)+" GC");$("myReferralLink").value=link;$("myReferralCode").value=code;$("myReferralUsers").innerHTML=(d.referrals||[]).map(x=>'<div class="item row space"><b>'+esc(x.username||"Игрок")+'</b><span class="muted small">'+date(x.created_at)+'</span></div>').join("")||"Пока никого. Отправьте ссылку друзьям, с которыми играете.";}catch(e){$("myReferralUsers").textContent=e.message;}}
