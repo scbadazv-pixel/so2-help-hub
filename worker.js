@@ -786,6 +786,87 @@ async function handle(request, env) {
     return response({ ok: true });
   }
 
+  // ПОЛЬЗОВАТЕЛЬСКИЕ ГРУППОВЫЕ БЕСЕДЫ
+  if (path === "/api/custom-chats" && method === "GET") {
+    const chats = await all(db, `
+      SELECT c.id,c.name,c.avatar_data,c.invite_token,c.owner_uid,c.created_at,
+        (SELECT COUNT(*) FROM custom_chat_members m WHERE m.chat_id=c.id) AS members,
+        (SELECT content FROM custom_chat_messages x WHERE x.chat_id=c.id ORDER BY x.id DESC LIMIT 1) AS last_message
+      FROM custom_chat_members mine
+      JOIN custom_chats c ON c.id=mine.chat_id
+      WHERE mine.uid=?
+      ORDER BY c.id DESC
+    `, uid);
+    return response({ok:true,chats});
+  }
+  if (path === "/api/custom-chats" && method === "POST") {
+    const data=await body(request), name=String(data.name||"").trim().slice(0,40);
+    const avatar=String(data.avatar_data||"");
+    if(name.length<2) return error("Название должно содержать минимум 2 символа");
+    if(avatar && (!avatar.startsWith("data:image/") || avatar.length>400000)) return error("Фото должно быть меньше 300 КБ");
+    const token=crypto.randomUUID().replace(/-/g,"");
+    const result=await run(db,"INSERT INTO custom_chats(owner_uid,name,avatar_data,invite_token) VALUES(?,?,?,?)",uid,name,avatar,token);
+    const id=result.meta?.last_row_id;
+    if(!id) return error("Не удалось создать беседу",500);
+    await run(db,"INSERT INTO custom_chat_members(chat_id,uid,role) VALUES(?,?,'owner')",id,uid);
+    return response({ok:true,id,invite_token:token});
+  }
+  if (path === "/api/custom-chats/join" && method === "POST") {
+    const data=await body(request), token=String(data.token||"").trim();
+    const chat=await one(db,"SELECT id FROM custom_chats WHERE invite_token=?",token);
+    if(!chat) return error("Ссылка-приглашение недействительна или сброшена",404);
+    const existing=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",chat.id,uid);
+    if(existing) return response({ok:true,id:chat.id,already_joined:true});
+    const count=await one(db,"SELECT COUNT(*) AS n FROM custom_chat_members WHERE chat_id=?",chat.id);
+    if(Number(count?.n||0)>=25) return error("В беседе уже 25 участников");
+    await run(db,"INSERT INTO custom_chat_members(chat_id,uid,role) VALUES(?,?,'member')",chat.id,uid);
+    return response({ok:true,id:chat.id});
+  }
+  if (path === "/api/custom-chats/info" && method === "GET") {
+    const id=Number(url.searchParams.get("id"));
+    const member=await one(db,"SELECT role FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
+    if(!member) return error("Ты не состоишь в этой беседе",403);
+    const chat=await one(db,"SELECT id,name,avatar_data,invite_token,owner_uid FROM custom_chats WHERE id=?",id);
+    const participants=await all(db,"SELECT u.uid,u.username,u.photo_url,m.role FROM custom_chat_members m JOIN users u ON u.uid=m.uid WHERE m.chat_id=? ORDER BY CASE WHEN m.role='owner' THEN 0 ELSE 1 END,m.joined_at",id);
+    return response({ok:true,chat,participants});
+  }
+  if (path === "/api/custom-chats/reset-link" && method === "POST") {
+    const data=await body(request),id=Number(data.id);
+    const member=await one(db,"SELECT role FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
+    if(!member) return error("Ты не состоишь в этой беседе",403);
+    if(member.role!=="owner") return error("Сбросить ссылку может только создатель",403);
+    const token=crypto.randomUUID().replace(/-/g,"");
+    await run(db,"UPDATE custom_chats SET invite_token=? WHERE id=?",token,id);
+    return response({ok:true,invite_token:token});
+  }
+  if (path === "/api/custom-chats/leave" && method === "POST") {
+    const data=await body(request),id=Number(data.id);
+    const member=await one(db,"SELECT role FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
+    if(!member) return error("Ты не состоишь в этой беседе",403);
+    if(member.role==="owner"){
+      const next=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid<>? ORDER BY joined_at LIMIT 1",id,uid);
+      if(next) await run(db,"UPDATE custom_chat_members SET role='owner' WHERE chat_id=? AND uid=?",id,next.uid);
+      else {await run(db,"DELETE FROM custom_chat_messages WHERE chat_id=?",id);await run(db,"DELETE FROM custom_chat_members WHERE chat_id=?",id);await run(db,"DELETE FROM custom_chats WHERE id=?",id);return response({ok:true,deleted:true});}
+    }
+    await run(db,"DELETE FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
+    return response({ok:true});
+  }
+  if (path === "/api/custom-chats/messages" && method === "GET") {
+    const id=Number(url.searchParams.get("id"));
+    const member=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
+    if(!member) return error("Ты не состоишь в этой беседе",403);
+    const messages=await all(db,"SELECT m.id,m.content,m.created_at,m.uid,u.username,u.photo_url FROM custom_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.chat_id=? ORDER BY m.id DESC LIMIT 100",id);
+    return response({ok:true,messages:messages.reverse()});
+  }
+  if (path === "/api/custom-chats/messages" && method === "POST") {
+    const data=await body(request),id=Number(data.id),content=String(data.content||"").trim();
+    const member=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
+    if(!member) return error("Ты не состоишь в этой беседе",403);
+    if(!content||content.length>1000) return error("Сообщение должно быть от 1 до 1000 символов");
+    await run(db,"INSERT INTO custom_chat_messages(chat_id,uid,content) VALUES(?,?,?)",id,uid,content);
+    return response({ok:true});
+  }
+
   // УВЕДОМЛЕНИЯ
   if(path==="/api/notifications"&&method==="GET"){const notifications=await all(db,"SELECT id,title,body,created_at,read_at FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 30",uid);return response({ok:true,notifications});}
   // ТРИ ОБЩИХ ЧАТА
