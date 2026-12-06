@@ -1080,7 +1080,7 @@ async function loadWallet(){
   setText("walletCoins",balance.toLocaleString("ru-RU"));setText("walletRubles",(balance/20).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");
   setText("homeCoins",balance);setText("profilePoints",balance);
   setText("withdrawLimitHint","Доступно для вывода в этом месяце: "+Number(d.monthlyRemaining??10000).toLocaleString("ru-RU")+" GC-коинов");
-  $("transactionsList").innerHTML=(d.transactions||[]).map(t=>`<div class="item row space"><div><b>${esc(t.description)}</b><p class="muted small">${date(t.created_at)}</p></div><b>${Number(t.amount)>0?"+":""}${esc(t.amount)} GC</b></div>`).join("")||"Операций пока нет";
+  $("transactionsList").innerHTML=(d.transactions||[]).map(t=>'<div class="item row space"><div><b>'+esc(t.description)+'</b><p class="muted small">'+date(t.created_at)+'</p></div><b>'+(t.type==="info"?'<span class="pill">Одобрено</span>':(Number(t.amount)>0?"+":"")+esc(t.amount)+" GC")+'</b></div>').join("")||"Операций пока нет";
  }catch(e){toast(e.message)}
 }
 function updateWithdrawPreview(){const n=Math.max(0,Math.floor(Number($("withdrawCoins").value)||0));setText("withdrawRubles",(n/20).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");}
