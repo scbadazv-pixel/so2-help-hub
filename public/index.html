@@ -291,6 +291,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
   }
 }
 </style>
+<style id="ghostplay-no-copy">html,body,body *{ -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important;}input,textarea,[contenteditable="true"],select{ -webkit-user-select:text !important; user-select:text !important; -webkit-touch-callout:default !important;}</style>
 </head>
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo">GHOST<span style="color:#a78bfa">PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
@@ -1251,7 +1252,7 @@ async function loadNews(){
   }).join("")||'<div class="empty">Новостей пока нет</div>';
   if($("newsList"))$("newsList").innerHTML=html;
   if($("homeNewsList"))$("homeNewsList").innerHTML=html;
-  document.querySelectorAll("[data-news-like]").forEach(b=>b.onclick=async()=>{try{await post("/api/news/like",{id:Number(b.dataset.newsLike)});await loadNews()}catch(e){toast(e.message)}});
+  document.querySelectorAll("[data-news-like]").forEach(b=>b.onclick=async()=>{if(b.dataset.busy==="1")return;const id=Number(b.dataset.newsLike),buttons=[...document.querySelectorAll(`[data-news-like="${id}"]`)],wasLiked=b.classList.contains("liked"),oldCount=Number(b.querySelector("b")?.textContent||0),nextLiked=!wasLiked;buttons.forEach(x=>{x.dataset.busy="1";x.classList.toggle("liked",nextLiked);x.innerHTML=(nextLiked?"♥":"♡")+` <b>${Math.max(0,oldCount+(nextLiked?1:-1))}</b>`});try{const result=await post("/api/news/like",{id});buttons.forEach(x=>{x.classList.toggle("liked",!!result.liked);x.innerHTML=(result.liked?"♥":"♡")+` <b>${Number(result.likes||0)}</b>`})}catch(e){buttons.forEach(x=>{x.classList.toggle("liked",wasLiked);x.innerHTML=(wasLiked?"♥":"♡")+` <b>${oldCount}</b>`});toast(e.message)}finally{buttons.forEach(x=>delete x.dataset.busy)}});
   document.querySelectorAll("[data-news-comments]").forEach(b=>b.onclick=()=>{const form=document.querySelector(`[data-news-comment="${b.dataset.newsComments}"]`);form?.scrollIntoView({behavior:"smooth",block:"center"});form?.querySelector("input")?.focus()});
   document.querySelectorAll("[data-news-comment]").forEach(f=>f.onsubmit=async e=>{e.preventDefault();const input=f.querySelector("input[name=content]");try{await post("/api/news/comments",{id:Number(f.dataset.newsComment),content:input.value});await loadNews()}catch(err){toast(err.message)}});
  }catch(e){toast("Не удалось загрузить новости: "+e.message)}
