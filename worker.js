@@ -133,6 +133,12 @@ async function requireUser(request, env) {
   }
 
   const identity = result.identity;
+  const existingUser = await one(env.DB, "SELECT uid FROM users WHERE uid = ?", identity.uid);
+  if (!existingUser) {
+    const requestedName = String(identity.name || identity.email.split("@")[0] || "Игрок").trim();
+    const duplicate = await one(env.DB, "SELECT uid FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) LIMIT 1", requestedName);
+    if (duplicate) return { response: error("Этот ник уже занят. Выбери другой ник при регистрации.", 409) };
+  }
   const user = await ensureUser(env.DB, identity);
 
   if (!user) {
@@ -379,6 +385,8 @@ async function handle(request, env) {
     if (username.length < 2 || username.length > 24) {
       return error("Имя должно содержать от 2 до 24 символов");
     }
+    const duplicateUsername = await one(db, "SELECT uid FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) AND uid <> ? LIMIT 1", username, uid);
+    if (duplicateUsername) return error("Этот ник уже занят. Выбери другой.");
 
     let avatar = null;
 
@@ -1471,7 +1479,23 @@ async function handle(request, env) {
         pendingBattlepass: pendingBP?.count || 0
       });
     }
-                if (path === "/api/admin/users" && method === "GET") {
+                if (path === "/api/admin/users/search" && method === "GET") {
+      const q = String(url.searchParams.get("q") || "").trim().slice(0, 40);
+      if (q.length < 2) return response({ ok: true, users: [] });
+      const like = "%" + q + "%";
+      const users = await all(db, `
+        SELECT uid, email, username, username AS display_name,
+          photo_url, created_at, last_seen, is_banned, ban_reason,
+          elo, wins, losses, games_played, coins, is_premium
+        FROM users
+        WHERE username LIKE ? COLLATE NOCASE OR uid LIKE ? COLLATE NOCASE
+        ORDER BY username COLLATE NOCASE
+        LIMIT 100
+      `, like, like);
+      return response({ ok: true, users });
+    }
+
+    if (path === "/api/admin/users" && method === "GET") {
       const users = await all(db, `
         SELECT uid, email, username, username AS display_name,
           photo_url, created_at, last_seen, is_banned, ban_reason,
