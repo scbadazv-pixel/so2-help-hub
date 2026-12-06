@@ -257,7 +257,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <button data-page="friends">👥 Друзья</button>
    <button data-page="messages">💬 Сообщения</button>
    <button data-page="battlepass">🎯 Battle Pass</button>
-   <button data-page="wallet">💰 GhostCoins</button>
+   <button data-page="wallet">💰 GC-коинов</button>
    <button data-page="news">📰 Новости</button>
    <button data-page="media">🎬 GHOSTPLAY MEDIA</button>
    <button data-page="profile">👤 Профиль</button>
@@ -285,7 +285,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <div class="home-section-title"><h2>Battle Pass</h2><button class="btn secondary" data-page="battlepass">К заданиям →</button></div>
      <div class="home-pass">
       <div class="row space"><b>🎯 Сезон GhostPlay</b><span class="pill">Free + Premium</span></div>
-      <p>Выполняй задания, отправляй результаты на проверку и получай GhostCoins после одобрения.</p>
+      <p>Выполняй задания, отправляй результаты на проверку и получай GC-коинов после одобрения.</p>
       <div class="home-progress"><i></i></div>
       <button class="btn" data-page="battlepass">Открыть пропуск</button>
      </div>
@@ -401,9 +401,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <section class="page" id="page-wallet">
     <h1>Кошелёк</h1>
     <div class="card wallet-main-card">
-     <p class="muted">Ваш баланс</p><div class="wallet-balance-line"><strong id="walletCoins">0</strong><span>GhostCoins</span></div>
+     <p class="muted">Ваш баланс</p><div class="wallet-balance-line"><strong id="walletCoins">0</strong><span>GC-коинов</span></div>
      <p class="wallet-ruble-value">= <b id="walletRubles">0,00 ₽</b></p>
-     <p class="muted">20 GhostCoins = 1 ₽</p>
+     <p class="muted">20 GC-коинов = 1 ₽</p>
      <button class="btn wallet-withdraw-open" id="openWalletWithdraw">₽ Вывести в рубли</button>
     </div>
     <div class="card"><h2>История операций</h2><div id="transactionsList" class="empty">Загрузка...</div></div>
@@ -411,8 +411,8 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <div class="wallet-modal hidden" id="walletWithdrawModal" role="dialog" aria-modal="true" aria-labelledby="walletWithdrawTitle">
     <div class="wallet-modal-sheet">
      <div class="row space"><h2 id="walletWithdrawTitle">₽ Вывод в рубли</h2><button class="wallet-modal-close" id="closeWalletWithdraw" type="button" aria-label="Закрыть">×</button></div>
-     <p class="muted small">От 500 до 10 000 GhostCoins за заявку. Лимит — 10 000 GhostCoins в месяц. Сумма должна быть кратна 10.</p>
-     <label for="withdrawCoins">Сколько GhostCoins</label><input id="withdrawCoins" type="number" inputmode="numeric" min="500" max="10000" step="10" placeholder="Например, 500">
+     <p class="muted small">От 500 до 10 000 GC-коинов за заявку. Лимит — 10 000 GC-коинов в месяц. Сумма должна быть кратна 10.</p>
+     <label for="withdrawCoins">Сколько GC-коинов</label><input id="withdrawCoins" type="number" inputmode="numeric" min="500" max="10000" step="10" placeholder="Например, 500">
      <div class="wallet-payout-preview">К получению <strong id="withdrawRubles">0 ₽</strong></div>
      <label>Как получить</label>
      <select id="withdrawMethod"><option value="sbp">СБП (по номеру телефона)</option><option value="card">Банковская карта РФ</option></select>
@@ -449,16 +449,16 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
        <div class="stat">За приглашения<strong id="mediaReferralEarned">0 GC</strong></div>
        <div class="stat">Коды использованы<strong id="mediaCodesUsed">0 / 10</strong></div>
       </div>
-      <button class="btn secondary" data-page="wallet">Открыть кошелёк GhostCoins</button>
+      <button class="btn secondary" data-page="wallet">Открыть кошелёк GC-коинов</button>
       <h3>Твоя реферальная ссылка</h3><div class="row"><input id="mediaReferralLink" readonly style="flex:1"><button class="btn secondary" id="copyMediaReferral">Копировать</button></div>
-      <p class="muted">За каждого нового игрока, зарегистрировавшегося по ссылке, начисляется 10 GhostCoins ему и 10 GhostCoins тебе.</p>
+      <p class="muted">За каждого нового игрока, зарегистрировавшегося по ссылке, начисляется 10 GC-коинов ему и 10 GC-коинов тебе.</p>
      </div>
      <div class="card">
       <h2>Промокоды Premium Battle Pass</h2><p class="muted">10 персональных одноразовых кодов для подписчиков. Каждый код можно использовать один раз — он откроет премиум-пропуск одному игроку.</p>
       <div id="mediaCodes"></div>
      </div>
      <div class="card">
-      <h2>Мои публикации</h2><p class="muted">Опубликуй ролик или пост о GhostPlay и отправь ссылку. Администратор проверит и начислит от 0 до 500 GhostCoins.</p>
+      <h2>Мои публикации</h2><p class="muted">Опубликуй ролик или пост о GhostPlay и отправь ссылку. Администратор проверит и начислит от 0 до 500 GC-коинов.</p>
       <input id="mediaContentUrl" type="url" placeholder="Ссылка на TikTok / YouTube / пост">
       <button class="btn" id="mediaSubmitContent">Отправить ссылку на контент</button>
       <div id="mediaSubmissions" class="empty">Публикаций пока нет</div>
@@ -468,17 +468,17 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
    <section class="page" id="page-player"><h1>Профиль игрока</h1><div id="publicPlayerProfile" class="card">Загрузка...</div></section>
    <section class="page" id="page-clan-public"><h1>Публичная страница клана</h1><div id="publicClanContent" class="card">Загрузка...</div></section>
-   <section class="page" id="page-referrals"><div class="row space"><div><p class="settings-kicker">ПРИГЛАШЕНИЯ</p><h1>Мои приглашения</h1></div><button class="btn secondary" data-page="profile">← Профиль</button></div><div class="card"><h2>Пригласить друзей</h2><p class="muted">За каждого друга, который зарегистрируется по вашей ссылке или введёт ваш код при регистрации, вы получаете 10 GhostCoins.</p><div class="profile-invite-meta"><span>Друзей: <b id="myReferralCount">0</b></span><span>Награды: <b id="myReferralRewards">0 GC</b></span></div><label>Ваша ссылка</label><div class="row"><input id="myReferralLink" readonly><button class="btn secondary" id="copyMyReferralLink">Скопировать ссылку</button></div><label>Ваш код приглашения</label><div class="row"><input id="myReferralCode" readonly><button class="btn secondary" id="copyMyReferralCode">Копировать код</button></div></div><div class="card"><h3>Приглашённые • <span id="myReferralCount2">0</span></h3><div id="myReferralUsers" class="empty">Пока никого. Отправьте ссылку друзьям, с которыми играете.</div><p class="muted small">Мультиаккаунты проверяются при выводе. Аккаунты-«пустышки» не принесут GhostCoins.</p></div></section>
+   <section class="page" id="page-referrals"><div class="row space"><div><p class="settings-kicker">ПРИГЛАШЕНИЯ</p><h1>Мои приглашения</h1></div><button class="btn secondary" data-page="profile">← Профиль</button></div><div class="card"><h2>Пригласить друзей</h2><p class="muted">За каждого друга, который зарегистрируется по вашей ссылке или введёт ваш код при регистрации, вы получаете 10 GC-коинов.</p><div class="profile-invite-meta"><span>Друзей: <b id="myReferralCount">0</b></span><span>Награды: <b id="myReferralRewards">0 GC</b></span></div><label>Ваша ссылка</label><div class="row"><input id="myReferralLink" readonly><button class="btn secondary" id="copyMyReferralLink">Скопировать ссылку</button></div><label>Ваш код приглашения</label><div class="row"><input id="myReferralCode" readonly><button class="btn secondary" id="copyMyReferralCode">Копировать код</button></div></div><div class="card"><h3>Приглашённые • <span id="myReferralCount2">0</span></h3><div id="myReferralUsers" class="empty">Пока никого. Отправьте ссылку друзьям, с которыми играете.</div><p class="muted small">Мультиаккаунты проверяются при выводе. Аккаунты-«пустышки» не принесут GC-коинов.</p></div></section>
    <section class="page" id="page-profile">
     <div class="settings-heading"><div><p class="settings-kicker">ВАШ АККАУНТ</p><h1 id="profilePageTitle">Профиль</h1><p class="muted">Ваш аккаунт GhostPlay</p></div><div class="profile-heading-actions"></div></div>
     <div class="profile-dashboard" id="settings-overview">
      <div class="profile-cover card"><div class="profile-cover-top"><div class="profile-owner-block"><img id="profileCardAvatar" class="profile-card-avatar" alt="Аватар"><div><span class="profile-role">ПРОФИЛЬ ИГРОКА</span><div id="profileOwnerBadge" class="owner-badge hidden">♛ Владелец сайта</div></div></div></div><h2 id="profileHeading">TyphoOn</h2><p id="profileBioView" class="profile-motto"></p><div class="profile-socials"><a id="profileTikTokLink" href="#" target="_blank" rel="noopener">Tik Tok</a><a id="profileYoutubeLink" href="#" target="_blank" rel="noopener">YouTube</a><span id="profileCustomLinksView" class="profile-custom-links"></span></div></div>
-     <div class="profile-stats-row"><button class="profile-stat-card" data-page="wallet"><strong id="profilePoints">0</strong><span>GhostCoins</span></button><button class="profile-stat-card" data-page="friends"><strong id="profileFriendsCount">0</strong><span>Друзья</span><small>Ваша команда рядом</small></button></div>
+     <div class="profile-stats-row"><button class="profile-stat-card" data-page="wallet"><strong id="profilePoints">0</strong><span>GC-коинов</span></button><button class="profile-stat-card" data-page="friends"><strong id="profileFriendsCount">0</strong><span>Друзья</span><small>Ваша команда рядом</small></button></div>
      <div class="profile-tabs"><button class="active" data-profile-tab="overview">Обзор</button><button data-profile-tab="stats">Статистика</button><button data-profile-tab="awards">Награды</button><button data-page="media">＋ Кабинет медиа</button></div>
      <div class="profile-content-panel" id="profileTabOverview"><div class="card profile-game-card"><div><span class="muted">МОЯ ИГРА</span><h3>Standoff 2</h3><p>Рейтинговые матчи</p></div><div class="profile-rank">R<strong id="profileElo">1000</strong></div></div>
-      <div class="profile-shortcuts"><button data-page="matches"><b>Игры</b><span id="profileGamesCount">0</span></button><button data-page="friends"><b>Друзья</b><span id="profileFriendsSmall">0</span></button><button data-page="wallet"><b>Кошелёк</b><span id="profilePoints">0</span><small>GhostCoins</small></button><button data-profile-tab="awards"><b>Награды</b><span>›</span></button></div>
+      <div class="profile-shortcuts"><button data-page="matches"><b>Игры</b><span id="profileGamesCount">0</span></button><button data-page="friends"><b>Друзья</b><span id="profileFriendsSmall">0</span></button><button data-page="wallet"><b>Кошелёк</b><span id="profilePoints">0</span><small>GC-коинов</small></button><button data-profile-tab="awards"><b>Награды</b><span>›</span></button></div>
       <div class="profile-shortcuts"><button data-page="clans"><b>Сообщество</b><span>›</span></button><button data-page="home"><b>Помощь</b><span>›</span></button></div>
-      <div class="card profile-invite"><h3>Пригласить друзей</h3><p>Приглашайте друзей в GhostPlay и получайте GhostCoins за их регистрацию по вашей ссылке.</p><div class="profile-invite-meta"><span>Друзей: <b id="profileReferralCount">0</b></span><span>Награды: <b id="profileReferralRewards">0 GC</b></span></div><button class="btn" data-page="referrals">Мои приглашения</button></div></div>
+      <div class="card profile-invite"><h3>Пригласить друзей</h3><p>Приглашайте друзей в GhostPlay и получайте GC-коинов за их регистрацию по вашей ссылке.</p><div class="profile-invite-meta"><span>Друзей: <b id="profileReferralCount">0</b></span><span>Награды: <b id="profileReferralRewards">0 GC</b></span></div><button class="btn" data-page="referrals">Мои приглашения</button></div></div>
      <div class="card hidden" id="profileTabStats"><h3>Статистика</h3><div class="grid"><div class="stat">Рейтинг<strong id="profileEloStats">1000</strong></div><div class="stat">Победы<strong id="profileWins">0</strong></div><div class="stat">Поражения<strong id="profileLosses">0</strong></div></div></div>
      <div class="card hidden" id="profileTabAwards"><h3>Награды</h3><p class="muted">Ваши достижения и награды GhostPlay.</p><button class="btn secondary" data-page="battlepass">Открыть Battle Pass</button></div>
     </div>
@@ -532,16 +532,16 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     <h1>Панель администратора</h1>
     <div class="card"><h2>Статистика</h2><div id="adminOverview" class="grid"></div></div>
     <div class="card">
-     <h2>Начислить GhostCoins</h2>
+     <h2>Начислить GC-коинов</h2>
      <input id="creditUid" placeholder="UID игрока">
-     <input id="creditAmount" type="number" min="1" placeholder="Количество GhostCoins">
+     <input id="creditAmount" type="number" min="1" placeholder="Количество GC-коинов">
      <input id="creditReason" placeholder="Причина начисления">
      <button class="btn green" id="creditBtn">Начислить</button>
     </div>
     <div class="card">
-     <h2>Списать GhostCoins</h2>
+     <h2>Списать GC-коинов</h2>
      <input id="debitUid" placeholder="UID игрока">
-     <input id="debitAmount" type="number" min="1" placeholder="Количество GhostCoins">
+     <input id="debitAmount" type="number" min="1" placeholder="Количество GC-коинов">
      <input id="debitReason" placeholder="Причина списания">
      <button class="btn danger" id="debitBtn">Списать</button>
     </div>
@@ -559,7 +559,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <h2>Создать задание Battle Pass</h2>
      <input id="taskTitle" placeholder="Название задания">
      <textarea id="taskDescription" placeholder="Описание задания"></textarea>
-     <input id="taskReward" type="number" min="1" placeholder="Награда GhostCoins">
+     <input id="taskReward" type="number" min="1" placeholder="Награда GC-коинов">
      <select id="taskTrack"><option value="free">Бесплатный пропуск</option><option value="premium">Премиум-пропуск</option></select>
      <button class="btn" id="createTaskBtn">Создать задание</button>
      <h3>Управление заданиями</h3>
@@ -1023,7 +1023,7 @@ async function loadBattlepass(){
    $("premiumActiveButton").classList.toggle("hidden",!d.premium);
   const renderTasks=items=>(items||[]).map(t=>`<div class="item">
    <b>${esc(t.title)}</b><p>${esc(t.description)}</p>
-   <p class="muted">Награда: ${esc(t.reward)} GhostCoins</p>
+   <p class="muted">Награда: ${esc(t.reward)} GC-коинов</p>
    <label>Фото или видео выполнения</label>
    <input id="proof-${esc(t.id)}" type="file" accept="image/*,video/mp4,video/webm,video/quicktime">
    <button class="btn" data-submit="${esc(t.id)}">Отправить на проверку</button>
@@ -1055,7 +1055,7 @@ async function loadBattlepass(){
    return `<div class="item">
     <div class="row space"><b>${esc(x.title)}</b><span class="pill" style="color:${statusColor}">${status}</span></div>
     <p class="muted">${esc(x.description||"")}</p>
-    <p class="muted small">Награда: ${esc(x.reward)} GhostCoins · ${date(x.created_at)}</p>
+    <p class="muted small">Награда: ${esc(x.reward)} GC-коинов · ${date(x.created_at)}</p>
     ${x.admin_reason?`<p>Комментарий администрации: ${esc(x.admin_reason)}</p>`:""}
     ${!approved?`<button class="btn danger" data-delete-bp="${esc(x.id)}" type="button">Удалить</button>`:""}
    </div>`;
@@ -1076,7 +1076,7 @@ async function loadWallet(){
   const d=await api("/api/wallet"),balance=Number(d.balance??0);
   setText("walletCoins",balance.toLocaleString("ru-RU"));setText("walletRubles",(balance/20).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");
   setText("homeCoins",balance);setText("profilePoints",balance);
-  setText("withdrawLimitHint","Доступно для вывода в этом месяце: "+Number(d.monthlyRemaining??10000).toLocaleString("ru-RU")+" GhostCoins");
+  setText("withdrawLimitHint","Доступно для вывода в этом месяце: "+Number(d.monthlyRemaining??10000).toLocaleString("ru-RU")+" GC-коинов");
   $("transactionsList").innerHTML=(d.transactions||[]).map(t=>`<div class="item row space"><div><b>${esc(t.description)}</b><p class="muted small">${date(t.created_at)}</p></div><b>${Number(t.amount)>0?"+":""}${esc(t.amount)} GC</b></div>`).join("")||"Операций пока нет";
  }catch(e){toast(e.message)}
 }
@@ -1088,7 +1088,7 @@ $("withdrawCoins").addEventListener("input",updateWithdrawPreview);
 $("withdrawMethod").onchange=()=>{const sbp=$("withdrawMethod").value==="sbp";setText("withdrawDetailsLabel",sbp?"Номер телефона для СБП":"Номер банковской карты РФ");$("withdrawDetails").placeholder=sbp?"+7 900 000-00-00":"0000 0000 0000 0000";$("withdrawDetails").value="";};
 $("submitWalletWithdraw").onclick=async()=>{
  const amount=Number($("withdrawCoins").value),method=$("withdrawMethod").value,details=$("withdrawDetails").value.trim(),button=$("submitWalletWithdraw");
- if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0){toast("Укажи от 500 до 10 000 GhostCoins, кратно 10");return;}
+ if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0){toast("Укажи от 500 до 10 000 GC-коинов, кратно 10");return;}
  if(!details){toast("Укажи реквизиты для получения");return;}
  button.disabled=true;
  try{await post("/api/wallet/withdraw",{amount,method,details});toast("Заявка на вывод отправлена");$("walletWithdrawModal").classList.add("hidden");$("withdrawCoins").value="";$("withdrawDetails").value="";updateWithdrawPreview();await loadWallet();}
@@ -1111,7 +1111,7 @@ async function loadMedia(){
    const used=(d.codes||[]).filter(c=>c.used).length;setText("mediaCodesUsed",used+" / 10");
    $("mediaCodes").innerHTML=`<div class="media-code-list">${(d.codes||[]).map(c=>`<div class="item media-code-item"><code>${esc(c.code)}</code><span class="pill">${c.used?"Использован":"Свободен"}</span><button class="btn secondary" data-copy-code="${esc(c.code)}">Копировать</button></div>`).join("")}</div>`;
    document.querySelectorAll("[data-copy-code]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyCode);toast("Код скопирован")}catch{toast("Не удалось скопировать")}});
-   $("mediaSubmissions").innerHTML=(d.submissions||[]).map(x=>`<div class="item"><b>${esc(x.content_url)}</b><p><span class="pill">${x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}</span> ${x.status==="approved"?"· +"+esc(x.reward)+" GhostCoins":""}</p>${x.admin_reason?"<p>"+esc(x.admin_reason)+"</p>":""}<span class="muted small">${date(x.created_at)}</span></div>`).join("")||"Публикаций пока нет";
+   $("mediaSubmissions").innerHTML=(d.submissions||[]).map(x=>`<div class="item"><b>${esc(x.content_url)}</b><p><span class="pill">${x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}</span> ${x.status==="approved"?"· +"+esc(x.reward)+" GC-коинов":""}</p>${x.admin_reason?"<p>"+esc(x.admin_reason)+"</p>":""}<span class="muted small">${date(x.created_at)}</span></div>`).join("")||"Публикаций пока нет";
   }
  }catch(e){toast("MEDIA: "+e.message)}
 }
@@ -1343,7 +1343,7 @@ async function loadAdmin(){
   const value=(i,fallback)=>results[i].status==="fulfilled"?results[i].value:fallback;
   const o=value(0,{}),u=value(1,{users:[]}),s=value(2,{submissions:[]}),n=value(3,{news:[]}),t=value(4,{tasks:[]});
   if(results[3].status==="rejected") $("adminNewsList").innerHTML="Не удалось загрузить новости: "+esc(results[3].reason?.message||"ошибка");
-  const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GhostCoins",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке",clans:"Всего кланов",withdrawnTotal:"Выведено денег, ₽"};
+  const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC-коинов",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке",clans:"Всего кланов",withdrawnTotal:"Выведено денег, ₽"};
   $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
   window.adminUserData=u.users||[];
   renderAdminUsers();
@@ -1364,7 +1364,7 @@ async function loadAdmin(){
   $("adminNewsList").innerHTML=(n.news||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.active?"Опубликована":"Снята"}</span><div class="row" style="gap:8px;margin-top:8px"><button class="btn danger" data-hide-news="${esc(x.id)}" ${x.active?"":"disabled"}>Снять с публикации</button><button class="btn danger" data-delete-news="${esc(x.id)}">Удалить навсегда</button></div></div>`).join("")||"Новостей пока нет";
   document.querySelectorAll("[data-hide-news]").forEach(b=>b.onclick=async()=>{if(!confirm("Снять новость с публикации?"))return;try{await post("/api/admin/news/deactivate",{id:b.dataset.hideNews});toast("Новость снята с публикации");loadAdmin();loadNews()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-delete-news]").forEach(b=>b.onclick=async()=>{if(!confirm("Удалить эту новость навсегда? Восстановить её будет нельзя."))return;try{await post("/api/admin/news/delete",{id:b.dataset.deleteNews});toast("Новость удалена");loadAdmin();loadNews()}catch(e){toast(e.message)}});
-  $("adminTasksList").innerHTML=(t.tasks||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.track==="premium"?"Премиум":"Бесплатное"}</span> <span class="pill">${x.active?"Активно":"Отменено"}</span><p class="muted small">Награда: ${esc(x.reward)} GhostCoins</p><button class="btn danger" data-cancel-task="${esc(x.id)}" ${x.active?"":"disabled"}>Отменить задание</button></div>`).join("")||"Заданий пока нет";
+  $("adminTasksList").innerHTML=(t.tasks||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.track==="premium"?"Премиум":"Бесплатное"}</span> <span class="pill">${x.active?"Активно":"Отменено"}</span><p class="muted small">Награда: ${esc(x.reward)} GC-коинов</p><button class="btn danger" data-cancel-task="${esc(x.id)}" ${x.active?"":"disabled"}>Отменить задание</button></div>`).join("")||"Заданий пока нет";
   document.querySelectorAll("[data-cancel-task]").forEach(b=>b.onclick=async()=>{if(!confirm("Отменить задание Battle Pass?"))return;try{await post("/api/admin/battlepass/tasks/deactivate",{id:b.dataset.cancelTask});toast("Задание отменено");loadAdmin()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{
    const decision=b.dataset.decision;
@@ -1393,11 +1393,11 @@ function renderAdminUsers(){
 $("adminUserSearch").oninput=renderAdminUsers;
 
 $("creditBtn").onclick=async()=>{
- try{await post("/api/admin/wallet/credit",{uid:$("creditUid").value.trim(),amount:Number($("creditAmount").value),description:$("creditReason").value.trim()});toast("GhostCoins начислены");loadAdmin()}
+ try{await post("/api/admin/wallet/credit",{uid:$("creditUid").value.trim(),amount:Number($("creditAmount").value),description:$("creditReason").value.trim()});toast("GC-коинов начислены");loadAdmin()}
  catch(e){toast(e.message)}
 };
 $("debitBtn").onclick=async()=>{
- try{await post("/api/admin/wallet/debit",{uid:$("debitUid").value.trim(),amount:Number($("debitAmount").value),description:$("debitReason").value.trim()});toast("GhostCoins списаны");loadAdmin()}
+ try{await post("/api/admin/wallet/debit",{uid:$("debitUid").value.trim(),amount:Number($("debitAmount").value),description:$("debitReason").value.trim()});toast("GC-коинов списаны");loadAdmin()}
  catch(e){toast(e.message)}
 };
 $("createNewsBtn").onclick=async()=>{
