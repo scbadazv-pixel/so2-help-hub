@@ -784,6 +784,8 @@ onAuthStateChanged(auth,async user=>{
  window.__ghostplayStage="состояние входа получено";
  currentUser=user;
  if(!user){
+  if(window.ghostplayNotificationTimer){clearInterval(window.ghostplayNotificationTimer);window.ghostplayNotificationTimer=null;}
+  notificationKnownIds=new Set();notificationFirstPoll=true;
   me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("siteSplash").classList.add("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
   return;
@@ -797,6 +799,12 @@ onAuthStateChanged(auth,async user=>{
   $("siteSplash").classList.add("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
   api("/api/heartbeat",{method:"POST"}).catch(()=>{});
+  if(window.ghostplayNotificationTimer)clearInterval(window.ghostplayNotificationTimer);
+  notificationKnownIds=new Set();notificationFirstPoll=true;
+  await pollNotifications();
+  window.ghostplayNotificationTimer=setInterval(()=>{
+    if(document.visibilityState==="visible")pollNotifications();
+  },12000);
  }catch(e){
   $("siteSplash").classList.add("hidden");$("loginScreen").classList.remove("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
@@ -1238,13 +1246,37 @@ async function loadTournaments(){
   $("tournamentsList").querySelectorAll("[data-join-tournament]").forEach(b=>b.onclick=async()=>{try{await post("/api/tournaments/join",{id:b.dataset.joinTournament});toast("Ты зарегистрирован на турнир");loadTournaments()}catch(e){toast(e.message)}});
  }catch(e){$("tournamentsList").textContent=e.message||"Не удалось загрузить турниры."}
 }
+let notificationKnownIds=new Set();
+let notificationFirstPoll=true;
+function renderNotifications(items){
+ $("notificationDot").classList.toggle("hidden",!items.some(n=>!n.read_at));
+ const list=$("notificationsList");
+ if(list&& !$("notificationsPanel").classList.contains("hidden")){
+  list.innerHTML=items.map(n=>'<div class="item"><b>'+esc(n.title||"Уведомление")+'</b><p>'+esc(n.body||"")+'</p><span class="muted small">'+date(n.created_at)+'</span></div>').join("")||"Пока нет уведомлений.";
+ }
+}
+async function pollNotifications(){
+ try{
+  const d=await api("/api/notifications"),items=d.notifications||[];
+  const fresh=items.filter(n=>!notificationKnownIds.has(String(n.id)));
+  if(!notificationFirstPoll&&fresh.length){
+   fresh.slice().reverse().forEach(n=>toast((n.title||"Уведомление")+": "+(n.body||"")));
+  }
+  notificationKnownIds=new Set(items.map(n=>String(n.id)));
+  notificationFirstPoll=false;
+  renderNotifications(items);
+ }catch(e){/* временная ошибка сети — повторим при следующей проверке */}
+}
 async function loadNotifications(){
  const panel=$("notificationsPanel"),list=$("notificationsList");
  panel.classList.remove("hidden");list.textContent="Загрузка...";
  try{
   const d=await api("/api/notifications"),items=d.notifications||[];
-  $("notificationDot").classList.toggle("hidden",!items.some(n=>!n.read_at));
+  notificationKnownIds=new Set(items.map(n=>String(n.id)));
+  notificationFirstPoll=false;
   list.innerHTML=items.map(n=>'<div class="item"><b>'+esc(n.title||"Уведомление")+'</b><p>'+esc(n.body||"")+'</p><span class="muted small">'+date(n.created_at)+'</span></div>').join("")||"Пока нет уведомлений.";
+  await post("/api/notifications/read",{});
+  $("notificationDot").classList.add("hidden");
  }catch(e){list.textContent=e.message||"Не удалось загрузить уведомления."}
 }
 $("notificationsBtn").onclick=()=>{if($("notificationsPanel").classList.contains("hidden"))loadNotifications();else $("notificationsPanel").classList.add("hidden")};
