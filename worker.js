@@ -467,15 +467,15 @@ async function handle(request, env) {
   if (path === "/api/wallet/withdraw" && method === "POST") {
     await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const data=await body(request),amount=Number(data.amount),method=String(data.method||""),details=String(data.details||"").trim();
-    if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0)return error("Вывод доступен от 500 до 10 000 GhostCoins, сумма должна быть кратна 10");
+    if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0)return error("Вывод доступен от 500 до 10 000 GC-коинов, сумма должна быть кратна 10");
     if(!["sbp","card"].includes(method))return error("Выбери способ получения");
     if(details.length<8||details.length>80)return error("Проверь реквизиты для получения");
     if(method==="sbp"&&!/^[+\d()\s-]{10,25}$/.test(details))return error("Укажи правильный номер телефона для СБП");
     if(method==="card"&&!/^[\d\s-]{16,25}$/.test(details))return error("Укажи номер банковской карты РФ");
     const month=await one(db,"SELECT COALESCE(SUM(amount),0) AS used FROM wallet_withdrawals WHERE uid=? AND created_at>=datetime('now','start of month') AND status IN ('pending','approved','completed','paid','success')",uid);
-    if(Number(month?.used||0)+amount>10000)return error("Месячный лимит — 10 000 GhostCoins. Остаток: "+Math.max(0,10000-Number(month?.used||0)));
+    if(Number(month?.used||0)+amount>10000)return error("Месячный лимит — 10 000 GC-коинов. Остаток: "+Math.max(0,10000-Number(month?.used||0)));
     const debit=await run(db,"UPDATE users SET coins=coins-? WHERE uid=? AND coins>=?",amount,uid,amount);
-    if(!debit.meta?.changes)return error("Недостаточно GhostCoins на балансе");
+    if(!debit.meta?.changes)return error("Недостаточно GC-коинов на балансе");
     await run(db,"INSERT INTO wallet_withdrawals(uid,amount,method,details,status) VALUES(?,?,?,?, 'pending')",uid,amount,method,details);
     await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'debit',?)",uid,-amount,"Заявка на вывод "+(amount/20)+" ₽");
     return response({ok:true,amount,rubles:amount/20});
@@ -1414,7 +1414,7 @@ async function handle(request, env) {
     if(path==="/api/admin/media/submissions/review"&&method==="POST"){
       const data=await body(request),id=Number(data.id),decision=String(data.decision||""),reward=Math.floor(Number(data.reward||0));
       if(!Number.isInteger(id)||!["approved","rejected"].includes(decision))return error("Некорректное решение");
-      if(decision==="approved"&&(!Number.isInteger(reward)||reward<0||reward>500))return error("Награда должна быть от 0 до 500 GhostCoins");
+      if(decision==="approved"&&(!Number.isInteger(reward)||reward<0||reward>500))return error("Награда должна быть от 0 до 500 GC-коинов");
       const item=await one(db,"SELECT * FROM media_submissions WHERE id=?",id);
       if(!item||item.status!=="pending")return error("Публикация уже проверена");
       const reason=String(data.reason||"").slice(0,500);
@@ -1574,7 +1574,7 @@ async function handle(request, env) {
 
         if (!targetUser) return error("Игрок не найден");
 
-        return error("Недостаточно GhostCoins на балансе игрока");
+        return error("Недостаточно GC-коинов на балансе игрока");
       }
 
       await run(
@@ -1736,7 +1736,7 @@ async function handle(request, env) {
       const taskInfo = await one(db, "SELECT title FROM battlepass_tasks WHERE id = ?", submission.task_id);
       const notificationTitle = decision === "approved" ? "Задание Battle Pass одобрено" : "Задание Battle Pass отклонено";
       const notificationBody = decision === "approved"
-        ? "Твоё выполнение задания «" + (taskInfo?.title || "Battle Pass") + "» принято. Начислено: " + Number(submission.reward || 0) + " GhostCoins."
+        ? "Твоё выполнение задания «" + (taskInfo?.title || "Battle Pass") + "» принято. Начислено: " + Number(submission.reward || 0) + " GC-коинов."
         : "Твоё выполнение задания «" + (taskInfo?.title || "Battle Pass") + "» отклонено." + (reason.trim() ? " Причина: " + reason.trim() : " Проверь требования задания.");
 
       await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, notificationTitle, notificationBody);
