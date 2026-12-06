@@ -1883,7 +1883,6 @@ async function handle(request, env) {
           await addCoins(db, submission.uid, amount, "Награда Battle Pass: " + milestone + " уровень (" + (track==="premium"?"Premium":"Бесплатный") + ")");
           await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, "Новая награда Battle Pass!", "Ты достиг " + milestone + " уровня " + (track==="premium"?"Premium":"бесплатного") + " пропуска! На баланс начислено " + amount + " GC-коинов.");
         }
-        }
       }
 
       return response({
