@@ -348,13 +348,11 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 /* Battle Pass 30-level reward track */
 #page-battlepass .bp-xp-track{height:9px;background:var(--panel2);border-radius:20px;overflow:hidden;margin:13px 0 7px}
 #page-battlepass .bp-xp-track i{display:block;width:0;height:100%;background:linear-gradient(90deg,#8b5cf6,#22c55e);transition:width .25s}
-#page-battlepass .bp-level-rewards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px}
-#page-battlepass .bp-level-row{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0}
-#page-battlepass .bp-level-row.current{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+#page-battlepass .bp-level-rewards{display:grid;grid-template-columns:1fr;gap:7px;margin-top:12px}
+#page-battlepass .bp-level-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);min-width:0}
 #page-battlepass .bp-level-row b{font-size:12px}
-#page-battlepass .bp-level-reward{font-size:11px;color:var(--muted);text-align:right}
+#page-battlepass .bp-level-reward{font-size:11px;color:var(--muted)}
 #page-battlepass .bp-level-row .btn{font-size:10px;padding:6px 8px;white-space:nowrap}
-@media(max-width:480px){#page-battlepass .bp-level-rewards{grid-template-columns:1fr}#page-battlepass .bp-level-row{padding:8px 10px}}
 /* Compact, list-style Battle Pass tasks */
 #page-battlepass .bp-task-list{display:flex;flex-direction:column;gap:8px}
 #page-battlepass .bp-task-heading{font-size:13px;font-weight:700;color:var(--muted,#9ca3af);padding:2px 3px 4px}
@@ -528,8 +526,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <section class="page" id="page-battlepass">
     <h1>Battle Pass</h1>
     <div class="card bp-levels-card">
-     <div class="row space"><div><h2 style="margin:0">Уровни пропуска</h2><p class="muted small" style="margin:5px 0 0">За каждое одобренное задание — 100 BP XP</p></div><span class="pill" id="bpLevelLabel">Уровень 1 / 30</span></div>
-     <div class="bp-xp-track"><i id="bpXpFill"></i></div><div class="row space muted small"><span id="bpXpText">0 / 100 XP</span><span id="bpXpTotal">0 XP всего</span></div>
+     <div class="row space"><div><h2 style="margin:0">Прогресс пропуска</h2><p class="muted small" style="margin:5px 0 0">За каждое одобренное задание начисляется 100 BP XP</p></div><span class="pill" id="bpXpTotal">0 / 3000 XP</span></div>
+     <div class="bp-xp-track"><i id="bpXpFill"></i></div>
+     <div class="row space muted small"><span id="bpXpText">0% заполнено</span><span>Максимум — 3000 XP</span></div>
      <div id="bpLevelRewards" class="bp-level-rewards"></div>
     </div>
     <div class="card">
@@ -1256,24 +1255,22 @@ $("toggleMySubmissions").onclick=()=>{
 const BP_FREE_REWARDS={10:10,20:20,30:30};
 const BP_PREMIUM_REWARDS={10:20,20:40,30:60};
 function renderBattlepassLevels(data){
- const xp=Math.max(0,Number(data.bpXp||0)),level=Math.min(30,Math.floor(xp/100)+1),inside=level>=30?100:xp%100;
- setText("bpLevelLabel","Уровень "+level+" / 30");
- setText("bpXpText",level>=30?"Максимальный уровень":inside+" / 100 XP до следующего уровня");
- setText("bpXpTotal",xp+" XP всего");
- $("bpXpFill").style.width=(level>=30?100:inside)+"%";
+ const xp=Math.max(0,Number(data.bpXp||0)),maxXp=3000,progress=Math.min(100,xp/maxXp*100);
+ setText("bpXpText",Math.round(progress)+"% заполнено");
+ setText("bpXpTotal",Math.min(xp,maxXp)+" / "+maxXp+" XP");
+ $("bpXpFill").style.width=progress+"%";
  const claimed=new Set((data.claimedLevels||[]).map(x=>x.track+":"+Number(x.level)));
- $("bpLevelRewards").innerHTML=Array.from({length:30},(_,i)=>{
-  const n=i+1,unlocked=n<=level,free=BP_FREE_REWARDS[n],premium=BP_PREMIUM_REWARDS[n],milestone=!!free;
+ $("bpLevelRewards").innerHTML=[10,20,30].map(n=>{
+  const needed=n*100,unlocked=xp>=needed,free=BP_FREE_REWARDS[n],premium=BP_PREMIUM_REWARDS[n];
   const freeClaimed=claimed.has("free:"+n),premiumClaimed=claimed.has("premium:"+n);
-  const freeButton=!milestone?'<span class="muted small">Без награды</span>':(unlocked?(freeClaimed?'<span class="pill">Получено</span>':'<button class="btn" data-bp-claim="free" data-bp-level="'+n+'">Забрать</button>'):'<span class="muted small">Закрыто</span>');
-  const premiumButton=!milestone?'<span class="muted small">Без награды</span>':(data.premium?(unlocked?(premiumClaimed?'<span class="pill">Получено</span>':'<button class="btn secondary" data-bp-claim="premium" data-bp-level="'+n+'">Забрать</button>'):'<span class="muted small">Закрыто</span>'):'<span class="muted small">Premium</span>');
-  const rewardText=milestone?'Бесплатно: '+free+' GC · Premium: '+premium+' GC':'Награды нет';
-  return '<div class="bp-level-row '+(n===level?'current':'')+'"><div><b>Уровень '+n+'</b><div class="bp-level-reward">'+rewardText+'</div></div><div style="display:grid;gap:5px;justify-items:end">'+freeButton+premiumButton+'</div></div>';
+  const freeButton=unlocked?(freeClaimed?'<span class="pill">Получено</span>':'<button class="btn" data-bp-claim="free" data-bp-level="'+n+'">Забрать '+free+' GC</button>'):'<span class="muted small">Откроется на '+needed+' XP</span>';
+  const premiumButton=data.premium?(unlocked?(premiumClaimed?'<span class="pill">Получено</span>':'<button class="btn secondary" data-bp-claim="premium" data-bp-level="'+n+'">Забрать '+premium+' GC</button>'):'<span class="muted small">Premium: '+premium+' GC</span>'):'<span class="muted small">Premium: '+premium+' GC</span>';
+  return '<div class="bp-level-row"><div><b>'+needed+' XP</b><div class="bp-level-reward">Награда за прогресс</div></div><div style="display:grid;gap:5px;justify-items:end">'+freeButton+premiumButton+'</div></div>';
  }).join("");
  document.querySelectorAll("[data-bp-claim]").forEach(button=>button.onclick=async()=>{
   const level=Number(button.dataset.bpLevel),track=button.dataset.bpClaim;
   button.disabled=true;
-  try{await post("/api/battlepass/claim",{level,track});toast("Награда уровня "+level+" получена");await loadBattlepass()}
+  try{await post("/api/battlepass/claim",{level,track});toast("Награда получена");await loadBattlepass()}
   catch(e){button.disabled=false;toast(e.message)}
  });
 }
