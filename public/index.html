@@ -526,9 +526,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <section class="page" id="page-battlepass">
     <h1>Battle Pass</h1>
     <div class="card bp-levels-card">
-     <div class="row space"><div><h2 style="margin:0">Прогресс пропуска</h2><p class="muted small" style="margin:5px 0 0">За каждое одобренное задание начисляется 100 BP XP</p></div><span class="pill" id="bpXpTotal">0 / 3000 XP</span></div>
+     <div class="row space"><div><h2 style="margin:0">Прогресс пропуска</h2><p class="muted small" style="margin:5px 0 0">За каждое одобренное задание начисляется 100 BP XP</p></div><span class="pill" id="bpXpTotal">0 / 12000 XP</span></div>
      <div class="bp-xp-track"><i id="bpXpFill"></i></div>
-     <div class="row space muted small"><span id="bpXpText">0% заполнено</span><span>Максимум — 3000 XP</span></div>
+     <div class="row space muted small"><span id="bpXpText">0% заполнено</span><span>Максимум — 12000 XP</span></div>
     </div>
     <div class="card">
      <div class="row space"><h2>Бесплатный пропуск</h2><span class="pill">Доступен всем</span></div>
@@ -1252,7 +1252,7 @@ $("toggleMySubmissions").onclick=()=>{
  $("toggleMySubmissions").textContent=open?"✕ Скрыть мои задания":"📋 Мои задания";
 };
 function renderBattlepassLevels(data){
- const xp=Math.max(0,Number(data.bpXp||0)),maxXp=3000,progress=Math.min(100,xp/maxXp*100);
+ const xp=Math.max(0,Number(data.bpXp||0)),maxXp=12000,progress=Math.min(100,xp/maxXp*100);
  setText("bpXpText",Math.round(progress)+"% заполнено");
  setText("bpXpTotal",Math.min(xp,maxXp)+" / "+maxXp+" XP");
  $("bpXpFill").style.width=progress+"%";
