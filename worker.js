@@ -354,11 +354,11 @@ async function handle(request, env) {
   if (path === "/api/community/details" && method === "GET") {
     const kind=String(url.searchParams.get("kind")||"online");
     if(kind==="online"){
-      const users=await all(db,"SELECT uid,username,photo_url,last_seen,created_at FROM users WHERE last_seen>=datetime('now','-90 seconds') AND is_banned=0 ORDER BY last_seen DESC LIMIT 100");
+      const users=await all(db,"SELECT username,photo_url,last_seen,created_at,CASE WHEN last_seen>=datetime('now','-90 seconds') THEN 1 ELSE 0 END AS is_online FROM users WHERE is_banned=0 ORDER BY is_online DESC,last_seen DESC,created_at DESC LIMIT 1000");
       return response({ok:true,kind,items:users});
     }
     if(kind==="registered"){
-      const users=await all(db,"SELECT uid,username,photo_url,created_at FROM users ORDER BY created_at DESC LIMIT 100");
+      const users=await all(db,"SELECT username,photo_url,created_at FROM users WHERE is_banned=0 ORDER BY created_at DESC LIMIT 1000");
       return response({ok:true,kind,items:users});
     }
     if(kind==="withdrawals"){
