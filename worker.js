@@ -354,20 +354,20 @@ async function handle(request, env) {
   if (path === "/api/community/details" && method === "GET") {
     const kind=String(url.searchParams.get("kind")||"online");
     if(kind==="online"){
-      const users=await all(db,"SELECT username,photo_url,last_seen,created_at,CASE WHEN last_seen>=datetime('now','-90 seconds') THEN 1 ELSE 0 END AS is_online FROM users WHERE is_banned=0 ORDER BY is_online DESC,last_seen DESC,created_at DESC LIMIT 1000");
+      const users=await all(db,"SELECT uid,username,photo_url,last_seen,created_at,CASE WHEN last_seen>=datetime('now','-90 seconds') THEN 1 ELSE 0 END AS is_online FROM users WHERE is_banned=0 ORDER BY is_online DESC,last_seen DESC,created_at DESC LIMIT 1000");
       return response({ok:true,kind,items:users});
     }
     if(kind==="registered"){
-      const users=await all(db,"SELECT username,photo_url,created_at FROM users WHERE is_banned=0 ORDER BY created_at DESC LIMIT 1000");
+      const users=await all(db,"SELECT uid,username,photo_url,created_at FROM users WHERE is_banned=0 ORDER BY created_at DESC LIMIT 1000");
       return response({ok:true,kind,items:users});
     }
     if(kind==="withdrawals"){
       await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
-      const items=await all(db,"SELECT w.amount,w.created_at,u.username,u.photo_url FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid WHERE w.status IN ('approved','completed','paid','success') ORDER BY w.id DESC LIMIT 100");
+      const items=await all(db,"SELECT w.amount,w.created_at,u.uid,u.username,u.photo_url FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid WHERE w.status IN ('approved','completed','paid','success') ORDER BY w.id DESC LIMIT 100");
       return response({ok:true,kind,items});
     }
     if(kind==="clans"){
-      const items=await all(db,"SELECT c.name,c.created_at,u.username AS owner_username,u.photo_url AS owner_photo_url,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c LEFT JOIN users u ON u.uid=c.owner_uid ORDER BY c.id DESC LIMIT 100");
+      const items=await all(db,"SELECT c.id,c.name,c.created_at,u.username AS owner_username,u.photo_url AS owner_photo_url,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c LEFT JOIN users u ON u.uid=c.owner_uid ORDER BY c.id DESC LIMIT 100");
       return response({ok:true,kind,items});
     }
     return error("Неизвестный раздел",400);
@@ -896,7 +896,7 @@ async function handle(request, env) {
   }
 
   // ПУБЛИЧНЫЕ ПРОФИЛИ
-  if(path==="/api/users/profile"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const p=await one(db,"SELECT uid,username,photo_url,bio,telegram_url,elo,wins,losses,games_played,is_premium,created_at FROM users WHERE uid=? AND is_banned=0",target);if(!p)return error("Игрок не найден",404);return response({ok:true,user:p});}
+  if(path==="/api/users/profile"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const p=await one(db,"SELECT uid,username,photo_url,bio,telegram_url,social_links,elo,wins,losses,games_played,is_premium,created_at FROM users WHERE uid=? AND is_banned=0",target);if(!p)return error("Игрок не найден",404);return response({ok:true,user:p});}
   if(path==="/api/users/achievements"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? ORDER BY a.id",target);return response({ok:true,achievements});}
 
   // ЛИЧНЫЕ СООБЩЕНИЯ
