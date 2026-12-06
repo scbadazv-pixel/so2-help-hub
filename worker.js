@@ -103,9 +103,10 @@ async function ensureUser(db, identity) {
     "Игрок";
 
   await db.prepare(`
-    INSERT INTO users (uid, email, username, photo_url, last_seen)
-    VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+    INSERT INTO users (uid, email, username, photo_url, elo, last_seen)
+    VALUES (?, ?, ?, ?, 500, CURRENT_TIMESTAMP)
     ON CONFLICT(uid) DO UPDATE SET
+      elo = COALESCE(users.elo, 500),
       email = excluded.email,
       photo_url = CASE
         WHEN users.photo_url IS NULL OR users.photo_url = ''
