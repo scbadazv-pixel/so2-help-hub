@@ -1365,6 +1365,14 @@ async function handle(request, env) {
       const submissions=await all(db,"SELECT s.*,u.username FROM media_submissions s JOIN users u ON u.uid=s.uid ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END,s.id DESC LIMIT 200");
       return response({ok:true,submissions});
     }
+    if(path==="/api/admin/media/submissions/delete"&&method==="POST"){
+      const data=await body(request),id=Number(data.id);
+      if(!Number.isInteger(id)||id<1)return error("Некорректный ID публикации");
+      const item=await one(db,"SELECT id FROM media_submissions WHERE id=?",id);
+      if(!item)return error("Публикация не найдена",404);
+      await run(db,"DELETE FROM media_submissions WHERE id=?",id);
+      return response({ok:true});
+    }
     if(path==="/api/admin/media/submissions/review"&&method==="POST"){
       const data=await body(request),id=Number(data.id),decision=String(data.decision||""),reward=Math.floor(Number(data.reward||0));
       if(!Number.isInteger(id)||!["approved","rejected"].includes(decision))return error("Некорректное решение");
