@@ -150,6 +150,8 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .home-player-search .item .btn{padding:7px 10px;font-size:12px}
 
 
+.topbar-right .top-profile-btn{display:flex;align-items:center;gap:7px;min-width:0;max-width:170px;padding:5px 10px 5px 6px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer}.top-profile-avatar{display:block;width:30px;height:30px;flex:0 0 30px;border-radius:50%;object-fit:cover;background:#30384a}.top-profile-btn #headerName{display:block;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar-right .top-profile-btn:hover{border-color:var(--accent)}@media(max-width:600px){.topbar-right .top-profile-btn{gap:0;padding:3px;max-width:38px;width:38px;height:38px;justify-content:center}.top-profile-avatar{width:28px;height:28px;flex-basis:28px}.top-profile-btn #headerName{display:none}}
+
 /* Top-right player search and notifications */
 .topbar{overflow:visible;gap:12px}
 .topbar-right{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
@@ -329,7 +331,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
   <div class="topbar-right">
    <button class="btn secondary top-search-open" id="openSearchBtn" aria-label="Поиск" title="Поиск">🔎</button>
     <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn" id="notificationsBtn" aria-label="Уведомления" title="Уведомления">🔔<span id="notificationDot" class="notification-dot hidden"></span></button><button class="btn secondary top-notifications-btn hidden" id="profileTopSettingsBtn" aria-label="Настройки" title="Настройки">⚙️</button><div id="notificationsPanel" class="top-notifications-panel hidden"><div class="row space"><b>Уведомления</b><button class="btn secondary" id="closeNotificationsBtn" type="button">✕</button></div><div id="notificationsList" class="top-notifications-list empty">Загрузка...</div></div></div>
-   <b id="headerName">Игрок</b>
+   <button type="button" class="top-profile-btn" data-page="profile" aria-label="Открыть профиль"><img id="headerAvatar" class="top-profile-avatar" alt=""><span id="headerName">Игрок</span></button>
   </div>
  </header>
 
