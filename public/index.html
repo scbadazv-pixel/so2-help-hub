@@ -421,12 +421,12 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
       <div class="card home-ranking-card"><div class="row space"><h2>🏆 Топ-3 игроков</h2><button type="button" class="btn secondary" id="toggleHomePlayers">Развернуть</button></div><div id="homeTopPlayers" class="empty">Загрузка...</div></div>
       <div class="card home-ranking-card"><div class="row space"><h2>🛡️ Топ-3 кланов</h2><button type="button" class="btn secondary" id="toggleHomeClans">Развернуть</button></div><div id="homeTopClans" class="empty">Загрузка...</div></div>
      </div>
-     <div class="home-section-title"><h2>Battle Pass</h2><button class="btn secondary" data-page="battlepass">К заданиям →</button></div>
+     <div class="home-section-title"><h2>Battle Pass</h2><button class="btn secondary" data-page="battlepass" data-bp-scroll="tasks">К заданиям →</button></div>
      <div class="home-pass">
       <div class="row space"><b>🎯 Сезон GhostPlay</b><span class="pill">Free + Premium</span></div>
       <p>Выполняй задания, отправляй результаты на проверку и получай GC-коинов после одобрения.</p>
       <div class="home-progress"><i></i></div>
-      <button class="btn" data-page="battlepass">Открыть пропуск</button>
+      <button class="btn" data-page="battlepass" data-bp-scroll="levels">Открыть пропуск</button>
      </div>
      <div class="home-section-title"><h2>Новости GhostPlay</h2><button class="btn secondary" data-page="news">Все новости →</button></div>
      <div class="card"><div id="homeNewsList" class="empty">Загрузка новостей...</div></div>
@@ -525,10 +525,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    </div>
    <section class="page" id="page-battlepass">
     <h1>Battle Pass</h1>
-    <div class="card bp-levels-card"><h2>Прогресс бесплатного пропуска</h2><div class="row space"><span class="pill" id="bpFreeLevel">Уровень 0 / 30</span><span class="muted small" id="bpFreeXp">0 / 300 XP</span></div><div class="bp-xp-track"><i id="bpFreeFill"></i></div></div>
+    <div class="card bp-levels-card" id="bpProgressSection"><h2>Прогресс бесплатного пропуска</h2><div class="row space"><span class="pill" id="bpFreeLevel">Уровень 0 / 30</span><span class="muted small" id="bpFreeXp">0 / 300 XP</span></div><div class="bp-xp-track"><i id="bpFreeFill"></i></div></div>
     <div class="card bp-levels-card"><h2>Прогресс Premium-пропуска</h2><div class="row space"><span class="pill" id="bpPremiumLevel">Уровень 0 / 30</span><span class="muted small" id="bpPremiumXp">0 / 300 XP</span></div><div class="bp-xp-track"><i id="bpPremiumFill"></i></div></div>
-    <div class="card">
-     <div class="row space"><h2>Бесплатный пропуск</h2><span class="pill">Доступен всем</span></div>
+    <div class="card" id="bpTasksSection">$2</h2><span class="pill">Доступен всем</span></div>
      <div id="battlepassTasks" class="empty">Загрузка...</div>
     </div>
     <div class="card">
@@ -900,7 +899,7 @@ function showPage(name){
  const loaders={home:loadHome,profile:loadProfileDashboard,referrals:loadMyReferrals,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,tournaments:loadTournaments,"clan-public":loadPublicClan};
  loaders[name]?.();
 }
-document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{showPage(b.dataset.page);if(b.dataset.page==="rating"&&b.dataset.ratingTab)showRatingTab(b.dataset.ratingTab)});
+document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{showPage(b.dataset.page);if(b.dataset.page==="rating"&&b.dataset.ratingTab)showRatingTab(b.dataset.ratingTab);if(b.dataset.page==="battlepass"&&b.dataset.bpScroll){const target=$(b.dataset.bpScroll==="tasks"?"bpTasksSection":"bpProgressSection");requestAnimationFrame(()=>target?.scrollIntoView({behavior:"smooth",block:"start"}));}});
 $("backFromPlayer").onclick=returnFromDetail;
 $("backFromPublicClan").onclick=returnFromDetail;
 
