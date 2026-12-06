@@ -291,7 +291,29 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
   }
 }
 </style>
-<style id="ghostplay-no-copy">html,body,body *{ -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important;}input,textarea,[contenteditable="true"],select{ -webkit-user-select:text !important; user-select:text !important; -webkit-touch-callout:default !important;}</style>
+<style id="ghostplay-no-copy">html,body,body *{ -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important;}input,textarea,[contenteditable="true"],select{ -webkit-user-select:text !important; user-select:text !important; -webkit-touch-callout:default !important;}
+/* Показываем фотографию новости целиком, без обрезки */
+.news-card-image{
+  display:block;
+  width:100%;
+  height:auto;
+  min-height:0;
+  max-height:none;
+  aspect-ratio:auto;
+  object-fit:contain;
+  object-position:center;
+  background:#05070c;
+}
+@media(max-width:750px){
+  .news-card-image{
+    width:100%;
+    height:auto;
+    max-height:none;
+    aspect-ratio:auto;
+    object-fit:contain;
+  }
+}
+</style>
 </head>
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo">GHOST<span style="color:#a78bfa">PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
