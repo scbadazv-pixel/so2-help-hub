@@ -830,6 +830,20 @@ async function handle(request, env) {
     const participants=await all(db,"SELECT u.uid,u.username,u.photo_url,m.role FROM custom_chat_members m JOIN users u ON u.uid=m.uid WHERE m.chat_id=? ORDER BY CASE WHEN m.role='owner' THEN 0 ELSE 1 END,m.joined_at",id);
     return response({ok:true,chat,participants});
   }
+  if (path === "/api/custom-chats/add-member" && method === "POST") {
+    const data=await body(request),id=Number(data.id),targetUid=String(data.uid||"");
+    const member=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
+    if(!member) return error("Ты не состоишь в этой беседе",403);
+    if(!targetUid||targetUid===uid) return error("Выбери другого игрока");
+    const target=await one(db,"SELECT uid FROM users WHERE uid=? AND is_banned=0",targetUid);
+    if(!target) return error("Игрок не найден");
+    const existing=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,targetUid);
+    if(existing) return error("Игрок уже в беседе");
+    const count=await one(db,"SELECT COUNT(*) AS n FROM custom_chat_members WHERE chat_id=?",id);
+    if(Number(count?.n||0)>=25) return error("В беседе уже 25 участников");
+    await run(db,"INSERT INTO custom_chat_members(chat_id,uid,role) VALUES(?,?,'member')",id,targetUid);
+    return response({ok:true});
+  }
   if (path === "/api/custom-chats/reset-link" && method === "POST") {
     const data=await body(request),id=Number(data.id);
     const member=await one(db,"SELECT role FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
