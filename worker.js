@@ -603,6 +603,17 @@ async function handle(request, env) {
     return response({ok:true});
   }
 
+  if (path === "/api/clans/dissolve" && method === "POST") {
+    const membership = await one(db, "SELECT clan_id,role FROM clan_members WHERE uid=?", uid);
+    if (!membership) return error("Ты не состоишь в клане", 403);
+    if (membership.role !== "owner") return error("Распустить клан может только лидер", 403);
+    await run(db, "DELETE FROM clan_posts WHERE clan_id=?", membership.clan_id);
+    await run(db, "DELETE FROM clan_chat_messages WHERE clan_id=?", membership.clan_id);
+    await run(db, "DELETE FROM clan_members WHERE clan_id=?", membership.clan_id);
+    await run(db, "DELETE FROM clans WHERE id=?", membership.clan_id);
+    return response({ok:true});
+  }
+
   if (path === "/api/clans/join" && method === "POST") {
     const data = await body(request);
     const clanID = Number(data.clan_id || data.id);
