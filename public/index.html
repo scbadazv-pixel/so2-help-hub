@@ -799,10 +799,13 @@ async function searchFriends(){
 $("friendSearch").oninput=searchFriends;
 
 async function searchHomePlayers(){
- $("homePlayerResults").classList.remove("hidden");
- const q=$("homePlayerSearch").value.trim();
- if(q.length<2){$("homePlayerResults").textContent="Введи минимум 2 символа, чтобы найти игрока.";return;}
- $("homePlayerResults").textContent="Ищем игроков...";
+ const searchInput=$("homePlayerSearch");
+ const results=$("homePlayerResults");
+ if(!searchInput||!results)return;
+ results.classList.remove("hidden");
+ const q=searchInput.value.trim();
+ if(q.length<2){results.textContent="Введи минимум 2 символа, чтобы найти игрока.";return;}
+ results.textContent="Ищем игроков...";
  try{
   const d=await api("/api/users/search?q="+encodeURIComponent(q));
   $("homePlayerResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><div class="row"><button class="btn secondary" data-home-view-player="${esc(u.uid)}">Профиль</button><button class="btn" data-home-add-friend="${esc(u.uid)}">Добавить</button></div></div>`).join("")||"Игроки не найдены";
@@ -810,7 +813,8 @@ async function searchHomePlayers(){
   document.querySelectorAll("[data-home-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.homeAddFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});
  }catch(e){$("homePlayerResults").textContent=e.message||"Не удалось найти игроков";}
 }
-$("homePlayerSearch").oninput=searchHomePlayers;
+const homePlayerSearchInput=$("homePlayerSearch");
+if(homePlayerSearchInput)homePlayerSearchInput.oninput=searchHomePlayers;
 
 async function loadFriends(){
  try{
@@ -919,8 +923,8 @@ $("battlepassRedeemBtn").onclick=async()=>{try{await post("/api/media/redeem",{c
 $("copyMediaReferral").onclick=async()=>{try{await navigator.clipboard.writeText($("mediaReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать")}};
 $("mediaSubmitContent").onclick=async()=>{try{await post("/api/media/submissions",{content_url:$("mediaContentUrl").value.trim()});$("mediaContentUrl").value="";toast("Ссылка отправлена на проверку");await loadMedia()}catch(e){toast(e.message)}};
 
-document.addEventListener("click",e=>{if(!e.target.closest(".top-search-wrap"))$("homePlayerResults").classList.add("hidden");});
-$("homePlayerSearch").addEventListener("focus",()=>{if($("homePlayerSearch").value.trim().length>=2)$("homePlayerResults").classList.remove("hidden");});
+document.addEventListener("click",e=>{const results=$("homePlayerResults");if(results&&!e.target.closest(".top-search-wrap"))results.classList.add("hidden");});
+if(homePlayerSearchInput)homePlayerSearchInput.addEventListener("focus",()=>{const results=$("homePlayerResults");if(results&&homePlayerSearchInput.value.trim().length>=2)results.classList.remove("hidden");});
 async function loadNews(){
  try{
   const d=await api("/api/news");
