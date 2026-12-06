@@ -173,6 +173,37 @@ async function run(db, sql, ...values) {
   return db.prepare(sql).bind(...values).run();
 }
 
+async function ensureChatExtras(db) {
+  await run(db, `CREATE TABLE IF NOT EXISTS chat_message_meta (
+    chat_type TEXT NOT NULL, message_id INTEGER NOT NULL,
+    reply_to_id INTEGER, reply_to_username TEXT, reply_to_content TEXT,
+    PRIMARY KEY(chat_type,message_id)
+  )`);
+  await run(db, `CREATE TABLE IF NOT EXISTS chat_message_reactions (
+    chat_type TEXT NOT NULL, message_id INTEGER NOT NULL, uid TEXT NOT NULL,
+    reaction TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(chat_type,message_id,uid)
+  )`);
+}
+async function decorateChatMessages(db, chatType, messages, currentUid) {
+  if (!messages.length) return messages;
+  await ensureChatExtras(db);
+  const ids=messages.map(m=>Number(m.id)).filter(Boolean);
+  if (!ids.length) return messages;
+  const marks=ids.map(()=>"?").join(",");
+  const meta=await all(db,`SELECT message_id,reply_to_id,reply_to_username,reply_to_content FROM chat_message_meta WHERE chat_type=? AND message_id IN (${marks})`,chatType,...ids);
+  const reactions=await all(db,`SELECT message_id,reaction,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM chat_message_reactions WHERE chat_type=? AND message_id IN (${marks}) GROUP BY message_id,reaction ORDER BY reaction`,currentUid,chatType,...ids);
+  const metaMap=new Map(meta.map(x=>[Number(x.message_id),x]));
+  const reactionMap=new Map();
+  for(const r of reactions){const id=Number(r.message_id);if(!reactionMap.has(id))reactionMap.set(id,[]);reactionMap.get(id).push({reaction:r.reaction,count:Number(r.count),mine:!!r.mine});}
+  return messages.map(m=>({...m,reply:metaMap.has(Number(m.id))?{id:metaMap.get(Number(m.id)).reply_to_id,username:metaMap.get(Number(m.id)).reply_to_username,content:metaMap.get(Number(m.id)).reply_to_content}:null,reactions:reactionMap.get(Number(m.id))||[]}));
+}
+async function saveChatReply(db, chatType, messageId, replyTo) {
+  if (!replyTo) return;
+  await ensureChatExtras(db);
+  await run(db,"INSERT OR REPLACE INTO chat_message_meta(chat_type,message_id,reply_to_id,reply_to_username,reply_to_content) VALUES(?,?,?,?,?)",chatType,messageId,replyTo.id,replyTo.username,replyTo.content);
+}
+
 function publicUser(user) {
   return {
     uid: user.uid,
