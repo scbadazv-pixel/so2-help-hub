@@ -530,7 +530,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <div class="card">
       <div class="row space"><div class="row"><img id="mediaAvatar" class="profile-avatar" alt=""><h2>Мой кабинет</h2></div><span class="pill">МЕДИА-ПАРТНЁР</span></div>
       <div class="grid">
-       <div class="stat">Уровень<strong id="mediaLevel">1 · Новичок</strong></div>
        <div class="stat">Кошелёк<strong id="mediaBalance">0 GC</strong></div>
        <div class="stat">Заработано за месяц<strong id="mediaMonthEarned">0 GC</strong></div>
        <div class="stat">Приглашено<strong id="mediaReferralCount">0</strong></div>
@@ -1231,8 +1230,7 @@ async function loadMedia(){
   if(a&&!partner){$("mediaSocial").value=a.social_url||"";$("mediaAbout").value=a.about||""}
   $("mediaPartnerCabinet").classList.toggle("hidden",!partner);
   if(partner){
-   const level=Number(d.partnerInfo?.level||1),levelNames={1:"Новичок",2:"Основной",3:"Старший",4:"CEO направления"};
-   setText("mediaLevel",level+" · "+levelNames[level]);setText("mediaBalance",Number(d.balance||0)+" GC");setText("mediaReferralCount",d.referralCount||0);
+setText("mediaBalance",Number(d.balance||0)+" GC");setText("mediaReferralCount",d.referralCount||0);
    setText("mediaMonthEarned",Number(d.earnings?.month_total||0)+" GC");setText("mediaContentEarned",Number(d.earnings?.content_total||0)+" GC");setText("mediaReferralEarned",Number(d.earnings?.referral_total||0)+" GC");
    if($("mediaAvatar"))$("mediaAvatar").src=profile().photo_url||currentUser?.photoURL||"";
    $("mediaReferralLink").value=d.referralLink||"";
@@ -1535,8 +1533,7 @@ async function loadAdmin(){
 function renderAdminMediaPartners(){
  const q=($("adminMediaPartnerSearch")?.value||"").trim().toLowerCase();
  const partners=window.adminMediaPartnerData||[];
- $("adminMediaPartners").innerHTML=partners.filter(p=>(p.username||"").toLowerCase().includes(q)).map(p=>`<div class="item"><b>${esc(p.username)}</b><p class="muted small">${esc(p.social_url)}</p><span class="pill">Кодов использовано: ${p.used_codes}/${p.total_codes} · Приглашено: ${p.referrals||0}</span><div class="row"><label>Уровень</label><select data-media-level="${esc(p.uid)}"><option value="1" ${Number(p.level)===1?"selected":""}>1 · Новичок</option><option value="2" ${Number(p.level)===2?"selected":""}>2 · Основной</option><option value="3" ${Number(p.level)===3?"selected":""}>3 · Старший</option><option value="4" ${Number(p.level)===4?"selected":""}>4 · CEO направления</option></select><button class="btn secondary" data-save-media-level="${esc(p.uid)}">Сохранить</button></div></div>`).join("")||(q?"Партнёры не найдены":"Партнёров пока нет");
- document.querySelectorAll("[data-save-media-level]").forEach(b=>b.onclick=async()=>{try{const uid=b.dataset.saveMediaLevel,level=Number(document.querySelector('[data-media-level="'+uid+'"]').value);await post("/api/admin/media/level",{uid,level});toast("Уровень партнёра обновлён")}catch(e){toast(e.message)}});
+ $("adminMediaPartners").innerHTML=partners.filter(p=>(p.username||"").toLowerCase().includes(q)).map(p=>`<div class="item"><b>${esc(p.username)}</b><p class="muted small">${esc(p.social_url)}</p><span class="pill">Кодов использовано: ${p.used_codes}/${p.total_codes} · Приглашено: ${p.referrals||0}</span></div>`).join("")||(q?"Партнёры не найдены":"Партнёров пока нет");
 }
 $("adminMediaPartnerSearch")?.addEventListener("input",renderAdminMediaPartners);
 function renderAdminUsers(users){
