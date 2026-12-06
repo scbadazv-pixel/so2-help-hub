@@ -403,7 +403,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     <div class="card wallet-main-card">
      <p class="muted">Ваш баланс</p><div class="wallet-balance-line"><strong id="walletCoins">0</strong><span>коинов</span></div>
      <p class="wallet-ruble-value">= <b id="walletRubles">0,00 ₽</b></p>
-     <p class="muted">50 коинов = 1 ₽</p>
+     <p class="muted">20 поинтов = 1 ₽</p>
      <button class="btn wallet-withdraw-open" id="openWalletWithdraw">₽ Вывести в рубли</button>
     </div>
     <div class="card"><h2>История операций</h2><div id="transactionsList" class="empty">Загрузка...</div></div>
@@ -1074,13 +1074,13 @@ $("copyMyReferralCode").onclick=async()=>{try{await navigator.clipboard.writeTex
 async function loadWallet(){
  try{
   const d=await api("/api/wallet"),balance=Number(d.balance??0);
-  setText("walletCoins",balance.toLocaleString("ru-RU"));setText("walletRubles",(balance/50).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");
+  setText("walletCoins",balance.toLocaleString("ru-RU"));setText("walletRubles",(balance/20).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");
   setText("homeCoins",balance);setText("profilePoints",balance);
   setText("withdrawLimitHint","Доступно для вывода в этом месяце: "+Number(d.monthlyRemaining??10000).toLocaleString("ru-RU")+" коинов");
   $("transactionsList").innerHTML=(d.transactions||[]).map(t=>`<div class="item row space"><div><b>${esc(t.description)}</b><p class="muted small">${date(t.created_at)}</p></div><b>${Number(t.amount)>0?"+":""}${esc(t.amount)} GC</b></div>`).join("")||"Операций пока нет";
  }catch(e){toast(e.message)}
 }
-function updateWithdrawPreview(){const n=Math.max(0,Math.floor(Number($("withdrawCoins").value)||0));setText("withdrawRubles",(n/50).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");}
+function updateWithdrawPreview(){const n=Math.max(0,Math.floor(Number($("withdrawCoins").value)||0));setText("withdrawRubles",(n/20).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");}
 $("openWalletWithdraw").onclick=async()=>{$("walletWithdrawModal").classList.remove("hidden");await loadWallet();};
 $("closeWalletWithdraw").onclick=()=>$("walletWithdrawModal").classList.add("hidden");
 $("walletWithdrawModal").addEventListener("click",e=>{if(e.target===$("walletWithdrawModal"))$("walletWithdrawModal").classList.add("hidden")});
