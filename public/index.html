@@ -1253,8 +1253,8 @@ $("toggleMySubmissions").onclick=()=>{
  $("toggleMySubmissions").setAttribute("aria-expanded",String(open));
  $("toggleMySubmissions").textContent=open?"✕ Скрыть мои задания":"📋 Мои задания";
 };
-const BP_FREE_REWARDS=[10,10,15,15,20,20,25,25,30,30,35,35,40,40,45,45,50,50,55,55,60,60,65,65,70,70,75,75,100,150];
-const BP_PREMIUM_REWARDS=[20,20,25,25,30,30,35,35,40,40,45,45,50,50,55,55,60,60,70,70,80,80,90,90,100,100,120,120,150,250];
+const BP_FREE_REWARDS={10:10,20:20,30:30};
+const BP_PREMIUM_REWARDS={10:20,20:40,30:60};
 function renderBattlepassLevels(data){
  const xp=Math.max(0,Number(data.bpXp||0)),level=Math.min(30,Math.floor(xp/100)+1),inside=level>=30?100:xp%100;
  setText("bpLevelLabel","Уровень "+level+" / 30");
@@ -1263,11 +1263,12 @@ function renderBattlepassLevels(data){
  $("bpXpFill").style.width=(level>=30?100:inside)+"%";
  const claimed=new Set((data.claimedLevels||[]).map(x=>x.track+":"+Number(x.level)));
  $("bpLevelRewards").innerHTML=Array.from({length:30},(_,i)=>{
-  const n=i+1,unlocked=n<=level,free=BP_FREE_REWARDS[i],premium=BP_PREMIUM_REWARDS[i];
+  const n=i+1,unlocked=n<=level,free=BP_FREE_REWARDS[n],premium=BP_PREMIUM_REWARDS[n],milestone=!!free;
   const freeClaimed=claimed.has("free:"+n),premiumClaimed=claimed.has("premium:"+n);
-  const freeButton=unlocked?(freeClaimed?'<span class="pill">Получено</span>':'<button class="btn" data-bp-claim="free" data-bp-level="'+n+'">Забрать</button>'):'<span class="muted small">Закрыто</span>';
-  const premiumButton=data.premium?(unlocked?(premiumClaimed?'<span class="pill">Получено</span>':'<button class="btn secondary" data-bp-claim="premium" data-bp-level="'+n+'">Забрать</button>'):'<span class="muted small">Закрыто</span>'):'<span class="muted small">Premium</span>';
-  return '<div class="bp-level-row '+(n===level?'current':'')+'"><div><b>Уровень '+n+'</b><div class="bp-level-reward">Бесплатно: '+free+' GC<br>Premium: '+premium+' GC</div></div><div style="display:grid;gap:5px;justify-items:end">'+freeButton+premiumButton+'</div></div>';
+  const freeButton=!milestone?'<span class="muted small">Без награды</span>':(unlocked?(freeClaimed?'<span class="pill">Получено</span>':'<button class="btn" data-bp-claim="free" data-bp-level="'+n+'">Забрать</button>'):'<span class="muted small">Закрыто</span>');
+  const premiumButton=!milestone?'<span class="muted small">Без награды</span>':(data.premium?(unlocked?(premiumClaimed?'<span class="pill">Получено</span>':'<button class="btn secondary" data-bp-claim="premium" data-bp-level="'+n+'">Забрать</button>'):'<span class="muted small">Закрыто</span>'):'<span class="muted small">Premium</span>');
+  const rewardText=milestone?'Бесплатно: '+free+' GC · Premium: '+premium+' GC':'Награды нет';
+  return '<div class="bp-level-row '+(n===level?'current':'')+'"><div><b>Уровень '+n+'</b><div class="bp-level-reward">'+rewardText+'</div></div><div style="display:grid;gap:5px;justify-items:end">'+freeButton+premiumButton+'</div></div>';
  }).join("");
  document.querySelectorAll("[data-bp-claim]").forEach(button=>button.onclick=async()=>{
   const level=Number(button.dataset.bpLevel),track=button.dataset.bpClaim;
