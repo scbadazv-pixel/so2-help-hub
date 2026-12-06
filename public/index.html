@@ -403,8 +403,8 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <section class="page" id="page-rating">
     <h1>Рейтинг GhostPlay</h1>
     <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn">🛡️ Кланы</button></div>
-    <div id="playerRatingPanel" class="card"><h2>Топ игроков по Elo</h2><div id="leaderboard" class="empty">Загрузка...</div></div>
-    <div id="clanRatingPanel" class="card hidden"><h2>Топ кланов по среднему Elo</h2><div id="clanLeaderboard" class="empty">Загрузка...</div></div>
+    <div id="playerRatingPanel" class="card"><div class="row space"><h2>Топ игроков по Elo</h2><button type="button" class="btn secondary" id="toggleRatingPlayers">Развернуть</button></div><div id="leaderboard" class="empty">Загрузка...</div></div>
+    <div id="clanRatingPanel" class="card hidden"><div class="row space"><h2>Топ кланов по среднему Elo</h2><button type="button" class="btn secondary" id="toggleRatingClans">Развернуть</button></div><div id="clanLeaderboard" class="empty">Загрузка...</div></div>
    </section>
 
    <section class="page" id="page-clans">
@@ -850,8 +850,8 @@ function showPage(name){
  loaders[name]?.();
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{showPage(b.dataset.page);if(b.dataset.page==="rating"&&b.dataset.ratingTab)showRatingTab(b.dataset.ratingTab)});
-$("backFromPlayer").onclick=()=>showPage("home");
-$("backFromPublicClan").onclick=()=>showPage("clans");
+$("backFromPlayer").onclick=returnFromDetail;
+$("backFromPublicClan").onclick=returnFromDetail;
 
 let authMode="login";
 function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("authUsername").classList.toggle("hidden",!registering);$("authPasswordRepeat").classList.toggle("hidden",!registering);$("authReferralCode").classList.toggle("hidden",!registering);$("emailAuthBtn").textContent=registering?"Создать аккаунт":"Войти";$("authPassword").autocomplete=registering?"new-password":"current-password";$("loginError").textContent="";}
@@ -954,13 +954,24 @@ function showRatingTab(tab){
 }
 $("showPlayerRatingBtn").onclick=()=>showRatingTab("players");
 $("showClanRatingBtn").onclick=()=>showRatingTab("clans");
+let ratingPlayers=[],ratingClans=[],ratingPlayersExpanded=false,ratingClansExpanded=false;
+function renderRatingLists(){
+ const players=ratingPlayersExpanded?ratingPlayers:ratingPlayers.slice(0,3);
+ const clans=ratingClansExpanded?ratingClans:ratingClans.slice(0,3);
+ $("leaderboard").innerHTML=players.map((p,i)=>`<div class="item row space"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(p.photo_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(p.username||"Игрок")}</b><p class="muted small">ELO: ${esc(p.elo??500)} · ${esc(p.wins??0)} побед</p></div></div><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div>`).join("")||"Игроков пока нет";
+ $("clanLeaderboard").innerHTML=clans.map((cl,i)=>`<button type="button" class="item row space" data-view-clan="${esc(cl.id)}" style="width:100%;text-align:left;color:inherit"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(cl.image_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(cl.name||"Клан")}</b><p class="muted small">Средний Elo: ${Math.round(Number(cl.avg_elo||0))} · ${esc(cl.members||0)} участников</p></div></div><span class="pill">${esc(cl.wins||0)} побед</span></button>`).join("")||"Кланов пока нет";
+ $("toggleRatingPlayers").textContent=ratingPlayersExpanded?"← Назад":"Развернуть";
+ $("toggleRatingClans").textContent=ratingClansExpanded?"← Назад":"Развернуть";
+ $("leaderboard").querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
+ $("clanLeaderboard").querySelectorAll("[data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
+}
+$("toggleRatingPlayers").onclick=()=>{ratingPlayersExpanded=!ratingPlayersExpanded;renderRatingLists()};
+$("toggleRatingClans").onclick=()=>{ratingClansExpanded=!ratingClansExpanded;renderRatingLists()};
 async function loadRating(){
  try{
   const [d,c]=await Promise.all([api("/api/leaderboard"),api("/api/clans/leaderboard")]);
-  $("leaderboard").innerHTML=(d.leaderboard||[]).map((p,i)=>`<div class="item row space"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(p.photo_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(p.username||"Игрок")}</b><p class="muted small">ELO: ${esc(p.elo??500)} · ${esc(p.wins??0)} побед</p></div></div><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div>`).join("")||"Игроков пока нет";
-  $("clanLeaderboard").innerHTML=(c.clans||[]).map((cl,i)=>`<button type="button" class="item row space" data-view-clan="${esc(cl.id)}" style="width:100%;text-align:left;color:inherit"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(cl.image_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(cl.name||"Клан")}</b><p class="muted small">Средний Elo: ${Math.round(Number(cl.avg_elo||0))} · ${esc(cl.members||0)} участников</p></div></div><span class="pill">${esc(cl.wins||0)} побед</span></button>`).join("")||"Кланов пока нет";
-  document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
-  document.querySelectorAll("[data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
+  ratingPlayers=d.leaderboard||[];ratingClans=c.clans||[];
+  renderRatingLists();
  }catch(e){toast(e.message)}
 }
 let homePlayerRanking=[],homeClanRanking=[],homePlayersExpanded=false,homeClansExpanded=false;
@@ -1042,14 +1053,25 @@ async function loadClanPosts(clanId){
  try{const d=await api("/api/clans/public?id="+encodeURIComponent(clanId));$("clanPostsList").innerHTML=(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет";}
  catch(e){$("clanPostsList").textContent=e.message}
 }
-function openPublicClan(id){activePublicClanId=Number(id);showPage("clan-public")}
+let detailReturnState=null;
+function rememberDetailReturn(){
+ const active=document.querySelector(".page.active");
+ detailReturnState={page:active?.id?.replace("page-","")||"home",scrollY:window.scrollY||0};
+}
+function returnFromDetail(){
+ const state=detailReturnState;detailReturnState=null;
+ if(!state){showPage("home");return}
+ showPage(state.page);
+ requestAnimationFrame(()=>{window.scrollTo({top:state.scrollY,left:0,behavior:"instant"});requestAnimationFrame(()=>window.scrollTo({top:state.scrollY,left:0,behavior:"instant"}))});
+}
+function openPublicClan(id){rememberDetailReturn();activePublicClanId=Number(id);showPage("clan-public")}
 async function loadPublicClan(){
  try{
   const d=await api("/api/clans/public?id="+encodeURIComponent(activePublicClanId));
   const c=d.clan,st=d.statistics||{};
   $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<button type="button" class="clan-member" data-clan-player="${esc(p.uid)}" style="width:100%;text-align:left;color:inherit;background:transparent;border:0"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div><span class="pill">Профиль</span></button>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}<button class="btn secondary" id="backToClans">Назад к кланам</button>`;
   $("publicClanContent").querySelectorAll("[data-clan-player]").forEach(el=>el.onclick=()=>openPlayerProfile(el.dataset.clanPlayer));
-  $("backToClans").onclick=()=>showPage("clans");
+  $("backToClans").onclick=returnFromDetail;
  }catch(e){$("publicClanContent").textContent=e.message}
 }
 function showClanTab(tab){
@@ -1064,7 +1086,7 @@ $("createClanBtn").onclick=async()=>{
   toast("Клан создан");loadClans();
  }catch(e){toast(e.message)}
 };
-async function openPlayerProfile(id){try{const own=String(id)===String(profile().uid||"");const d=own?{user:profile()}:await api("/api/users/profile?uid="+encodeURIComponent(id));const p=d.user;if(!p)throw new Error("Профиль игрока не найден");let achievements=[];try{const a=await api("/api/users/achievements?uid="+encodeURIComponent(id));achievements=a.achievements||[]}catch(err){console.warn("Не удалось загрузить достижения игрока:",err)}let out="<div class=\"row\"><img class=\"profile-avatar\" src=\""+esc(p.photo_url||"")+"\"><div><h2>"+esc(p.username||"Игрок")+"</h2><p>"+esc(p.bio||"")+"</p>"+"</div></div>";out+="<div class=\"grid\"><div class=\"stat\">ELO<strong>"+esc(p.elo??500)+"</strong></div><div class=\"stat\">Победы<strong>"+esc(p.wins??0)+"</strong></div><div class=\"stat\">Поражения<strong>"+esc(p.losses??0)+"</strong></div></div><h2>Достижения</h2>";out+=achievements.map(x=>"<div class=\"item\">"+(x.unlocked?"🏆":"🔒")+" <b>"+esc(x.title)+"</b><p>"+esc(x.description||"")+"</p></div>").join("")||"Достижений пока нет";out+=own?"<p class=\"muted\">Это ваш профиль</p>":"<button class=\"btn\" id=\"playerMessageBtn\">Написать в личку</button>";$("publicPlayerProfile").innerHTML=out;showPage("player");const msgBtn=$("playerMessageBtn");if(msgBtn)msgBtn.onclick=()=>{showPage("messages");openDirectChat(id,p.username||"Игрок")};}catch(e){$("publicPlayerProfile").textContent=e.message||"Не удалось открыть профиль";showPage("player");toast(e.message)}}
+async function openPlayerProfile(id){rememberDetailReturn();try{const own=String(id)===String(profile().uid||"");const d=own?{user:profile()}:await api("/api/users/profile?uid="+encodeURIComponent(id));const p=d.user;if(!p)throw new Error("Профиль игрока не найден");let achievements=[];try{const a=await api("/api/users/achievements?uid="+encodeURIComponent(id));achievements=a.achievements||[]}catch(err){console.warn("Не удалось загрузить достижения игрока:",err)}let out="<div class=\"row\"><img class=\"profile-avatar\" src=\""+esc(p.photo_url||"")+"\"><div><h2>"+esc(p.username||"Игрок")+"</h2><p>"+esc(p.bio||"")+"</p>"+"</div></div>";out+="<div class=\"grid\"><div class=\"stat\">ELO<strong>"+esc(p.elo??500)+"</strong></div><div class=\"stat\">Победы<strong>"+esc(p.wins??0)+"</strong></div><div class=\"stat\">Поражения<strong>"+esc(p.losses??0)+"</strong></div></div><h2>Достижения</h2>";out+=achievements.map(x=>"<div class=\"item\">"+(x.unlocked?"🏆":"🔒")+" <b>"+esc(x.title)+"</b><p>"+esc(x.description||"")+"</p></div>").join("")||"Достижений пока нет";out+=own?"<p class=\"muted\">Это ваш профиль</p>":"<button class=\"btn\" id=\"playerMessageBtn\">Написать в личку</button>";$("publicPlayerProfile").innerHTML=out;showPage("player");const msgBtn=$("playerMessageBtn");if(msgBtn)msgBtn.onclick=()=>{showPage("messages");openDirectChat(id,p.username||"Игрок")};}catch(e){$("publicPlayerProfile").textContent=e.message||"Не удалось открыть профиль";showPage("player");toast(e.message)}}
 async function searchFriends(){
  const q=$("friendSearch").value.trim();
  if(q.length<2){$("friendSearchResults").textContent="Введи минимум 2 символа";return;}
