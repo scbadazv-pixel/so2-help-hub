@@ -465,6 +465,18 @@ async function handle(request, env) {
     await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const freshUser=await one(db,"SELECT coins FROM users WHERE uid=?",uid);
     const month=await one(db,"SELECT COALESCE(SUM(amount),0) AS used FROM wallet_withdrawals WHERE uid=? AND created_at>=datetime('now','start of month') AND status IN ('pending','approved','completed','paid','success')",uid);
+
+    // Backfill history entries for withdrawals approved before this feature was added.
+    const approvedWithdrawals=await all(db,"SELECT id,amount FROM wallet_withdrawals WHERE uid=? AND status='approved' ORDER BY id DESC LIMIT 200",uid);
+    for(const withdrawal of approvedWithdrawals){
+      const rubles=Number(withdrawal.amount)/20;
+      const coins=Number(withdrawal.amount).toLocaleString("ru-RU");
+      const legacyDescription="Вывод одобрен: "+rubles+" ₽ ("+coins+" GC-коинов)";
+      const historyDescription=legacyDescription+" · заявка №"+withdrawal.id;
+      const exists=await one(db,"SELECT id FROM transactions WHERE uid=? AND type='info' AND (description=? OR description=?) LIMIT 1",uid,legacyDescription,historyDescription);
+      if(!exists) await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,0,'info',?)",uid,historyDescription);
+    }
+
     const transactions = await all(db, `
       SELECT id, amount, type, description, created_at
       FROM transactions WHERE uid = ? ORDER BY id DESC LIMIT 100
