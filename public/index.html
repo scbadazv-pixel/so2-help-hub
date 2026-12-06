@@ -888,7 +888,9 @@ async function loadFriends(){
 // Старый ручной ввод UID удалён из интерфейса; добавление друзей работает через поиск по нику.
 let activeRoom="general";
 async function loadMessages(){
- await loadConversations();await loadClanChat();await loadCustomChats();
+ await loadConversations();
+ if(!activeChatUid&&!activeCustomChatId){activeRoom="general";await loadGroupChat();}
+ await loadClanChat();await loadCustomChats();
  if(activeChatUid){
   $("chatTab-chats").classList.add("chat-room-open");
   document.querySelectorAll("[data-chat-room]").forEach(x=>x.classList.remove("active"));
