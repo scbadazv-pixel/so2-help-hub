@@ -8,6 +8,13 @@
 <style>
 :root{color-scheme:dark;--bg:#090b12;--panel:#131722;--panel2:#1b2230;--text:#f4f6fb;--muted:#929bad;--accent:#8b5cf6;--line:#293143;--green:#22c55e;--red:#ef4444}
 *{box-sizing:border-box}
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{position:relative}
+#app,.layout,.page,main{min-width:0;max-width:100%}
+.layout{width:100%;overflow-x:clip}
+main{flex:1 1 auto}
+.card,.item,.chat-main-panel,.chat-sidebar{min-width:0;max-width:100%}
+img,video,iframe{max-width:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
 button,input,textarea,select{font:inherit}
 button{cursor:pointer;border:0}
