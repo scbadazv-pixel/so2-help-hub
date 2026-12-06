@@ -1256,7 +1256,7 @@ async function handle(request, env) {
     const approved = await one(db, "SELECT COUNT(*) AS count FROM battlepass_submissions WHERE uid=? AND status='approved'", uid);
     const claimedLevels = await all(db, "SELECT level,track FROM battlepass_level_claims WHERE uid=? ORDER BY level", uid);
     const bpXp = Number(approved?.count || 0) * 100;
-    return response({ok:true,tasks,premium:!!user.is_premium,progress:Number(approved?.count||0),bpXp,level:Math.min(30,Math.floor(bpXp/100)+1),claimedLevels});
+    return response({ok:true,tasks,premium:!!user.is_premium,progress:Number(approved?.count||0),bpXp,level:Math.min(30,Math.floor(bpXp/400)),claimedLevels});
   }
 
 
@@ -1883,7 +1883,7 @@ async function handle(request, env) {
         const targetUser = await one(db, "SELECT is_premium FROM users WHERE uid=?", submission.uid);
         await ensureNotificationsTable(db);
         for (const milestone of [10,20,30]) {
-          if (reachedXp < milestone * 100) continue;
+          if (reachedXp < milestone * 400) continue;
           const tracks = ["free", ...(targetUser?.is_premium ? ["premium"] : [])];
           for (const track of tracks) {
             const inserted = await run(db, "INSERT OR IGNORE INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)", submission.uid, milestone, track);
