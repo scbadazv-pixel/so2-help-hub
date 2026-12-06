@@ -642,21 +642,17 @@ async function handle(request, env) {
   }
 
   if (path === "/api/matches/history" && method === "GET") {
-    const history = await all(db, `
-      SELECT m.id, m.mode, m.status, m.winner_uid,
-        m.created_at, mp.team
-      FROM match_players mp
-      JOIN matches m ON m.id = mp.match_id
-      WHERE mp.uid = ?
-      ORDER BY m.id DESC
-      LIMIT 50
-    `, uid);
+    const scope=url.searchParams.get("scope")==="all"?"all":"mine";
+    const history=scope==="all"
+      ? await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at FROM matches m ORDER BY m.id DESC LIMIT 50")
+      : await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at,mp.team FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? ORDER BY m.id DESC LIMIT 50",uid);
+    return response({ok:true,matches:history,history});
+  }
 
-    return response({
-      ok: true,
-      matches: history,
-      history
-    });
+  if (path === "/api/matches/status" && method === "GET") {
+    const searching=await one(db,"SELECT COUNT(*) AS count FROM match_queue");
+    const mine=await one(db,"SELECT mode FROM match_queue WHERE uid=?",uid);
+    return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null});
   }
 
   // КЛАНЫ
