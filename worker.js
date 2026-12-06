@@ -261,7 +261,8 @@ async function stats(db) {
     "SELECT COUNT(*) AS count FROM matches"
   );
   const clans = await one(db, "SELECT COUNT(*) AS count FROM clans");
-  const withdrawn = await one(db, "SELECT COALESCE(SUM(amount), 0) AS total FROM withdrawals WHERE status IN ('completed','paid','success')");
+  await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  const withdrawn = await one(db, "SELECT COALESCE(SUM(amount), 0) / 20.0 AS total FROM wallet_withdrawals WHERE status IN ('approved','completed','paid','success')");
 
   return {
     registered: registered?.count || 0,
@@ -1381,6 +1382,27 @@ async function handle(request, env) {
 
     if (admin.response) return admin.response;
 
+
+    if(path==="/api/admin/wallet/withdrawals"&&method==="GET"){
+      await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const withdrawals=await all(db,"SELECT w.id,w.uid,w.amount,w.method,w.details,w.status,w.created_at,u.username FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid ORDER BY CASE w.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,w.id DESC LIMIT 200");
+      return response({ok:true,withdrawals});
+    }
+    if(path==="/api/admin/wallet/withdrawals/decision"&&method==="POST"){
+      await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
+      if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      const item=await one(db,"SELECT * FROM wallet_withdrawals WHERE id=?",id);
+      if(!item||item.status!=="pending")return error("Заявка уже обработана");
+      const changed=await run(db,"UPDATE wallet_withdrawals SET status=? WHERE id=? AND status='pending'",decision,id);
+      if(!changed.meta?.changes)return error("Заявка уже обработана");
+      if(decision==="rejected"){
+        await run(db,"UPDATE users SET coins=coins+? WHERE uid=?",item.amount,item.uid);
+        await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'credit',?)",item.uid,item.amount,"Возврат GC-коинов: заявка на вывод №"+id+" отклонена");
+      }
+      return response({ok:true,status:decision,refunded:decision==="rejected"?item.amount:0});
+    }
+
     if(path==="/api/admin/media/applications"&&method==="GET"){
       const applications=await all(db,"SELECT a.*,u.username FROM media_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' ORDER BY a.id DESC LIMIT 200");
       return response({ok:true,applications});
@@ -1461,10 +1483,8 @@ async function handle(request, env) {
         "SELECT COALESCE(SUM(coins), 0) AS total FROM users"
       );
 
-      const pending = await one(
-        db,
-        "SELECT COUNT(*) AS count FROM withdrawals WHERE status = 'pending'"
-      );
+      await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const pending = await one(db,"SELECT COUNT(*) AS count FROM wallet_withdrawals WHERE status='pending'");
 
       const pendingBP = await one(
         db,
