@@ -355,14 +355,29 @@ async function handle(request, env) {
     try {
       const rawLinks = data.social_links ?? user.social_links ?? "[]";
       socialLinks = typeof rawLinks === "string" ? JSON.parse(rawLinks || "[]") : rawLinks;
-      if (!Array.isArray(socialLinks) || socialLinks.length > 10) return error("Можно добавить не более 10 ссылок");
-      socialLinks = socialLinks.map(link => ({
-        title: String(link?.title || "").trim().slice(0, 30),
-        url: String(link?.url || "").trim().slice(0, 500)
-      }));
-      if (socialLinks.some(link => !link.title || !/^https:\/\//i.test(link.url))) return error("У каждой ссылки должны быть название и адрес https://");
-    } catch {
-      return error("Проверь дополнительные ссылки профиля");
+      const allowedHosts = {
+        TikTok: ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"],
+        YouTube: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
+        Telegram: ["t.me", "www.t.me", "telegram.me", "www.telegram.me"],
+        Twitch: ["twitch.tv", "www.twitch.tv"]
+      };
+      if (!Array.isArray(socialLinks) || socialLinks.length > 4) return error("Можно добавить не более 4 ссылок");
+      const usedPlatforms = new Set();
+      socialLinks = socialLinks.map(link => {
+        const title = String(link?.title || "").trim();
+        const value = String(link?.url || "").trim().slice(0, 500);
+        if (!Object.prototype.hasOwnProperty.call(allowedHosts, title)) throw new Error("Можно добавлять ссылки только на TikTok, YouTube, Telegram и Twitch");
+        if (usedPlatforms.has(title)) throw new Error("Можно добавить только одну ссылку на " + title);
+        usedPlatforms.add(title);
+        let parsed;
+        try { parsed = new URL(value); } catch { throw new Error("Введи правильную ссылку для " + title); }
+        if (parsed.protocol !== "https:" || !allowedHosts[title].includes(parsed.hostname.toLowerCase())) {
+          throw new Error("Это не ссылка на " + title + ". Проверь адрес.");
+        }
+        return { title, url: value };
+      });
+    } catch (e) {
+      return error(e?.message || "Проверь ссылки профиля");
     }
     const socialLinksJson = JSON.stringify(socialLinks);
     if (avatar !== null) {
