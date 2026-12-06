@@ -906,7 +906,7 @@ async function loadMessages(){
  if(invite){try{const d=await post("/api/custom-chats/join",{token:invite});history.replaceState({},"",location.pathname);await loadCustomChats();openCustomChat(d.id)}catch(e){toast(e.message)}}
 }
 let activeChatReply=null;
-function chatClock(value){if(!value)return "";const raw=String(value),d=new Date(/(?:Z|[+-]\\d{2}:?\\d{2})$/.test(raw)?raw:raw.replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"":d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
+function chatClock(value){if(!value)return "";const raw=String(value),d=new Date(/(?:Z|[+-]\d{2}:?\d{2})$/.test(raw)?raw:raw.replace(" ","T")+"Z");return Number.isNaN(d.getTime())?"":d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})}
 function setRoomPreview(room,messages){const last=(messages||[]).at(-1),preview=$("preview-"+room),time=$("time-"+room);if(preview)preview.textContent=last?last.content:"Нет сообщений";if(time)time.textContent=last?chatClock(last.created_at):""}
 async function loadChatPreviews(){const rooms=["general","beginners","clan-search","player-search"];await Promise.all(rooms.map(async room=>{try{const d=await api("/api/group-chats?room="+encodeURIComponent(room));setRoomPreview(room,d.messages||[])}catch(e){const p=$("preview-"+room);if(p)p.textContent="Не удалось загрузить"}}))}
 function clearChatReply(type){if(!activeChatReply||activeChatReply.type!==type)return;activeChatReply=null;const id=type==="clan"?"clanReplyPreview":"groupReplyPreview",box=$(id);if(box){box.classList.add("hidden");box.innerHTML=""}}
