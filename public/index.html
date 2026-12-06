@@ -739,6 +739,8 @@ function updateIdentity(){
 
 function showPage(name){
  if(name==="admin"&&!me?.isAdmin){toast("Нет доступа");return}
+ // При открытии раздела всегда показываем его начало, чтобы баланс кошелька был сразу виден.
+ window.scrollTo({top:0,left:0,behavior:"instant"});
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  const target=$("page-"+name);target?.classList.add("active");
  const onProfile=name==="profile";$("notificationsBtn")?.classList.toggle("hidden",onProfile);$("profileTopSettingsBtn")?.classList.toggle("hidden",!onProfile);$("notificationsPanel")?.classList.add("hidden");
