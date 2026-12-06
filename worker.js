@@ -1241,6 +1241,7 @@ async function handle(request, env) {
   // BATTLE PASS
 
   if (path === "/api/battlepass" && method === "GET") {
+    await run(db, "CREATE TABLE IF NOT EXISTS battlepass_level_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, level INTEGER NOT NULL, track TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(uid, level, track))");
     const tasks = await all(db, `
       SELECT t.*, s.id AS submission_id,
         s.status AS submission_status,
@@ -1252,16 +1253,32 @@ async function handle(request, env) {
       WHERE t.active = 1 AND (COALESCE(t.track, "free") = "free" OR ? = 1)
       ORDER BY t.id DESC
     `, uid, user.is_premium ? 1 : 0);
+    const approved = await one(db, "SELECT COUNT(*) AS count FROM battlepass_submissions WHERE uid=? AND status='approved'", uid);
+    const claimedLevels = await all(db, "SELECT level,track FROM battlepass_level_claims WHERE uid=? ORDER BY level", uid);
+    const bpXp = Number(approved?.count || 0) * 100;
+    return response({ok:true,tasks,premium:!!user.is_premium,progress:Number(approved?.count||0),bpXp,level:Math.min(30,Math.floor(bpXp/100)+1),claimedLevels});
+  }
 
-    return response({
-      ok: true,
-      tasks,
-      premium: !!user.is_premium,
-      progress: tasks.filter(
-        t => t.submission_status === "approved"
-      ).length,
-      level: 1
-    });
+  if (path === "/api/battlepass/claim" && method === "POST") {
+    const data = await body(request);
+    const level = Number(data.level), track = String(data.track || "");
+    const freeRewards = [10,10,15,15,20,20,25,25,30,30,35,35,40,40,45,45,50,50,55,55,60,60,65,65,70,70,75,75,100,150];
+    const premiumRewards = [20,20,25,25,30,30,35,35,40,40,45,45,50,50,55,55,60,60,70,70,80,80,90,90,100,100,120,120,150,250];
+    if (!Number.isInteger(level) || level < 1 || level > 30 || !["free","premium"].includes(track)) return error("Некорректная награда");
+    if (track === "premium" && !user.is_premium) return error("Сначала активируй Premium-пропуск",403);
+    const approved = await one(db,"SELECT COUNT(*) AS count FROM battlepass_submissions WHERE uid=? AND status='approved'",uid);
+    const currentLevel = Math.min(30,Math.floor(Number(approved?.count||0))+1);
+    if (level > currentLevel) return error("Этот уровень ещё не открыт");
+    await run(db,"CREATE TABLE IF NOT EXISTS battlepass_level_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, level INTEGER NOT NULL, track TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(uid, level, track))");
+    const amount = (track === "premium" ? premiumRewards : freeRewards)[level-1];
+    try {
+      await run(db,"INSERT INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)",uid,level,track);
+    } catch(e) {
+      if(String(e.message).includes("UNIQUE")) return error("Эта награда уже получена",409);
+      throw e;
+    }
+    await addCoins(db,uid,amount,"Награда Battle Pass: уровень "+level+" ("+(track==="premium"?"Premium":"Бесплатный")+")");
+    return response({ok:true,level,track,reward:amount});
   }
 
   if (path === "/api/battlepass/submissions" && method === "GET") {
