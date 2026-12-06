@@ -453,29 +453,32 @@ async function handle(request, env) {
   // КОШЕЛЁК
 
   if (path === "/api/wallet" && method === "GET") {
+    await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const freshUser=await one(db,"SELECT coins FROM users WHERE uid=?",uid);
+    const month=await one(db,"SELECT COALESCE(SUM(amount),0) AS used FROM wallet_withdrawals WHERE uid=? AND created_at>=datetime('now','start of month') AND status IN ('pending','approved','completed','paid','success')",uid);
     const transactions = await all(db, `
       SELECT id, amount, type, description, created_at
-      FROM transactions
-      WHERE uid = ?
-      ORDER BY id DESC
-      LIMIT 100
+      FROM transactions WHERE uid = ? ORDER BY id DESC LIMIT 100
     `, uid);
+    const balance=Number(freshUser?.coins||0),used=Number(month?.used||0);
+    return response({ok:true,balance,coins:balance,wallet:{balance,coins:balance},monthlyUsed:used,monthlyRemaining:Math.max(0,10000-used),transactions:transactions.map(t=>({...t,kind:t.type,status:"completed",note:t.description}))});
+  }
 
-    return response({
-      ok: true,
-      balance: user.coins,
-      coins: user.coins,
-      wallet: {
-        balance: user.coins,
-        coins: user.coins
-      },
-      transactions: transactions.map(t => ({
-        ...t,
-        kind: t.type,
-        status: "completed",
-        note: t.description
-      }))
-    });
+  if (path === "/api/wallet/withdraw" && method === "POST") {
+    await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const data=await body(request),amount=Number(data.amount),method=String(data.method||""),details=String(data.details||"").trim();
+    if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0)return error("Вывод доступен от 500 до 10 000 коинов, сумма должна быть кратна 10");
+    if(!["sbp","card"].includes(method))return error("Выбери способ получения");
+    if(details.length<8||details.length>80)return error("Проверь реквизиты для получения");
+    if(method==="sbp"&&!/^[+\d()\s-]{10,25}$/.test(details))return error("Укажи правильный номер телефона для СБП");
+    if(method==="card"&&!/^[\d\s-]{16,25}$/.test(details))return error("Укажи номер банковской карты РФ");
+    const month=await one(db,"SELECT COALESCE(SUM(amount),0) AS used FROM wallet_withdrawals WHERE uid=? AND created_at>=datetime('now','start of month') AND status IN ('pending','approved','completed','paid','success')",uid);
+    if(Number(month?.used||0)+amount>10000)return error("Месячный лимит — 10 000 коинов. Остаток: "+Math.max(0,10000-Number(month?.used||0)));
+    const debit=await run(db,"UPDATE users SET coins=coins-? WHERE uid=? AND coins>=?",amount,uid,amount);
+    if(!debit.meta?.changes)return error("Недостаточно коинов на балансе");
+    await run(db,"INSERT INTO wallet_withdrawals(uid,amount,method,details,status) VALUES(?,?,?,?, 'pending')",uid,amount,method,details);
+    await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'debit',?)",uid,-amount,"Заявка на вывод "+(amount/50)+" ₽");
+    return response({ok:true,amount,rubles:amount/50});
   }
 
   // НОВОСТИ
