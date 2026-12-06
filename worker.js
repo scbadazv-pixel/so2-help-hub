@@ -936,7 +936,7 @@ async function handle(request, env) {
   }
 
   // ПУБЛИЧНЫЕ ПРОФИЛИ
-  if(path==="/api/users/profile"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const p=await one(db,"SELECT uid,username,photo_url,bio,telegram_url,social_links,elo,wins,losses,games_played,is_premium,created_at FROM users WHERE uid=? AND is_banned=0",target);if(!p)return error("Игрок не найден",404);return response({ok:true,user:p});}
+  if(path==="/api/users/profile"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const p=await one(db,"SELECT uid,username,photo_url,bio,telegram_url,social_links,elo,wins,losses,games_played,is_premium,created_at FROM users WHERE uid=? AND is_banned=0",target);if(!p)return error("Игрок не найден",404);return response({ok:true,user:{...p,isOwner:isAdmin(target,env)}});}
   if(path==="/api/users/achievements"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? ORDER BY a.id",target);return response({ok:true,achievements});}
 
   // ЛИЧНЫЕ СООБЩЕНИЯ
