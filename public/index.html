@@ -949,10 +949,9 @@ async function loadClans(){
    $("myClan").className="";
    $("myClan").innerHTML=`<div class="card">
     <div class="clan-cover"><div class="clan-cover-info"><h2>GHOST PLAY</h2><div class="clan-tag">[GP]</div><div class="clan-home-recruitment ${Number(clan.recruitment_open??1)===1?"recruit-open":"recruit-closed"}">${Number(clan.recruitment_open??1)===1?"Набор открыт":"Набор закрыт"}</div><p>${esc(clan.description||"")}</p></div><label class="clan-photo-picker" title="Выбрать фото клана"><img class="clan-cover-photo" src="${esc(clan.image_url||"")}" alt="Фото клана" loading="eager"><input type="file" id="clanPhotoFile" accept="image/*" aria-label="Выбрать фото клана"></label></div>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0"><button class="btn secondary" id="openClanPublic">Паблик клана</button><button class="btn secondary" id="openClanChat">Чат клана</button><button class="btn danger" id="leaveClanBtn">Покинуть клан</button>${clan.role==="owner"?'<button class="btn danger" id="dissolveClanBtn">Распустить клан</button>':""}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0"><button class="btn secondary" id="openClanPublic">Паблик клана</button><button class="btn danger" id="leaveClanBtn">Покинуть клан</button>${clan.role==="owner"?'<button class="btn danger" id="dissolveClanBtn">Распустить клан</button>':""}</div>
     
     <div class="clan-metrics"><div class="clan-metric"><strong>${esc(st.members??members.length)}/10</strong><span>Участники</span></div><div class="clan-metric"><strong>${Math.round(Number(st.avg_elo||0))}</strong><span>Средний ELO</span></div><div class="clan-metric"><strong>${esc(st.wins??0)}</strong><span>Победы участников</span></div><div class="clan-metric"><strong>${esc(st.matches??0)}</strong><span>Матчи участников</span></div></div>
-    <div class="card" id="clanChatSection"><h2>Чат клана</h2><div id="clanChatMessages" class="empty">Загрузка...</div><form id="myClanChatForm" class="row"><input id="myClanChatText" placeholder="Сообщение участникам..." required style="flex:1"><button class="btn">Отправить</button></form></div>
     <div class="card"><h2>Публикации клана</h2>${clan.role==="owner"?'<form id="clanPostForm"><textarea id="clanPostText" maxlength="1200" placeholder="Новость или объявление клана"></textarea><button class="btn">Опубликовать</button></form>':'<p class="muted">Публиковать новости и объявления может только лидер клана.</p>'}<div id="clanPostsList" class="empty">Загрузка...</div></div>
     <div class="card"><h2>Состав • ${members.length}/10</h2>${members.map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} • ELO ${esc(p.elo??0)}</div></div></div>`).join("")}</div>
    </div>`;
@@ -966,14 +965,12 @@ async function loadClans(){
    if(clan.role==="owner"){const editBtn=document.createElement("button");editBtn.type="button";editBtn.className="btn secondary";editBtn.textContent="✎ Редактировать";editBtn.onclick=()=>openClanEditSheet(clan);$("openClanPublic").parentElement.append(editBtn)}
    const extra=document.createElement("div");extra.className="clan-extra-meta";const tag=document.createElement("span");tag.textContent=(clan.tag?"["+clan.tag+"] ":"")+"Уровень "+(clan.level||1);const recruit=document.createElement("span");recruit.className=Number(clan.recruitment_open??1)?"recruit-open":"";recruit.textContent=Number(clan.recruitment_open??1)?"Набор открыт":"Набор закрыт";extra.append(tag,recruit);$("openClanPublic").parentElement.insertAdjacentElement("afterend",extra);
    
-   $("openClanChat").onclick=()=>{const chat=$("clanChatSection");if(chat)chat.scrollIntoView({behavior:"smooth",block:"start"});};
    const dissolveClanBtn=$("dissolveClanBtn");
    if(dissolveClanBtn)dissolveClanBtn.onclick=async()=>{if(!confirm("Распустить клан? Все участники, сообщения и публикации клана будут удалены. Это действие нельзя отменить."))return;try{await post("/api/clans/dissolve",{});toast("Клан распущен");loadClans()}catch(e){toast(e.message)}};
    $("clanPhotoFile").onchange=async()=>{try{const file=$("clanPhotoFile").files[0];if(!file)return;if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");await post("/api/clans/photo",{image_data:await compressImage(file)});toast("Фото клана сохранено");loadClans()}catch(e){toast(e.message);$("clanPhotoFile").value=""}};
-   $("myClanChatForm").onsubmit=async e=>{e.preventDefault();const content=$("myClanChatText").value.trim();if(!content)return;try{await post("/api/clans/chat",{content});$("myClanChatText").value="";await loadMyClanChat();await loadClanChat()}catch(e){toast(e.message)}};
    const clanPostForm=$("clanPostForm");
    if(clanPostForm)clanPostForm.onsubmit=async e=>{e.preventDefault();const content=$("clanPostText").value.trim();if(!content)return;try{await post("/api/clans/posts",{content});$("clanPostText").value="";loadClanPosts(clan.id)}catch(e){toast(e.message)}};
-   await loadClanChat();await loadMyClanChat();await loadClanPosts(clan.id);
+   await loadClanPosts(clan.id);
   }else{
    $("myClan").className="clan-empty-panel";
    $("myClan").innerHTML='<div style="font-size:42px">🛡️</div><h2>Ты пока не состоишь в клане</h2><p class="muted">Найди команду или создай собственный клан. Создать можно только один клан на аккаунт.</p><button class="btn" id="emptyBrowseClans">Найти клан</button>';
@@ -984,10 +981,6 @@ async function loadClans(){
   document.querySelectorAll("[data-join]").forEach(b=>b.onclick=async()=>{try{await post("/api/clans/join",{clan_id:b.dataset.join});toast("Ты вступил в клан");loadClans()}catch(e){toast(e.message)}});
   $("clanSearch").oninput=()=>document.querySelectorAll("#clanList .item").forEach(item=>item.classList.toggle("hidden",!item.textContent.toLowerCase().includes($("clanSearch").value.toLowerCase())));
  }catch(e){toast(e.message)}
-}
-async function loadMyClanChat(){
- try{const d=await api("/api/clans/chat");$("clanChatMessages").innerHTML=(d.messages||[]).map(m=>`<div class="msg"><b>${esc(m.username)}</b><p>${esc(m.content)}</p><span class="muted small">${date(m.created_at)}</span></div>`).join("")||"Сообщений пока нет";}
- catch(e){if($("clanChatMessages"))$("clanChatMessages").textContent=e.message}
 }
 async function loadClanPosts(clanId){
  try{const d=await api("/api/clans/public?id="+encodeURIComponent(clanId));$("clanPostsList").innerHTML=(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет";}
