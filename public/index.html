@@ -565,7 +565,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
- browserLocalPersistence,inMemoryPersistence,initializeAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,
+ getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,
  signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,
  signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
@@ -584,8 +584,8 @@ const $=id=>document.getElementById(id);
 window.__ghostplayStage="инициализация Firebase";
 const appFirebase=initializeApp(firebaseConfig);
 window.__ghostplayStage="инициализация Firebase Auth";
-// Safari-safe persistence: use browser storage, then fall back to memory.
-const auth=initializeAuth(appFirebase,{persistence:[browserLocalPersistence,inMemoryPersistence]});
+// Используем стандартную инициализацию Auth для совместимости с Safari и повторными загрузками.
+const auth=getAuth(appFirebase);
 window.__ghostplayStage="Firebase Auth создан, ожидаем проверку входа";
 const provider=new GoogleAuthProvider();
  const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral&&$("authReferralCode"))$("authReferralCode").value=queryReferral;
@@ -686,7 +686,7 @@ function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("
 setAuthMode("login");
 $("showLogin").onclick=()=>setAuthMode("login");$("showRegister").onclick=()=>setAuthMode("register");
 $("loginBtn").onclick=async()=>{ $("loginError").textContent="";try{const code=$("authReferralCode").value.trim().toUpperCase();if(code)sessionStorage.setItem("gp_ref",code);await signInWithPopup(auth,provider)}catch(e){$("loginError").textContent=e.message}};
-$("emailAuthBtn").onclick=async()=>{const email=$("authEmail").value.trim(),password=$("authPassword").value,code=$("authReferralCode").value.trim().toUpperCase();$("loginError").textContent="";try{if(!email||!password)throw new Error("Заполни почту и пароль");if(authMode==="register"){const username=$("authUsername").value.trim();if(!username)throw new Error("Укажи ник");if(password.length<6)throw new Error("Пароль должен содержать минимум 6 символов");if(password!==$("authPasswordRepeat").value)throw new Error("Пароли не совпадают");if(code)sessionStorage.setItem("gp_ref",code);const credential=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(credential.user,{displayName:username});}else{await signInWithEmailAndPassword(auth,email,password);}}catch(e){$("loginError").textContent=e.code==="auth/email-already-in-use"?"Эта почта уже зарегистрирована":e.code==="auth/invalid-credential"?"Неверная почта или пароль":e.message}};
+$("emailAuthBtn").onclick=async()=>{const email=$("authEmail").value.trim(),password=$("authPassword").value,code=$("authReferralCode").value.trim().toUpperCase();$("loginError").textContent="";try{if(!email||!password)throw new Error("Заполни почту и пароль");if(authMode==="register"){const username=$("authUsername").value.trim();if(!username)throw new Error("Укажи ник");if(password.length<6)throw new Error("Пароль должен содержать минимум 6 символов");if(password!==$("authPasswordRepeat").value)throw new Error("Пароли не совпадают");if(code)sessionStorage.setItem("gp_ref",code);const credential=await createUserWithEmailAndPassword(auth,email,password);await updateProfile(credential.user,{displayName:username});}else{await signInWithEmailAndPassword(auth,email,password);}}catch(e){console.error("GHOSTPLAY auth:",e);const messages={"auth/email-already-in-use":"Эта почта уже зарегистрирована","auth/invalid-credential":"Неверная почта или пароль","auth/invalid-email":"Проверь адрес электронной почты","auth/weak-password":"Пароль должен содержать минимум 6 символов","auth/operation-not-allowed":"Регистрация по почте отключена в настройках Firebase","auth/argument-error":"Firebase Auth получил некорректные данные. Проверь почту и пароль и попробуй ещё раз"};$("loginError").textContent=messages[e.code]||e.message||"Не удалось выполнить вход"}};
 
 $("logoutBtn").onclick=()=>signOut(auth);
 
