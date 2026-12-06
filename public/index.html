@@ -319,7 +319,32 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     object-fit:contain;
   }
 }
-\n.profile-media-entry{max-width:none;min-height:64px;margin:14px 0 18px;padding:17px 20px;font-size:17px;font-weight:800;border-radius:15px;box-shadow:0 8px 22px #0003}.profile-media-entry span{font-size:27px}.profile-media-entry:hover{transform:translateY(-2px);filter:brightness(1.12)}#page-media>h1{font-size:30px;margin-bottom:24px}#page-media>.card,#page-media #mediaPartnerCabinet>.card{padding:24px;border-radius:18px;margin-bottom:20px}#page-media .stat{padding:20px;min-height:105px;border-radius:14px}#page-media .stat strong{font-size:28px;line-height:1.25;overflow-wrap:anywhere}#page-media h2{font-size:22px}#page-media h3{font-size:19px;margin-top:24px}#page-media .btn{min-height:48px;padding:13px 18px}#page-media .grid{gap:15px}@media(max-width:600px){#page-media>h1{font-size:25px}#page-media>.card,#page-media #mediaPartnerCabinet>.card{padding:17px}#page-media .stat{padding:16px;min-height:95px}#page-media .stat strong{font-size:23px}.profile-media-entry{min-height:62px;font-size:16px}}\n</style>
+\n.profile-media-entry{max-width:none;min-height:64px;margin:14px 0 18px;padding:17px 20px;font-size:17px;font-weight:800;border-radius:15px;box-shadow:0 8px 22px #0003}.profile-media-entry span{font-size:27px}.profile-media-entry:hover{transform:translateY(-2px);filter:brightness(1.12)}#page-media>h1{font-size:30px;margin-bottom:24px}#page-media>.card,#page-media #mediaPartnerCabinet>.card{padding:24px;border-radius:18px;margin-bottom:20px}#page-media .stat{padding:20px;min-height:105px;border-radius:14px}#page-media .stat strong{font-size:28px;line-height:1.25;overflow-wrap:anywhere}#page-media h2{font-size:22px}#page-media h3{font-size:19px;margin-top:24px}#page-media .btn{min-height:48px;padding:13px 18px}#page-media .grid{gap:15px}@media(max-width:600px){#page-media>h1{font-size:25px}#page-media>.card,#page-media #mediaPartnerCabinet>.card{padding:17px}#page-media .stat{padding:16px;min-height:95px}#page-media .stat strong{font-size:23px}.profile-media-entry{min-height:62px;font-size:16px}}\n
+/* Compact Battle Pass task cards */
+#page-battlepass #battlepassTasks,
+#page-battlepass #premiumBattlepassTasks,
+#page-battlepass #mySubmissions{display:grid;gap:9px}
+#page-battlepass #battlepassTasks>.item,
+#page-battlepass #premiumBattlepassTasks>.item,
+#page-battlepass #mySubmissions>.item{padding:11px 12px;margin:0;border-radius:12px;gap:6px}
+#page-battlepass #battlepassTasks>.item>b,
+#page-battlepass #premiumBattlepassTasks>.item>b{display:block;font-size:14px;line-height:1.3}
+#page-battlepass #battlepassTasks>.item>p,
+#page-battlepass #premiumBattlepassTasks>.item>p{font-size:12px;line-height:1.4;margin:4px 0}
+#page-battlepass #battlepassTasks>.item>label,
+#page-battlepass #premiumBattlepassTasks>.item>label{font-size:11px;margin:5px 0 3px}
+#page-battlepass #battlepassTasks>.item>input[type=file],
+#page-battlepass #premiumBattlepassTasks>.item>input[type=file]{font-size:11px;padding:7px;min-height:0}
+#page-battlepass #battlepassTasks>.item>.btn,
+#page-battlepass #premiumBattlepassTasks>.item>.btn{padding:8px 11px;min-height:34px;font-size:12px;margin-top:3px}
+#page-battlepass #mySubmissions>.item{padding:10px 11px}
+@media(max-width:600px){
+ #page-battlepass>.card{padding:13px;margin-bottom:12px}
+ #page-battlepass .card h2{font-size:16px}
+ #page-battlepass #battlepassTasks>.item,
+ #page-battlepass #premiumBattlepassTasks>.item{padding:10px}
+}
+</style>
 </head>
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo">GHOST<span style="color:#a78bfa">PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
