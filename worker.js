@@ -1262,15 +1262,15 @@ async function handle(request, env) {
   if (path === "/api/battlepass/claim" && method === "POST") {
     const data = await body(request);
     const level = Number(data.level), track = String(data.track || "");
-    const freeRewards = [10,10,15,15,20,20,25,25,30,30,35,35,40,40,45,45,50,50,55,55,60,60,65,65,70,70,75,75,100,150];
-    const premiumRewards = [20,20,25,25,30,30,35,35,40,40,45,45,50,50,55,55,60,60,70,70,80,80,90,90,100,100,120,120,150,250];
-    if (!Number.isInteger(level) || level < 1 || level > 30 || !["free","premium"].includes(track)) return error("Некорректная награда");
+    const freeRewards = {10:10,20:20,30:30};
+    const premiumRewards = {10:20,20:40,30:60};
+    if (!Number.isInteger(level) || ![10,20,30].includes(level) || !["free","premium"].includes(track)) return error("Награды доступны только на 10, 20 и 30 уровнях");
     if (track === "premium" && !user.is_premium) return error("Сначала активируй Premium-пропуск",403);
     const approved = await one(db,"SELECT COUNT(*) AS count FROM battlepass_submissions WHERE uid=? AND status='approved'",uid);
     const currentLevel = Math.min(30,Math.floor(Number(approved?.count||0))+1);
     if (level > currentLevel) return error("Этот уровень ещё не открыт");
     await run(db,"CREATE TABLE IF NOT EXISTS battlepass_level_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, level INTEGER NOT NULL, track TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(uid, level, track))");
-    const amount = (track === "premium" ? premiumRewards : freeRewards)[level-1];
+    const amount = (track === "premium" ? premiumRewards : freeRewards)[level];
     try {
       await run(db,"INSERT INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)",uid,level,track);
     } catch(e) {
