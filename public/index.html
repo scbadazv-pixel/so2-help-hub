@@ -529,7 +529,6 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <div class="row space"><div><h2 style="margin:0">Прогресс пропуска</h2><p class="muted small" style="margin:5px 0 0">За каждое одобренное задание начисляется 100 BP XP</p></div><span class="pill" id="bpXpTotal">0 / 3000 XP</span></div>
      <div class="bp-xp-track"><i id="bpXpFill"></i></div>
      <div class="row space muted small"><span id="bpXpText">0% заполнено</span><span>Максимум — 3000 XP</span></div>
-     <div id="bpLevelRewards" class="bp-level-rewards"></div>
     </div>
     <div class="card">
      <div class="row space"><h2>Бесплатный пропуск</h2><span class="pill">Доступен всем</span></div>
@@ -1252,27 +1251,11 @@ $("toggleMySubmissions").onclick=()=>{
  $("toggleMySubmissions").setAttribute("aria-expanded",String(open));
  $("toggleMySubmissions").textContent=open?"✕ Скрыть мои задания":"📋 Мои задания";
 };
-const BP_FREE_REWARDS={10:10,20:20,30:30};
-const BP_PREMIUM_REWARDS={10:20,20:40,30:60};
 function renderBattlepassLevels(data){
  const xp=Math.max(0,Number(data.bpXp||0)),maxXp=3000,progress=Math.min(100,xp/maxXp*100);
  setText("bpXpText",Math.round(progress)+"% заполнено");
  setText("bpXpTotal",Math.min(xp,maxXp)+" / "+maxXp+" XP");
  $("bpXpFill").style.width=progress+"%";
- const claimed=new Set((data.claimedLevels||[]).map(x=>x.track+":"+Number(x.level)));
- $("bpLevelRewards").innerHTML=[10,20,30].map(n=>{
-  const needed=n*100,unlocked=xp>=needed,free=BP_FREE_REWARDS[n],premium=BP_PREMIUM_REWARDS[n];
-  const freeClaimed=claimed.has("free:"+n),premiumClaimed=claimed.has("premium:"+n);
-  const freeButton=unlocked?(freeClaimed?'<span class="pill">Получено</span>':'<button class="btn" data-bp-claim="free" data-bp-level="'+n+'">Забрать '+free+' GC</button>'):'<span class="muted small">Откроется на '+needed+' XP</span>';
-  const premiumButton=data.premium?(unlocked?(premiumClaimed?'<span class="pill">Получено</span>':'<button class="btn secondary" data-bp-claim="premium" data-bp-level="'+n+'">Забрать '+premium+' GC</button>'):'<span class="muted small">Premium: '+premium+' GC</span>'):'<span class="muted small">Premium: '+premium+' GC</span>';
-  return '<div class="bp-level-row"><div><b>'+needed+' XP</b><div class="bp-level-reward">Награда за прогресс</div></div><div style="display:grid;gap:5px;justify-items:end">'+freeButton+premiumButton+'</div></div>';
- }).join("");
- document.querySelectorAll("[data-bp-claim]").forEach(button=>button.onclick=async()=>{
-  const level=Number(button.dataset.bpLevel),track=button.dataset.bpClaim;
-  button.disabled=true;
-  try{await post("/api/battlepass/claim",{level,track});toast("Награда получена");await loadBattlepass()}
-  catch(e){button.disabled=false;toast(e.message)}
- });
 }
 async function loadBattlepass(){
  try{
