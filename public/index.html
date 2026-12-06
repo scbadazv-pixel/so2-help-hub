@@ -405,7 +405,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    <section class="page" id="page-profile">
     <div class="settings-heading"><div><p class="settings-kicker">ВАШ АККАУНТ</p><h1 id="profilePageTitle">Профиль</h1><p class="muted">Ваш аккаунт GhostPlay</p></div><div class="profile-heading-actions"></div></div>
     <div class="profile-dashboard" id="settings-overview">
-     <div class="profile-cover card"><div class="profile-cover-top"><div class="profile-owner-block"><img id="profileCardAvatar" class="profile-card-avatar" alt="Аватар"><div><span class="profile-role">ПРОФИЛЬ ИГРОКА</span><div id="profileOwnerBadge" class="owner-badge hidden">♛ Владелец сайта</div></div></div></div><h2 id="profileHeading">TyphoOn</h2><p id="profileBioView" class="profile-motto"></p><div class="profile-socials"><a id="profileTikTokLink" href="#" target="_blank" rel="noopener">Tik Tok</a><a id="profileTelegramLink" href="#" target="_blank" rel="noopener">Telegram</a><a id="profileYoutubeLink" href="#" target="_blank" rel="noopener">YouTube</a></div></div>
+     <div class="profile-cover card"><div class="profile-cover-top"><div class="profile-owner-block"><img id="profileCardAvatar" class="profile-card-avatar" alt="Аватар"><div><span class="profile-role">ПРОФИЛЬ ИГРОКА</span><div id="profileOwnerBadge" class="owner-badge hidden">♛ Владелец сайта</div></div></div></div><h2 id="profileHeading">TyphoOn</h2><p id="profileBioView" class="profile-motto"></p><div class="profile-socials"><a id="profileTikTokLink" href="#" target="_blank" rel="noopener">Tik Tok</a><a id="profileTelegramLink" href="#" target="_blank" rel="noopener">Telegram</a><a id="profileYoutubeLink" href="#" target="_blank" rel="noopener">YouTube</a><span id="profileCustomLinksView" class="profile-custom-links"></span></div></div>
      <div class="profile-stats-row"><button class="profile-stat-card" data-page="wallet"><strong id="profilePoints">0</strong><span>GC Points</span></button><button class="profile-stat-card" data-page="friends"><strong id="profileFriendsCount">0</strong><span>Друзья</span><small>Ваша команда рядом</small></button></div>
      <div class="profile-tabs"><button class="active" data-profile-tab="overview">Обзор</button><button data-profile-tab="stats">Статистика</button><button data-profile-tab="awards">Награды</button><button data-page="media">＋ Кабинет медиа</button></div>
      <div class="profile-content-panel" id="profileTabOverview"><div class="card profile-game-card"><div><span class="muted">МОЯ ИГРА</span><h3>Standoff 2</h3><p>Рейтинговые матчи</p></div><div class="profile-rank">R<strong id="profileElo">1000</strong></div></div>
@@ -436,6 +436,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <label>Никнейм</label><input id="profileUsername" maxlength="24">
      <label>Описание профиля</label><textarea id="profileBio" maxlength="300" placeholder="Расскажи о себе"></textarea>
      <label>Telegram</label><input id="profileTelegram" type="url" placeholder="https://t.me/username">
+     <label>Дополнительные ссылки</label><p class="muted small">Укажи название ссылки и адрес сайта. Можно добавить несколько.</p>
+     <div id="profileCustomLinks"></div>
+     <button class="btn secondary" type="button" id="addProfileLinkBtn">＋ Добавить ссылку</button>
      <label>Фотография профиля</label><input id="avatarFile" type="file" accept="image/*">
      <button class="btn" id="saveProfileBtn">Сохранить профиль</button>
      <p class="muted small">Сейчас сохраняются никнейм, описание, Telegram и аватар. Дополнительные игровые ссылки и список любимых игр ещё не подключены.</p>
@@ -654,6 +657,9 @@ function updateIdentity(){
  setText("profileBioView",u.bio||"");
  const social=(id,url)=>{const a=$(id);if(a){a.href=url||"#";a.classList.toggle("hidden",!url)}};
  social("profileTikTokLink",u.tiktok_url||u.tiktok||"");social("profileTelegramLink",u.telegram_url||"");social("profileYoutubeLink",u.youtube_url||u.youtube||"");
+ const customLinks=parseProfileLinks(u.social_links);
+ const customView=$("profileCustomLinksView");if(customView){customView.innerHTML="";customLinks.forEach(link=>{const a=document.createElement("a");a.href=link.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=link.title;customView.appendChild(a)})}
+ renderProfileLinkInputs(customLinks);
  setText("profileElo",u.elo??1000);setText("profileWins",u.wins??0);setText("profileLosses",u.losses??0);
  ["headerAvatar","homeAvatar","profileAvatar"].forEach(id=>{if($(id))$(id).src=photo});
  if($("profileCardAvatar"))$("profileCardAvatar").src=photo||"";
@@ -1042,6 +1048,28 @@ $("notificationsBtn").onclick=()=>{if($("notificationsPanel").classList.contains
 $("closeNotificationsBtn").onclick=()=>$("notificationsPanel").classList.add("hidden");
 document.addEventListener("click",e=>{if(!e.target.closest(".top-notifications-wrap"))$("notificationsPanel")?.classList.add("hidden")});
 
+function parseProfileLinks(value){
+ try{const parsed=typeof value==="string"?JSON.parse(value||"[]"):value;return Array.isArray(parsed)?parsed.filter(x=>x&&typeof x.title==="string"&&typeof x.url==="string").slice(0,10):[]}catch{return []}
+}
+function renderProfileLinkInputs(links=[]){
+ const box=$("profileCustomLinks");if(!box)return;box.innerHTML="";
+ (links.length?links:[{title:"",url:""}]).forEach(link=>{
+  const row=document.createElement("div");row.className="profile-link-editor";
+  const title=document.createElement("input");title.type="text";title.maxLength=30;title.placeholder="Название, например Discord";title.value=link.title||"";
+  const url=document.createElement("input");url.type="url";url.placeholder="https://...";url.value=link.url||"";
+  const remove=document.createElement("button");remove.type="button";remove.className="btn danger";remove.textContent="×";remove.setAttribute("aria-label","Удалить ссылку");
+  remove.onclick=()=>{row.remove();if(!box.children.length)renderProfileLinkInputs([])};
+  row.append(title,url,remove);box.appendChild(row);
+ });
+}
+function readProfileLinkInputs(){
+ return [...$("profileCustomLinks").querySelectorAll(".profile-link-editor")].map(row=>{const inputs=row.querySelectorAll("input");return {title:inputs[0].value.trim(),url:inputs[1].value.trim()}}).filter(x=>x.title||x.url);
+}
+$("addProfileLinkBtn").onclick=()=>{
+ const links=readProfileLinkInputs();if(links.length>=10){toast("Можно добавить не более 10 ссылок");return}
+ links.push({title:"",url:""});renderProfileLinkInputs(links);
+};
+
 // Profile settings navigation and local appearance preferences
 document.querySelectorAll("[data-profile-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-profile-tab]").forEach(x=>x.classList.toggle("active",x===b));["overview","stats","awards"].forEach(n=>$("profileTab"+n[0].toUpperCase()+n.slice(1))?.classList.toggle("hidden",n!==b.dataset.profileTab));});
 function openProfileSettings(){showPage("profile");$("profileSettingsArea").classList.remove("hidden");$("settings-overview")?.classList.add("hidden");$("profilePageTitle").textContent="Настройки";}
@@ -1080,7 +1108,10 @@ applyAppearance();
 
 $("saveProfileBtn").onclick=async()=>{
  try{
-  const data={username:$("profileUsername").value.trim(),bio:$("profileBio").value,telegram_url:$("profileTelegram").value.trim()};
+  const socialLinks=readProfileLinkInputs();
+  if(socialLinks.length>10)throw new Error("Можно добавить не более 10 ссылок");
+  for(const link of socialLinks){if(!link.title||!link.url)throw new Error("Заполни название и адрес каждой ссылки");if(!/^https:\/\//i.test(link.url))throw new Error("Все ссылки должны начинаться с https://")}
+  const data={username:$("profileUsername").value.trim(),bio:$("profileBio").value,telegram_url:$("profileTelegram").value.trim(),social_links:socialLinks};
   const file=$("avatarFile").files[0];
   if(file){
    if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");
