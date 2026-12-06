@@ -126,6 +126,17 @@ async function ensureUser(db, identity) {
   ).bind(identity.uid).first();
 }
 
+async function ensureInitialEloMigration(db) {
+  await run(db, `CREATE TABLE IF NOT EXISTS app_migrations (
+    migration_key TEXT PRIMARY KEY,
+    applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
+  const done = await one(db, "SELECT migration_key FROM app_migrations WHERE migration_key = ?", "initial_elo_500");
+  if (done) return;
+  await run(db, "UPDATE users SET elo = 500");
+  await run(db, "INSERT OR IGNORE INTO app_migrations(migration_key) VALUES(?)", "initial_elo_500");
+}
+
 async function requireUser(request, env) {
   const result = await authenticate(request, env);
 
@@ -134,6 +145,7 @@ async function requireUser(request, env) {
   }
 
   const identity = result.identity;
+  await ensureInitialEloMigration(env.DB);
   const existingUser = await one(env.DB, "SELECT uid FROM users WHERE uid = ?", identity.uid);
   if (!existingUser) {
     const requestedName = String(identity.name || identity.email.split("@")[0] || "Игрок").trim();
