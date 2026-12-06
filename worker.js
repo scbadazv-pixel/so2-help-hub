@@ -1253,16 +1253,16 @@ async function handle(request, env) {
       WHERE t.active = 1 AND (COALESCE(t.track, "free") = "free" OR ? = 1)
       ORDER BY t.id DESC
     `, uid, user.is_premium ? 1 : 0);
-    const approved = await one(db, "SELECT COUNT(*) AS count FROM battlepass_submissions WHERE uid=? AND status='approved'", uid);
+    const progress = await one(db, `SELECT COALESCE(SUM(CASE WHEN COALESCE(t.track,'free')='free' THEN 5 ELSE 0 END),0) AS free_xp, COALESCE(SUM(CASE WHEN COALESCE(t.track,'free')='premium' THEN 10 ELSE 0 END),0) AS premium_xp FROM battlepass_submissions s JOIN battlepass_tasks t ON t.id=s.task_id WHERE s.uid=? AND s.status='approved'`, uid);
     const claimedLevels = await all(db, "SELECT level,track FROM battlepass_level_claims WHERE uid=? ORDER BY level", uid);
-    const bpXp = Number(approved?.count || 0) * 100;
-    return response({ok:true,tasks,premium:!!user.is_premium,progress:Number(approved?.count||0),bpXp,level:Math.min(30,Math.floor(bpXp/400)),claimedLevels});
+    const freeXp=Number(progress?.free_xp||0),premiumXp=Number(progress?.premium_xp||0);
+    return response({ok:true,tasks:tasks.map(t=>({...t,reward:t.track==="premium"?10:5})),premium:!!user.is_premium,freeXp,premiumXp,claimedLevels});
   }
 
 
   if (path === "/api/battlepass/submissions" && method === "GET") {
     const submissions = await all(db, `
-      SELECT s.*, t.title, t.description, t.reward
+      SELECT s.*, t.title, t.description, CASE WHEN COALESCE(t.track,'free')='premium' THEN 10 ELSE 5 END AS reward
       FROM battlepass_submissions s
       JOIN battlepass_tasks t ON t.id = s.task_id
       WHERE s.uid = ?
@@ -1771,15 +1771,9 @@ async function handle(request, env) {
       const data = await body(request);
       const title = String(data.title || "").trim();
       const description = String(data.description || "").trim();
-      const reward = Math.floor(Number(data.reward));
       const track = data.track === "premium" ? "premium" : "free";
-
+      const reward = track === "premium" ? 10 : 5;
       if (!title) return error("Укажи название задания");
-
-      if (!Number.isInteger(reward) || reward < 0) {
-        return error("Некорректная награда");
-      }
-
       const result = await run(db, `
         INSERT INTO battlepass_tasks (title, description, reward, active, track)
         VALUES (?, ?, ?, 1, ?)
@@ -1836,7 +1830,7 @@ async function handle(request, env) {
       }
 
       const submission = await one(db, `
-        SELECT s.*, t.reward
+        SELECT s.*, t.track, CASE WHEN COALESCE(t.track,'free')='premium' THEN 10 ELSE 5 END AS reward
         FROM battlepass_submissions s
         JOIN battlepass_tasks t ON t.id = s.task_id
         WHERE s.id = ?
@@ -1876,22 +1870,19 @@ async function handle(request, env) {
       // Автоматически выдаём награды за контрольные отметки 10, 20 и 30 уровней.
       if (decision === "approved") {
         await run(db, "CREATE TABLE IF NOT EXISTS battlepass_level_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, level INTEGER NOT NULL, track TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(uid, level, track))");
-        const approvedCount = await one(db, "SELECT COUNT(*) AS count FROM battlepass_submissions WHERE uid=? AND status='approved'", submission.uid);
-        const reachedXp = Number(approvedCount?.count || 0) * 100;
-        const freeRewards = {10:10,20:20,30:30};
-        const premiumRewards = {10:20,20:40,30:60};
-        const targetUser = await one(db, "SELECT is_premium FROM users WHERE uid=?", submission.uid);
+        const track = submission.track === "premium" ? "premium" : "free";
+        const trackProgress = await one(db, `SELECT COUNT(*) AS count FROM battlepass_submissions s JOIN battlepass_tasks t ON t.id=s.task_id WHERE s.uid=? AND s.status='approved' AND COALESCE(t.track,'free')=?`, submission.uid, track);
+        const reachedXp = Number(trackProgress?.count||0) * (track==="premium"?10:5);
+        const milestoneRewards = track==="premium"?{10:20,20:40,30:60}:{10:10,20:20,30:30};
         await ensureNotificationsTable(db);
         for (const milestone of [10,20,30]) {
-          if (reachedXp < milestone * 400) continue;
-          const tracks = ["free", ...(targetUser?.is_premium ? ["premium"] : [])];
-          for (const track of tracks) {
-            const inserted = await run(db, "INSERT OR IGNORE INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)", submission.uid, milestone, track);
-            if (!inserted.meta?.changes) continue;
-            const amount = (track === "premium" ? premiumRewards : freeRewards)[milestone];
-            await addCoins(db, submission.uid, amount, "Награда Battle Pass: " + milestone + " уровень (" + (track === "premium" ? "Premium" : "Бесплатный") + ")");
-            await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, "Новая награда Battle Pass!", "Ты достиг " + milestone + " уровня! На баланс начислено " + amount + " GC-коинов.");
-          }
+          if (reachedXp < milestone * 10) continue;
+          const inserted = await run(db, "INSERT OR IGNORE INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)", submission.uid, milestone, track);
+          if (!inserted.meta?.changes) continue;
+          const amount = milestoneRewards[milestone];
+          await addCoins(db, submission.uid, amount, "Награда Battle Pass: " + milestone + " уровень (" + (track==="premium"?"Premium":"Бесплатный") + ")");
+          await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, "Новая награда Battle Pass!", "Ты достиг " + milestone + " уровня " + (track==="premium"?"Premium":"бесплатного") + " пропуска! На баланс начислено " + amount + " GC-коинов.");
+        }
         }
       }
 
