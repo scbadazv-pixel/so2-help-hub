@@ -66,13 +66,20 @@ h2{font-size:19px}
 .msg.mine{margin-left:auto;background:#49347c}
 #chatBox,#communityChatBox,#groupChatBox{height:300px;overflow:auto;background:#0d111b;padding:12px;border-radius:10px}
 footer{text-align:center;color:var(--muted);padding:30px}
-.home-hero{position:relative;overflow:hidden;padding:28px;background:linear-gradient(120deg,#211641,#151b2d 58%,#102b32);border:1px solid #49346f;border-radius:20px;margin-bottom:16px}
-.home-hero:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-65px;top:-95px;background:#8b5cf622;filter:blur(4px)}
+.home-hero{position:relative;isolation:isolate;overflow:hidden;clip-path:inset(0 round 20px);padding:28px;background:linear-gradient(120deg,#211641,#151b2d 58%,#102b32);border:1px solid #49346f;border-radius:20px;margin-bottom:16px;box-sizing:border-box;max-width:100%}
+.home-hero:after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;right:8px;top:8px;background:#8b5cf622;filter:blur(4px);pointer-events:none;z-index:-1}
 .home-hero .eyebrow{color:#c4b5fd;font-size:12px;font-weight:800;letter-spacing:2px}
 .home-hero h1{font-size:30px;margin:9px 0}.home-hero p{color:#c4c9d6;margin:0 0 17px}
 .home-actions{display:flex;gap:9px;flex-wrap:wrap;position:relative;z-index:1}.home-actions button{min-width:125px}
 .home-stat{background:linear-gradient(145deg,#171e2c,#111620);border:1px solid #293449;padding:15px;border-radius:14px}
 .home-stat span{font-size:12px;color:var(--muted)}.home-stat strong{display:block;font-size:24px;margin-top:8px}
+.home-stat-click{display:block;width:100%;font:inherit;color:var(--text);text-align:left;cursor:pointer;min-width:0;transition:border-color .15s,transform .15s}
+.home-stat-click:hover{border-color:#8061c7;transform:translateY(-1px)}
+.home-stat-click small{display:block;margin-top:7px;color:var(--muted);font-size:11px}
+.community-stats-sheet{max-height:82vh;overflow:auto}
+.community-stats-content .item{overflow-wrap:anywhere}
+.community-stat-meta{color:var(--muted);font-size:12px;margin-top:4px}
+
 .home-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:22px 0 12px}.home-section-title h2{margin:0}
 .home-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
 .home-tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;text-align:left;color:var(--text);min-height:105px}
@@ -277,10 +284,10 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
       </div>
       </div>
      <div class="grid">
-      <div class="home-stat"><span>Сейчас онлайн</span><strong id="statOnline">0</strong></div>
-      <div class="home-stat"><span>Игроков зарегистрировано</span><strong id="statRegistered">0</strong></div>
-      <div class="home-stat"><span>Всего выведено</span><strong id="statWithdrawn">0 ₽</strong></div>
-      <div class="home-stat"><span>Кланов создано</span><strong id="statClans">0</strong></div>
+      <button type="button" class="home-stat home-stat-click" data-community-stat="online"><span>Сейчас онлайн</span><strong id="statOnline">0</strong><small>Нажми, чтобы посмотреть игроков</small></button>
+      <button type="button" class="home-stat home-stat-click" data-community-stat="registered"><span>Игроков зарегистрировано</span><strong id="statRegistered">0</strong><small>Список и даты регистрации</small></button>
+      <button type="button" class="home-stat home-stat-click" data-community-stat="withdrawals"><span>Всего выведено</span><strong id="statWithdrawn">0 ₽</strong><small>Кому одобрены выплаты</small></button>
+      <button type="button" class="home-stat home-stat-click" data-community-stat="clans"><span>Кланов создано</span><strong id="statClans">0</strong><small>Список кланов и лидеров</small></button>
      </div>
      <div class="home-section-title"><h2>Battle Pass</h2><button class="btn secondary" data-page="battlepass">К заданиям →</button></div>
      <div class="home-pass">
@@ -292,6 +299,13 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <div class="home-section-title"><h2>Новости GhostPlay</h2><button class="btn secondary" data-page="news">Все новости →</button></div>
      <div class="card"><div id="homeNewsList" class="empty">Загрузка новостей...</div></div>
     </section>
+
+   <div class="wallet-modal hidden" id="communityStatsModal" role="dialog" aria-modal="true" aria-labelledby="communityStatsTitle">
+    <div class="wallet-modal-sheet community-stats-sheet">
+     <div class="row space"><h2 id="communityStatsTitle">Статистика сообщества</h2><button class="wallet-modal-close" id="closeCommunityStats" type="button" aria-label="Закрыть">×</button></div>
+     <div id="communityStatsContent" class="community-stats-content">Загрузка...</div>
+    </div>
+   </div>
 
    <section class="page" id="page-search"><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h1>Поиск</h1><h2>Найти своих</h2><p class="muted">Игроки, команды и события GhostPlay</p><div class="card"><input id="globalSearchInput" placeholder="Ник, клан или название" autocomplete="off"><div id="globalSearchResults" class="empty">Начни вводить ник игрока или название клана.</div></div><h2>Быстрый переход</h2><div class="search-shortcuts"><button class="search-shortcut" data-search-action="tournaments"><span>🏆</span><b>Турниры</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="voice"><span>🎙️</span><b>Войсы</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="clans"><span>🛡️</span><b>Кланы</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="wallet"><span>💰</span><b>Кошелёк</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="support"><span>🛟</span><b>Поддержка</b><span class="settings-arrow">›</span></button></div></section>
     <section class="page" id="page-tournaments"><div class="row space"><h1>Турниры</h1><button class="btn secondary" data-page="search">← Поиск</button></div><div id="tournamentsList" class="empty">Загрузка турниров...</div></section>
@@ -797,6 +811,29 @@ async function loadHome(){
  }catch(e){toast(e.message)}
  await loadNews();
 }
+
+const communityStatTitles={online:"Игроки онлайн",registered:"Зарегистрированные игроки",withdrawals:"Одобренные выводы",clans:"Кланы GhostPlay"};
+function communityDate(value){if(!value)return "Дата не указана";const d=new Date(String(value).replace(" ","T")+"Z");return Number.isNaN(d.getTime())?String(value):d.toLocaleString("ru-RU");}
+async function openCommunityStats(kind){
+ const modal=$("communityStatsModal"),content=$("communityStatsContent");
+ setText("communityStatsTitle",communityStatTitles[kind]||"Статистика сообщества");
+ modal.classList.remove("hidden");content.textContent="Загрузка...";
+ try{
+  const data=await api("/api/community/details?kind="+encodeURIComponent(kind));
+  const items=data.items||[];
+  if(kind==="online"||kind==="registered"){
+   content.innerHTML=items.map(x=>'<div class="item"><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">UID: '+esc(x.uid||"—")+'</div><div class="community-stat-meta">'+(kind==="online"?"Последняя активность: "+esc(communityDate(x.last_seen)):"Регистрация: "+esc(communityDate(x.created_at)))+'</div></div>').join("")||"Пока игроков нет";
+  }else if(kind==="withdrawals"){
+   content.innerHTML=items.map(x=>'<div class="item row space"><div><b>'+esc(x.username||"Игрок")+'</b><div class="community-stat-meta">Заявка №'+esc(x.id)+' · '+esc(communityDate(x.created_at))+'</div></div><b>'+(Number(x.amount)/20).toLocaleString("ru-RU")+' ₽</b></div>').join("")||"Одобренных выводов пока нет";
+  }else{
+   content.innerHTML=items.map(x=>'<div class="item"><b>'+esc(x.name||("Клан №"+x.id))+'</b><div class="community-stat-meta">Лидер: '+esc(x.owner_username||"Не указан")+' · Участников: '+esc(x.members??0)+'</div><div class="community-stat-meta">Создан: '+esc(communityDate(x.created_at))+'</div></div>').join("")||"Кланов пока нет";
+  }
+ }catch(e){content.textContent=e.message||"Не удалось загрузить данные";}
+}
+document.querySelectorAll("[data-community-stat]").forEach(el=>el.addEventListener("click",()=>openCommunityStats(el.dataset.communityStat)));
+$("closeCommunityStats").onclick=()=>$("communityStatsModal").classList.add("hidden");
+$("communityStatsModal").addEventListener("click",e=>{if(e.target===$("communityStatsModal"))$("communityStatsModal").classList.add("hidden")});
+
 async function loadProfileDashboard(){try{const d=await api("/api/matches/history");const count=(d.matches||[]).length;setText("profileGamesCount",count);}catch(e){setText("profileGamesCount",0)}loadWallet();loadFriends();}
 async function loadMatches(){
  try{
