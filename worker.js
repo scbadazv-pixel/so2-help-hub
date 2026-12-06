@@ -1400,6 +1400,9 @@ async function handle(request, env) {
         await run(db,"UPDATE users SET coins=coins+? WHERE uid=?",item.amount,item.uid);
         await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'credit',?)",item.uid,item.amount,"Возврат GC-коинов: заявка на вывод №"+id+" отклонена");
       }
+      if(decision==="approved"){
+        await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,0,?,?)",item.uid,"info","Вывод одобрен: "+(Number(item.amount)/20)+" ₽ ("+Number(item.amount).toLocaleString("ru-RU")+" GC-коинов)");
+      }
       return response({ok:true,status:decision,refunded:decision==="rejected"?item.amount:0});
     }
 
