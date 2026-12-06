@@ -280,7 +280,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <div id="myClanPanel"><div id="myClan" class="empty card">Загрузка...</div></div>
      <div id="allClansPanel" class="hidden">
       <div class="card"><h2>Все кланы</h2><input id="clanSearch" placeholder="Название или тег клана"><div id="clanList" class="empty">Загрузка...</div></div>
-      <div class="card"><h2>Создать клан</h2><input id="clanName" placeholder="Название клана"><textarea id="clanDescription" placeholder="Описание клана"></textarea><button class="btn" id="createClanBtn">Создать клан</button></div>
+      <div class="card" id="clanCreateCard"><h2>Создать клан</h2><p class="muted">Создать клан можно, только если ты не состоишь в другом клане.</p><input id="clanName" placeholder="Название клана"><textarea id="clanDescription" placeholder="Описание клана"></textarea><button class="btn" id="createClanBtn">Создать клан</button></div>
      </div>
     </section>
 
@@ -770,18 +770,25 @@ async function loadClans(){
  try{
   const [a,m]=await Promise.all([api("/api/clans"),api("/api/clans/me")]);
   const clan=m.clan;
+  const createCard=$("clanCreateCard");if(createCard)createCard.classList.toggle("hidden",!!clan);
   if(clan){
    const members=m.members||[],pub=await api("/api/clans/public?id="+encodeURIComponent(clan.id)),st=pub.statistics||{};
    $("myClan").className="";
    $("myClan").innerHTML=`<div class="card">
     <div class="clan-cover"><div class="clan-cover-info"><h2>GHOST PLAY</h2><div class="clan-tag">[GP]</div><div class="clan-home-recruitment ${Number(clan.recruitment_open??1)===1?"recruit-open":"recruit-closed"}">${Number(clan.recruitment_open??1)===1?"Набор открыт":"Набор закрыт"}</div><p>${esc(clan.description||"")}</p></div><label class="clan-photo-picker" title="Выбрать фото клана"><img class="clan-cover-photo" src="${esc(clan.image_url||"")}" alt="Фото клана" loading="eager"><input type="file" id="clanPhotoFile" accept="image/*" aria-label="Выбрать фото клана"></label></div>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0"><button class="btn secondary" id="openClanPublic">Паблик клана</button><button class="btn secondary" id="openClanChat">Чат клана</button>${clan.role==="owner"?'<button class="btn danger" id="dissolveClanBtn">Распустить клан</button>':""}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0"><button class="btn secondary" id="openClanPublic">Паблик клана</button><button class="btn secondary" id="openClanChat">Чат клана</button><button class="btn danger" id="leaveClanBtn">Покинуть клан</button>${clan.role==="owner"?'<button class="btn danger" id="dissolveClanBtn">Распустить клан</button>':""}</div>
     
     <div class="clan-metrics"><div class="clan-metric"><strong>${esc(st.members??members.length)}/10</strong><span>Участники</span></div><div class="clan-metric"><strong>${Math.round(Number(st.avg_elo||0))}</strong><span>Средний ELO</span></div><div class="clan-metric"><strong>${esc(st.wins??0)}</strong><span>Победы участников</span></div><div class="clan-metric"><strong>${esc(st.matches??0)}</strong><span>Матчи участников</span></div></div>
     <div class="card" id="clanChatSection"><h2>Чат клана</h2><div id="clanChatMessages" class="empty">Загрузка...</div><form id="clanChatForm" class="row"><input id="clanChatText" placeholder="Сообщение участникам..." required style="flex:1"><button class="btn">Отправить</button></form></div>
     <div class="card"><h2>Публикации клана</h2>${clan.role==="owner"?'<form id="clanPostForm"><textarea id="clanPostText" maxlength="1200" placeholder="Новость или объявление клана"></textarea><button class="btn">Опубликовать</button></form>':'<p class="muted">Публиковать новости и объявления может только лидер клана.</p>'}<div id="clanPostsList" class="empty">Загрузка...</div></div>
     <div class="card"><h2>Состав • ${members.length}/10</h2>${members.map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} • ELO ${esc(p.elo??0)}</div></div></div>`).join("")}</div>
    </div>`;
+   const leaveClanBtn=$("leaveClanBtn");
+   if(leaveClanBtn)leaveClanBtn.onclick=async()=>{
+    const warning=clan.role==="owner"?(members.length>1?"Ты покинешь клан. Лидерство автоматически перейдёт другому участнику. Продолжить?":"Ты покинешь клан, и пустой клан будет удалён. Продолжить?"):"Ты действительно хочешь покинуть клан?";
+    if(!confirm(warning))return;
+    try{await post("/api/clans/leave",{});toast("Ты покинул клан");await loadClans();showClanTab("mine")}catch(e){toast(e.message)}
+   };
    $("openClanPublic").onclick=()=>openPublicClan(clan.id);
    if(clan.role==="owner"){const editBtn=document.createElement("button");editBtn.type="button";editBtn.className="btn secondary";editBtn.textContent="✎ Редактировать";editBtn.onclick=()=>openClanEditSheet(clan);$("openClanPublic").parentElement.append(editBtn)}
    const extra=document.createElement("div");extra.className="clan-extra-meta";const tag=document.createElement("span");tag.textContent=(clan.tag?"["+clan.tag+"] ":"")+"Уровень "+(clan.level||1);const recruit=document.createElement("span");recruit.className=Number(clan.recruitment_open??1)?"recruit-open":"";recruit.textContent=Number(clan.recruitment_open??1)?"Набор открыт":"Набор закрыт";extra.append(tag,recruit);$("openClanPublic").parentElement.insertAdjacentElement("afterend",extra);
