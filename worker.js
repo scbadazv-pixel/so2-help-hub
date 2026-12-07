@@ -1535,10 +1535,12 @@ async function handle(request, env) {
     
 
   // ЛЕНТА: общие публикации игроков и кланов, реакции и комментарии
+  if(path.startsWith("/api/feed")){
   await run(db,"CREATE TABLE IF NOT EXISTS feed_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT,post_type TEXT NOT NULL,post_id INTEGER NOT NULL,uid TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(post_type,post_id,uid))");
   await run(db,"CREATE INDEX IF NOT EXISTS idx_feed_reactions_post ON feed_reactions(post_type,post_id)");
   await run(db,"CREATE TABLE IF NOT EXISTS feed_comments (id INTEGER PRIMARY KEY AUTOINCREMENT,post_type TEXT NOT NULL,post_id INTEGER NOT NULL,uid TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db,"CREATE INDEX IF NOT EXISTS idx_feed_comments_post ON feed_comments(post_type,post_id,id)");
+  }
   // ЛЕНТА
 
   if (path === "/api/feed" && method === "GET") {
