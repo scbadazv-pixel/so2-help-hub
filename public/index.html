@@ -942,7 +942,7 @@ img{max-width:100%;height:auto}
     </div>
     <div id="chatTab-voice" class="hidden">
      <div class="card voice-main-card">
-      <div class="row space"><div><h2>🎙 Голосовые комнаты</h2><p class="muted small">Общайся с командой в реальном времени · до 8 игроков</p></div><span class="pill" id="voiceConnectionStatus">Не подключён</span></div>
+      <div class="row space"><div><h2>🎙 Голосовые комнаты</h2><p class="muted small">5 общих комнат для всех игроков и личные комнаты по коду · до 8 игроков</p></div><span class="pill" id="voiceConnectionStatus">Не подключён</span></div>
       <div class="voice-create-row"><input id="voiceRoomName" maxlength="40" placeholder="Название комнаты"><button class="btn" id="voiceCreateRoomBtn" type="button">＋ Создать комнату</button></div>
       <div class="voice-create-row"><input id="voiceJoinCode" maxlength="12" placeholder="Код голосовой комнаты"><button class="btn secondary" id="voiceJoinCodeBtn" type="button">Войти по коду</button></div>
       <div id="voiceRoomsList" class="voice-rooms-list"><div class="empty">Загрузка комнат...</div></div>
@@ -2565,7 +2565,7 @@ if($("voiceTestMicBtn"))$("voiceTestMicBtn").onclick=voiceTestMic;
 if($("voiceMicSelect"))$("voiceMicSelect").onchange=()=>{if(voiceRoomId)toast("Чтобы сменить микрофон, выйди и подключись к комнате заново.");};
 function voiceRenderRooms(rooms){
  const box=$("voiceRoomsList");if(!box)return;
- box.innerHTML=(rooms||[]).map(r=>'<div class="voice-room-item"><div class="voice-room-info"><b>🎙 '+esc(r.name)+'</b><small>Код: '+esc(r.id)+' · '+Number(r.members||0)+'/8 игроков</small></div><button class="btn" type="button" data-voice-join="'+esc(r.id)+'" '+(Number(r.members)>=8&&!voiceRoomId?'disabled':'')+'>Подключиться</button></div>').join("")||'<div class="empty">Пока нет активных комнат. Создай первую!</div>';
+ box.innerHTML=(rooms||[]).map(r=>'<div class="voice-room-item"><div class="voice-room-info"><b>🎙 '+esc(r.name)+' '+(Number(r.is_public)===1?'<span class="pill">ОБЩАЯ</span>':'<span class="pill">ПО КОДУ</span>')+'</b><small>'+(Number(r.is_public)===1?'Открыта всем игрокам':'Код: '+esc(r.id))+' · '+Number(r.members||0)+'/8 игроков</small></div><button class="btn" type="button" data-voice-join="'+esc(r.id)+'" '+(Number(r.members)>=8&&!voiceRoomId?'disabled':'')+'>Подключиться</button></div>').join("")||'<div class="empty">Пока нет комнат. Создай первую!</div>';
  box.querySelectorAll("[data-voice-join]").forEach(b=>b.onclick=()=>voiceJoin(b.dataset.voiceJoin));
 }
 async function voiceLoadRooms(){
