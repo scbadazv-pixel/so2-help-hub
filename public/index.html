@@ -570,6 +570,36 @@ img{max-width:100%;height:auto}
   background:linear-gradient(135deg,#c99a49,#9d6d25)!important;
 }
 
+
+/* Светлая тема: все кнопки раздела «Кланы» */
+:root[data-theme="light"] #page-clans button.btn,
+:root[data-theme="light"] #page-clans .btn,
+:root[data-theme="light"] .clan-edit-modal button.btn,
+:root[data-theme="light"] .clan-edit-modal .btn{
+  background:#e9edf5!important;
+  color:#20263a!important;
+  border:1px solid #d5ddec!important;
+  box-shadow:0 4px 12px rgba(25,35,55,.10)!important;
+}
+:root[data-theme="light"] #page-clans button.btn:not(.secondary):not(.danger),
+:root[data-theme="light"] #page-clans .btn:not(.secondary):not(.danger),
+:root[data-theme="light"] .clan-edit-modal button.btn:not(.secondary):not(.danger),
+:root[data-theme="light"] .clan-edit-modal .btn:not(.secondary):not(.danger){
+  background:linear-gradient(135deg,#9560f5,#7040d0)!important;
+  color:#fff!important;
+  border-color:#7546d8!important;
+}
+:root[data-theme="light"] #page-clans button.btn.danger,
+:root[data-theme="light"] #page-clans .btn.danger{
+  background:#8d2424!important;
+  color:#fff!important;
+  border-color:#8d2424!important;
+}
+:root[data-theme="light"] #page-clans button:disabled{
+  background:#e2e6ee!important;
+  color:#737d90!important;
+}
+
 </style>
 
 </head>
