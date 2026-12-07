@@ -479,6 +479,33 @@ img{max-width:100%;height:auto}
   margin-top:18px;
 }
 </style>
+
+/* Светлая тема: карточки режимов и рейтинга Standoff 2 / Brawl Stars */
+:root[data-theme="light"] .match-mode-card{
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+:root[data-theme="light"] .match-mode-card.active{
+  background:linear-gradient(145deg,#f0e9ff,#ffffff)!important;
+  border-color:var(--accent)!important;
+  color:var(--text)!important;
+}
+:root[data-theme="light"] .match-mode-card .match-mode-label,
+:root[data-theme="light"] .match-mode-card small{color:var(--muted)!important}
+:root[data-theme="light"] .match-rating-card{
+  background:linear-gradient(125deg,#f1eaff,#ffffff 65%,#e8f7f5)!important;
+  border-color:#d8c8fa!important;
+  color:var(--text)!important;
+}
+:root[data-theme="light"] .match-rating-card h2,
+:root[data-theme="light"] .match-rating-card strong,
+:root[data-theme="light"] .match-rating-card span,
+:root[data-theme="light"] .match-rating-card p{color:var(--text)!important}
+:root[data-theme="light"] .match-rating-card .match-muted-label,
+:root[data-theme="light"] .match-rating-card .match-stats-grid span{color:var(--muted)!important}
+:root[data-theme="light"] .match-rating-card .match-elo span{color:#7650c9!important}
+
 </head>
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo"><span>GHOST</span><span>PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
