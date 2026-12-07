@@ -942,13 +942,13 @@ img{max-width:100%;height:auto}
     </div>
     <div id="chatTab-voice" class="hidden">
      <div class="card voice-main-card">
-      <div class="row space"><div><h2>🎙 Голосовые комнаты</h2><p class="muted small">5 общих комнат для всех игроков и личные комнаты по коду · до 8 игроков</p></div><span class="pill" id="voiceConnectionStatus">Не подключён</span></div>
+      <div class="row space"><div><h2>🎙 Голосовые комнаты</h2><p class="muted small">5 общих комнат для всех игроков и личные комнаты по коду · без фиксированного лимита участников</p></div><span class="pill" id="voiceConnectionStatus">Не подключён</span></div>
       <div class="voice-create-row"><input id="voiceRoomName" maxlength="40" placeholder="Название комнаты"><button class="btn" id="voiceCreateRoomBtn" type="button">＋ Создать комнату</button></div>
       <div class="voice-create-row"><input id="voiceJoinCode" maxlength="12" placeholder="Код голосовой комнаты"><button class="btn secondary" id="voiceJoinCodeBtn" type="button">Войти по коду</button></div>
       <div id="voiceRoomsList" class="voice-rooms-list"><div class="empty">Загрузка комнат...</div></div>
      </div>
      <div class="card hidden" id="voiceActiveRoom">
-      <div class="row space"><div><div class="muted small">ТЫ В КОМНАТЕ</div><h2 id="voiceActiveRoomName">Голосовая комната</h2><div class="muted small">Код: <b id="voiceActiveRoomCode"></b></div></div><span class="pill" id="voiceMemberCount">1 / 8</span></div>
+      <div class="row space"><div><div class="muted small">ТЫ В КОМНАТЕ</div><h2 id="voiceActiveRoomName">Голосовая комната</h2><div class="muted small">Код: <b id="voiceActiveRoomCode"></b></div></div><span class="pill" id="voiceMemberCount">1 участник</span></div>
       <div id="voiceParticipants" class="voice-participants"></div>
       <div class="voice-controls"><button class="btn" id="voiceMuteBtn" type="button">🎙 Выключить микрофон</button><button class="btn secondary" id="voiceCopyCodeBtn" type="button">Копировать код</button><button class="btn danger" id="voiceLeaveBtn" type="button">Выйти</button></div>
       <p class="muted small" id="voiceRoomHint">Разреши доступ к микрофону, когда браузер спросит.</p>
@@ -2575,7 +2575,7 @@ if($("voiceTestMicBtn"))$("voiceTestMicBtn").onclick=voiceTestMic;
 if($("voiceMicSelect"))$("voiceMicSelect").onchange=()=>{if(voiceRoomId)toast("Чтобы сменить микрофон, выйди и подключись к комнате заново.");};
 function voiceRenderRooms(rooms){
  const box=$("voiceRoomsList");if(!box)return;
- box.innerHTML=(rooms||[]).map(r=>'<div class="voice-room-item"><div class="voice-room-info"><b>🎙 '+esc(r.name)+' '+(Number(r.is_public)===1?'<span class="pill">ОБЩАЯ</span>':'<span class="pill">ПО КОДУ</span>')+'</b><small>'+(Number(r.is_public)===1?'Открыта всем игрокам':'Код: '+esc(r.id))+' · '+Number(r.members||0)+'/8 игроков</small></div><button class="btn" type="button" data-voice-join="'+esc(r.id)+'" '+(Number(r.members)>=8&&!voiceRoomId?'disabled':'')+'>Подключиться</button></div>').join("")||'<div class="empty">Пока нет комнат. Создай первую!</div>';
+ box.innerHTML=(rooms||[]).map(r=>'<div class="voice-room-item"><div class="voice-room-info"><b>🎙 '+esc(r.name)+' '+(Number(r.is_public)===1?'<span class="pill">ОБЩАЯ</span>':'<span class="pill">ПО КОДУ</span>')+'</b><small>'+(Number(r.is_public)===1?'Открыта всем игрокам':'Код: '+esc(r.id))+' · '+Number(r.members||0)+' участников</small></div><button class="btn" type="button" data-voice-join="'+esc(r.id)+'">Подключиться</button></div>').join("")||'<div class="empty">Пока нет комнат. Создай первую!</div>';
  box.querySelectorAll("[data-voice-join]").forEach(b=>b.onclick=()=>voiceJoin(b.dataset.voiceJoin));
 }
 async function voiceLoadRooms(){
@@ -2623,7 +2623,7 @@ async function voiceHandleSignal(signal){
 function voiceRenderMembers(members){
  const box=$("voiceParticipants");if(!box)return;
  box.innerHTML=(members||[]).map(m=>'<div class="voice-participant">'+(m.photo_url?'<img class="avatar" src="'+esc(m.photo_url)+'" alt="">':'<div class="avatar" style="display:grid;place-items:center">👤</div>')+'<b>'+esc(m.username||"Игрок")+(m.uid===profile()?.uid?' (ты)':'')+'</b></div>').join("");
- if($("voiceMemberCount"))$("voiceMemberCount").textContent=(members||[]).length+" / 8";
+ if($("voiceMemberCount"))$("voiceMemberCount").textContent=(members||[]).length+" участников";
 }
 async function voicePoll(){
  if(!voiceRoomId||voicePollBusy)return;voicePollBusy=true;
