@@ -1845,7 +1845,17 @@ function renderCommunityFeed(){
   try{const result=await post("/api/feed/reaction",{post_type:p.post_type,post_id:p.post_id,emoji});p.reactions=result.reactions||p.reactions;renderCommunityFeed()}
   catch(e){p.reactions=old;renderCommunityFeed();toast(e.message)}
  });
- list.querySelectorAll("[data-feed-comments]").forEach(b=>b.onclick=()=>{const box=[...list.querySelectorAll("[data-feed-comments-box]")].find(x=>x.dataset.feedCommentsBox===b.dataset.feedComments);box?.classList.toggle("open");if(box?.classList.contains("open"))box.querySelector("input")?.focus()});
+ list.querySelectorAll("[data-feed-comments]").forEach(b=>b.onclick=async()=>{
+  const key=b.dataset.feedComments,p=communityFeedCache.find(x=>feedPostKey(x)===key),box=[...list.querySelectorAll("[data-feed-comments-box]")].find(x=>x.dataset.feedCommentsBox===key);
+  if(!p||!box)return;
+  box.classList.toggle("open");
+  if(!box.classList.contains("open"))return;
+  if(!p.commentsLoaded){
+   box.innerHTML='<div class="muted small">Загрузка комментариев...</div>';
+   try{const q=new URLSearchParams({post_type:p.post_type,post_id:String(p.post_id)}),d=await api("/api/feed/comments?"+q.toString());p.comments=d.comments||[];p.commentsLoaded=true;renderCommunityFeed();const opened=[...list.querySelectorAll("[data-feed-comments-box]")].find(x=>x.dataset.feedCommentsBox===key);opened?.classList.add("open");opened?.querySelector("input")?.focus()}
+   catch(e){box.innerHTML='<div class="muted small">'+esc(e.message)+'</div>';toast(e.message)}
+  }else box.querySelector("input")?.focus();
+ });
  list.querySelectorAll("[data-feed-comment-form]").forEach(form=>form.onsubmit=async e=>{
   e.preventDefault();const key=form.dataset.feedCommentForm,p=communityFeedCache.find(x=>feedPostKey(x)===key),input=form.querySelector("input[name=content]"),content=input.value.trim();if(!p||!content)return;
   const temp="tmp-"+Date.now(),comment={id:temp,username:profile()?.username||"Ты",content,created_at:new Date().toISOString(),photo_url:profile()?.photo_url||""};
