@@ -336,6 +336,8 @@ async function ensureNewsEngagement(db) {
   await run(db, "CREATE INDEX IF NOT EXISTS idx_news_likes_news ON news_likes(news_id)");
   await run(db, "CREATE TABLE IF NOT EXISTS news_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, news_id INTEGER NOT NULL, uid TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_news_comments_news ON news_comments(news_id, id)");
+  await run(db, "CREATE TABLE IF NOT EXISTS news_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT, news_id INTEGER NOT NULL, uid TEXT NOT NULL, reaction TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(news_id, uid))");
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_news_reactions_news ON news_reactions(news_id)");
 }
 
 async function handle(request, env) {
@@ -575,19 +577,37 @@ async function handle(request, env) {
   if (path === "/api/news" && method === "GET") {
     await ensureNewsEngagement(db);
     const news = await all(db, `
-      SELECT n.id, n.title, n.content, n.content AS body, n.image_url, n.author, n.created_at,
-        (SELECT COUNT(*) FROM news_likes l WHERE l.news_id=n.id) AS likes,
+      SELECT n.id, n.title, n.content, n.content AS body, n.image_url, n.created_at,
         (SELECT COUNT(*) FROM news_comments c WHERE c.news_id=n.id) AS comments_count,
+        (SELECT COUNT(*) FROM news_likes l WHERE l.news_id=n.id) AS likes,
         EXISTS(SELECT 1 FROM news_likes l WHERE l.news_id=n.id AND l.uid=?) AS liked
       FROM news n WHERE n.active = 1 ORDER BY n.id DESC LIMIT 50
     `, uid);
-    const comments = await all(db, `
+    const reactions = await all(db, `
+      SELECT r.news_id,r.reaction,COUNT(*) AS count,
+        MAX(CASE WHEN r.uid=? THEN 1 ELSE 0 END) AS mine
+      FROM news_reactions r JOIN news n ON n.id=r.news_id
+      WHERE n.active=1 GROUP BY r.news_id,r.reaction
+    `, uid);
+    const byNews = {};
+    for (const r of reactions) {
+      (byNews[r.news_id] ||= {})[r.reaction] = {count:Number(r.count||0),mine:!!r.mine};
+    }
+    for (const n of news) n.reactions = byNews[n.id] || {};
+    return response({ok:true,news});
+  }
+
+  if (path === "/api/news/comments" && method === "GET") {
+    await ensureNewsEngagement(db);
+    const id=Number(url.searchParams.get("id"));
+    if(!Number.isInteger(id)||id<1) return error("Некорректная новость");
+    if(!await one(db,"SELECT id FROM news WHERE id=? AND active=1",id)) return error("Новость не найдена",404);
+    const comments=await all(db,`
       SELECT c.id,c.news_id,c.content,c.created_at,u.username
-      FROM news_comments c JOIN users u ON u.uid=c.uid
-      JOIN news n ON n.id=c.news_id WHERE n.active=1
-      ORDER BY c.id DESC LIMIT 500
-    `);
-    return response({ok:true,news,comments});
+      FROM news_comments c LEFT JOIN users u ON u.uid=c.uid
+      WHERE c.news_id=? ORDER BY c.id ASC
+    `,id);
+    return response({ok:true,comments});
   }
 
   if (path === "/api/news/like" && method === "POST") {
@@ -600,6 +620,22 @@ async function handle(request, env) {
     else await run(db,"INSERT OR IGNORE INTO news_likes(news_id,uid) VALUES(?,?)",id,uid);
     const count=await one(db,"SELECT COUNT(*) AS count FROM news_likes WHERE news_id=?",id);
     return response({ok:true,liked:!existing,likes:Number(count?.count||0)});
+  }
+
+  if (path === "/api/news/reaction" && method === "POST") {
+    await ensureNewsEngagement(db);
+    const data=await body(request),id=Number(data.id),reaction=String(data.reaction||"");
+    const allowed=["👍","❤️","🔥","😂"];
+    if(!Number.isInteger(id)||id<1) return error("Некорректная новость");
+    if(!allowed.includes(reaction)) return error("Неизвестная реакция");
+    if(!await one(db,"SELECT id FROM news WHERE id=? AND active=1",id)) return error("Новость не найдена",404);
+    const existing=await one(db,"SELECT id,reaction FROM news_reactions WHERE news_id=? AND uid=?",id,uid);
+    if(existing && existing.reaction===reaction) await run(db,"DELETE FROM news_reactions WHERE news_id=? AND uid=?",id,uid);
+    else await run(db,"INSERT INTO news_reactions(news_id,uid,reaction) VALUES(?,?,?) ON CONFLICT(news_id,uid) DO UPDATE SET reaction=excluded.reaction",id,uid,reaction);
+    const rows=await all(db,"SELECT reaction,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM news_reactions WHERE news_id=? GROUP BY reaction",uid,id);
+    const reactions={};
+    for(const row of rows) reactions[row.reaction]={count:Number(row.count||0),mine:!!row.mine};
+    return response({ok:true,reactions});
   }
 
   if (path === "/api/news/comments" && method === "POST") {
