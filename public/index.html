@@ -399,6 +399,7 @@ body, body *{font-family:var(--gp-font,-apple-system,BlinkMacSystemFont,"Segoe U
   color:#687386!important;
 }
 
+.comment-reactable{position:relative;touch-action:pan-y}.comment-reaction-picker{display:flex;gap:8px;align-items:center;position:absolute;z-index:30;left:8px;bottom:calc(100% - 4px);padding:7px 10px;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 26px #0005}.comment-reaction-picker button{border:0;background:transparent;font-size:23px;padding:2px;cursor:pointer}.comment-reaction-summary{display:flex;gap:6px;margin-top:5px}.comment-reaction-summary span{font-size:12px;padding:2px 7px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}.comment-reaction-summary .mine{border-color:var(--accent)}.reaction-picker-open{z-index:5}
 </style>
 <style>
 .wallet-main-card{padding:22px}.wallet-balance-line{display:flex;align-items:baseline;gap:9px}.wallet-balance-line strong{font-size:38px}.wallet-balance-line span{color:var(--muted)}.wallet-ruble-value{font-size:20px;margin:6px 0 17px}.wallet-ruble-value b{font-size:25px}.wallet-withdraw-open{width:100%;margin-top:5px}.wallet-modal{position:fixed;inset:0;z-index:10020;background:#050610c9;display:flex;align-items:center;justify-content:center;padding:14px}.wallet-modal.hidden{display:none}.wallet-modal-sheet{width:min(100%,480px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px #0008}.wallet-modal-sheet h2{margin:0}.wallet-modal-close{width:36px;height:36px;border-radius:10px;font-size:25px;background:var(--panel2);color:var(--text)}.wallet-payout-preview{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin:9px 0 14px}.wallet-payout-preview strong{font-size:21px}.wallet-modal-sheet label{display:block;font-weight:700;margin:12px 0 5px}.wallet-modal-sheet input,.wallet-modal-sheet select{margin:0}.wallet-modal-sheet .btn{width:100%;margin-top:14px}
@@ -1833,10 +1834,11 @@ function renderCommunityFeed(){
   const deleteButton=p.post_type==="user"&&p.uid===profile()?.uid?'<button type="button" class="btn danger smallbtn" data-feed-delete="'+Number(p.post_id)+'">Удалить</button>':"";
   const reactions=["👍","❤️","🔥","😂"].map(emoji=>{const r=(p.reactions||[]).find(x=>x.emoji===emoji);return '<button type="button" class="feed-reaction '+(r?.mine?"mine":"")+'" data-feed-react="'+esc(key)+'" data-emoji="'+emoji+'">'+emoji+' <b>'+Number(r?.count||0)+'</b></button>'}).join("");
   const allComments=p.comments||[],visible=Math.max(5,Number(p.commentsVisible||5)),older=Math.max(0,allComments.length-visible);
-  const comments=allComments.slice(-visible).map(c=>'<div class="feed-comment" data-comment-id="'+esc(c.id)+'"><b>'+esc(c.username||"Игрок")+'</b><span>'+esc(c.content)+'</span><time>'+date(c.created_at)+'</time></div>').join("");
+  const comments=allComments.slice(-visible).map(c=>'<div class="feed-comment comment-reactable" data-comment-kind="feed" data-comment-id="'+esc(c.id)+'"><b>'+esc(c.username||"Игрок")+'</b><span>'+esc(c.content)+'</span><time>'+date(c.created_at)+'</time><div class="comment-reaction-summary">'+(c.reactions||[]).map(r=>'<span class="'+(r.mine?'mine':'')+'">'+r.emoji+' '+r.count+'</span>').join('')+'</div><div class="comment-reaction-picker hidden">'+['👍','❤️','🔥','😂'].map(e=>'<button type="button" data-comment-react="'+e+'">'+e+'</button>').join('')+'</div></div>').join("");
   const more=older?'<button type="button" class="comments-show-more" data-feed-more="'+esc(key)+'">Показать ещё ('+older+')</button>':"";
   return '<article class="card feed-post" data-feed-post="'+esc(key)+'"><div class="feed-post-head">'+avatar+'<div class="feed-author"><b>'+esc(p.username||"Игрок")+'</b>'+clan+'<time>'+date(p.created_at)+'</time></div>'+deleteButton+'</div><div class="feed-post-content">'+esc(p.content)+'</div><div class="feed-reactions">'+reactions+'</div><div class="feed-comments-wrap"><button type="button" class="feed-comments-toggle" data-feed-comments="'+esc(key)+'">💬 Комментарии · <b>'+Number(p.comments_count||0)+'</b></button><div class="feed-comments" data-feed-comments-box="'+esc(key)+'">'+more+comments+'<form class="feed-comment-form" data-feed-comment-form="'+esc(key)+'"><input name="content" maxlength="1000" placeholder="Написать комментарий..." autocomplete="off" required><button type="submit" aria-label="Отправить">➤</button></form></div></div></article>';
  }).join("")||'<div class="empty">Пока нет публикаций. Будь первым!</div>';
+ bindCommentReactionPickers(list);
  list.querySelectorAll("[data-feed-comments-box]").forEach(box=>{if(opened.has(box.dataset.feedCommentsBox))box.classList.add("open")});
  list.querySelectorAll("[data-feed-more]").forEach(b=>b.onclick=()=>{
   const p=communityFeedCache.find(x=>feedPostKey(x)===b.dataset.feedMore);if(!p)return;
@@ -2031,12 +2033,19 @@ if($("mediaSubmitContent"))$("mediaSubmitContent").onclick=async()=>{try{await p
 
 document.addEventListener("click",e=>{const results=$("homePlayerResults");if(results&&!e.target.closest(".top-search-wrap"))results.classList.add("hidden");});
 if(homePlayerSearchInput)homePlayerSearchInput.addEventListener("focus",()=>{const results=$("homePlayerResults");if(results&&homePlayerSearchInput.value.trim().length>=2)results.classList.remove("hidden");});
+function bindCommentReactionPickers(root){
+ if(!root||root.dataset.commentReactionBound==="1")return;root.dataset.commentReactionBound="1";let timer=null;
+ root.addEventListener("pointerdown",e=>{const item=e.target.closest(".comment-reactable");if(!item||e.target.closest("button"))return;timer=setTimeout(()=>{item.querySelector(".comment-reaction-picker")?.classList.remove("hidden");item.classList.add("reaction-picker-open");},450);});
+ const cancel=()=>{clearTimeout(timer);timer=null;};root.addEventListener("pointerup",cancel);root.addEventListener("pointerleave",cancel);root.addEventListener("pointercancel",cancel);
+ root.addEventListener("contextmenu",e=>{const item=e.target.closest(".comment-reactable");if(item){e.preventDefault();item.querySelector(".comment-reaction-picker")?.classList.remove("hidden");item.classList.add("reaction-picker-open");}});
+ root.addEventListener("click",async e=>{const btn=e.target.closest("[data-comment-react]");if(!btn)return;const item=btn.closest(".comment-reactable");if(!item)return;try{const result=await post("/api/comment/reaction",{kind:item.dataset.commentKind,comment_id:Number(item.dataset.commentId),emoji:btn.dataset.commentReact});item.querySelector(".comment-reaction-summary").innerHTML=(result.reactions||[]).map(r=>'<span class="'+(r.mine?'mine':'')+'">'+r.emoji+' '+r.count+'</span>').join('');item.querySelector(".comment-reaction-picker")?.classList.add("hidden");item.classList.remove("reaction-picker-open");}catch(err){toast(err.message)}});
+}
 function renderNewsComments(panel){
  const list=panel?.querySelector(".news-comment-list");if(!list)return;
  const all=panel._allComments||[],visible=Math.max(5,Number(panel.dataset.visible||5)),older=Math.max(0,all.length-visible);
  const more=older?`<button type="button" class="comments-show-more" data-news-more="${panel.id.replace("newsComments-","")}">Показать ещё (${older})</button>`:"";
- const comments=all.slice(-visible).map(c=>`<div class="news-comment"><b>${esc(c.username||"Игрок")}</b><div>${esc(c.content)}</div><span class="muted small">${date(c.created_at)}</span></div>`).join("")||'<div class="muted small" style="padding:10px 0">Пока нет комментариев</div>';
- list.innerHTML=more+comments;
+ const comments=all.slice(-visible).map(c=>`<div class="news-comment comment-reactable" data-comment-kind="news" data-comment-id="${esc(c.id)}"><b>${esc(c.username||"Игрок")}</b><div>${esc(c.content)}</div><span class="muted small">${date(c.created_at)}</span><div class="comment-reaction-summary">${(c.reactions||[]).map(r=>`<span class="${r.mine?"mine":""}">${r.emoji} ${r.count}</span>`).join("")}</div><div class="comment-reaction-picker hidden">${["👍","❤️","🔥","😂"].map(e=>`<button type="button" data-comment-react="${e}">${e}</button>`).join("")}</div></div>`).join("")||'<div class="muted small" style="padding:10px 0">Пока нет комментариев</div>';
+ list.innerHTML=more+comments;bindCommentReactionPickers(list);
 }
 async function loadNews(){
  try{
