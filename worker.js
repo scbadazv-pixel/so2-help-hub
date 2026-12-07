@@ -1252,6 +1252,7 @@ async function handle(request, env) {
         ON s.task_id = t.id AND s.uid = ?
       WHERE t.active = 1
         AND (COALESCE(t.track, "free") = "free" OR ? = 1)
+        AND datetime(t.created_at) > datetime('now', '-24 hours')
         AND (s.id IS NULL OR s.status = 'rejected')
       ORDER BY t.id DESC
     `, uid, user.is_premium ? 1 : 0);
@@ -1315,7 +1316,7 @@ async function handle(request, env) {
 
     const task = await one(
       db,
-      "SELECT id FROM battlepass_tasks WHERE id = ? AND active = 1",
+      "SELECT id FROM battlepass_tasks WHERE id = ? AND active = 1 AND datetime(created_at) > datetime('now', '-24 hours')",
       taskID
     );
 
@@ -1778,7 +1779,7 @@ async function handle(request, env) {
     if (path === "/api/admin/battlepass/tasks" && method === "GET") {
       const tasks = await all(
         db,
-        "SELECT * FROM battlepass_tasks WHERE active = 1 ORDER BY id DESC"
+        "SELECT * FROM battlepass_tasks WHERE active = 1 AND datetime(created_at) > datetime('now', '-24 hours') ORDER BY id DESC"
       );
 
       return response({ ok: true, tasks });
