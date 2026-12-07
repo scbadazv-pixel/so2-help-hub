@@ -468,8 +468,7 @@ async function handle(request, env) {
       const data=await body(request), roomId=String(data.room_id||"").trim().toUpperCase();
       await run(db,"DELETE FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
       await run(db,"DELETE FROM voice_signals WHERE room_id=? AND (from_uid=? OR to_uid=?)",roomId,uid,uid);
-      const left=await one(db,"SELECT COUNT(*) AS n FROM voice_members WHERE room_id=?",roomId);
-      if(!Number(left?.n||0))await run(db,"DELETE FROM voice_rooms WHERE id=? AND COALESCE(is_public,0)=0",roomId);
+      // Голосовые комнаты сохраняются после выхода всех участников, как обычные чаты.
       return response({ok:true});
     }
     if (path === "/api/voice/signal" && method === "POST") {
