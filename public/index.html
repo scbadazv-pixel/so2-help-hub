@@ -1775,7 +1775,19 @@ $("createNewsBtn").onclick=async()=>{
  finally{button.disabled=false;button.textContent="Опубликовать"}
 };
 $("createTaskBtn").onclick=async()=>{
- try{await post("/api/admin/battlepass/tasks",{title:$("taskTitle").value.trim(),description:$("taskDescription").value.trim(),reward:Number($("taskReward").value),track:$("taskTrack").value});toast("Задание создано");$("taskTitle").value="";$("taskDescription").value="";$("taskReward").value="";loadAdmin()}
+ try{
+  const title=$("taskTitle").value.trim();
+  const description=$("taskDescription").value.trim();
+  const track=$("taskTrack").value;
+  const reward=track==="premium"?10:5;
+  if(!title)throw new Error("Введи название задания");
+  if(!description)throw new Error("Добавь описание задания");
+  await post("/api/admin/battlepass/tasks",{title,description,reward,track});
+  toast("Задание создано");
+  $("taskTitle").value="";
+  $("taskDescription").value="";
+  loadAdmin();
+ }
  catch(e){toast(e.message)}
 };
 </script>
