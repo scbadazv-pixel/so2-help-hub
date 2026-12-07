@@ -427,7 +427,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo"><span>GHOST</span><span>PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
 
-<section id="loginScreen" class="hidden"><div class="login-card"><div class="logo"><span>GHOST</span><span>PLAY</span></div><h2 id="authTitle">Вход</h2><div class="auth-switch"><button id="showLogin" class="active">Вход</button><button id="showRegister">Регистрация</button></div><button class="btn secondary" id="loginBtn" style="width:100%">G Войти через Google</button><input id="authReferralCode" class="hidden" placeholder="Код приглашения (если есть)" autocomplete="off"><p id="loginError" style="color:#f87171"></p></div></section>
+<section id="loginScreen" class="hidden"><div class="login-card"><div class="logo"><span>GHOST</span><span>PLAY</span></div><h2 id="authTitle">Вход</h2><div class="auth-switch"><button id="showLogin" class="active">Вход</button><button id="showRegister">Регистрация</button></div><p id="referralHint" class="hidden" style="font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 6px;text-align:left">Сначала введи код приглашения ниже, если он у тебя есть, и только потом нажми «Зарегистрироваться через Google». Если кода нет — оставь поле пустым.</p><input id="authReferralCode" class="hidden" placeholder="Код приглашения (если есть)" autocomplete="off"><button class="btn secondary" id="loginBtn" style="width:100%">G Войти через Google</button><p id="loginError" style="color:#f87171"></p></div></section>
 
 <div id="app" class="hidden">
  <header class="topbar">
@@ -980,7 +980,7 @@ $("backFromPlayer").onclick=returnFromDetail;
 $("backFromPublicClan").onclick=returnFromDetail;
 
 let authMode="login";
-function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("authReferralCode").classList.toggle("hidden",!registering);$("authReferralCode").placeholder="Код приглашения (если есть)";$("loginBtn").textContent=registering?"G Зарегистрироваться через Google":"G Войти через Google";$("loginError").textContent="";}
+function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("referralHint").classList.toggle("hidden",!registering);$("authReferralCode").classList.toggle("hidden",!registering);$("authReferralCode").placeholder="Код приглашения (если есть)";$("loginBtn").textContent=registering?"G Зарегистрироваться через Google":"G Войти через Google";$("loginError").textContent="";}
 setAuthMode("login");
 $("showLogin").onclick=()=>setAuthMode("login");$("showRegister").onclick=()=>setAuthMode("register");
 $("loginBtn").onclick=async()=>{ $("loginError").textContent="";try{const code=$("authReferralCode").value.trim().toUpperCase();if(code)sessionStorage.setItem("gp_ref",code);await signInWithPopup(auth,provider)}catch(e){$("loginError").textContent=e.message}};
