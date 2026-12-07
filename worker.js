@@ -1860,6 +1860,37 @@ async function handle(request, env) {
     if (admin.response) return admin.response;
 
 
+    if(path==="/api/admin/matches"&&method==="GET"){
+      const games=[];
+      for(const game of ["standoff2","brawlstars"]){
+        const table=game==="standoff2"?"matches":"brawl_matches";
+        const playersTable=game==="standoff2"?"match_players":"brawl_match_players";
+        const rows=await all(db,`SELECT id,mode,status,winner_uid,created_at FROM ${table} ORDER BY id DESC LIMIT 100`);
+        for(const m of rows){
+          m.game=game;
+          m.players=await all(db,`SELECT p.uid,p.team,u.username FROM ${playersTable} p LEFT JOIN users u ON u.uid=p.uid WHERE p.match_id=? ORDER BY p.team,p.uid`,m.id);
+          games.push(m);
+        }
+      }
+      games.sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at))||b.id-a.id);
+      return response({ok:true,matches:games.slice(0,150)});
+    }
+    if(path==="/api/admin/matches/delete"&&method==="POST"){
+      const data=await body(request),game=String(data.game||""),id=Number(data.match_id);
+      if(!["standoff2","brawlstars"].includes(game)||!Number.isInteger(id)||id<1)return error("Некорректный матч");
+      const table=game==="standoff2"?"matches":"brawl_matches";
+      const playersTable=game==="standoff2"?"match_players":"brawl_match_players";
+      const queueTable=game==="standoff2"?"match_queue":"brawl_match_queue";
+      const found=await one(db,`SELECT id FROM ${table} WHERE id=?`,id);
+      if(!found)return error("Матч не найден");
+      await run(db,`DELETE FROM ${queueTable} WHERE uid IN (SELECT uid FROM ${playersTable} WHERE match_id=?)`,id);
+      await run(db,"DELETE FROM ranked_match_external_details WHERE game=? AND match_id=?",game,id);
+      await run(db,"DELETE FROM ranked_match_finish_confirmations WHERE game=? AND match_id=?",game,id);
+      await run(db,"DELETE FROM ranked_match_finish_state WHERE game=? AND match_id=?",game,id);
+      await run(db,`DELETE FROM ${playersTable} WHERE match_id=?`,id);
+      await run(db,`DELETE FROM ${table} WHERE id=?`,id);
+      return response({ok:true,deleted:true});
+    }
     if(path==="/api/admin/ranked/reports"&&method==="GET"){
       await run(db,"CREATE TABLE IF NOT EXISTS ranked_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, mode TEXT NOT NULL, reporter_uid TEXT NOT NULL, team1_json TEXT NOT NULL, team2_json TEXT NOT NULL, score1 INTEGER NOT NULL, score2 INTEGER NOT NULL, winner_team INTEGER NOT NULL, proof_data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT, reviewed_by TEXT)");
       const reports=await all(db,"SELECT r.*,u.username AS reporter_name FROM ranked_reports r LEFT JOIN users u ON u.uid=r.reporter_uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 30");
