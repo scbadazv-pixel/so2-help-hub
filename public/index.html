@@ -402,7 +402,7 @@ body, body *{font-family:var(--gp-font,-apple-system,BlinkMacSystemFont,"Segoe U
 .comment-reactable{position:relative;touch-action:pan-y}.comment-reaction-picker{display:flex;gap:8px;align-items:center;position:absolute;z-index:30;left:8px;bottom:calc(100% - 4px);padding:7px 10px;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 26px #0005}.comment-reaction-picker button{border:0;background:transparent;font-size:23px;padding:2px;cursor:pointer}.comment-reaction-summary{display:flex;gap:6px;margin-top:5px}.comment-reaction-summary span{font-size:12px;padding:2px 7px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}.comment-reaction-summary .mine{border-color:var(--accent)}.reaction-picker-open{z-index:5}
 
 /* GhostPlay voice rooms */
-.voice-main-card h2{margin:0 0 5px}.voice-create-row{display:flex;gap:10px;align-items:center;margin:14px 0}.voice-create-row input{margin:0;min-width:0}.voice-create-row button{white-space:nowrap}.voice-room-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin:9px 0}.voice-room-item .voice-room-info{min-width:0}.voice-room-item b{display:block;overflow-wrap:anywhere}.voice-room-item small{color:var(--muted)}.voice-participants{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}.voice-participant{display:flex;align-items:center;gap:9px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;min-width:0;position:relative}.voice-participant video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#08090d;margin-top:8px}.voice-participant-card{display:flex;flex-direction:column;min-width:0}.voice-participant-head{display:flex;align-items:center;gap:9px;min-width:0}.voice-participant-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-participant .avatar{width:32px;height:32px;flex:0 0 32px}.voice-participant b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-controls{display:flex;flex-wrap:wrap;gap:9px}.voice-mini{position:fixed;right:14px;bottom:84px;z-index:24;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);padding:9px 11px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px #0009}.voice-mini span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-mini button{padding:7px 9px;border-radius:8px;background:var(--panel2);color:var(--text);white-space:nowrap}.voice-mini button:last-child{background:#7f1d1d}@media(max-width:520px){.voice-create-row{flex-direction:column;align-items:stretch}.voice-create-row button{width:100%}.voice-room-item{align-items:flex-start}.voice-room-item .btn{padding:9px 11px}.voice-controls>*{flex:1 1 100%}.voice-mini{right:8px;bottom:78px;left:8px;justify-content:space-between}.voice-mini span{flex:1}}
+.voice-main-card h2{margin:0 0 5px}.voice-active-shell{width:100%;min-height:70vh;padding:20px;display:flex;flex-direction:column;gap:16px}.voice-active-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}.voice-active-header h2{font-size:23px;margin:2px 0}.voice-active-header .pill{white-space:nowrap;font-size:14px}.voice-participants{margin:0;display:flex;flex-direction:column;gap:9px}.voice-participants-title{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:800}.voice-camera-stage{width:100%;min-height:230px;flex:1;background:#080a12;border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.voice-camera-stage video{width:100%;height:100%;min-height:230px;max-height:48vh;object-fit:cover}.voice-camera-placeholder{color:#aab1c2;text-align:center;padding:24px}.voice-camera-placeholder b{display:block;font-size:15px;margin-top:8px}.voice-controls{display:flex;gap:10px;flex-wrap:wrap}.voice-controls button{flex:1 1 130px;min-height:48px}.voice-controls .voice-camera-switch{flex:1 1 100%;background:var(--panel2);color:var(--text)}.voice-create-row{display:flex;gap:10px;align-items:center;margin:14px 0}.voice-create-row input{margin:0;min-width:0}.voice-create-row button{white-space:nowrap}.voice-room-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin:9px 0}.voice-room-item .voice-room-info{min-width:0}.voice-room-item b{display:block;overflow-wrap:anywhere}.voice-room-item small{color:var(--muted)}.voice-participants{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}.voice-participant{display:flex;align-items:center;gap:9px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;min-width:0;position:relative}.voice-participant video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#08090d;margin-top:8px}.voice-participant-card{display:flex;flex-direction:column;min-width:0}.voice-participant-head{display:flex;align-items:center;gap:9px;min-width:0}.voice-participant-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-participant .avatar{width:32px;height:32px;flex:0 0 32px}.voice-participant b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-controls{display:flex;flex-wrap:wrap;gap:9px}.voice-mini{position:fixed;right:14px;bottom:84px;z-index:24;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);padding:9px 11px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px #0009}.voice-mini span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-mini button{padding:7px 9px;border-radius:8px;background:var(--panel2);color:var(--text);white-space:nowrap}.voice-mini button:last-child{background:#7f1d1d}@media(max-width:520px){.voice-create-row{flex-direction:column;align-items:stretch}.voice-create-row button{width:100%}.voice-room-item{align-items:flex-start}.voice-room-item .btn{padding:9px 11px}.voice-controls>*{flex:1 1 100%}.voice-mini{right:8px;bottom:78px;left:8px;justify-content:space-between}.voice-mini span{flex:1}}
 
 </style>
 <style>
@@ -947,10 +947,12 @@ img{max-width:100%;height:auto}
       <div class="voice-create-row"><input id="voiceJoinCode" maxlength="12" placeholder="Код голосовой комнаты"><button class="btn secondary" id="voiceJoinCodeBtn" type="button">Войти по коду</button></div>
       <div id="voiceRoomsList" class="voice-rooms-list"><div class="empty">Загрузка комнат...</div></div>
      </div>
-     <div class="card hidden" id="voiceActiveRoom">
-      <div class="row space"><div><div class="muted small">ГОЛОСОВОЙ КАНАЛ</div><h2 id="voiceActiveRoomName">[TYPN] Typhoon Legion</h2><div class="muted small">Код: <b id="voiceActiveRoomCode"></b></div></div><span class="pill" id="voiceMemberCount">1 в войсе</span></div>
+     <div class="card hidden voice-active-shell" id="voiceActiveRoom">
+      <div class="voice-active-header"><div><div class="muted small">ГОЛОСОВАЯ КОМНАТА</div><h2 id="voiceActiveRoomName">Название комнаты</h2><div class="muted small">Код: <b id="voiceActiveRoomCode"></b></div></div><span class="pill" id="voiceMemberCount">1 в войсе</span></div>
+      <div class="voice-participants-title">УЧАСТНИКИ</div>
       <div id="voiceParticipants" class="voice-participants"></div>
-      <div class="voice-controls"><button class="btn" id="voiceMuteBtn" type="button">🎙 Микрофон</button><button class="btn secondary" id="voiceCameraBtn" type="button">📷 Камера</button><button class="btn secondary" id="voiceSoundBtn" type="button">🔊 Звук</button><button class="btn danger" id="voiceLeaveBtn" type="button">Выйти</button><button class="btn secondary" id="voiceCopyCodeBtn" type="button">Копировать код</button></div>
+      <div class="voice-camera-stage" id="voiceCameraStage"><div class="voice-camera-placeholder" id="voiceCameraPlaceholder">📷<b>Камера выключена</b></div><video id="voiceLocalPreview" autoplay playsinline muted hidden></video></div>
+      <div class="voice-controls"><button class="btn" id="voiceMuteBtn" type="button">🎙 Микрофон</button><button class="btn secondary" id="voiceCameraBtn" type="button">📷 Камера</button><button class="btn secondary voice-camera-switch" id="voiceCameraFlipBtn" type="button">↻ Фронтальная камера</button><button class="btn secondary" id="voiceSoundBtn" type="button">🔊 Звук</button><button class="btn danger" id="voiceLeaveBtn" type="button">Выйти</button></div>
       <p class="muted small" id="voiceRoomHint">Разреши доступ к микрофону, когда браузер спросит.</p>
      </div>
     </div>
@@ -2551,7 +2553,7 @@ if($("createTaskBtn"))$("createTaskBtn").onclick=async()=>{
 };
 
 /* WebRTC multi-user voice rooms */
-let voiceRoomId="",voiceRoomName="",voiceLocalStream=null,voiceCameraStream=null,voiceMuted=false,voiceCameraOn=false,voiceSoundOn=true,voicePollTimer=null,voiceRoomRefreshTimer=null,voicePollBusy=false;
+let voiceRoomId="",voiceRoomName="",voiceLocalStream=null,voiceCameraStream=null,voiceMuted=false,voiceCameraOn=false,voiceCameraFacing="user",voiceSoundOn=true,voicePollTimer=null,voiceRoomRefreshTimer=null,voicePollBusy=false;
 const voicePeers=new Map(),voicePendingIce=new Map(),voiceAudioElements=new Map(),voiceRemoteStreams=new Map();
 const voiceRtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
 function voiceStatus(message){const el=$("voiceConnectionStatus");if(el)el.textContent=message}
@@ -2659,7 +2661,7 @@ async function voiceLeave(){
  const id=voiceRoomId;if(!id)return;
  voiceRoomId="";clearInterval(voicePollTimer);voicePollTimer=null;
  for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);
- voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;voiceCameraOn=false;voiceMuted=false;
+ voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;voiceCameraOn=false;voiceCameraFacing="user";$("voiceLocalPreview").srcObject=null;$("voiceLocalPreview").hidden=true;$("voiceCameraPlaceholder").hidden=false;$("voiceCameraBtn").textContent="📷 Камера";$("voiceCameraFlipBtn").textContent="↻ Фронтальная камера";voiceMuted=false;
  $("voiceActiveRoom").classList.add("hidden");document.querySelector(".voice-main-card")?.classList.remove("hidden");$("voiceMini").classList.add("hidden");voiceStatus("Не подключён");
  try{await post("/api/voice/leave",{room_id:id})}catch(e){console.warn(e)}
  await voiceLoadRooms();
@@ -2672,12 +2674,38 @@ function voiceToggleMute(){
 }
 async function voiceRenegotiate(){for(const [peerUid,pc] of voicePeers){if(pc.signalingState!=="stable")continue;try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);await voiceSignal(peerUid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice renegotiate:",e)}}}
 async function voiceToggleCamera(){
- if(!voiceRoomId)return;
- try{if(!voiceCameraOn){if(!navigator.mediaDevices?.getUserMedia)throw new Error("Камера недоступна");voiceCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});voiceCameraOn=true;const track=voiceCameraStream.getVideoTracks()[0];for(const pc of voicePeers.values())pc.addTrack(track,voiceCameraStream);await voiceRenegotiate();$("voiceCameraBtn").textContent="📷 Выключить камеру";const mine=$("voiceParticipants")?.querySelector(`[data-voice-member="${CSS.escape(profile()?.uid||"")}"]`);if(mine)voiceAttachVideo(profile().uid,mine,voiceCameraStream);}else{voiceCameraOn=false;for(const pc of voicePeers.values()){for(const sender of pc.getSenders())if(sender.track?.kind==="video"){pc.removeTrack(sender);sender.track.stop()}}voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;await voiceRenegotiate();$("voiceCameraBtn").textContent="📷 Камера";const mine=$("voiceParticipants")?.querySelector(`[data-voice-member="${CSS.escape(profile()?.uid||"")}"]`);mine?.querySelector("video")?.remove();}}catch(e){toast("Не удалось включить камеру: "+e.message)}
+  if(!voiceRoomId)return;
+  try{
+   if(!voiceCameraOn){
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Камера недоступна");
+    voiceCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:voiceCameraFacing}},audio:false});
+    voiceCameraOn=true;const track=voiceCameraStream.getVideoTracks()[0];
+    for(const pc of voicePeers.values()){const sender=pc.getSenders().find(x=>x.track?.kind==="video");if(sender)await sender.replaceTrack(track);else pc.addTrack(track,voiceCameraStream)}
+    await voiceRenegotiate();$("voiceCameraBtn").textContent="📷 Выключить камеру";
+    const preview=$("voiceLocalPreview");preview.srcObject=voiceCameraStream;preview.hidden=false;$("voiceCameraPlaceholder").hidden=true;
+   }else{
+    voiceCameraOn=false;
+    for(const pc of voicePeers.values()){for(const sender of pc.getSenders())if(sender.track?.kind==="video"){await sender.replaceTrack(null);sender.track.stop()}}
+    voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;await voiceRenegotiate();
+    $("voiceCameraBtn").textContent="📷 Камера";$("voiceLocalPreview").srcObject=null;$("voiceLocalPreview").hidden=true;$("voiceCameraPlaceholder").hidden=false;
+   }
+  }catch(e){toast("Не удалось включить камеру: "+e.message)}
+}
+async function voiceFlipCamera(){
+ if(!voiceCameraOn||!voiceRoomId){voiceCameraFacing=voiceCameraFacing==="user"?"environment":"user";$("voiceCameraFlipBtn").textContent=voiceCameraFacing==="user"?"↻ Фронтальная камера":"↻ Основная камера";return}
+ const next=voiceCameraFacing==="user"?"environment":"user";
+ try{
+  const fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}},audio:false});
+  const track=fresh.getVideoTracks()[0];
+  for(const pc of voicePeers.values()){const sender=pc.getSenders().find(x=>x.track?.kind==="video");if(sender)await sender.replaceTrack(track);else pc.addTrack(track,fresh)}
+  voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=fresh;voiceCameraFacing=next;
+  $("voiceLocalPreview").srcObject=fresh;$("voiceCameraFlipBtn").textContent=next==="user"?"↻ Фронтальная камера":"↻ Основная камера";
+ }catch(e){toast("Не удалось переключить камеру: "+e.message)}
 }
 function voiceToggleSound(){voiceSoundOn=!voiceSoundOn;for(const audio of voiceAudioElements.values())audio.muted=!voiceSoundOn;$("voiceSoundBtn").textContent=voiceSoundOn?"🔊 Звук":"🔇 Звук выключен";}
 if($("voiceMuteBtn"))$("voiceMuteBtn").onclick=voiceToggleMute;
 if($("voiceCameraBtn"))$("voiceCameraBtn").onclick=voiceToggleCamera;
+if($("voiceCameraFlipBtn"))$("voiceCameraFlipBtn").onclick=voiceFlipCamera;
 if($("voiceSoundBtn"))$("voiceSoundBtn").onclick=voiceToggleSound;
 if($("voiceMiniMute"))$("voiceMiniMute").onclick=voiceToggleMute;
 if($("voiceCopyCodeBtn"))$("voiceCopyCodeBtn").onclick=()=>{if(voiceRoomId){navigator.clipboard?.writeText(voiceRoomId).then(()=>toast("Код комнаты скопирован")).catch(()=>toast("Код комнаты: "+voiceRoomId))}};
