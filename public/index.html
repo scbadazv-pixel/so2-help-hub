@@ -528,7 +528,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     <h1>Battle Pass</h1>
     <div class="card bp-levels-card" id="bpProgressSection"><h2>Прогресс бесплатного пропуска</h2><div class="row space"><span class="pill" id="bpFreeLevel">Уровень 0 / 30</span><span class="muted small" id="bpFreeXp">0 / 300 XP</span></div><div class="bp-xp-track"><i id="bpFreeFill"></i></div></div>
     <div class="card bp-levels-card"><h2>Прогресс Premium-пропуска</h2><div class="row space"><span class="pill" id="bpPremiumLevel">Уровень 0 / 30</span><span class="muted small" id="bpPremiumXp">0 / 300 XP</span></div><div class="bp-xp-track"><i id="bpPremiumFill"></i></div></div>
-    <div class="card" id="bpTasksSection">$2</h2><span class="pill">Доступен всем</span></div>
+    <div class="card" id="bpTasksSection"><h2>Задания</h2></div>
      <div id="battlepassTasks" class="empty">Загрузка...</div>
     </div>
     <div class="card">
@@ -1268,7 +1268,7 @@ async function loadBattlepass(){
   </div>`).join("")}</div>`:"";
   const freeTasks=(d.tasks||[]).filter(t=>t.track!=="premium");
   const premiumTasks=(d.tasks||[]).filter(t=>t.track==="premium");
-  $("battlepassTasks").innerHTML=renderTasks(freeTasks)||"Бесплатных заданий пока нет";
+  $("battlepassTasks").innerHTML=renderTasks(freeTasks);
   $("premiumBattlepassTasks").innerHTML=d.premium?(renderTasks(premiumTasks)||"Премиум-заданий пока нет"):"Премиум-пропуск закрыт. Введи код выше, чтобы открыть его.";
   document.querySelectorAll("[data-submit]").forEach(b=>b.onclick=async()=>{
    const id=b.dataset.submit,file=$("proof-"+id).files[0];
