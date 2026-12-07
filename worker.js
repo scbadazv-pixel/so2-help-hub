@@ -1448,12 +1448,30 @@ async function handle(request, env) {
     if(inviterUid===uid)return error("Нельзя приглашать самого себя");
     const newUser=await one(db,"SELECT created_at FROM users WHERE uid=?",uid);
     if(!newUser?.created_at || new Date(newUser.created_at).getTime()<Date.now()-24*60*60*1000)return error("Реферальный бонус доступен только новым аккаунтам в течение первых 24 часов");
+
+    // Единственная запись на Firebase UID независимо от типа или кода приглашения.
+    await run(db,`CREATE TABLE IF NOT EXISTS referral_claims (
+      uid TEXT PRIMARY KEY,
+      inviter_uid TEXT NOT NULL,
+      code TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    // Учитываем приглашения, записанные старой системой до появления общей таблицы.
+    const previousInvite=await one(db,"SELECT invited_uid FROM invite_uses WHERE invited_uid=? LIMIT 1",uid);
+    const previousMedia=await one(db,"SELECT referred_uid FROM media_referrals WHERE referred_uid=? LIMIT 1",uid);
+    if(previousInvite||previousMedia){
+      await run(db,"INSERT OR IGNORE INTO referral_claims(uid,inviter_uid,code) VALUES(?,?,?)",uid,inviterUid,code);
+      return response({ok:true,already_claimed:true});
+    }
+
+    const claim=await run(db,"INSERT OR IGNORE INTO referral_claims(uid,inviter_uid,code) VALUES(?,?,?)",uid,inviterUid,code);
+    if(!claim.meta?.changes)return response({ok:true,already_claimed:true});
+
     if(invite){
-      const result=await run(db,"INSERT OR IGNORE INTO invite_uses(invited_uid,invite_id) VALUES(?,?)",uid,invite.id);
-      if(!result.meta?.changes)return response({ok:true,already_claimed:true});
+      await run(db,"INSERT OR IGNORE INTO invite_uses(invited_uid,invite_id) VALUES(?,?)",uid,invite.id);
     }else{
-      const result=await run(db,"INSERT OR IGNORE INTO media_referrals(partner_uid,referred_uid) VALUES(?,?)",inviterUid,uid);
-      if(!result.meta?.changes)return response({ok:true,already_claimed:true});
+      await run(db,"INSERT OR IGNORE INTO media_referrals(partner_uid,referred_uid) VALUES(?,?)",inviterUid,uid);
     }
     await addCoins(db,inviterUid,20,"Бонус за приглашённого игрока");
     await addCoins(db,uid,20,"Бонус за регистрацию по приглашению");
