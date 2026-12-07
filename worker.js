@@ -914,7 +914,7 @@ async function handle(request, env) {
       if(membership.role==="owner"){
         const successor=await one(db,"SELECT uid FROM brawl_clan_members WHERE clan_id=? AND uid<>? ORDER BY joined_at,uid LIMIT 1",membership.clan_id,uid);
         if(successor)await run(db,"UPDATE brawl_clan_members SET role='owner' WHERE clan_id=? AND uid=?",membership.clan_id,successor.uid);
-        else await run(db,"DELETE FROM brawl_clans WHERE id=?",membership.clan_id);
+        else {await run(db,"DELETE FROM brawl_clan_members WHERE clan_id=?",membership.clan_id);await run(db,"DELETE FROM brawl_clans WHERE id=?",membership.clan_id);}
       }
       await run(db,"DELETE FROM brawl_clan_members WHERE clan_id=? AND uid=?",membership.clan_id,uid);
       return response({ok:true});
@@ -922,6 +922,7 @@ async function handle(request, env) {
     if(path==="/api/brawl/clans/dissolve"&&method==="POST"){
       const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
       if(!membership||membership.role!=="owner")return error("Распустить клан может только лидер",403);
+      await run(db,"DELETE FROM brawl_clan_members WHERE clan_id=?",membership.clan_id);
       await run(db,"DELETE FROM brawl_clans WHERE id=?",membership.clan_id);
       return response({ok:true});
     }
