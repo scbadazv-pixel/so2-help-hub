@@ -2616,13 +2616,13 @@ async function voiceHandleSignal(signal){
   const pc=voiceGetPeer(uid);await pc.setRemoteDescription(new RTCSessionDescription(signal.description));await voiceDrainIce(uid,pc);
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await voiceSignal(uid,{type:"answer",description:pc.localDescription.toJSON()});
  }else if(signal.type==="answer"){
-  const pc=voicePeers.get(uid);if(pc&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(signal.description));await voiceDrainIce(uid,pc)}
+  const pc=voicePeers.get(uid);if(pc&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(new RTCSessionDescription(signal.description));await voiceDrainIce(uid,pc)}
  }else if(signal.type==="ice"){
   const pc=voiceGetPeer(uid),candidate=new RTCIceCandidate(signal.candidate);
   if(pc.remoteDescription){try{await pc.addIceCandidate(candidate)}catch(e){console.warn("ICE:",e)}}else{const list=voicePendingIce.get(uid)||[];list.push(candidate);voicePendingIce.set(uid,list)}
  }
 }
-function voiceAttachVideo(uid,tile,stream){let video=tile.querySelector("video");if(!video){video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.muted=true;tile.appendChild(video)}video.srcObject=stream;}
+function voiceAttachVideo(uid,tile,stream){if(!stream.getVideoTracks().length)return;let video=tile.querySelector("video");if(!video){video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.muted=true;tile.appendChild(video)}video.srcObject=stream;}
 function voiceRenderMembers(members){
  const box=$("voiceParticipants");if(!box)return;
  box.innerHTML=(members||[]).map(m=>'<div class="voice-participant voice-participant-card" data-voice-member="'+esc(m.uid)+'"><div class="voice-participant-head">' +(m.photo_url?'<img class="avatar" src="'+esc(m.photo_url)+'" alt="">':'<div class="avatar" style="display:grid;place-items:center">👤</div>')+'<b>'+esc(m.username||"Игрок")+(m.uid===profile()?.uid?' (ты)':'')+'</b></div></div>').join("");
