@@ -1364,6 +1364,22 @@ async function handle(request, env) {
     return response({ ok: true, tournaments });
   }
 
+  if(path==="/api/tournaments/results"&&method==="POST"){
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
+    const data=await body(request),tournamentId=Number(data.tournament_id),score=String(data.score||"").trim().slice(0,100),details=String(data.details||"").trim().slice(0,500),proof=String(data.proof_data||"");
+    if(!Number.isInteger(tournamentId)||tournamentId<1)return error("Турнир не найден");
+    const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",tournamentId);
+    if(!tournament)return error("Турнир не найден",404);
+    if(tournament.status!=="finished")return error("Отправить результат можно только после завершения турнира");
+    if(!await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid=?",tournamentId,uid))return error("Ты не зарегистрирован на этот турнир",403);
+    if(!score)return error("Укажи итоговый счёт");
+    if(!/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1800000)return error("Прикрепи скриншот JPG, PNG или WebP размером до 1,3 МБ");
+    const existing=await one(db,"SELECT id FROM tournament_results WHERE tournament_id=? AND uid=? AND status='pending'",tournamentId,uid);
+    if(existing)return error("Твой результат уже ожидает проверки");
+    const result=await run(db,"INSERT INTO tournament_results(tournament_id,uid,score,details,proof_data) VALUES(?,?,?,?,?)",tournamentId,uid,score,details,proof);
+    return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
+  }
+
   if (path === "/api/tournaments/join" && method === "POST") {
     await ensureTournamentGameColumn(db);
     const data = await body(request);
@@ -1698,6 +1714,26 @@ async function handle(request, env) {
       if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
       const result=await run(db,"INSERT INTO tournaments (title,description,status,game) VALUES (?,?,?,?)",title,description,"open",game);
       return response({ok:true,id:result.meta?.last_row_id||null,game});
+    }
+    if(path==="/api/admin/tournaments/finish"&&method==="POST"){
+      const data=await body(request),id=Number(data.id);
+      if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      const changed=await run(db,"UPDATE tournaments SET status='finished' WHERE id=? AND status='open'",id);
+      if(!changed.meta?.changes)return error("Турнир не найден или уже завершён");
+      return response({ok:true,status:"finished"});
+    }
+    if(path==="/api/admin/tournaments/results"&&method==="GET"){
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
+      const results=await all(db,"SELECT r.*,u.username,t.title AS tournament_title,t.game FROM tournament_results r LEFT JOIN users u ON u.uid=r.uid LEFT JOIN tournaments t ON t.id=r.tournament_id WHERE r.status='pending' ORDER BY r.id DESC LIMIT 100");
+      return response({ok:true,results});
+    }
+    if(path==="/api/admin/tournaments/results/decision"&&method==="POST"){
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
+      const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
+      if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      const changed=await run(db,"UPDATE tournament_results SET status=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,admin_reason=? WHERE id=? AND status='pending'",decision,uid,String(data.reason||"").slice(0,500),id);
+      if(!changed.meta?.changes)return error("Результат уже рассмотрен или не найден");
+      return response({ok:true,status:decision});
     }
     if(path==="/api/admin/wallet/withdrawals"&&method==="GET"){
       await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
