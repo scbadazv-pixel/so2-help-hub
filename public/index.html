@@ -259,6 +259,8 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .news-post-time{font-size:12px;color:var(--muted);text-align:right;margin-top:12px}
 .news-comments{border-top:1px solid var(--line);padding:14px 20px 18px}
 .news-comments[hidden]{display:none!important}
+.comments-show-more{display:block;width:100%;padding:9px 10px;margin:2px 0 8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--accent);font-size:13px;font-weight:600;text-align:center;cursor:pointer}
+.comments-show-more:active{opacity:.7}
 .news-comment{padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .news-comment:last-child{border-bottom:0}
 .news-comment-form{display:flex;gap:8px;align-items:center;margin-top:10px}
@@ -1830,10 +1832,17 @@ function renderCommunityFeed(){
   const clan=p.post_type==="clan"?'<span class="feed-clan-label">🛡️ '+esc(p.clan_name||"Клан")+(p.clan_tag?" ["+esc(p.clan_tag)+"]":"")+'</span>':"";
   const deleteButton=p.post_type==="user"&&p.uid===profile()?.uid?'<button type="button" class="btn danger smallbtn" data-feed-delete="'+Number(p.post_id)+'">Удалить</button>':"";
   const reactions=["👍","❤️","🔥","😂"].map(emoji=>{const r=(p.reactions||[]).find(x=>x.emoji===emoji);return '<button type="button" class="feed-reaction '+(r?.mine?"mine":"")+'" data-feed-react="'+esc(key)+'" data-emoji="'+emoji+'">'+emoji+' <b>'+Number(r?.count||0)+'</b></button>'}).join("");
-  const comments=(p.comments||[]).map(c=>'<div class="feed-comment" data-comment-id="'+esc(c.id)+'"><b>'+esc(c.username||"Игрок")+'</b><span>'+esc(c.content)+'</span><time>'+date(c.created_at)+'</time></div>').join("");
-  return '<article class="card feed-post" data-feed-post="'+esc(key)+'"><div class="feed-post-head">'+avatar+'<div class="feed-author"><b>'+esc(p.username||"Игрок")+'</b>'+clan+'<time>'+date(p.created_at)+'</time></div>'+deleteButton+'</div><div class="feed-post-content">'+esc(p.content)+'</div><div class="feed-reactions">'+reactions+'</div><div class="feed-comments-wrap"><button type="button" class="feed-comments-toggle" data-feed-comments="'+esc(key)+'">💬 Комментарии · <b>'+Number(p.comments_count||0)+'</b></button><div class="feed-comments" data-feed-comments-box="'+esc(key)+'">'+comments+'<form class="feed-comment-form" data-feed-comment-form="'+esc(key)+'"><input name="content" maxlength="1000" placeholder="Написать комментарий..." autocomplete="off" required><button type="submit" aria-label="Отправить">➤</button></form></div></div></article>';
+  const allComments=p.comments||[],visible=Math.max(5,Number(p.commentsVisible||5)),older=Math.max(0,allComments.length-visible);
+  const comments=allComments.slice(-visible).map(c=>'<div class="feed-comment" data-comment-id="'+esc(c.id)+'"><b>'+esc(c.username||"Игрок")+'</b><span>'+esc(c.content)+'</span><time>'+date(c.created_at)+'</time></div>').join("");
+  const more=older?'<button type="button" class="comments-show-more" data-feed-more="'+esc(key)+'">Показать ещё ('+older+')</button>':"";
+  return '<article class="card feed-post" data-feed-post="'+esc(key)+'"><div class="feed-post-head">'+avatar+'<div class="feed-author"><b>'+esc(p.username||"Игрок")+'</b>'+clan+'<time>'+date(p.created_at)+'</time></div>'+deleteButton+'</div><div class="feed-post-content">'+esc(p.content)+'</div><div class="feed-reactions">'+reactions+'</div><div class="feed-comments-wrap"><button type="button" class="feed-comments-toggle" data-feed-comments="'+esc(key)+'">💬 Комментарии · <b>'+Number(p.comments_count||0)+'</b></button><div class="feed-comments" data-feed-comments-box="'+esc(key)+'">'+more+comments+'<form class="feed-comment-form" data-feed-comment-form="'+esc(key)+'"><input name="content" maxlength="1000" placeholder="Написать комментарий..." autocomplete="off" required><button type="submit" aria-label="Отправить">➤</button></form></div></div></article>';
  }).join("")||'<div class="empty">Пока нет публикаций. Будь первым!</div>';
  list.querySelectorAll("[data-feed-comments-box]").forEach(box=>{if(opened.has(box.dataset.feedCommentsBox))box.classList.add("open")});
+ list.querySelectorAll("[data-feed-more]").forEach(b=>b.onclick=()=>{
+  const p=communityFeedCache.find(x=>feedPostKey(x)===b.dataset.feedMore);if(!p)return;
+  p.commentsVisible=Number(p.commentsVisible||5)+5;renderCommunityFeed();
+  list.querySelectorAll("[data-feed-comments-box]").forEach(box=>{if(box.dataset.feedCommentsBox===b.dataset.feedMore)box.classList.add("open")});
+ });
  list.querySelectorAll("[data-feed-delete]").forEach(b=>b.onclick=async()=>{
   const id=Number(b.dataset.feedDelete);
   if(!confirm("Удалить свою публикацию? Реакции и комментарии тоже будут удалены."))return;
@@ -2022,6 +2031,13 @@ if($("mediaSubmitContent"))$("mediaSubmitContent").onclick=async()=>{try{await p
 
 document.addEventListener("click",e=>{const results=$("homePlayerResults");if(results&&!e.target.closest(".top-search-wrap"))results.classList.add("hidden");});
 if(homePlayerSearchInput)homePlayerSearchInput.addEventListener("focus",()=>{const results=$("homePlayerResults");if(results&&homePlayerSearchInput.value.trim().length>=2)results.classList.remove("hidden");});
+function renderNewsComments(panel){
+ const list=panel?.querySelector(".news-comment-list");if(!list)return;
+ const all=panel._allComments||[],visible=Math.max(5,Number(panel.dataset.visible||5)),older=Math.max(0,all.length-visible);
+ const more=older?`<button type="button" class="comments-show-more" data-news-more="${panel.id.replace("newsComments-","")}">Показать ещё (${older})</button>`:"";
+ const comments=all.slice(-visible).map(c=>`<div class="news-comment"><b>${esc(c.username||"Игрок")}</b><div>${esc(c.content)}</div><span class="muted small">${date(c.created_at)}</span></div>`).join("")||'<div class="muted small" style="padding:10px 0">Пока нет комментариев</div>';
+ list.innerHTML=more+comments;
+}
 async function loadNews(){
  try{
   const d=await api("/api/news");
@@ -2062,6 +2078,10 @@ async function loadNews(){
     });
    }catch(e){toast(e.message)}finally{delete b.dataset.busy}
   });
+  document.querySelectorAll("[data-news-more]").forEach(b=>b.onclick=()=>{
+   const panel=$("newsComments-"+b.dataset.newsMore);if(!panel)return;
+   panel.dataset.visible=String(Number(panel.dataset.visible||5)+5);renderNewsComments(panel);
+  });
   document.querySelectorAll("[data-news-comments]").forEach(b=>b.onclick=async()=>{
    const id=Number(b.dataset.newsComments),panel=$("newsComments-"+id);
    if(!panel)return;
@@ -2072,7 +2092,8 @@ async function loadNews(){
     list.innerHTML='<div class="muted small" style="padding:10px 0">Загрузка комментариев...</div>';
     try{
      const result=await api("/api/news/comments?id="+id);
-     list.innerHTML=(result.comments||[]).map(c=>`<div class="news-comment"><b>${esc(c.username||"Игрок")}</b><div>${esc(c.content)}</div><span class="muted small">${date(c.created_at)}</span></div>`).join("")||'<div class="muted small" style="padding:10px 0">Пока нет комментариев</div>';
+     panel._allComments=result.comments||[];panel.dataset.visible="5";
+     renderNewsComments(panel);
      panel.dataset.loaded="1";
     }catch(e){list.innerHTML='<div class="muted small">Не удалось загрузить комментарии</div>';toast(e.message)}
    }
@@ -2084,8 +2105,7 @@ async function loadNews(){
    try{await post("/api/news/comments",{id:Number(f.dataset.newsComment),content:input.value});input.value="";
     const panel=$("newsComments-"+f.dataset.newsComment),list=panel?.querySelector(".news-comment-list");
     const result=await api("/api/news/comments?id="+Number(f.dataset.newsComment));
-    if(list)list.innerHTML=(result.comments||[]).map(c=>`<div class="news-comment"><b>${esc(c.username||"Игрок")}</b><div>${esc(c.content)}</div><span class="muted small">${date(c.created_at)}</span></div>`).join("")||'<div class="muted small" style="padding:10px 0">Пока нет комментариев</div>';
-    if(panel)panel.dataset.loaded="1";
+    if(panel){panel._allComments=result.comments||[];panel.dataset.visible=String(Math.max(5,Number(panel.dataset.visible||5)));renderNewsComments(panel);panel.dataset.loaded="1";}
     document.querySelectorAll(`[data-news-comments="${f.dataset.newsComment}"] b`).forEach(x=>x.textContent=String(result.comments?.length||0));
    }catch(err){toast(err.message)}
   });
