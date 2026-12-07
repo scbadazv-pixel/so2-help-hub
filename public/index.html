@@ -2644,14 +2644,14 @@ async function voiceJoin(id){
  try{
   voiceStatus("Запрашиваем микрофон…");voiceLocalStream=await voiceGetStream();
   const d=await post("/api/voice/join",{room_id:id});voiceRoomId=id;voiceRoomName=d.room.name;voiceMuted=false;
-  $("voiceActiveRoom").classList.remove("hidden");$("voiceActiveRoomName").textContent=voiceRoomName;$("voiceActiveRoomCode").textContent=id;
+  $("voiceActiveRoom").classList.remove("hidden");$("voice-main-card")?.classList.add("hidden");$("voiceActiveRoomName").textContent=voiceRoomName;$("voiceActiveRoomCode").textContent=id;
   $("voiceRoomHint").textContent="Ты подключён. Не закрывай вкладку, пока общаешься.";
   $("voiceMuteBtn").textContent="🎙 Выключить микрофон";$("voiceMini").classList.remove("hidden");$("voiceMiniName").textContent=voiceRoomName;
   voiceStatus("В комнате");voiceRenderMembers([{uid:profile()?.uid,username:profile()?.username,photo_url:profile()?.photo_url},...(d.peers||[])]);
   for(const peer of d.peers||[]){const pc=voiceGetPeer(peer.uid);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await voiceSignal(peer.uid,{type:"offer",description:pc.localDescription.toJSON()})}
   clearInterval(voicePollTimer);voicePollTimer=setInterval(voicePoll,900);await voicePoll();await voiceLoadRooms();
  }catch(e){
-  voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceRoomId="";
+  voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceRoomId="";$("voice-main-card")?.classList.remove("hidden");$("voiceActiveRoom").classList.add("hidden");
   voiceStatus("Не подключён");toast("Не удалось подключиться: "+e.message);
  }
 }
@@ -2660,7 +2660,7 @@ async function voiceLeave(){
  voiceRoomId="";clearInterval(voicePollTimer);voicePollTimer=null;
  for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);
  voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;voiceCameraOn=false;voiceMuted=false;
- $("voiceActiveRoom").classList.add("hidden");$("voiceMini").classList.add("hidden");voiceStatus("Не подключён");
+ $("voiceActiveRoom").classList.add("hidden");$("voice-main-card")?.classList.remove("hidden");$("voiceMini").classList.add("hidden");voiceStatus("Не подключён");
  try{await post("/api/voice/leave",{room_id:id})}catch(e){console.warn(e)}
  await voiceLoadRooms();
 }
