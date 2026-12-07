@@ -1828,10 +1828,10 @@ function renderCommunityFeed(){
  }).join("")||'<div class="empty">Пока нет публикаций. Будь первым!</div>';
  list.querySelectorAll("[data-feed-react]").forEach(b=>b.onclick=async()=>{
   const key=b.dataset.feedReact,p=communityFeedCache.find(x=>feedPostKey(x)===key);if(!p||b.dataset.busy==="1")return;
-  const emoji=b.dataset.emoji,old=(p.reactions||[]).map(x=>({...x})),was=(old.find(x=>x.emoji===emoji)||{}).mine;
-  p.reactions=(p.reactions||[]).map(x=>({...x,mine:false}));let target=p.reactions.find(x=>x.emoji===emoji);
+  const emoji=b.dataset.emoji,old=(p.reactions||[]).map(x=>({...x})),previous=old.find(x=>x.mine),was=(old.find(x=>x.emoji===emoji)||{}).mine;
+  p.reactions=(p.reactions||[]).map(x=>({...x,mine:false,count:Math.max(0,Number(x.count||0)-(previous&&previous.emoji===x.emoji?1:0))}));let target=p.reactions.find(x=>x.emoji===emoji);
   if(!target){target={emoji,count:0,mine:false};p.reactions.push(target)}
-  target.count=Math.max(0,Number(target.count||0)+(was?-1:1));target.mine=!was;renderCommunityFeed();
+  target.count=Math.max(0,Number(target.count||0)+(was?0:1));target.mine=!was;renderCommunityFeed();
   try{const result=await post("/api/feed/reaction",{post_type:p.post_type,post_id:p.post_id,emoji});p.reactions=result.reactions||p.reactions;renderCommunityFeed()}
   catch(e){p.reactions=old;renderCommunityFeed();toast(e.message)}
  });
