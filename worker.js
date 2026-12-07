@@ -637,6 +637,10 @@ async function handle(request, env) {
       const opponent2Input=String(data.opponent2_uid||"").trim();
       if(mode==="2v2"&&!teammateInput)return error("Укажи игровой ник напарника");
       if(!opponentInput||(mode==="2v2"&&!opponent2Input))return error("Укажи игровые ники всех соперников");
+      const completedMatch=game==="standoff2"
+        ? await one(db,"SELECT m.id FROM matches m JOIN match_players p ON p.match_id=m.id WHERE p.uid=? AND m.mode=? AND m.status='completed' ORDER BY m.id DESC LIMIT 1",uid,mode)
+        : await one(db,"SELECT m.id FROM brawl_matches m JOIN brawl_match_players p ON p.match_id=m.id WHERE p.uid=? AND m.mode=? AND m.status='completed' ORDER BY m.id DESC LIMIT 1",uid,mode);
+      if(!completedMatch)return error("Сначала найди соперника и отметь матч как завершённый. Результат можно отправить только после игры.");
       const resolvePlayer=async value=>value?await one(db,"SELECT uid FROM users WHERE lower(username)=lower(?) AND is_banned=0",value):null;
       const teammateRow=mode==="2v2"?await resolvePlayer(teammateInput):null;
       const opponentRow=await resolvePlayer(opponentInput);
