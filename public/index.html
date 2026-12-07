@@ -220,6 +220,30 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 /* Chat previews, replies, copy and reactions */
 .chat-room-copy{overflow:hidden}.chat-room-time{white-space:nowrap;align-self:flex-start;padding-top:3px}.chat-reply-preview{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;margin-top:9px;background:var(--panel2);border-left:3px solid var(--accent);border-radius:8px;font-size:12px;color:var(--muted)}.chat-reply-preview button{flex:0 0 auto;background:transparent;color:var(--text);font-size:18px;padding:2px 7px}.msg{overflow-wrap:anywhere;position:relative}.msg-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}.msg-meta b{min-width:0}.msg-time{flex:0 0 auto;font-size:10px;color:var(--muted);white-space:nowrap}.msg-content{white-space:pre-wrap;overflow-wrap:anywhere}.msg-reply-quote{padding:7px 9px;margin:0 0 8px;border-left:3px solid #a78bfa;background:#ffffff0b;border-radius:6px;font-size:12px;color:#c7c9d4}.msg-tools{display:none;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}.msg.tools-open .msg-tools{display:flex}.msg.tools-open{outline:1px solid var(--accent-border);outline-offset:1px}.msg-tools button{font-size:11px;padding:4px 7px;border-radius:7px;background:#ffffff12;color:var(--text);border:1px solid #ffffff18}.msg-tools button.mine{background:#8b5cf633;border-color:#a78bfa;color:#e8ddff}.msg-reactions{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.msg-reactions button{font-size:12px;padding:4px 7px;border-radius:20px;background:#ffffff10;color:var(--text);border:1px solid #ffffff1a}.msg-reactions button.mine{background:#8b5cf633;border-color:#a78bfa}
 
+/* Telegram-like community feed */
+.community-compose{position:sticky;top:8px;z-index:3}
+.feed-post{padding:16px;margin:12px 0;overflow:hidden}
+.feed-post-head{display:flex;align-items:center;gap:11px;margin-bottom:14px}
+.feed-avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:0 0 44px;background:var(--surface-2,#24242b)}
+.feed-avatar-empty{display:grid;place-items:center;font-size:22px}
+.feed-author{display:flex;flex-direction:column;gap:3px;min-width:0}
+.feed-author time,.feed-comment time{font-size:11px;color:var(--muted)}
+.feed-clan-label{font-size:12px;color:var(--accent);font-weight:700}
+.feed-post-content{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-size:15px;margin:4px 0 14px}
+.feed-reactions{display:flex;gap:7px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.feed-reaction{border:1px solid var(--line);background:var(--surface-2,#ffffff08);color:var(--text);border-radius:18px;padding:6px 10px;font-size:13px}
+.feed-reaction.mine{background:#8b5cf633;border-color:#a78bfa}
+.feed-reaction b{font-size:12px}
+.feed-comments-toggle{border:0;background:transparent;color:var(--muted);padding:11px 0 2px;font-size:13px}
+.feed-comments{display:none;padding-top:10px}
+.feed-comments.open{display:block}
+.feed-comment{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.feed-comment b{color:var(--accent)}
+.feed-comment span{overflow-wrap:anywhere}
+.feed-comment time{margin-left:auto}
+.feed-comment-form{display:flex;gap:8px;margin-top:12px}
+.feed-comment-form input{margin:0;min-width:0;flex:1}
+.feed-comment-form button{width:42px;border:0;border-radius:12px;background:var(--accent);color:white;font-size:18px}
 /* News feed: full-width photo above article text */
 .news-card{padding:0;overflow:hidden}
 .news-card-image{display:block;width:100%;aspect-ratio:16/9;height:auto;max-height:none;object-fit:cover;border-radius:0;margin:0}
@@ -893,7 +917,7 @@ img{max-width:100%;height:auto}
      </div>
     </div>
     <div id="chatTab-voice" class="card hidden"><h2>🎙 Голосовые комнаты</h2><p class="muted">Голосовой чат скоро появится. Здесь можно будет подключаться к голосовым комнатам и общаться с командой.</p></div>
-    <div id="chatTab-feed" class="hidden"><div class="card"><h2>◉ Лента сообщества</h2><textarea id="communityPostText" placeholder="Поделись новостью, ищешь команду или расскажи о матче..."></textarea><button class="btn" id="communityPostBtn">Опубликовать</button></div><div id="communityFeedList"><div class="empty">Загрузка ленты...</div></div></div>
+    <div id="chatTab-feed" class="hidden"><div class="card community-compose"><h2>◉ Лента GhostPlay</h2><textarea id="communityPostText" maxlength="2000" placeholder="Что нового? Поделись с игроками..."></textarea><button class="btn" id="communityPostBtn">Опубликовать</button></div><div id="communityFeedList"><div class="empty">Загрузка ленты...</div></div></div>
    </section>
 
    <div class="chat-sheet-overlay hidden" id="createChatSheet">
@@ -1791,8 +1815,38 @@ async function searchTeams(){const q=$("teamSearchInput").value.trim();if(q.leng
 if($("teamSearchInput"))$("teamSearchInput").oninput=searchTeams;
 if($("groupChatForm"))$("groupChatForm").onsubmit=async e=>{e.preventDefault();const content=$("groupChatText").value.trim();if(!content)return;try{if(activeCustomChatId){const reply=activeChatReply?.type==="custom"?activeChatReply:null;await post("/api/custom-chats/messages",{id:activeCustomChatId,content,reply_to_id:reply?.id});$("groupChatText").value="";clearChatReply("custom");await loadCustomChatMessages();await loadCustomChats()}else{const reply=activeChatReply?.type==="group"?activeChatReply:null;await post("/api/group-chats",{room:activeRoom,content,reply_to_id:reply?.id});$("groupChatText").value="";clearChatReply("group");await loadGroupChat()}}catch(e){toast(e.message)}};
 if($("clanChatForm"))$("clanChatForm").onsubmit=async e=>{e.preventDefault();const content=$("clanChatText").value.trim();if(!content)return;try{const reply=activeChatReply?.type==="clan"?activeChatReply:null;await post("/api/clans/chat",{content,reply_to_id:reply?.id});$("clanChatText").value="";clearChatReply("clan");await loadClanChat()}catch(e){toast(e.message)}};
-async function loadCommunityFeed(){try{const d=await api("/api/feed");$("communityFeedList").innerHTML=(d.posts||[]).map(p=>'<article class="card"><b>'+esc(p.username||"Игрок")+'</b><p>'+esc(p.content)+'</p><div class="muted small">'+date(p.created_at)+'</div></article>').join("")||'<div class="empty">Пока нет публикаций. Будь первым!</div>';}catch(e){$("communityFeedList").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-if($("communityPostBtn"))$("communityPostBtn").onclick=async()=>{const content=$("communityPostText").value.trim();if(!content)return toast("Напиши текст публикации");try{await post("/api/feed",{content});$("communityPostText").value="";toast("Публикация добавлена");await loadCommunityFeed();}catch(e){toast(e.message)}};
+let communityFeedCache=[];
+function feedPostKey(p){return String(p.post_type||"user")+":"+String(p.post_id??p.id)}
+function renderCommunityFeed(){
+ const list=$("communityFeedList");if(!list)return;
+ list.innerHTML=communityFeedCache.map(p=>{
+  const key=feedPostKey(p),avatar=p.photo_url?'<img class="feed-avatar" src="'+esc(p.photo_url)+'" alt="">':'<div class="feed-avatar feed-avatar-empty">👤</div>';
+  const clan=p.post_type==="clan"?'<span class="feed-clan-label">🛡️ '+esc(p.clan_name||"Клан")+(p.clan_tag?" ["+esc(p.clan_tag)+"]":"")+'</span>':"";
+  const reactions=["👍","❤️","🔥","😂"].map(emoji=>{const r=(p.reactions||[]).find(x=>x.emoji===emoji);return '<button type="button" class="feed-reaction '+(r?.mine?"mine":"")+'" data-feed-react="'+esc(key)+'" data-emoji="'+emoji+'">'+emoji+' <b>'+Number(r?.count||0)+'</b></button>'}).join("");
+  const comments=(p.comments||[]).map(c=>'<div class="feed-comment" data-comment-id="'+esc(c.id)+'"><b>'+esc(c.username||"Игрок")+'</b><span>'+esc(c.content)+'</span><time>'+date(c.created_at)+'</time></div>').join("");
+  return '<article class="card feed-post" data-feed-post="'+esc(key)+'"><div class="feed-post-head">'+avatar+'<div class="feed-author"><b>'+esc(p.username||"Игрок")+'</b>'+clan+'<time>'+date(p.created_at)+'</time></div></div><div class="feed-post-content">'+esc(p.content)+'</div><div class="feed-reactions">'+reactions+'</div><div class="feed-comments-wrap"><button type="button" class="feed-comments-toggle" data-feed-comments="'+esc(key)+'">💬 Комментарии · <b>'+Number(p.comments_count||0)+'</b></button><div class="feed-comments" data-feed-comments-box="'+esc(key)+'">'+comments+'<form class="feed-comment-form" data-feed-comment-form="'+esc(key)+'"><input name="content" maxlength="1000" placeholder="Написать комментарий..." autocomplete="off" required><button type="submit" aria-label="Отправить">➤</button></form></div></div></article>';
+ }).join("")||'<div class="empty">Пока нет публикаций. Будь первым!</div>';
+ list.querySelectorAll("[data-feed-react]").forEach(b=>b.onclick=async()=>{
+  const key=b.dataset.feedReact,p=communityFeedCache.find(x=>feedPostKey(x)===key);if(!p||b.dataset.busy==="1")return;
+  const emoji=b.dataset.emoji,old=(p.reactions||[]).map(x=>({...x})),was=(old.find(x=>x.emoji===emoji)||{}).mine;
+  p.reactions=(p.reactions||[]).map(x=>({...x,mine:false}));let target=p.reactions.find(x=>x.emoji===emoji);
+  if(!target){target={emoji,count:0,mine:false};p.reactions.push(target)}
+  target.count=Math.max(0,Number(target.count||0)+(was?-1:1));target.mine=!was;renderCommunityFeed();
+  try{const result=await post("/api/feed/reaction",{post_type:p.post_type,post_id:p.post_id,emoji});p.reactions=result.reactions||p.reactions;renderCommunityFeed()}
+  catch(e){p.reactions=old;renderCommunityFeed();toast(e.message)}
+ });
+ list.querySelectorAll("[data-feed-comments]").forEach(b=>b.onclick=()=>{const box=[...list.querySelectorAll("[data-feed-comments-box]")].find(x=>x.dataset.feedCommentsBox===b.dataset.feedComments);box?.classList.toggle("open");if(box?.classList.contains("open"))box.querySelector("input")?.focus()});
+ list.querySelectorAll("[data-feed-comment-form]").forEach(form=>form.onsubmit=async e=>{
+  e.preventDefault();const key=form.dataset.feedCommentForm,p=communityFeedCache.find(x=>feedPostKey(x)===key),input=form.querySelector("input[name=content]"),content=input.value.trim();if(!p||!content)return;
+  const temp="tmp-"+Date.now(),comment={id:temp,username:profile()?.username||"Ты",content,created_at:new Date().toISOString(),photo_url:profile()?.photo_url||""};
+  p.comments=p.comments||[];p.comments.push(comment);p.comments_count=Number(p.comments_count||0)+1;input.value="";renderCommunityFeed();
+  const box=[...list.querySelectorAll("[data-feed-comments-box]")].find(x=>x.dataset.feedCommentsBox===key);box?.classList.add("open");
+  try{const result=await post("/api/feed/comments",{post_type:p.post_type,post_id:p.post_id,content});const current=communityFeedCache.find(x=>feedPostKey(x)===key);if(current){const c=current.comments.find(x=>String(x.id)===temp);if(c)Object.assign(c,result.comment||{});renderCommunityFeed();[...list.querySelectorAll("[data-feed-comments-box]")].find(x=>x.dataset.feedCommentsBox===key)?.classList.add("open")}}
+  catch(err){const current=communityFeedCache.find(x=>feedPostKey(x)===key);if(current){current.comments=current.comments.filter(x=>String(x.id)!==temp);current.comments_count=Math.max(0,current.comments_count-1);renderCommunityFeed()}toast(err.message)}
+ });
+}
+async function loadCommunityFeed(){try{const d=await api("/api/feed");communityFeedCache=d.posts||[];renderCommunityFeed()}catch(e){$("communityFeedList").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
+if($("communityPostBtn"))$("communityPostBtn").onclick=async()=>{const content=$("communityPostText").value.trim();if(!content)return toast("Напиши текст публикации");const button=$("communityPostBtn");button.disabled=true;try{await post("/api/feed",{content});$("communityPostText").value="";toast("Публикация добавлена");await loadCommunityFeed()}catch(e){toast(e.message)}finally{button.disabled=false}};
 
 // ПОЛЬЗОВАТЕЛЬСКИЕ ГРУППОВЫЕ БЕСЕДЫ
 let activeCustomChatId=null,activeCustomChat=null,createdChatAvatar="";
