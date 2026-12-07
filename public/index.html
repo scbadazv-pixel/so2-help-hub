@@ -1059,6 +1059,7 @@ if($("loginBtn"))$("loginBtn").onclick=async()=>{
    $("loginError").textContent="Этот аккаунт уже зарегистрирован. Перейдите во вкладку «Вход».";
    return;
   }
+  if(attemptMode==="register")window.ghostplayRegistrationApproved=true;
   authDecisionPending=false;
   const pendingUser=queuedAuthState||auth.currentUser;queuedAuthState=undefined;
   if(pendingUser)handleAuthState(pendingUser);
@@ -1088,11 +1089,12 @@ async function handleAuthState(user){
   const authCheckResponse=await fetch("/api/auth/status",{headers:{Authorization:"Bearer "+authToken}});
   const authCheck=await authCheckResponse.json();
   if(!authCheckResponse.ok)throw new Error(authCheck.error||"Не удалось проверить аккаунт");
-  if(!authCheck.registered){
+  if(!authCheck.registered&&!window.ghostplayRegistrationApproved){
    await signOut(auth);setAuthMode("register");
    $("loginError").textContent="Аккаунт ещё не зарегистрирован. Выбери «Регистрация», чтобы создать профиль.";
    return;
   }
+  window.ghostplayRegistrationApproved=false;
  me=await api("/api/me");updateIdentity();$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
   const referralCode=sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
@@ -1179,7 +1181,7 @@ let selectedMatchMode="1v1",matchHistoryScope="mine";
 function selectMatchMode(mode){selectedMatchMode=mode;document.querySelectorAll("[data-match-mode]").forEach(b=>b.classList.toggle("active",b.dataset.matchMode===mode));setText("matchSelectedMode",mode==="2v2"?"Рейтинговый матч 2×2":"Рейтинговый матч 1×1");loadMatches()}
 document.querySelectorAll("[data-match-mode]").forEach(b=>b.onclick=()=>selectMatchMode(b.dataset.matchMode));
 document.querySelectorAll("[data-match-history]").forEach(b=>b.onclick=()=>{matchHistoryScope=b.dataset.matchHistory;document.querySelectorAll("[data-match-history]").forEach(x=>x.classList.toggle("active",x===b));loadMatches()});
-async function loadMatches(){try{const [s,h,q]=await Promise.all([api("/api/ranked/stats?game=standoff2&mode="+selectedMatchMode),api("/api/matches/history?scope="+matchHistoryScope),api("/api/matches/status?mode="+selectedMatchMode)]);const u=s.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;setText("matchElo",u.elo??500);setText("matchWins",wins);setText("matchLosses",losses);setText("matchWinrate",played?Math.round(wins/played*100)+"%":"0%");const matches=h.matches||[];$("matchHistory").innerHTML=matches.map(x=>`<div class="item"><div class="row space"><b>${esc(x.mode==="1v1"?"1×1":x.mode==="2v2"?"2×2":x.mode)}</b><span class="pill">${esc(x.status)}</span></div><p class="muted small">${date(x.created_at)}</p></div>`).join("")||(matchHistoryScope==="mine"?"Твоя история ещё впереди":"Завершённых матчей пока нет");setText("matchSearchingCount",q.searching??0)}catch(e){setText("matchSearchingCount",0);$("matchHistory").textContent=e.message||"Не удалось загрузить матчи"}}
+async function loadMatches(){try{const [s,h,q]=await Promise.all([api("/api/ranked/stats?game=standoff2&mode="+selectedMatchMode),api("/api/matches/history?scope="+matchHistoryScope),api("/api/matches/status?mode="+selectedMatchMode)]);const u=s.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;setText("matchElo",u.elo??500);setText("matchWins",wins);setText("matchLosses",losses);setText("matchWinrate",played?Math.round(wins/played*100)+"%":"0%");const matches=h.matches||[];$("matchHistory").innerHTML=matches.map(x=>`<div class="item"><div class="row space"><b>${esc(x.mode==="1v1"?"1×1":x.mode==="2v2"?"2×2":x.mode)}</b><span class="pill">${esc(x.status)}</span></div><p class="muted small">${date(x.created_at)}</p></div>`).join("")||(matchHistoryScope==="mine"?"Твоя история ещё впереди":"Завершённых матчей пока нет");setText("matchSearchingCount",q.searching??0);$("leaveMatchBtn").classList.toggle("hidden",!q.searching_mine);setText("matchStatus",q.searching_mine?"Ты находишься в очереди поиска":"Подбери соперника своего уровня")}catch(e){setText("matchSearchingCount",0);$("matchHistory").textContent=e.message||"Не удалось загрузить матчи"}}
 
 async function submitRankedReport(prefix,game,mode){
  const teammate=$(prefix+"ReportTeammate").value.trim(),opponent=$(prefix+"ReportOpponent").value.trim(),opponent2=$(prefix+"ReportOpponent2").value.trim(),file=$(prefix+"ReportProof").files[0];
