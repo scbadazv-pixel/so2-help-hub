@@ -984,7 +984,7 @@ function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("
 setAuthMode("login");
 $("showLogin").onclick=()=>setAuthMode("login");$("showRegister").onclick=()=>setAuthMode("register");
 $("loginBtn").onclick=async()=>{ $("loginError").textContent="";try{const code=$("authReferralCode").value.trim().toUpperCase();if(code)sessionStorage.setItem("gp_ref",code);await signInWithPopup(auth,provider)}catch(e){$("loginError").textContent=e.message}};
-$("logoutBtn").onclick=()=>signOut(auth);
+$("logoutBtn").onclick=async()=>{try{await signOut(auth);$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-home")?.classList.add("active");}catch(e){toast("Не удалось выйти: "+e.message)}};
 
 onAuthStateChanged(auth,async user=>{
  window.__ghostplayStage="состояние входа получено";
@@ -998,7 +998,7 @@ onAuthStateChanged(auth,async user=>{
  }
  $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
  try{
-  me=await api("/api/me");updateIdentity();
+  me=await api("/api/me");updateIdentity();$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
   const referralCode=sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
   showPage("home");
