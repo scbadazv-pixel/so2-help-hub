@@ -976,6 +976,18 @@ async function handle(request, env) {
       await run(db,"INSERT INTO brawl_clan_members(clan_id,uid,role) VALUES(?,?,'owner')",id,uid);
       return response({ok:true,id});
     }
+    if(path==="/api/brawl/clans/update"&&method==="POST"){
+      const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
+      if(!membership)return error("Ты не состоишь в клане Brawl Stars",403);
+      if(membership.role!=="owner")return error("Изменять клан может только лидер",403);
+      const data=await body(request),name=String(data.name||"").trim().slice(0,32),tag=String(data.tag||"").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6),description=String(data.description||"").trim().slice(0,500);
+      if(name.length<3)return error("Название клана должно быть от 3 до 32 символов");
+      if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
+      const duplicate=await one(db,"SELECT id FROM brawl_clans WHERE (lower(name)=lower(?) OR tag=?) AND id<>?",name,tag,membership.clan_id);
+      if(duplicate)return error("Название или тег уже заняты другим кланом");
+      await run(db,"UPDATE brawl_clans SET name=?,tag=?,description=? WHERE id=?",name,tag,description,membership.clan_id);
+      return response({ok:true});
+    }
     if(path==="/api/brawl/clans/join"&&method==="POST"){
       const data=await body(request),clanId=Number(data.clan_id);
       if(!Number.isInteger(clanId)||clanId<1)return error("Клан не найден");
@@ -1086,12 +1098,14 @@ async function handle(request, env) {
     if (!membership) return error("Ты не состоишь в клане", 403);
     if (membership.role !== "owner") return error("Изменять информацию клана может только лидер", 403);
     const data = await body(request);
-    const name = String(data.name || "").trim();
-    const tag = "GP";
+    const tag = String(data.tag || "").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+    if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
+    const duplicate = await one(db,"SELECT id FROM clans WHERE tag=? AND id<>?",tag,membership.clan_id);
+    if(duplicate)return error("Этот тег уже занят другим кланом");
     const description = String(data.description || "").trim().slice(0,1000);
     const recruitment = data.recruitment_open ? 1 : 0;
     const socials = Array.isArray(data.socials) ? data.socials.map(x=>String(x||"").trim()).filter(x=>/^https:\/\//i.test(x)).slice(0,5) : [];
-    await run(db, "UPDATE clans SET name=?,tag=?,description=?,recruitment_open=?,socials_json=? WHERE id=?", "GHOST PLAY",tag,description,recruitment,JSON.stringify(socials),membership.clan_id);
+    await run(db, "UPDATE clans SET tag=?,description=?,recruitment_open=?,socials_json=? WHERE id=?", tag,description,recruitment,JSON.stringify(socials),membership.clan_id);
     return response({ok:true});
   }
   if (path === "/api/clans/me" && method === "GET") {
