@@ -416,25 +416,38 @@ async function handle(request, env) {
       from_uid TEXT NOT NULL, to_uid TEXT NOT NULL, payload TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`);
+    // Public rooms survive even when nobody is inside; migrate older installations safely.
+    try { await run(db, "ALTER TABLE voice_rooms ADD COLUMN is_public INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+    const publicRooms = [
+      ["GPGENERAL01", "Общая комната"],
+      ["GPSTANDOFF1", "Standoff 2"],
+      ["GPBRAWLSTAR1", "Brawl Stars"],
+      ["GPTEAMFIND1", "Поиск команды"],
+      ["GPCHILLROOM1", "Свободное общение"]
+    ];
+    for (const [id, name] of publicRooms) {
+      await run(db, "INSERT OR IGNORE INTO voice_rooms(id,name,owner_uid,is_public) VALUES(?,?,?,1)", id, name, "system");
+      await run(db, "UPDATE voice_rooms SET is_public=1 WHERE id=?", id);
+    }
     await run(db, "CREATE INDEX IF NOT EXISTS idx_voice_signals_target ON voice_signals(room_id,to_uid,id)");
     await run(db, "DELETE FROM voice_members WHERE last_seen < datetime('now','-45 seconds')");
     await run(db, "DELETE FROM voice_signals WHERE created_at < datetime('now','-10 minutes')");
-    await run(db, "DELETE FROM voice_rooms WHERE id NOT IN (SELECT DISTINCT room_id FROM voice_members)");
+    await run(db, "DELETE FROM voice_rooms WHERE COALESCE(is_public,0)=0 AND id NOT IN (SELECT DISTINCT room_id FROM voice_members)");
   }
 
   if (path.startsWith("/api/voice/")) {
     await ensureVoiceTables();
     if (path === "/api/voice/rooms" && method === "GET") {
-      const rooms = await all(db, `SELECT r.id,r.name,r.owner_uid,r.created_at,
+      const rooms = await all(db, `SELECT r.id,r.name,r.owner_uid,r.created_at,COALESCE(r.is_public,0) AS is_public,
         (SELECT COUNT(*) FROM voice_members m WHERE m.room_id=r.id) AS members
-        FROM voice_rooms r ORDER BY r.created_at DESC LIMIT 50`);
+        FROM voice_rooms r ORDER BY COALESCE(r.is_public,0) DESC, r.created_at DESC LIMIT 100`);
       return response({ok:true,rooms});
     }
     if (path === "/api/voice/rooms" && method === "POST") {
       const data=await body(request), name=String(data.name||"").trim().slice(0,40);
       if(!name)return error("Введи название комнаты");
       const id=crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
-      await run(db,"INSERT INTO voice_rooms(id,name,owner_uid) VALUES(?,?,?)",id,name,uid);
+      await run(db,"INSERT INTO voice_rooms(id,name,owner_uid,is_public) VALUES(?,?,?,0)",id,name,uid);
       return response({ok:true,id,name});
     }
     if (path === "/api/voice/join" && method === "POST") {
@@ -456,7 +469,7 @@ async function handle(request, env) {
       await run(db,"DELETE FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
       await run(db,"DELETE FROM voice_signals WHERE room_id=? AND (from_uid=? OR to_uid=?)",roomId,uid,uid);
       const left=await one(db,"SELECT COUNT(*) AS n FROM voice_members WHERE room_id=?",roomId);
-      if(!Number(left?.n||0))await run(db,"DELETE FROM voice_rooms WHERE id=?",roomId);
+      if(!Number(left?.n||0))await run(db,"DELETE FROM voice_rooms WHERE id=? AND COALESCE(is_public,0)=0",roomId);
       return response({ok:true});
     }
     if (path === "/api/voice/signal" && method === "POST") {
