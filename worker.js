@@ -1883,6 +1883,9 @@ async function handle(request, env) {
       const queueTable=game==="standoff2"?"match_queue":"brawl_match_queue";
       const found=await one(db,`SELECT id FROM ${table} WHERE id=?`,id);
       if(!found)return error("Матч не найден");
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_external_details(game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))");
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_state(game TEXT NOT NULL,match_id INTEGER NOT NULL,started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id))");
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_confirmations(game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))");
       await run(db,`DELETE FROM ${queueTable} WHERE uid IN (SELECT uid FROM ${playersTable} WHERE match_id=?)`,id);
       await run(db,"DELETE FROM ranked_match_external_details WHERE game=? AND match_id=?",game,id);
       await run(db,"DELETE FROM ranked_match_finish_confirmations WHERE game=? AND match_id=?",game,id);
