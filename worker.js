@@ -381,6 +381,14 @@ async function handle(request, env) {
     });
   }
 
+  // Проверка регистрации отделена от входа: этот маршрут не создаёт профиль.
+  if (path === "/api/auth/status" && method === "GET") {
+    const checked = await authenticate(request, env);
+    if (checked.error) return error(checked.error, 401);
+    const registered = await one(env.DB, "SELECT uid FROM users WHERE uid = ?", checked.identity.uid);
+    return response({ ok: true, registered: !!registered });
+  }
+
   const auth = await requireUser(request, env);
 
   if (auth.response) return auth.response;
@@ -741,9 +749,11 @@ async function handle(request, env) {
   }
 
   if (path === "/api/matches/status" && method === "GET") {
-    const searching=await one(db,"SELECT COUNT(*) AS count FROM match_queue");
+    const mode=String(url.searchParams.get("mode")||"1v1");
+    if(!["1v1","2v2"].includes(mode))return error("Неизвестный режим");
+    const searching=await one(db,"SELECT COUNT(*) AS count FROM match_queue WHERE mode=?",mode);
     const mine=await one(db,"SELECT mode FROM match_queue WHERE uid=?",uid);
-    return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null});
+    return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode});
   }
 
 
@@ -790,9 +800,11 @@ async function handle(request, env) {
       return response({ok:true});
     }
     if(path==="/api/brawl/matches/status"&&method==="GET"){
-      const searching=await one(db,"SELECT COUNT(*) AS count FROM brawl_match_queue");
+      const mode=String(url.searchParams.get("mode")||"1v1");
+      if(!["1v1","2v2"].includes(mode))return error("Неизвестный режим");
+      const searching=await one(db,"SELECT COUNT(*) AS count FROM brawl_match_queue WHERE mode=?",mode);
       const mine=await one(db,"SELECT mode FROM brawl_match_queue WHERE uid=?",uid);
-      return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:!!mine});
+      return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode});
     }
     if(path==="/api/brawl/matches/history"&&method==="GET"){
       const scope=url.searchParams.get("scope")==="all"?"all":"mine";
@@ -1010,7 +1022,9 @@ async function handle(request, env) {
     if (q.length < 2) return response({ok:true,clans:[],players:[]});
     const pattern = "%" + q + "%";
     const clans = await all(db, "SELECT c.id,c.name,c.description,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c WHERE c.name LIKE ? COLLATE NOCASE OR c.description LIKE ? COLLATE NOCASE ORDER BY members DESC LIMIT 15", pattern, pattern);
-    const players = await all(db, "SELECT uid,username,photo_url,elo FROM users WHERE is_banned=0 AND uid<>? AND username LIKE ? COLLATE NOCASE ORDER BY username LIMIT 15", uid, pattern);
+    const candidates = await all(db, "SELECT uid,username,photo_url,elo FROM users WHERE is_banned=0 AND uid<>? ORDER BY username LIMIT 2000", uid);
+    const needle = q.toLocaleLowerCase("ru-RU");
+    const players = candidates.filter(p => String(p.username || "").toLocaleLowerCase("ru-RU").includes(needle)).slice(0, 15);
     return response({ok:true,clans,players});
   }
 
@@ -1018,7 +1032,10 @@ async function handle(request, env) {
   if (path === "/api/users/search" && method === "GET") {
     const q = String(url.searchParams.get("q") || "").trim().slice(0, 24);
     if (q.length < 2) return response({ ok: true, users: [] });
-    const found = await all(db, "SELECT uid, username, photo_url, elo FROM users WHERE is_banned = 0 AND uid <> ? AND username LIKE ? COLLATE NOCASE ORDER BY username LIMIT 20", uid, "%" + q + "%");
+    // SQLite NOCASE не умеет корректно сравнивать кириллицу — фильтруем в JS.
+    const candidates = await all(db, "SELECT uid, username, photo_url, elo FROM users WHERE is_banned = 0 AND uid <> ? ORDER BY username LIMIT 2000", uid);
+    const needle = q.toLocaleLowerCase("ru-RU");
+    const found = candidates.filter(p => String(p.username || "").toLocaleLowerCase("ru-RU").includes(needle)).slice(0, 20);
     return response({ ok: true, users: found });
   }
 
