@@ -1157,6 +1157,8 @@ async function handle(request, env) {
   }
 
   if (path === "/api/clans/posts/delete" && method === "POST") {
+    await run(db,"CREATE TABLE IF NOT EXISTS feed_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT,post_type TEXT NOT NULL,post_id INTEGER NOT NULL,uid TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(post_type,post_id,uid))");
+    await run(db,"CREATE TABLE IF NOT EXISTS feed_comments (id INTEGER PRIMARY KEY AUTOINCREMENT,post_type TEXT NOT NULL,post_id INTEGER NOT NULL,uid TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const membership = await one(db, "SELECT clan_id,role FROM clan_members WHERE uid=?", uid);
     if (!membership) return error("Ты не состоишь в клане", 403);
     if (membership.role !== "owner") return error("Удалять публикации может только лидер клана", 403);
