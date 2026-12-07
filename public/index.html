@@ -571,15 +571,24 @@ img{max-width:100%;height:auto}
 
    <section class="page" id="page-clans">
      <h1>Кланы</h1>
+     <div class="clan-tabs" style="margin-bottom:14px"><button class="btn" id="showStandoffClansTab">Standoff 2</button><button class="btn secondary" id="showBrawlClansTab">Brawl Stars</button></div>
+     <div id="standoffClansPanel">
      <div class="clan-tabs"><button class="btn" id="showMyClanBtn">Мой клан</button><button class="btn secondary" id="showAllClansBtn">Все кланы</button></div>
      <div id="myClanPanel"><div id="myClan" class="empty card">Загрузка...</div></div>
      <div id="allClansPanel" class="hidden">
       <div class="card"><h2>Все кланы</h2><input id="clanSearch" placeholder="Название или тег клана"><div id="clanList" class="empty">Загрузка...</div></div>
       <div class="card" id="clanCreateCard"><h2>Создать клан</h2><p class="muted">Создать клан можно, только если ты не состоишь в другом клане.</p><input id="clanName" placeholder="Название клана"><textarea id="clanDescription" placeholder="Описание клана"></textarea><button class="btn" id="createClanBtn">Создать клан</button></div>
      </div>
-    </section>
-
-   <section class="page" id="page-friends">
+    </div>
+     <div id="brawlClansPanel" class="hidden">
+      <div class="clan-tabs"><button class="btn" id="brawlMyClanTab">Мой клан</button><button class="btn secondary" id="brawlAllClansTab">Все кланы</button></div>
+      <div id="brawlMyClanPanel"><div id="brawlMyClan" class="empty card">Загрузка...</div></div>
+      <div id="brawlAllClansPanel" class="hidden">
+       <div class="card"><h2>Кланы Brawl Stars</h2><input id="brawlClanSearch" placeholder="Название или тег клана"><div id="brawlClanList" class="empty">Загрузка...</div></div>
+       <div class="card" id="brawlClanCreateCard"><h2>Создать клан Brawl Stars</h2><p class="muted">Отдельные кланы Brawl Stars. До 30 игроков в каждом.</p><input id="brawlClanName" maxlength="32" placeholder="Название клана"><input id="brawlClanTag" maxlength="6" placeholder="Тег клана, например GP"><textarea id="brawlClanDescription" maxlength="500" placeholder="Описание клана"></textarea><button class="btn" id="createBrawlClanBtn">Создать клан</button></div>
+      </div>
+     </div>
+    </section><section class="page" id="page-friends">
     <h1>Друзья</h1>
     <div class="card">
      <h2>Добавить игрока</h2>
@@ -1318,6 +1327,28 @@ function openClanEditSheet(clan){
  document.querySelectorAll('input[name="clanGame"]').forEach(x=>x.checked=games.includes(x.value));const box=$("clanEditSocials");box.innerHTML="";(socials.length?socials:[""]).forEach(addClanSocialRow);
  document.body.append(modal);
 }
+let brawlClanTab="mine";
+function showBrawlClanTab(tab){brawlClanTab=tab;$("brawlMyClanPanel").classList.toggle("hidden",tab!=="mine");$("brawlAllClansPanel").classList.toggle("hidden",tab!=="all");$("brawlMyClanTab").classList.toggle("secondary",tab!=="mine");$("brawlAllClansTab").classList.toggle("secondary",tab!=="all")}
+function showClanGame(game){const brawl=game==="brawl";$("standoffClansPanel").classList.toggle("hidden",brawl);$("brawlClansPanel").classList.toggle("hidden",!brawl);$("showStandoffClansTab").classList.toggle("secondary",brawl);$("showBrawlClansTab").classList.toggle("secondary",!brawl);if(brawl)loadBrawlClans()}
+if($("showStandoffClansTab"))$("showStandoffClansTab").onclick=()=>showClanGame("standoff");
+if($("showBrawlClansTab"))$("showBrawlClansTab").onclick=()=>showClanGame("brawl");
+if($("brawlMyClanTab"))$("brawlMyClanTab").onclick=()=>showBrawlClanTab("mine");
+if($("brawlAllClansTab"))$("brawlAllClansTab").onclick=()=>showBrawlClanTab("all");
+async function loadBrawlClans(){
+ try{
+  const d=await api("/api/brawl/clans"),mine=d.mine,members=d.members||[];const create=$("brawlClanCreateCard");if(create)create.classList.toggle("hidden",!!mine);
+  if(mine){
+   $("brawlMyClan").className="";
+   $("brawlMyClan").innerHTML='<div class="card"><h2>'+esc(mine.name)+'</h2><div class="clan-tag">['+esc(mine.tag)+']</div><p>'+esc(mine.description||"")+'</p><div class="row" style="gap:8px;flex-wrap:wrap;margin:14px 0"><span class="pill">'+members.length+'/30 участников</span><span class="pill">'+(mine.role==="owner"?"Лидер":"Участник")+'</span></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn danger" id="leaveBrawlClanBtn">Покинуть клан</button>'+(mine.role==="owner"?'<button class="btn danger" id="dissolveBrawlClanBtn">Распустить клан</button>':"")+'</div><div class="card"><h3>Состав клана</h3>'+members.map(p=>'<div class="clan-member"><img src="'+esc(p.photo_url||"")+'" alt=""><div><b>'+esc(p.username||"Игрок")+'</b><div class="muted small">'+(p.role==="owner"?"Лидер":"Участник")+'</div></div></div>').join("")+'</div></div>';
+   $("leaveBrawlClanBtn").onclick=async()=>{if(!confirm(mine.role==="owner"&&members.length===1?"Покинуть клан и удалить его?":mine.role==="owner"?"Покинуть клан? Лидерство перейдёт другому участнику.":"Покинуть клан?"))return;try{await post("/api/brawl/clans/leave",{});toast("Ты покинул клан Brawl Stars");await loadBrawlClans()}catch(e){toast(e.message)}};
+   if($("dissolveBrawlClanBtn"))$("dissolveBrawlClanBtn").onclick=async()=>{if(!confirm("Распустить клан Brawl Stars? Это действие нельзя отменить."))return;try{await post("/api/brawl/clans/dissolve",{});toast("Клан распущен");await loadBrawlClans()}catch(e){toast(e.message)}};
+  }else{$("brawlMyClan").className="clan-empty-panel";$("brawlMyClan").innerHTML='<div style="font-size:42px">⭐</div><h2>Ты пока не состоишь в клане Brawl Stars</h2><p class="muted">Найди клан или создай свой. Кланы Brawl Stars не связаны с кланами Standoff 2.</p><button class="btn" id="browseBrawlClans">Найти клан</button>';$("browseBrawlClans").onclick=()=>showBrawlClanTab("all")}
+  $("brawlClanList").innerHTML=(d.clans||[]).map(c=>'<div class="item row space"><div><b>'+esc(c.name)+'</b><p class="muted small">['+esc(c.tag)+'] · '+esc(c.members)+'/30</p><p class="muted small">'+esc(c.description||"Клан Brawl Stars")+'</p></div><div class="row"><button class="btn smallbtn" data-brawl-join="'+Number(c.id)+'" '+(mine?"disabled":"")+'>Вступить</button></div></div>').join("")||"Кланов пока нет";
+  document.querySelectorAll("[data-brawl-join]").forEach(btn=>btn.onclick=async()=>{try{await post("/api/brawl/clans/join",{clan_id:Number(btn.dataset.brawlJoin)});toast("Ты вступил в клан Brawl Stars");showBrawlClanTab("mine");await loadBrawlClans()}catch(e){toast(e.message)}});
+  if($("brawlClanSearch"))$("brawlClanSearch").oninput=()=>document.querySelectorAll("#brawlClanList .item").forEach(el=>el.classList.toggle("hidden",!el.textContent.toLowerCase().includes($("brawlClanSearch").value.toLowerCase())));
+ }catch(e){$("brawlMyClan").textContent=e.message||"Не удалось загрузить кланы Brawl Stars"}
+}
+if($("createBrawlClanBtn"))$("createBrawlClanBtn").onclick=async()=>{try{await post("/api/brawl/clans",{name:$("brawlClanName").value,tag:$("brawlClanTag").value,description:$("brawlClanDescription").value});$("brawlClanName").value="";$("brawlClanTag").value="";$("brawlClanDescription").value="";toast("Клан Brawl Stars создан");showBrawlClanTab("mine");await loadBrawlClans()}catch(e){toast(e.message)}};
 async function loadClans(){
  try{
   const [a,m]=await Promise.all([api("/api/clans"),api("/api/clans/me")]);
