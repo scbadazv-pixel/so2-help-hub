@@ -1286,19 +1286,6 @@ async function loadRating(){
   renderRatingLists();
  }catch(e){toast(e.message)}
 }
-async function loadMainBrawlRating(){
- try{
-  const mode=$("mainBrawlRatingMode")?.value||"1v1";
-  const [stats,board]=await Promise.all([api("/api/ranked/stats?game=brawlstars&mode="+mode),api("/api/ranked/leaderboard?game=brawlstars&mode="+mode)]);
-  const u=stats.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;
-  setText("mainBrawlRatingElo",u.elo??500);setText("mainBrawlRatingWins",wins);setText("mainBrawlRatingLosses",losses);setText("mainBrawlRatingWinrate",played?Math.round(wins/played*100)+"%":"0%");
-  $("mainBrawlLeaderboard").innerHTML=(board.leaderboard||[]).map((p,i)=>'<div class="item rating-player-row"><div class="rating-player-info"><b class="rating-player-rank">'+(i+1)+'.</b><img class="avatar" src="'+esc(p.photo_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="rating-player-details"><b>'+esc(p.username||"Игрок")+'</b><p class="muted small">ELO: '+esc(p.elo??500)+' · '+esc(p.wins??0)+' побед</p></div></div></div>').join("")||"Пока нет игроков в рейтинге";
- }catch(e){toast(e.message)}
-}
-if($("showStandoffRatingGame"))$("showStandoffRatingGame").onclick=()=>{$("standoffRatingGamePanel").classList.remove("hidden");$("brawlRatingGamePanel").classList.add("hidden");$("showStandoffRatingGame").classList.remove("secondary");$("showBrawlRatingGame").classList.add("secondary");loadRating()};
-if($("showBrawlRatingGame"))$("showBrawlRatingGame").onclick=()=>{$("brawlRatingGamePanel").classList.remove("hidden");$("standoffRatingGamePanel").classList.add("hidden");$("showBrawlRatingGame").classList.remove("secondary");$("showStandoffRatingGame").classList.add("secondary");loadMainBrawlRating()};
-if($("mainBrawlRatingMode"))$("mainBrawlRatingMode").onchange=loadMainBrawlRating;
-if($("standoffRatingMode"))$("standoffRatingMode").onchange=loadRating;
 let homePlayerRanking=[],homeClanRanking=[],homePlayersExpanded=false,homeClansExpanded=false;
 function renderHomeRankings(){
  const players=homePlayersExpanded?homePlayerRanking:homePlayerRanking.slice(0,3);
