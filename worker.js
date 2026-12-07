@@ -714,6 +714,7 @@ async function handle(request, env) {
     if(active) return response({ok:true,status:"matched",mode,match:active});
     await run(db,"DELETE FROM match_queue WHERE uid=?",uid);
     await run(db,"INSERT INTO match_queue(uid,mode) VALUES(?,?)",uid,mode);
+    await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
     const needed=mode==="1v1"?2:4;
     const waiting=await all(db,"SELECT uid FROM match_queue WHERE mode=? ORDER BY created_at ASC,uid ASC LIMIT ?",mode,needed);
     if(waiting.length>=needed){
@@ -753,8 +754,18 @@ async function handle(request, env) {
     const searching=await one(db,"SELECT COUNT(*) AS count FROM match_queue WHERE mode=?",mode);
     const mine=await one(db,"SELECT mode FROM match_queue WHERE uid=?",uid);
     const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
-    const players=match?await all(db,"SELECT mp.uid,mp.team,u.username,u.photo_url FROM match_players mp JOIN users u ON u.uid=mp.uid WHERE mp.match_id=? ORDER BY mp.team,mp.uid",match.id):[];
+    await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
+    const players=match?await all(db,"SELECT mp.uid,mp.team,u.username,u.photo_url,d.game_id FROM match_players mp JOIN users u ON u.uid=mp.uid LEFT JOIN ranked_match_external_details d ON d.game='standoff2' AND d.match_id=mp.match_id AND d.uid=mp.uid WHERE mp.match_id=? ORDER BY mp.team,mp.uid",match.id):[];
     return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode,match:match?{...match,players}:null});
+  }
+  if(path==="/api/matches/details"&&method==="POST"){
+    await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
+    const data=await body(request),matchId=Number(data.match_id),gameId=String(data.game_id||"").trim().slice(0,80);
+    if(!Number.isInteger(matchId)||matchId<1||!gameId)return error("Укажи свой игровой ID Standoff 2");
+    const member=await one(db,"SELECT uid FROM match_players WHERE match_id=? AND uid=?",matchId,uid);
+    if(!member)return error("Ты не участник этого матча",403);
+    await run(db,"INSERT INTO ranked_match_external_details(game,match_id,uid,game_id) VALUES('standoff2',?,?,?) ON CONFLICT(game,match_id,uid) DO UPDATE SET game_id=excluded.game_id,updated_at=CURRENT_TIMESTAMP",matchId,uid,gameId);
+    return response({ok:true});
   }
   if(path==="/api/matches/finish"&&method==="POST"){
     const data=await body(request),matchId=Number(data.match_id);
@@ -805,6 +816,7 @@ async function handle(request, env) {
       if(active)return response({ok:true,status:"matched",mode,match:active});
       await run(db,"DELETE FROM brawl_match_queue WHERE uid=?",uid);
       await run(db,"INSERT INTO brawl_match_queue(uid,mode) VALUES(?,?)",uid,mode);
+      await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
       const needed=mode==="1v1"?2:4;
       const waiting=await all(db,"SELECT uid FROM brawl_match_queue WHERE mode=? ORDER BY created_at ASC,uid ASC LIMIT ?",mode,needed);
       if(waiting.length>=needed){
@@ -813,6 +825,7 @@ async function handle(request, env) {
         const matchId=Number(created.meta?.last_row_id||0);
         if(matchId){
           for(let i=0;i<chosen.length;i++)await run(db,"INSERT OR IGNORE INTO brawl_match_players(match_id,uid,team) VALUES(?,?,?)",matchId,chosen[i].uid,mode==="1v1"?(i+1):(i<2?1:2));
+          await run(db,"INSERT OR IGNORE INTO ranked_match_external_details(game,match_id,uid) VALUES('brawlstars',?,?)",matchId,chosen[0].uid);
           for(const p of chosen)await run(db,"DELETE FROM brawl_match_queue WHERE uid=?",p.uid);
         }
       }
@@ -829,8 +842,19 @@ async function handle(request, env) {
       const searching=await one(db,"SELECT COUNT(*) AS count FROM brawl_match_queue WHERE mode=?",mode);
       const mine=await one(db,"SELECT mode FROM brawl_match_queue WHERE uid=?",uid);
       const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
+      await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
       const players=match?await all(db,"SELECT p.uid,p.team,u.username,u.photo_url FROM brawl_match_players p JOIN users u ON u.uid=p.uid WHERE p.match_id=? ORDER BY p.team,p.uid",match.id):[];
-      return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode,match:match?{...match,players}:null});
+      const room=match?await one(db,"SELECT uid AS room_owner_uid,room_id FROM ranked_match_external_details WHERE game='brawlstars' AND match_id=? ORDER BY uid LIMIT 1",match.id):null;
+      return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode,match:match?{...match,players,room_owner_uid:room?.room_owner_uid||null,room_id:room?.room_id||null}:null});
+    }
+    if(path==="/api/brawl/matches/details"&&method==="POST"){
+      await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
+      const data=await body(request),matchId=Number(data.match_id),roomId=String(data.room_id||"").trim().slice(0,100);
+      if(!Number.isInteger(matchId)||matchId<1||!roomId)return error("Укажи ID комнаты Brawl Stars");
+      const owner=await one(db,"SELECT uid FROM ranked_match_external_details WHERE game='brawlstars' AND match_id=? AND uid=?",matchId,uid);
+      if(!owner)return error("Только создатель матча может указать ID комнаты",403);
+      await run(db,"UPDATE ranked_match_external_details SET room_id=?,updated_at=CURRENT_TIMESTAMP WHERE game='brawlstars' AND match_id=? AND uid=?",roomId,matchId,uid);
+      return response({ok:true});
     }
     if(path==="/api/brawl/matches/finish"&&method==="POST"){
       const data=await body(request),matchId=Number(data.match_id);
