@@ -969,8 +969,8 @@ async function handle(request, env) {
       if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
       const existing=await one(db,"SELECT clan_id FROM brawl_clan_members WHERE uid=?",uid);
       if(existing)return error("Ты уже состоишь в клане Brawl Stars");
-      const duplicate=await one(db,"SELECT id FROM brawl_clans WHERE lower(name)=lower(?) OR tag=?",name,tag);
-      if(duplicate)return error("Клан с таким названием или тегом уже существует");
+      const duplicate=await one(db,"SELECT id FROM brawl_clans WHERE lower(name)=lower(?) OR tag=? UNION ALL SELECT id FROM clans WHERE lower(name)=lower(?) OR tag=? LIMIT 1",name,tag,name,tag);
+      if(duplicate)return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars");
       const created=await run(db,"INSERT INTO brawl_clans(name,tag,description,owner_uid) VALUES(?,?,?,?)",name,tag,description,uid);
       const id=Number(created.meta?.last_row_id||0);
       await run(db,"INSERT INTO brawl_clan_members(clan_id,uid,role) VALUES(?,?,'owner')",id,uid);
@@ -1066,8 +1066,8 @@ async function handle(request, env) {
     const tag = String(data.tag || "").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
     const description = String(data.description || "").trim().slice(0,1000);
     if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
-    const duplicate=await one(db,"SELECT id FROM clans WHERE tag=?",tag);
-    if(duplicate)return error("Этот тег уже занят другим кланом");
+    const duplicate=await one(db,"SELECT id FROM clans WHERE lower(name)=lower(?) OR tag=? UNION ALL SELECT id FROM brawl_clans WHERE lower(name)=lower(?) OR tag=? LIMIT 1",name,tag,name,tag);
+    if(duplicate)return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars");
     const existing = await one(db, "SELECT clan_id FROM clan_members WHERE uid = ?", uid);
     if (existing) return error("Ты уже состоишь в клане. Сначала покинь его.");
 
