@@ -2397,20 +2397,33 @@ async function loadAdmin(){
   document.querySelectorAll("[data-media-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Удалить эту публикацию?"))return;try{await post("/api/admin/media/submissions/delete",{id:Number(b.dataset.mediaDelete)});toast("Публикация удалена");loadAdmin()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-media-review]").forEach(b=>b.onclick=async()=>{const id=Number(b.dataset.mediaReview),decision=b.dataset.mediaDecision,reward=decision==="approved"?Number($("mediaReward-"+id).value):0;try{await post("/api/admin/media/submissions/review",{id,decision,reward,reason:decision==="rejected"?"Не соответствует правилам":""});toast("Проверка сохранена");loadAdmin()}catch(e){toast(e.message)}});
 
-  $("adminSubmissions").innerHTML=(s.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p><span class="pill">${x.status==="pending"?"Ожидает проверки":x.status==="approved"?"Одобрено":"Отклонено"}</span>${x.proof_url?(x.proof_url.startsWith("data:image/")?`<img src="${x.proof_url}" alt="Доказательство" style="display:block;max-width:100%;max-height:320px;border-radius:12px;margin:8px 0">`:x.proof_url.startsWith("data:video/")?`<video src="${x.proof_url}" controls playsinline style="display:block;width:100%;max-height:320px;border-radius:12px;margin:8px 0"></video>`:`<p><a href="${esc(x.proof_url)}" target="_blank" rel="noopener">Открыть старое доказательство</a></p>`):""}${x.status==="pending"?`<button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button>`:x.admin_reason?`<p class="muted">Комментарий: ${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Нет заданий на проверке";
+  renderAdminBattlepassSubmissions(s.submissions||[]);
   $("adminNewsList").innerHTML=(n.news||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.active?"Опубликована":"Снята"}</span><div class="row" style="gap:8px;margin-top:8px"><button class="btn danger" data-hide-news="${esc(x.id)}" ${x.active?"":"disabled"}>Снять с публикации</button><button class="btn danger" data-delete-news="${esc(x.id)}">Удалить навсегда</button></div></div>`).join("")||"Новостей пока нет";
   document.querySelectorAll("[data-hide-news]").forEach(b=>b.onclick=async()=>{if(!confirm("Снять новость с публикации?"))return;try{await post("/api/admin/news/deactivate",{id:b.dataset.hideNews});toast("Новость снята с публикации");loadAdmin();loadNews()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-delete-news]").forEach(b=>b.onclick=async()=>{if(!confirm("Удалить эту новость навсегда? Восстановить её будет нельзя."))return;try{await post("/api/admin/news/delete",{id:b.dataset.deleteNews});toast("Новость удалена");loadAdmin();loadNews()}catch(e){toast(e.message)}});
   $("adminTasksList").innerHTML=(t.tasks||[]).map(x=>`<div class="item"><b>${esc(x.title)}</b> <span class="pill">${x.track==="premium"?"Премиум":"Бесплатное"}</span> <span class="pill">${x.active?"Активно":"Отменено"}</span><p class="muted small">Награда: ${esc(x.reward)} GC-коинов</p><button class="btn danger" data-cancel-task="${esc(x.id)}" ${x.active?"":"disabled"}>Отменить задание</button></div>`).join("")||"Заданий пока нет";
   document.querySelectorAll("[data-cancel-task]").forEach(b=>b.onclick=async()=>{if(!confirm("Отменить задание Battle Pass?"))return;try{await post("/api/admin/battlepass/tasks/deactivate",{id:b.dataset.cancelTask});toast("Задание отменено");loadAdmin()}catch(e){toast(e.message)}});
-  document.querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{
-   const decision=b.dataset.decision;
-   const reason=decision==="rejected"?(prompt("Укажи причину отклонения задания:")||"Задание не соответствует требованиям"):"";
-   try{await post("/api/admin/battlepass/submissions",{id:b.dataset.review,decision,reason});toast(decision==="rejected"?"Задание отклонено, игроку отправлено уведомление":"Задание одобрено, игроку отправлено уведомление");loadAdmin()}
-   catch(e){toast(e.message)}
-  });
+
  }catch(e){toast(e.message)}
 }
+function renderAdminBattlepassSubmissions(items){
+ $("adminSubmissions").innerHTML=(items||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p><span class="pill">${x.status==="pending"?"Ожидает проверки":x.status==="approved"?"Одобрено":"Отклонено"}</span>${x.proof_url?(x.proof_url.startsWith("data:image/")?`<img src="${x.proof_url}" alt="Доказательство" style="display:block;max-width:100%;max-height:320px;border-radius:12px;margin:8px 0">`:x.proof_url.startsWith("data:video/")?`<video src="${x.proof_url}" controls playsinline style="display:block;width:100%;max-height:320px;border-radius:12px;margin:8px 0"></video>`:`<p><a href="${esc(x.proof_url)}" target="_blank" rel="noopener">Открыть старое доказательство</a></p>`):""}${x.status==="pending"?`<button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button>`:x.admin_reason?`<p class="muted">Комментарий: ${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Нет заданий на проверке";
+ document.querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{
+  const decision=b.dataset.decision;
+  const reason=decision==="rejected"?(prompt("Укажи причину отклонения задания:")||"Задание не соответствует требованиям"):"";
+  try{await post("/api/admin/battlepass/submissions",{id:b.dataset.review,decision,reason});toast(decision==="rejected"?"Задание отклонено, игроку отправлено уведомление":"Задание одобрено, игроку отправлено уведомление");loadAdmin();}
+  catch(e){toast(e.message);}
+ });
+}
+let adminSubmissionRefreshBusy=false;
+setInterval(async()=>{
+ const page=$("page-admin");
+ if(!me?.isAdmin||!page||!page.classList.contains("active")||adminSubmissionRefreshBusy||document.hidden)return;
+ adminSubmissionRefreshBusy=true;
+ try{const data=await api("/api/admin/battlepass/submissions");renderAdminBattlepassSubmissions(data.submissions||[]);}
+ catch(e){/* Не очищаем уже показанные заявки при временной ошибке сети. */}
+ finally{adminSubmissionRefreshBusy=false;}
+},3000);
 function renderAdminMediaPartners(){
  const q=($("adminMediaPartnerSearch")?.value||"").trim().toLowerCase();
  const partners=window.adminMediaPartnerData||[];
