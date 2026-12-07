@@ -726,7 +726,7 @@ async function handle(request, env) {
         for(const p of chosen) await run(db,"DELETE FROM match_queue WHERE uid=?",p.uid);
       }
     }
-    const match=mine?null:await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
+    const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
     return response({ok:true,status:match?"matched":"searching",mode,match:match||null});
   }
 
@@ -852,7 +852,7 @@ async function handle(request, env) {
           for(const p of chosen)await run(db,"DELETE FROM brawl_match_queue WHERE uid=?",p.uid);
         }
       }
-      const match=mine?null:await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
+      const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
       return response({ok:true,status:match?"matched":"searching",mode,match:match||null});
     }
     if(path==="/api/brawl/matches/leave"&&method==="POST"){
