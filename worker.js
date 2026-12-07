@@ -159,8 +159,9 @@ async function requireUser(request, env) {
   }
 
   if (user.is_banned) {
+    const reason = String(user.ban_reason || "").trim() || "Причина не указана администрацией";
     return {
-      response: error(user.ban_reason || "Аккаунт заблокирован", 403)
+      response: error("Ваш аккаунт GhostPlay заблокирован. Причина: " + reason, 403)
     };
   }
 
