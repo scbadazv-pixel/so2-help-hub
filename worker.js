@@ -772,9 +772,24 @@ async function handle(request, env) {
     if(!Number.isInteger(matchId)||matchId<1)return error("Матч не найден");
     const member=await one(db,"SELECT uid FROM match_players WHERE match_id=? AND uid=?",matchId,uid);
     if(!member)return error("Ты не участник этого матча",403);
-    const changed=await run(db,"UPDATE matches SET status='completed' WHERE id=? AND status='waiting'",matchId);
-    if(!changed.meta?.changes){const current=await one(db,"SELECT status FROM matches WHERE id=?",matchId);if(current?.status!=="completed")return error("Матч нельзя завершить");}
-    return response({ok:true,status:"completed"});
+    const match=await one(db,"SELECT id,status FROM matches WHERE id=?",matchId);
+    if(!match||!["waiting","completed"].includes(match.status))return error("Матч уже неактивен");
+    if(match.status==="completed")return response({ok:true,status:"completed"});
+    await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_state(game TEXT NOT NULL,match_id INTEGER NOT NULL,started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id))");
+    await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_confirmations(game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))");
+    await run(db,"INSERT OR IGNORE INTO ranked_match_finish_state(game,match_id) VALUES('standoff2',?)",matchId);
+    const timer=await one(db,"SELECT started_at,CAST(MAX(0,600-(strftime('%s','now')-strftime('%s',started_at))) AS INTEGER) AS seconds_left FROM ranked_match_finish_state WHERE game='standoff2' AND match_id=?",matchId);
+    if(Number(timer?.seconds_left||0)<=0){
+      await run(db,"UPDATE matches SET status='void' WHERE id=? AND status='waiting'",matchId);
+      return response({ok:true,status:"void",message:"Время подтверждения истекло. Матч не состоялся."});
+    }
+    await run(db,"INSERT OR IGNORE INTO ranked_match_finish_confirmations(game,match_id,uid) VALUES('standoff2',?,?)",matchId,uid);
+    const counts=await one(db,"SELECT (SELECT COUNT(*) FROM match_players WHERE match_id=?) AS total,(SELECT COUNT(*) FROM ranked_match_finish_confirmations WHERE game='standoff2' AND match_id=?) AS confirmed",matchId,matchId);
+    if(Number(counts?.total||0)>0&&Number(counts.confirmed||0)>=Number(counts.total||0)){
+      await run(db,"UPDATE matches SET status='completed' WHERE id=? AND status='waiting'",matchId);
+      return response({ok:true,status:"completed",confirmed:Number(counts.confirmed),total:Number(counts.total)});
+    }
+    return response({ok:true,status:"finishing",confirmed:Number(counts?.confirmed||0),total:Number(counts?.total||0),seconds_left:Number(timer.seconds_left)});
   }
 
 
@@ -861,9 +876,24 @@ async function handle(request, env) {
       if(!Number.isInteger(matchId)||matchId<1)return error("Матч не найден");
       const member=await one(db,"SELECT uid FROM brawl_match_players WHERE match_id=? AND uid=?",matchId,uid);
       if(!member)return error("Ты не участник этого матча",403);
-      const changed=await run(db,"UPDATE brawl_matches SET status='completed' WHERE id=? AND status='waiting'",matchId);
-      if(!changed.meta?.changes){const current=await one(db,"SELECT status FROM brawl_matches WHERE id=?",matchId);if(current?.status!=="completed")return error("Матч нельзя завершить");}
-      return response({ok:true,status:"completed"});
+      const match=await one(db,"SELECT id,status FROM brawl_matches WHERE id=?",matchId);
+      if(!match||!["waiting","completed"].includes(match.status))return error("Матч уже неактивен");
+      if(match.status==="completed")return response({ok:true,status:"completed"});
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_state(game TEXT NOT NULL,match_id INTEGER NOT NULL,started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id))");
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_confirmations(game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))");
+      await run(db,"INSERT OR IGNORE INTO ranked_match_finish_state(game,match_id) VALUES('brawlstars',?)",matchId);
+      const timer=await one(db,"SELECT started_at,CAST(MAX(0,600-(strftime('%s','now')-strftime('%s',started_at))) AS INTEGER) AS seconds_left FROM ranked_match_finish_state WHERE game='brawlstars' AND match_id=?",matchId);
+      if(Number(timer?.seconds_left||0)<=0){
+        await run(db,"UPDATE brawl_matches SET status='void' WHERE id=? AND status='waiting'",matchId);
+        return response({ok:true,status:"void",message:"Время подтверждения истекло. Матч не состоялся."});
+      }
+      await run(db,"INSERT OR IGNORE INTO ranked_match_finish_confirmations(game,match_id,uid) VALUES('brawlstars',?,?)",matchId,uid);
+      const counts=await one(db,"SELECT (SELECT COUNT(*) FROM brawl_match_players WHERE match_id=?) AS total,(SELECT COUNT(*) FROM ranked_match_finish_confirmations WHERE game='brawlstars' AND match_id=?) AS confirmed",matchId,matchId);
+      if(Number(counts?.total||0)>0&&Number(counts.confirmed||0)>=Number(counts.total||0)){
+        await run(db,"UPDATE brawl_matches SET status='completed' WHERE id=? AND status='waiting'",matchId);
+        return response({ok:true,status:"completed",confirmed:Number(counts.confirmed),total:Number(counts.total)});
+      }
+      return response({ok:true,status:"finishing",confirmed:Number(counts?.confirmed||0),total:Number(counts?.total||0),seconds_left:Number(timer.seconds_left)});
     }
     if(path==="/api/brawl/matches/history"&&method==="GET"){
       const scope=url.searchParams.get("scope")==="all"?"all":"mine";
