@@ -400,6 +400,10 @@ body, body *{font-family:var(--gp-font,-apple-system,BlinkMacSystemFont,"Segoe U
 }
 
 .comment-reactable{position:relative;touch-action:pan-y}.comment-reaction-picker{display:flex;gap:8px;align-items:center;position:absolute;z-index:30;left:8px;bottom:calc(100% - 4px);padding:7px 10px;background:var(--panel);border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 26px #0005}.comment-reaction-picker button{border:0;background:transparent;font-size:23px;padding:2px;cursor:pointer}.comment-reaction-summary{display:flex;gap:6px;margin-top:5px}.comment-reaction-summary span{font-size:12px;padding:2px 7px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}.comment-reaction-summary .mine{border-color:var(--accent)}.reaction-picker-open{z-index:5}
+
+/* GhostPlay voice rooms */
+.voice-main-card h2{margin:0 0 5px}.voice-create-row{display:flex;gap:10px;align-items:center;margin:14px 0}.voice-create-row input{margin:0;min-width:0}.voice-create-row button{white-space:nowrap}.voice-room-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin:9px 0}.voice-room-item .voice-room-info{min-width:0}.voice-room-item b{display:block;overflow-wrap:anywhere}.voice-room-item small{color:var(--muted)}.voice-participants{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin:16px 0}.voice-participant{display:flex;align-items:center;gap:9px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;min-width:0}.voice-participant .avatar{width:32px;height:32px;flex:0 0 32px}.voice-participant b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-controls{display:flex;flex-wrap:wrap;gap:9px}.voice-mini{position:fixed;right:14px;bottom:84px;z-index:24;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);padding:9px 11px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px #0009}.voice-mini span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-mini button{padding:7px 9px;border-radius:8px;background:var(--panel2);color:var(--text);white-space:nowrap}.voice-mini button:last-child{background:#7f1d1d}@media(max-width:520px){.voice-create-row{flex-direction:column;align-items:stretch}.voice-create-row button{width:100%}.voice-room-item{align-items:flex-start}.voice-room-item .btn{padding:9px 11px}.voice-controls>*{flex:1 1 100%}.voice-mini{right:8px;bottom:78px;left:8px;justify-content:space-between}.voice-mini span{flex:1}}
+
 </style>
 <style>
 .wallet-main-card{padding:22px}.wallet-balance-line{display:flex;align-items:baseline;gap:9px}.wallet-balance-line strong{font-size:38px}.wallet-balance-line span{color:var(--muted)}.wallet-ruble-value{font-size:20px;margin:6px 0 17px}.wallet-ruble-value b{font-size:25px}.wallet-withdraw-open{width:100%;margin-top:5px}.wallet-modal{position:fixed;inset:0;z-index:10020;background:#050610c9;display:flex;align-items:center;justify-content:center;padding:14px}.wallet-modal.hidden{display:none}.wallet-modal-sheet{width:min(100%,480px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px #0008}.wallet-modal-sheet h2{margin:0}.wallet-modal-close{width:36px;height:36px;border-radius:10px;font-size:25px;background:var(--panel2);color:var(--text)}.wallet-payout-preview{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin:9px 0 14px}.wallet-payout-preview strong{font-size:21px}.wallet-modal-sheet label{display:block;font-weight:700;margin:12px 0 5px}.wallet-modal-sheet input,.wallet-modal-sheet select{margin:0}.wallet-modal-sheet .btn{width:100%;margin-top:14px}
@@ -936,7 +940,20 @@ img{max-width:100%;height:auto}
       <div id="directChatPanel" class="hidden chat-message-area"><h3 id="chatTitle">Выбери собеседника</h3><div id="chatBox" class="chat-scroll"></div><form id="messageForm" class="chat-compose"><input id="messageText" placeholder="Напишите сообщение..." required><button class="btn">Отправить</button></form></div>
      </div>
     </div>
-    <div id="chatTab-voice" class="card hidden"><h2>🎙 Голосовые комнаты</h2><p class="muted">Голосовой чат скоро появится. Здесь можно будет подключаться к голосовым комнатам и общаться с командой.</p></div>
+    <div id="chatTab-voice" class="hidden">
+     <div class="card voice-main-card">
+      <div class="row space"><div><h2>🎙 Голосовые комнаты</h2><p class="muted small">Общайся с командой в реальном времени · до 8 игроков</p></div><span class="pill" id="voiceConnectionStatus">Не подключён</span></div>
+      <div class="voice-create-row"><input id="voiceRoomName" maxlength="40" placeholder="Название комнаты"><button class="btn" id="voiceCreateRoomBtn" type="button">＋ Создать комнату</button></div>
+      <div id="voiceRoomsList" class="voice-rooms-list"><div class="empty">Загрузка комнат...</div></div>
+     </div>
+     <div class="card hidden" id="voiceActiveRoom">
+      <div class="row space"><div><div class="muted small">ТЫ В КОМНАТЕ</div><h2 id="voiceActiveRoomName">Голосовая комната</h2><div class="muted small">Код: <b id="voiceActiveRoomCode"></b></div></div><span class="pill" id="voiceMemberCount">1 / 8</span></div>
+      <div id="voiceParticipants" class="voice-participants"></div>
+      <div class="voice-controls"><button class="btn" id="voiceMuteBtn" type="button">🎙 Выключить микрофон</button><button class="btn secondary" id="voiceCopyCodeBtn" type="button">Копировать код</button><button class="btn danger" id="voiceLeaveBtn" type="button">Выйти</button></div>
+      <p class="muted small" id="voiceRoomHint">Разреши доступ к микрофону, когда браузер спросит.</p>
+     </div>
+     <div class="voice-mini hidden" id="voiceMini"><span>🎙 <b id="voiceMiniName">Войс</b></span><button type="button" id="voiceMiniMute">Микрофон</button><button type="button" id="voiceMiniLeave">Выйти</button></div>
+    </div>
     <div id="chatTab-feed" class="hidden"><div class="card community-compose"><h2>◉ Лента GhostPlay</h2><textarea id="communityPostText" maxlength="2000" placeholder="Что нового? Поделись с игроками..."></textarea><button class="btn" id="communityPostBtn">Опубликовать</button></div><div id="communityFeedList"><div class="empty">Загрузка ленты...</div></div></div>
    </section>
 
@@ -1116,8 +1133,11 @@ img{max-width:100%;height:auto}
      <div class="settings-coming">🔐 Вход сейчас выполняется через Google. Смена почты и установка пароля требуют отдельного подключения к авторизации.</div>
     </div>
     <div class="settings-panel card hidden" id="settingsPanel-voice">
-     <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Войс</h2><p class="muted">Микрофон и окно поверх игры</p></div></div>
-     <div class="settings-coming">🎙️ Голосовой чат, выбор микрофона и режим окна поверх игры пока не подключены.</div>
+     <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Войс</h2><p class="muted">Настройки микрофона</p></div></div>
+     <label for="voiceMicSelect">Микрофон</label><select id="voiceMicSelect"><option value="">Микрофон по умолчанию</option></select>
+     <button class="btn secondary" type="button" id="voiceTestMicBtn">Проверить микрофон</button>
+     <p class="muted small" id="voiceMicStatus">При первом подключении браузер запросит доступ к микрофону.</p>
+     <div class="settings-coming">Мини-панель войса остаётся доступной внутри GhostPlay при переходе по разделам. Браузер не может закрепить её поверх других приложений или игры.</div>
     </div>
     <div class="settings-panel card hidden" id="settingsPanel-about">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>О приложении</h2><p class="muted">Помощь, документы и ссылки</p></div></div>
@@ -2518,6 +2538,129 @@ if($("createTaskBtn"))$("createTaskBtn").onclick=async()=>{
  }
  catch(e){toast(e.message)}
 };
+
+/* WebRTC multi-user voice rooms */
+let voiceRoomId="",voiceRoomName="",voiceLocalStream=null,voiceMuted=false,voicePollTimer=null,voiceRoomRefreshTimer=null,voicePollBusy=false;
+const voicePeers=new Map(),voicePendingIce=new Map(),voiceAudioElements=new Map();
+const voiceRtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+function voiceStatus(message){const el=$("voiceConnectionStatus");if(el)el.textContent=message}
+async function voiceLoadDevices(){
+ const select=$("voiceMicSelect");if(!select)return;
+ try{const devices=await navigator.mediaDevices.enumerateDevices(),mics=devices.filter(x=>x.kind==="audioinput"),chosen=select.value;
+  select.innerHTML='<option value="">Микрофон по умолчанию</option>'+mics.map((d,i)=>'<option value="'+esc(d.deviceId)+'">'+esc(d.label||("Микрофон "+(i+1)))+'</option>').join("");
+  if(chosen&&mics.some(x=>x.deviceId===chosen))select.value=chosen;
+ }catch(e){if($("voiceMicStatus"))$("voiceMicStatus").textContent="Не удалось получить список микрофонов."}
+}
+async function voiceGetStream(){
+ const device=$("voiceMicSelect")?.value||"";
+ return navigator.mediaDevices.getUserMedia({audio:device?{deviceId:{exact:device},echoCancellation:true,noiseSuppression:true,autoGainControl:true}:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
+}
+async function voiceTestMic(){
+ const status=$("voiceMicStatus");try{if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не поддерживает микрофон");
+  const stream=await voiceGetStream();stream.getTracks().forEach(t=>t.stop());if(status)status.textContent="Микрофон доступен. Можно подключаться к комнате.";toast("Микрофон работает");await voiceLoadDevices();
+ }catch(e){if(status)status.textContent=e.name==="NotAllowedError"?"Разреши доступ к микрофону в настройках браузера.":e.message;toast("Не удалось включить микрофон: "+e.message)}
+}
+if($("voiceTestMicBtn"))$("voiceTestMicBtn").onclick=voiceTestMic;
+if($("voiceMicSelect"))$("voiceMicSelect").onchange=()=>{if(voiceRoomId)toast("Чтобы сменить микрофон, выйди и подключись к комнате заново.");};
+function voiceRenderRooms(rooms){
+ const box=$("voiceRoomsList");if(!box)return;
+ box.innerHTML=(rooms||[]).map(r=>'<div class="voice-room-item"><div class="voice-room-info"><b>🎙 '+esc(r.name)+'</b><small>Код: '+esc(r.id)+' · '+Number(r.members||0)+'/8 игроков</small></div><button class="btn" type="button" data-voice-join="'+esc(r.id)+'" '+(Number(r.members)>=8&&!voiceRoomId?'disabled':'')+'>Подключиться</button></div>').join("")||'<div class="empty">Пока нет активных комнат. Создай первую!</div>';
+ box.querySelectorAll("[data-voice-join]").forEach(b=>b.onclick=()=>voiceJoin(b.dataset.voiceJoin));
+}
+async function voiceLoadRooms(){
+ try{const d=await api("/api/voice/rooms");voiceRenderRooms(d.rooms||[])}catch(e){if($("voiceRoomsList"))$("voiceRoomsList").textContent=e.message}
+}
+if($("voiceCreateRoomBtn"))$("voiceCreateRoomBtn").onclick=async()=>{
+ const name=$("voiceRoomName").value.trim();if(!name){toast("Введи название комнаты");return}
+ try{const d=await post("/api/voice/rooms",{name});$("voiceRoomName").value="";await voiceLoadRooms();await voiceJoin(d.id)}catch(e){toast(e.message)}
+};
+async function voiceSignal(to,payload){if(!voiceRoomId)return;try{await post("/api/voice/signal",{room_id:voiceRoomId,to,payload})}catch(e){console.warn("Voice signal:",e.message)}}
+function voiceGetPeer(uid){
+ if(voicePeers.has(uid))return voicePeers.get(uid);
+ const pc=new RTCPeerConnection(voiceRtcConfig);voicePeers.set(uid,pc);
+ voiceLocalStream?.getAudioTracks().forEach(track=>pc.addTrack(track,voiceLocalStream));
+ pc.onicecandidate=e=>{if(e.candidate)voiceSignal(uid,{type:"ice",candidate:e.candidate.toJSON()})};
+ pc.ontrack=e=>{
+  let audio=voiceAudioElements.get(uid);if(!audio){audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.dataset.voiceUid=uid;document.body.appendChild(audio);voiceAudioElements.set(uid,audio)}
+  audio.srcObject=e.streams[0];audio.play().catch(()=>toast("Нажми на страницу, чтобы разрешить звук"));
+ };
+ pc.onconnectionstatechange=()=>{if(["failed","closed"].includes(pc.connectionState))voiceRemovePeer(uid)};
+ return pc;
+}
+async function voiceRemovePeer(uid){
+ const pc=voicePeers.get(uid);if(pc){pc.ontrack=null;pc.close();voicePeers.delete(uid)}
+ const audio=voiceAudioElements.get(uid);if(audio){audio.srcObject=null;audio.remove();voiceAudioElements.delete(uid)}
+ voicePendingIce.delete(uid);
+}
+async function voiceDrainIce(uid,pc){
+ const pending=voicePendingIce.get(uid)||[];voicePendingIce.delete(uid);
+ for(const candidate of pending){try{await pc.addIceCandidate(candidate)}catch(e){console.warn("ICE:",e)}}
+}
+async function voiceHandleSignal(signal){
+ const uid=signal.from;if(!uid)return;
+ if(signal.type==="offer"){
+  const pc=voiceGetPeer(uid);await pc.setRemoteDescription(new RTCSessionDescription(signal.description));await voiceDrainIce(uid,pc);
+  const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await voiceSignal(uid,{type:"answer",description:pc.localDescription.toJSON()});
+ }else if(signal.type==="answer"){
+  const pc=voicePeers.get(uid);if(pc&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(signal.description));await voiceDrainIce(uid,pc)}
+ }else if(signal.type==="ice"){
+  const pc=voiceGetPeer(uid),candidate=new RTCIceCandidate(signal.candidate);
+  if(pc.remoteDescription){try{await pc.addIceCandidate(candidate)}catch(e){console.warn("ICE:",e)}}else{const list=voicePendingIce.get(uid)||[];list.push(candidate);voicePendingIce.set(uid,list)}
+ }
+}
+function voiceRenderMembers(members){
+ const box=$("voiceParticipants");if(!box)return;
+ box.innerHTML=(members||[]).map(m=>'<div class="voice-participant">'+(m.photo_url?'<img class="avatar" src="'+esc(m.photo_url)+'" alt="">':'<div class="avatar" style="display:grid;place-items:center">👤</div>')+'<b>'+esc(m.username||"Игрок")+(m.uid===profile()?.uid?' (ты)':'')+'</b></div>').join("");
+ if($("voiceMemberCount"))$("voiceMemberCount").textContent=(members||[]).length+" / 8";
+}
+async function voicePoll(){
+ if(!voiceRoomId||voicePollBusy)return;voicePollBusy=true;
+ try{const d=await api("/api/voice/poll?room_id="+encodeURIComponent(voiceRoomId));
+  for(const signal of d.signals||[]){try{await voiceHandleSignal(signal)}catch(e){console.warn("Voice negotiation:",e)}}
+  const alive=new Set((d.members||[]).map(x=>x.uid));for(const uid of [...voicePeers.keys()])if(!alive.has(uid))voiceRemovePeer(uid);
+  voiceRenderMembers(d.members||[]);
+ }catch(e){if(voiceRoomId){$("voiceRoomHint").textContent=e.message;voiceStatus("Связь потеряна")}}
+ finally{voicePollBusy=false}
+}
+async function voiceJoin(id){
+ if(voiceRoomId){toast("Сначала выйди из текущей комнаты");return}
+ if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){toast("Этот браузер не поддерживает голосовой чат");return}
+ try{
+  voiceStatus("Запрашиваем микрофон…");voiceLocalStream=await voiceGetStream();
+  const d=await post("/api/voice/join",{room_id:id});voiceRoomId=id;voiceRoomName=d.room.name;voiceMuted=false;
+  $("voiceActiveRoom").classList.remove("hidden");$("voiceActiveRoomName").textContent=voiceRoomName;$("voiceActiveRoomCode").textContent=id;
+  $("voiceRoomHint").textContent="Ты подключён. Не закрывай вкладку, пока общаешься.";
+  $("voiceMuteBtn").textContent="🎙 Выключить микрофон";$("voiceMini").classList.remove("hidden");$("voiceMiniName").textContent=voiceRoomName;
+  voiceStatus("В комнате");voiceRenderMembers([{uid:profile()?.uid,username:profile()?.username,photo_url:profile()?.photo_url},...(d.peers||[])]);
+  for(const peer of d.peers||[]){const pc=voiceGetPeer(peer.uid);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await voiceSignal(peer.uid,{type:"offer",description:pc.localDescription.toJSON()})}
+  clearInterval(voicePollTimer);voicePollTimer=setInterval(voicePoll,900);await voicePoll();await voiceLoadRooms();
+ }catch(e){
+  voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceRoomId="";
+  voiceStatus("Не подключён");toast("Не удалось подключиться: "+e.message);
+ }
+}
+async function voiceLeave(){
+ const id=voiceRoomId;if(!id)return;
+ voiceRoomId="";clearInterval(voicePollTimer);voicePollTimer=null;
+ for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);
+ voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceMuted=false;
+ $("voiceActiveRoom").classList.add("hidden");$("voiceMini").classList.add("hidden");voiceStatus("Не подключён");
+ try{await post("/api/voice/leave",{room_id:id})}catch(e){console.warn(e)}
+ await voiceLoadRooms();
+}
+if($("voiceLeaveBtn"))$("voiceLeaveBtn").onclick=voiceLeave;
+if($("voiceMiniLeave"))$("voiceMiniLeave").onclick=voiceLeave;
+function voiceToggleMute(){
+ if(!voiceLocalStream)return;voiceMuted=!voiceMuted;voiceLocalStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
+ const label=voiceMuted?"🔇 Включить микрофон":"🎙 Выключить микрофон";
+ $("voiceMuteBtn").textContent=label;$("voiceMiniMute").textContent=voiceMuted?"Включить":"Микрофон";
+}
+if($("voiceMuteBtn"))$("voiceMuteBtn").onclick=voiceToggleMute;
+if($("voiceMiniMute"))$("voiceMiniMute").onclick=voiceToggleMute;
+if($("voiceCopyCodeBtn"))$("voiceCopyCodeBtn").onclick=()=>{if(voiceRoomId){navigator.clipboard?.writeText(voiceRoomId).then(()=>toast("Код комнаты скопирован")).catch(()=>toast("Код комнаты: "+voiceRoomId))}};
+document.querySelectorAll("[data-chat-tab]").forEach(b=>{if(b.dataset.chatTab==="voice"){const old=b.onclick;b.onclick=()=>{old?.();voiceLoadRooms();voiceLoadDevices();clearInterval(voiceRoomRefreshTimer);voiceRoomRefreshTimer=setInterval(()=>{if(!voiceRoomId)voiceLoadRooms()},8000)}}});
+window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceLocalStream?.getTracks().forEach(t=>t.stop())});
+
 </script>
 </body>
 </html>
