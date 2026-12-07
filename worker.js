@@ -748,7 +748,7 @@ async function handle(request, env) {
     const match=await one(db,"SELECT id,mode,status,created_at FROM matches WHERE id=?",matchId);
     if(!match||!["waiting","completed"].includes(match.status))return error("Этот матч уже нельзя отменить");
     await run(db,"CREATE TABLE IF NOT EXISTS ranked_reports (id INTEGER PRIMARY KEY AUTOINCREMENT,game TEXT NOT NULL,mode TEXT NOT NULL,reporter_uid TEXT NOT NULL,team1_json TEXT NOT NULL,team2_json TEXT NOT NULL,score1 INTEGER NOT NULL,score2 INTEGER NOT NULL,winner_team INTEGER NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',admin_reason TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT)");
-    const report=await one(db,"SELECT id FROM ranked_reports WHERE game='standoff2' AND mode=? AND reporter_uid=? AND created_at>=? LIMIT 1",match.mode,uid,match.created_at);
+    const report=await one(db,"SELECT id FROM ranked_reports WHERE game='standoff2' AND mode=? AND reporter_uid IN (SELECT uid FROM match_players WHERE match_id=?) AND created_at>=? LIMIT 1",match.mode,matchId,match.created_at);
     if(report)return error("Результат уже отправлен. Отменить этот матч нельзя");
     await run(db,"UPDATE matches SET status='void' WHERE id=? AND status IN ('waiting','completed')",matchId);
     await run(db,"DELETE FROM ranked_match_finish_confirmations WHERE game='standoff2' AND match_id=?",matchId);
@@ -936,7 +936,7 @@ async function handle(request, env) {
       const match=await one(db,"SELECT id,mode,status,created_at FROM brawl_matches WHERE id=?",matchId);
       if(!match||!["waiting","completed"].includes(match.status))return error("Этот матч уже нельзя отменить");
       await run(db,"CREATE TABLE IF NOT EXISTS ranked_reports (id INTEGER PRIMARY KEY AUTOINCREMENT,game TEXT NOT NULL,mode TEXT NOT NULL,reporter_uid TEXT NOT NULL,team1_json TEXT NOT NULL,team2_json TEXT NOT NULL,score1 INTEGER NOT NULL,score2 INTEGER NOT NULL,winner_team INTEGER NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',admin_reason TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT)");
-      const report=await one(db,"SELECT id FROM ranked_reports WHERE game='brawlstars' AND mode=? AND reporter_uid=? AND created_at>=? LIMIT 1",match.mode,uid,match.created_at);
+      const report=await one(db,"SELECT id FROM ranked_reports WHERE game='brawlstars' AND mode=? AND reporter_uid IN (SELECT uid FROM brawl_match_players WHERE match_id=?) AND created_at>=? LIMIT 1",match.mode,matchId,match.created_at);
       if(report)return error("Результат уже отправлен. Отменить этот матч нельзя");
       await run(db,"UPDATE brawl_matches SET status='void' WHERE id=? AND status IN ('waiting','completed')",matchId);
       await run(db,"DELETE FROM ranked_match_finish_confirmations WHERE game='brawlstars' AND match_id=?",matchId);
