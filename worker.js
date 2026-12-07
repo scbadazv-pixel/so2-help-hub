@@ -980,11 +980,8 @@ async function handle(request, env) {
       const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
       if(!membership)return error("Ты не состоишь в клане Brawl Stars",403);
       if(membership.role!=="owner")return error("Изменять клан может только лидер",403);
-      const data=await body(request),name=String(data.name||"").trim().slice(0,32),description=String(data.description||"").trim().slice(0,500);
-      if(name.length<3)return error("Название клана должно быть от 3 до 32 символов");
-      const duplicate=await one(db,"SELECT id FROM brawl_clans WHERE lower(name)=lower(?) AND id<>?",name,membership.clan_id);
-      if(duplicate)return error("Это название уже занято другим кланом");
-      await run(db,"UPDATE brawl_clans SET name=?,description=? WHERE id=?",name,description,membership.clan_id);
+      const data=await body(request),description=String(data.description||"").trim().slice(0,500);
+      await run(db,"UPDATE brawl_clans SET description=? WHERE id=?",description,membership.clan_id);
       return response({ok:true});
     }
     if(path==="/api/brawl/clans/join"&&method==="POST"){
