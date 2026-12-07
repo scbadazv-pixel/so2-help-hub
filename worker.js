@@ -433,7 +433,7 @@ async function handle(request, env) {
     await run(db, "CREATE INDEX IF NOT EXISTS idx_voice_signals_target ON voice_signals(room_id,to_uid,id)");
     await run(db, "DELETE FROM voice_members WHERE last_seen < datetime('now','-45 seconds')");
     await run(db, "DELETE FROM voice_signals WHERE created_at < datetime('now','-10 minutes')");
-    await run(db, "DELETE FROM voice_rooms WHERE COALESCE(is_public,0)=0 AND id NOT IN (SELECT DISTINCT room_id FROM voice_members)");
+    // Keep empty private rooms so their creator can join immediately.
   }
 
   if (path.startsWith("/api/voice/")) {
