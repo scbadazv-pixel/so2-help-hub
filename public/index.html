@@ -425,6 +425,15 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 #page-battlepass .bp-task-submit{grid-column:2/3;grid-row:2/3;padding:7px 10px;min-height:31px;font-size:11px}
 @media(max-width:600px){#page-battlepass .bp-task-row{padding:9px;gap:5px 8px}#page-battlepass .bp-task-title{font-size:13px}}
 </style>
+<style id="ghostplay-cross-browser-normalization">
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body,button,input,textarea,select{font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font-size:inherit;line-height:1.35}
+button{-webkit-appearance:none;appearance:none;touch-action:manipulation}
+input,textarea,select{-webkit-appearance:none;appearance:none;border-radius:12px}
+img{max-width:100%;height:auto}
+*,*::before,*::after{-webkit-tap-highlight-color:transparent}
+</style>
 </head>
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo"><span>GHOST</span><span>PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
@@ -536,10 +545,17 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
     <div class="card"><h2>Топ игроков Brawl Stars</h2><div id="brawlLeaderboard" class="empty">Загрузка рейтинга...</div></div>
    </section>
    <section class="page" id="page-rating">
-    <div class="row space"><h1>Рейтинг Standoff 2</h1><button class="btn secondary" data-page="standoff2">← Standoff 2</button></div>
-    <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn">🛡️ Кланы</button></div>
-    <div id="playerRatingPanel" class="card"><div class="row space"><h2>Топ игроков по Elo</h2><select id="standoffRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select><button type="button" class="btn secondary" id="toggleRatingPlayers">Развернуть</button></div><div id="leaderboard" class="empty">Загрузка...</div></div>
-    <div id="clanRatingPanel" class="card hidden"><div class="row space"><h2>Топ кланов по среднему Elo</h2><button type="button" class="btn secondary" id="toggleRatingClans">Развернуть</button></div><div id="clanLeaderboard" class="empty">Загрузка...</div></div>
+    <div class="row space"><h1>🏆 Общий рейтинг GhostPlay</h1><button class="btn secondary" data-page="play">← Играть</button></div>
+    <div class="clan-tabs rating-game-tabs"><button class="btn" id="showStandoffRatingGame">🎯 Standoff 2</button><button class="btn secondary" id="showBrawlRatingGame">⭐ Brawl Stars</button></div>
+    <div id="standoffRatingGamePanel">
+     <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn">🛡️ Кланы</button></div>
+     <div id="playerRatingPanel" class="card"><div class="row space"><h2>Топ игроков по Elo</h2><select id="standoffRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select><button type="button" class="btn secondary" id="toggleRatingPlayers">Развернуть</button></div><div id="leaderboard" class="empty">Загрузка...</div></div>
+     <div id="clanRatingPanel" class="card hidden"><div class="row space"><h2>Топ кланов по среднему Elo</h2><button type="button" class="btn secondary" id="toggleRatingClans">Развернуть</button></div><div id="clanLeaderboard" class="empty">Загрузка...</div></div>
+    </div>
+    <div id="brawlRatingGamePanel" class="hidden">
+     <div class="card"><div class="row space"><h2>Топ игроков Brawl Stars</h2><select id="brawlRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select></div><div class="match-rating-top"><div><span class="match-muted-label">МОЙ РЕЙТИНГ</span><h2>Brawl Stars</h2></div><div class="match-elo"><strong id="brawlRatingElo">500</strong><span>ELO</span></div></div><div class="match-stats-grid"><div><strong id="brawlRatingWins">0</strong><span>Побед</span></div><div><strong id="brawlRatingLosses">0</strong><span>Поражений</span></div><div><strong id="brawlRatingWinrate">0%</strong><span>Винрейт</span></div></div></div>
+     <div class="card"><div id="brawlLeaderboard" class="empty">Загрузка рейтинга...</div></div>
+    </div>
    </section>
 
    <section class="page" id="page-clans">
@@ -1211,6 +1227,17 @@ if($("showPlayerRatingBtn"))$("showPlayerRatingBtn").onclick=()=>showRatingTab("
 if($("standoffRatingMode"))$("standoffRatingMode").onchange=loadRating;
 if($("brawlRatingMode"))$("brawlRatingMode").onchange=loadBrawlRating;
 if($("showClanRatingBtn"))$("showClanRatingBtn").onclick=()=>showRatingTab("clans");
+function showRatingGame(game){
+ const brawl=game==="brawlstars";
+ $("standoffRatingGamePanel").classList.toggle("hidden",brawl);
+ $("brawlRatingGamePanel").classList.toggle("hidden",!brawl);
+ $("showStandoffRatingGame").classList.toggle("secondary",brawl);
+ $("showBrawlRatingGame").classList.toggle("secondary",!brawl);
+ if(brawl)loadBrawlRating();else loadRating();
+}
+if($("showStandoffRatingGame"))$("showStandoffRatingGame").onclick=()=>showRatingGame("standoff2");
+if($("showBrawlRatingGame"))$("showBrawlRatingGame").onclick=()=>showRatingGame("brawlstars");
+
 let ratingPlayers=[],ratingClans=[],ratingPlayersExpanded=false,ratingClansExpanded=false;
 function renderRatingLists(){
  const players=ratingPlayersExpanded?ratingPlayers:ratingPlayers.slice(0,3);
