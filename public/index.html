@@ -2555,6 +2555,7 @@ if($("createTaskBtn"))$("createTaskBtn").onclick=async()=>{
 /* WebRTC multi-user voice rooms */
 let voiceRoomId="",voiceRoomName="",voiceLocalStream=null,voiceCameraStream=null,voiceMuted=false,voiceCameraOn=false,voiceCameraFacing="user",voiceSoundOn=true,voicePollTimer=null,voiceRoomRefreshTimer=null,voicePollBusy=false;
 const voicePeers=new Map(),voicePendingIce=new Map(),voiceAudioElements=new Map(),voiceRemoteStreams=new Map();
+const voiceOfferSent=new Set();
 const voiceRtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
 function voiceStatus(message){const el=$("voiceConnectionStatus");if(el)el.textContent=message}
 async function voiceLoadDevices(){
@@ -2610,7 +2611,7 @@ function voiceGetPeer(uid){
  return pc;
 }
 async function voiceRemovePeer(uid){
- const pc=voicePeers.get(uid);if(pc){pc.ontrack=null;pc.close();voicePeers.delete(uid)}
+ const pc=voicePeers.get(uid);if(pc){pc.ontrack=null;pc.close();voicePeers.delete(uid)}voiceOfferSent.delete(uid);
  const audio=voiceAudioElements.get(uid);if(audio){audio.srcObject=null;audio.remove();voiceAudioElements.delete(uid)}
  voiceRemoteStreams.delete(uid);voicePendingIce.delete(uid);
 }
@@ -2651,12 +2652,23 @@ function voiceRenderMembers(members){
 }
 if($("voiceParticipantsCollapseBtn"))$("voiceParticipantsCollapseBtn").onclick=()=>{voiceParticipantsCollapsed=!voiceParticipantsCollapsed;voiceUpdateParticipantControls()};
 if($("voiceShowHiddenBtn"))$("voiceShowHiddenBtn").onclick=()=>{voiceHiddenMembers.clear();document.querySelectorAll("#voiceParticipants [data-voice-member]").forEach(tile=>tile.classList.remove("is-hidden-by-user"));voiceUpdateParticipantControls()};
+async function voiceEnsurePeerConnections(members){
+ const myUid=String(profile()?.uid||"");if(!myUid)return;
+ for(const member of members||[]){
+  const peerUid=String(member.uid||"");if(!peerUid||peerUid===myUid)continue;
+  // Один инициатор на пару: меньший UID отправляет offer, второй отвечает.
+  if(myUid.localeCompare(peerUid)>=0||voiceOfferSent.has(peerUid))continue;
+  const pc=voiceGetPeer(peerUid);if(pc.signalingState!=="stable")continue;
+  try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);voiceOfferSent.add(peerUid);await voiceSignal(peerUid,{type:"offer",description:pc.localDescription.toJSON()})}
+  catch(e){console.warn("Voice offer:",e);voiceOfferSent.delete(peerUid)}
+ }
+}
 async function voicePoll(){
  if(!voiceRoomId||voicePollBusy)return;voicePollBusy=true;
  try{const d=await api("/api/voice/poll?room_id="+encodeURIComponent(voiceRoomId));
   for(const signal of d.signals||[]){try{await voiceHandleSignal(signal)}catch(e){console.warn("Voice negotiation:",e)}}
-  const alive=new Set((d.members||[]).map(x=>x.uid));for(const uid of [...voicePeers.keys()])if(!alive.has(uid))voiceRemovePeer(uid);
-  voiceRenderMembers(d.members||[]);
+  const alive=new Set((d.members||[]).map(x=>String(x.uid)));for(const uid of [...voicePeers.keys()])if(!alive.has(String(uid)))voiceRemovePeer(uid);
+  voiceRenderMembers(d.members||[]);await voiceEnsurePeerConnections(d.members||[]);
  }catch(e){if(voiceRoomId){$("voiceRoomHint").textContent=e.message;voiceStatus("Связь потеряна")}}
  finally{voicePollBusy=false}
 }
@@ -2670,7 +2682,6 @@ async function voiceJoin(id){
   $("voiceRoomHint").textContent="Ты подключён. Не закрывай вкладку, пока общаешься.";
   $("voiceMuteBtn").textContent="🎙 Выключить микрофон";$("voiceMini").classList.remove("hidden");$("voiceMiniName").textContent=voiceRoomName;
   voiceStatus("В комнате");voiceRenderMembers([{uid:profile()?.uid,username:profile()?.username,photo_url:profile()?.photo_url},...(d.peers||[])]);
-  for(const peer of d.peers||[]){const pc=voiceGetPeer(peer.uid);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await voiceSignal(peer.uid,{type:"offer",description:pc.localDescription.toJSON()})}
   clearInterval(voicePollTimer);voicePollTimer=setInterval(voicePoll,900);await voicePoll();await voiceLoadRooms();
  }catch(e){
   voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceRoomId="";document.querySelector(".voice-main-card")?.classList.remove("hidden");$("voiceActiveRoom").classList.add("hidden");
@@ -2680,7 +2691,7 @@ async function voiceJoin(id){
 async function voiceLeave(){
  const id=voiceRoomId;if(!id)return;
  voiceRoomId="";clearInterval(voicePollTimer);voicePollTimer=null;
- for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);
+ for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);voiceOfferSent.clear();
  voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;voiceCameraOn=false;voiceCameraFacing="user";$("voiceLocalPreview").srcObject=null;$("voiceLocalPreview").hidden=true;$("voiceCameraPlaceholder").hidden=false;$("voiceCameraBtn").textContent="📷 Камера";$("voiceCameraFlipBtn").textContent="↻ Фронтальная камера";voiceMuted=false;
  $("voiceActiveRoom").classList.add("hidden");document.querySelector(".voice-main-card")?.classList.remove("hidden");$("voiceMini").classList.add("hidden");voiceStatus("Не подключён");
  try{await post("/api/voice/leave",{room_id:id})}catch(e){console.warn(e)}
