@@ -600,6 +600,43 @@ img{max-width:100%;height:auto}
   color:#737d90!important;
 }
 
+
+/* Светлая тема: кнопки профиля и настроек */
+:root[data-theme="light"] #page-profile button{
+  background:#e9edf5!important;
+  color:#20263a!important;
+  border:1px solid #d5ddec!important;
+  box-shadow:0 4px 12px rgba(25,35,55,.10)!important;
+}
+:root[data-theme="light"] #page-profile button.btn:not(.secondary):not(.danger),
+:root[data-theme="light"] #page-profile #saveProfileBtn{
+  background:linear-gradient(135deg,#9560f5,#7040d0)!important;
+  color:#fff!important;
+  border-color:#7546d8!important;
+}
+:root[data-theme="light"] #page-profile button.danger{
+  background:#8d2424!important;
+  color:#fff!important;
+  border-color:#8d2424!important;
+}
+:root[data-theme="light"] #page-profile button:disabled{
+  background:#e2e6ee!important;
+  color:#737d90!important;
+  opacity:.75;
+}
+:root[data-theme="light"] #page-profile .profile-stat-card,
+:root[data-theme="light"] #page-profile .settings-tile{
+  background:#e9edf5!important;
+  color:#20263a!important;
+  border-color:#d5ddec!important;
+}
+:root[data-theme="light"] #page-profile .profile-tabs button.active,
+:root[data-theme="light"] #page-profile .choice-btn.selected{
+  background:#eee7ff!important;
+  color:#7040d0!important;
+  border-color:#cdbaf8!important;
+}
+
 </style>
 
 </head>
