@@ -1357,7 +1357,8 @@ async function loadBattlepass(){
     }else throw new Error("Поддерживаются фото и видео MP4, WebM или MOV");
     if(proof.length>7000000)throw new Error("Файл слишком большой после обработки");
     await post("/api/battlepass/submit",{task_id:id,proof_url:proof});
-    toast("Отправлено на проверку");loadBattlepass()
+    toast("Задание отправлено и скрыто до решения администрации");
+    await loadBattlepass()
    }catch(e){toast(e.message)}
   });
   renderBattlepassLevels(d);
