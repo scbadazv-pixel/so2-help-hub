@@ -1262,7 +1262,7 @@ async function handle(request, env) {
     if (q.length < 2) return response({ok:true,clans:[],players:[]});
     const pattern = "%" + q + "%";
     const clans = await all(db, "SELECT c.id,c.name,c.description,(SELECT COUNT(*) FROM clan_members cm WHERE cm.clan_id=c.id) AS members FROM clans c WHERE c.name LIKE ? COLLATE NOCASE OR c.description LIKE ? COLLATE NOCASE ORDER BY members DESC LIMIT 15", pattern, pattern);
-    const candidates = await all(db, "SELECT uid,username,photo_url,elo FROM users WHERE is_banned=0 AND uid<>? ORDER BY username LIMIT 2000", uid);
+    const candidates = await all(db, "SELECT uid,username,photo_url,elo FROM users WHERE is_banned=0 ORDER BY username LIMIT 2000");
     const needle = q.toLocaleLowerCase("ru-RU");
     const players = candidates.filter(p => String(p.username || "").toLocaleLowerCase("ru-RU").includes(needle)).slice(0, 15);
     return response({ok:true,clans,players});
@@ -1273,7 +1273,7 @@ async function handle(request, env) {
     const q = String(url.searchParams.get("q") || "").trim().slice(0, 24);
     if (q.length < 2) return response({ ok: true, users: [] });
     // SQLite NOCASE не умеет корректно сравнивать кириллицу — фильтруем в JS.
-    const candidates = await all(db, "SELECT uid, username, photo_url, elo FROM users WHERE is_banned = 0 AND uid <> ? ORDER BY username LIMIT 2000", uid);
+    const candidates = await all(db, "SELECT uid, username, photo_url, elo FROM users WHERE is_banned = 0 ORDER BY username LIMIT 2000");
     const needle = q.toLocaleLowerCase("ru-RU");
     const found = candidates.filter(p => String(p.username || "").toLocaleLowerCase("ru-RU").includes(needle)).slice(0, 20);
     return response({ ok: true, users: found });
