@@ -855,7 +855,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import {
- getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,
+ getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,getAdditionalUserInfo,
  signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,
  signOut
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
@@ -983,10 +983,39 @@ let authMode="login";
 function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("referralHint").classList.toggle("hidden",!registering);$("authReferralCode").classList.toggle("hidden",!registering);$("authReferralCode").placeholder="Код приглашения (если есть)";$("loginBtn").textContent=registering?"G Зарегистрироваться через Google":"G Войти через Google";$("loginError").textContent="";}
 setAuthMode("login");
 $("showLogin").onclick=()=>setAuthMode("login");$("showRegister").onclick=()=>setAuthMode("register");
-$("loginBtn").onclick=async()=>{ $("loginError").textContent="";try{const code=$("authReferralCode").value.trim().toUpperCase();if(code)sessionStorage.setItem("gp_ref",code);await signInWithPopup(auth,provider)}catch(e){$("loginError").textContent=e.message}};
+let authDecisionPending=false,queuedAuthState,handledAuthUid=null;
+$("loginBtn").onclick=async()=>{
+ $("loginError").textContent="";
+ const attemptMode=authMode;
+ try{
+  const code=$("authReferralCode").value.trim().toUpperCase();
+  if(attemptMode==="register"){
+   if(code)sessionStorage.setItem("gp_ref",code);else sessionStorage.removeItem("gp_ref");
+   authDecisionPending=true;queuedAuthState=undefined;
+  }
+  const result=await signInWithPopup(auth,provider);
+  if(attemptMode==="register"&&!getAdditionalUserInfo(result)?.isNewUser){
+   authDecisionPending=false;queuedAuthState=undefined;sessionStorage.removeItem("gp_ref");
+   await signOut(auth);
+   setAuthMode("login");
+   $("loginError").textContent="Этот аккаунт уже зарегистрирован. Перейдите во вкладку «Вход» и войдите в свой аккаунт.";
+   return;
+  }
+  if(attemptMode==="register"){
+   authDecisionPending=false;
+   const pendingUser=queuedAuthState||auth.currentUser;queuedAuthState=undefined;
+   if(pendingUser)handleAuthState(pendingUser);
+  }
+ }catch(e){
+  authDecisionPending=false;queuedAuthState=undefined;
+  $("loginError").textContent=e.message;
+ }
+};
 $("logoutBtn").onclick=async()=>{try{await signOut(auth);$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-home")?.classList.add("active");}catch(e){toast("Не удалось выйти: "+e.message)}};
 
-onAuthStateChanged(auth,async user=>{
+async function handleAuthState(user){
+ if(user&&handledAuthUid===user.uid)return;
+ if(user)handledAuthUid=user.uid;else handledAuthUid=null;
  window.__ghostplayStage="состояние входа получено";
  currentUser=user;
  if(!user){
@@ -1016,6 +1045,10 @@ onAuthStateChanged(auth,async user=>{
   if(window.__ghostplayStarted)window.__ghostplayStarted();
   toast("Ошибка входа: "+e.message);
  }
+}
+onAuthStateChanged(auth,user=>{
+ if(authDecisionPending){queuedAuthState=user;return;}
+ handleAuthState(user);
 });
 
 async function loadHome(){
