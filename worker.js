@@ -399,6 +399,90 @@ async function handle(request, env) {
   const uid = auth.identity.uid;
   const user = auth.user;
 
+
+  // VOICE ROOMS: D1 signalling для WebRTC-комнат до 8 игроков.
+  async function ensureVoiceTables() {
+    await run(db, `CREATE TABLE IF NOT EXISTS voice_rooms (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, owner_uid TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+    await run(db, `CREATE TABLE IF NOT EXISTS voice_members (
+      room_id TEXT NOT NULL, uid TEXT NOT NULL, username TEXT NOT NULL,
+      photo_url TEXT NOT NULL DEFAULT '', last_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY(room_id,uid)
+    )`);
+    await run(db, `CREATE TABLE IF NOT EXISTS voice_signals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, room_id TEXT NOT NULL,
+      from_uid TEXT NOT NULL, to_uid TEXT NOT NULL, payload TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+    await run(db, "CREATE INDEX IF NOT EXISTS idx_voice_signals_target ON voice_signals(room_id,to_uid,id)");
+    await run(db, "DELETE FROM voice_members WHERE last_seen < datetime('now','-45 seconds')");
+    await run(db, "DELETE FROM voice_signals WHERE created_at < datetime('now','-10 minutes')");
+    await run(db, "DELETE FROM voice_rooms WHERE id NOT IN (SELECT DISTINCT room_id FROM voice_members)");
+  }
+
+  if (path.startsWith("/api/voice/")) {
+    await ensureVoiceTables();
+    if (path === "/api/voice/rooms" && method === "GET") {
+      const rooms = await all(db, `SELECT r.id,r.name,r.owner_uid,r.created_at,
+        (SELECT COUNT(*) FROM voice_members m WHERE m.room_id=r.id) AS members
+        FROM voice_rooms r ORDER BY r.created_at DESC LIMIT 50`);
+      return response({ok:true,rooms});
+    }
+    if (path === "/api/voice/rooms" && method === "POST") {
+      const data=await body(request), name=String(data.name||"").trim().slice(0,40);
+      if(!name)return error("Введи название комнаты");
+      const id=crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
+      await run(db,"INSERT INTO voice_rooms(id,name,owner_uid) VALUES(?,?,?)",id,name,uid);
+      return response({ok:true,id,name});
+    }
+    if (path === "/api/voice/join" && method === "POST") {
+      const data=await body(request), roomId=String(data.room_id||"").trim().toUpperCase();
+      const room=await one(db,"SELECT id,name FROM voice_rooms WHERE id=?",roomId);
+      if(!room)return error("Голосовая комната не найдена",404);
+      const current=await one(db,"SELECT COUNT(*) AS n FROM voice_members WHERE room_id=?",roomId);
+      const already=await one(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
+      if(!already&&Number(current?.n||0)>=8)return error("В комнате уже 8 игроков");
+      await run(db,`INSERT INTO voice_members(room_id,uid,username,photo_url,last_seen)
+        VALUES(?,?,?,?,CURRENT_TIMESTAMP)
+        ON CONFLICT(room_id,uid) DO UPDATE SET username=excluded.username,photo_url=excluded.photo_url,last_seen=CURRENT_TIMESTAMP`,
+        roomId,user.username||"Игрок",user.photo_url||"");
+      const peers=await all(db,"SELECT uid,username,photo_url FROM voice_members WHERE room_id=? AND uid<>? ORDER BY username",roomId,uid);
+      return response({ok:true,room,peers});
+    }
+    if (path === "/api/voice/leave" && method === "POST") {
+      const data=await body(request), roomId=String(data.room_id||"").trim().toUpperCase();
+      await run(db,"DELETE FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
+      await run(db,"DELETE FROM voice_signals WHERE room_id=? AND (from_uid=? OR to_uid=?)",roomId,uid,uid);
+      const left=await one(db,"SELECT COUNT(*) AS n FROM voice_members WHERE room_id=?",roomId);
+      if(!Number(left?.n||0))await run(db,"DELETE FROM voice_rooms WHERE id=?",roomId);
+      return response({ok:true});
+    }
+    if (path === "/api/voice/signal" && method === "POST") {
+      const data=await body(request), roomId=String(data.room_id||"").trim().toUpperCase();
+      const to=String(data.to||""), payload=data.payload;
+      if(!payload||!["offer","answer","ice"].includes(String(payload.type||"")))return error("Некорректный сигнал");
+      const sender=await one(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
+      const receiver=await one(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid=?",roomId,to);
+      if(!sender||!receiver)return error("Участник уже вышел из комнаты");
+      const packed=JSON.stringify(payload);
+      if(packed.length>12000)return error("Слишком большой сигнал");
+      await run(db,"INSERT INTO voice_signals(room_id,from_uid,to_uid,payload) VALUES(?,?,?,?)",roomId,uid,to,packed);
+      return response({ok:true});
+    }
+    if (path === "/api/voice/poll" && method === "GET") {
+      const roomId=String(url.searchParams.get("room_id")||"").trim().toUpperCase();
+      const member=await one(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
+      if(!member)return error("Ты не в голосовой комнате",403);
+      await run(db,"UPDATE voice_members SET last_seen=CURRENT_TIMESTAMP WHERE room_id=? AND uid=?",roomId,uid);
+      const signals=await all(db,"SELECT id,from_uid,payload FROM voice_signals WHERE room_id=? AND to_uid=? ORDER BY id LIMIT 100",roomId,uid);
+      if(signals.length)await run(db,"DELETE FROM voice_signals WHERE id IN ("+signals.map(()=>"?").join(",")+")",...signals.map(x=>x.id));
+      const members=await all(db,"SELECT uid,username,photo_url FROM voice_members WHERE room_id=? ORDER BY username",roomId);
+      return response({ok:true,signals:signals.map(x=>({from:x.from_uid,...JSON.parse(x.payload)})),members});
+    }
+  }
+
   if (path === "/api/community/details" && method === "GET") {
     const kind=String(url.searchParams.get("kind")||"online");
     if(kind==="online"){
