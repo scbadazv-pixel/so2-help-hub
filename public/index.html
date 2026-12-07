@@ -756,6 +756,14 @@ img{max-width:100%;height:auto}
   border:1px solid #d7c7fa!important;
 }
 
+
+/* Чёткое расположение кнопок возврата и заголовков рейтинга */
+.page > .gp-page-back{display:inline-flex!important;position:relative;clear:both;margin:0 0 16px!important;max-width:100%;}
+.page > .row.space.rating-page-heading{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;}
+.page > .row.space.rating-page-heading h1{margin:0;min-width:0;}
+#page-clan-public > .row.space{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px;}
+#page-clan-public > .row.space h1{margin:0;min-width:0;}
+@media(max-width:520px){#page-clan-public > .row.space{align-items:flex-start;}#page-clan-public #backFromPublicClan{flex:0 0 auto;white-space:nowrap;}}
 </style>
 
 </head>
@@ -864,7 +872,7 @@ img{max-width:100%;height:auto}
     <div class="card"><h2>Топ игроков Brawl Stars</h2><div id="brawlLeaderboard" class="empty">Загрузка рейтинга...</div></div>
    </section>
    <section class="page" id="page-rating">
-    <div class="row space"><h1>🏆 Общий рейтинг GhostPlay</h1><button class="btn secondary" data-page="play">← Играть</button></div>
+    <div class="row space rating-page-heading"><h1>🏆 Общий рейтинг GhostPlay</h1></div>
     <div class="clan-tabs rating-game-tabs"><button class="btn" id="showStandoffRatingGame">🎯 Standoff 2</button><button class="btn secondary" id="showBrawlRatingGame">⭐ Brawl Stars</button></div>
     <div id="standoffRatingGamePanel">
      <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn">🛡️ Кланы</button></div>
@@ -1741,7 +1749,7 @@ async function loadPublicClan(){
  try{
   const d=await api("/api/clans/public?id="+encodeURIComponent(activePublicClanId));
   const c=d.clan,st=d.statistics||{};
-  $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<button type="button" class="clan-member" data-clan-player="${esc(p.uid)}" style="width:100%;text-align:left;color:inherit;background:transparent;border:0"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div><span class="pill">Профиль</span></button>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}<button class="btn secondary" id="backToClans">Назад к кланам</button>`;
+  $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<button type="button" class="clan-member" data-clan-player="${esc(p.uid)}" style="width:100%;text-align:left;color:inherit;background:transparent;border:0"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div><span class="pill">Профиль</span></button>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}`;
   $("publicClanContent").querySelectorAll("[data-clan-player]").forEach(el=>el.onclick=()=>openPlayerProfile(el.dataset.clanPlayer));
   if($("backToClans"))$("backToClans").onclick=returnFromDetail;
  }catch(e){$("publicClanContent").textContent=e.message}
