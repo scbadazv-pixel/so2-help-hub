@@ -2621,7 +2621,10 @@ async function voiceDrainIce(uid,pc){
 async function voiceHandleSignal(signal){
  const uid=signal.from;if(!uid)return;
  if(signal.type==="offer"){
-  const pc=voiceGetPeer(uid);await pc.setRemoteDescription(new RTCSessionDescription(signal.description));await voiceDrainIce(uid,pc);
+  const pc=voiceGetPeer(uid),offerCollision=pc.signalingState!=="stable",polite=String(profile()?.uid||"")>String(uid);
+  if(offerCollision&&!polite)return;
+  if(pc.signalingState==="have-local-offer")await pc.setLocalDescription({type:"rollback"});
+  await pc.setRemoteDescription(new RTCSessionDescription(signal.description));await voiceDrainIce(uid,pc);
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await voiceSignal(uid,{type:"answer",description:pc.localDescription.toJSON()});
  }else if(signal.type==="answer"){
   const pc=voicePeers.get(uid);if(pc&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(new RTCSessionDescription(signal.description));await voiceDrainIce(uid,pc)}
@@ -2719,7 +2722,7 @@ async function voiceFlipCamera(){
   $("voiceLocalPreview").srcObject=fresh;$("voiceLocalPreview").classList.toggle("is-front-camera",next==="user");$("voiceCameraFlipBtn").textContent=next==="user"?"↻ Фронтальная камера":"↻ Основная камера";
  }catch(e){toast("Не удалось переключить камеру: "+e.message)}
 }
-function voiceToggleSound(){voiceSoundOn=!voiceSoundOn;for(const audio of voiceAudioElements.values())audio.muted=!voiceSoundOn;$("voiceSoundBtn").textContent=voiceSoundOn?"🔊 Звук":"🔇 Звук выключен";}
+function voiceToggleSound(){voiceSoundOn=!voiceSoundOn;for(const audio of voiceAudioElements.values()){audio.muted=!voiceSoundOn;if(voiceSoundOn)audio.play?.().catch(()=>toast("Разреши воспроизведение звука в браузере"));}$("voiceSoundBtn").textContent=voiceSoundOn?"🔊 Звук":"🔇 Звук выключен";}
 if($("voiceMuteBtn"))$("voiceMuteBtn").onclick=voiceToggleMute;
 if($("voiceCameraBtn"))$("voiceCameraBtn").onclick=voiceToggleCamera;
 if($("voiceCameraFlipBtn"))$("voiceCameraFlipBtn").onclick=voiceFlipCamera;
