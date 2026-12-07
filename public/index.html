@@ -245,8 +245,8 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .feed-comment-form input{margin:0;min-width:0;flex:1}
 .feed-comment-form button{width:42px;border:0;border-radius:12px;background:var(--accent);color:white;font-size:18px}
 /* News feed: full-width photo above article text */
-.news-card{padding:0;overflow:hidden}
-.news-card-image{display:block;width:100%;aspect-ratio:16/9;height:auto;max-height:none;object-fit:cover;border-radius:0;margin:0}
+.news-card{padding:0;overflow:hidden;width:100%;max-width:none}
+.news-card-image{display:block;width:100%;max-width:none;aspect-ratio:16/9;height:auto;max-height:none;object-fit:contain;object-position:center;border-radius:0;margin:0;background:#05070c}
 .news-card-body{padding:18px 20px}
 .news-card-body h2{margin:0 0 10px;font-size:22px}
 .news-card-body p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
@@ -456,24 +456,28 @@ body, body *{font-family:var(--gp-font,-apple-system,BlinkMacSystemFont,"Segoe U
 }
 </style>
 <style id="ghostplay-no-copy">html,body,body *{ -webkit-user-select:none !important; user-select:none !important; -webkit-touch-callout:none !important;}input,textarea,[contenteditable="true"],select{ -webkit-user-select:text !important; user-select:text !important; -webkit-touch-callout:default !important;}
-/* Показываем фотографию новости целиком, без обрезки */
+/* Широкая рамка фото новости без обрезки */
+.news-card{width:100%;max-width:none}
 .news-card-image{
   display:block;
   width:100%;
+  max-width:none;
   height:auto;
   min-height:0;
   max-height:none;
-  aspect-ratio:auto;
+  aspect-ratio:16/9;
   object-fit:contain;
   object-position:center;
   background:#05070c;
 }
 @media(max-width:750px){
+  .news-card{width:100%;max-width:none}
   .news-card-image{
     width:100%;
+    max-width:none;
     height:auto;
     max-height:none;
-    aspect-ratio:auto;
+    aspect-ratio:16/9;
     object-fit:contain;
   }
 }
@@ -2052,10 +2056,8 @@ async function loadNews(){
   const d=await api("/api/news");
   const html=(d.news||[]).map(n=>{
    const reactions=n.reactions||{};
-   const reactionButtons=["👍","❤️","🔥","😂"].map(emoji=>{
-    const item=reactions[emoji]||{count:0,mine:false};
-    return `<button class="news-reaction ${item.mine?"active":""}" type="button" data-news-reaction="${n.id}" data-reaction="${emoji}" aria-label="Реакция ${emoji}">${emoji} <b>${Number(item.count||0)}</b></button>`;
-   }).join("");
+   const like=reactions["👍"]||{count:0,mine:false};
+   const reactionButtons=`<button class="news-reaction ${like.mine?"active":""}" type="button" data-news-reaction="${n.id}" data-reaction="👍" aria-label="Нравится">👍 <b>${Number(like.count||0)}</b></button>`;
    return `<article class="card news-card">
     ${n.image_url?`<img class="news-card-image" src="${esc(n.image_url)}" alt="">`:""}
     <div class="news-card-body"><h2>${esc(n.title)}</h2><p>${esc(n.content)}</p><div class="news-post-time">${date(n.created_at)}</div></div>
@@ -2075,16 +2077,9 @@ async function loadNews(){
    b.dataset.busy="1";
    try{
     const result=await post("/api/news/reaction",{id,reaction});
-    const group=card.querySelector(".news-reactions");
-    Object.entries(result.reactions||{}).forEach(([emoji,item])=>{
-     const target=[...group.querySelectorAll("[data-reaction]")].find(x=>x.dataset.reaction===emoji);
-     if(target){target.classList.toggle("active",!!item.mine);target.innerHTML=emoji+` <b>${Number(item.count||0)}</b>`;}
-    });
-    [...group.querySelectorAll("[data-reaction]")].forEach(target=>{
-     const item=(result.reactions||{})[target.dataset.reaction]||{count:0,mine:false};
-     target.classList.toggle("active",!!item.mine);
-     target.innerHTML=target.dataset.reaction+` <b>${Number(item.count||0)}</b>`;
-    });
+    const target=card.querySelector("[data-news-reaction]");
+    const item=(result.reactions||{})["👍"]||{count:0,mine:false};
+    if(target){target.classList.toggle("active",!!item.mine);target.innerHTML="👍"+` <b>${Number(item.count||0)}</b>`;}
    }catch(e){toast(e.message)}finally{delete b.dataset.busy}
   });
   document.querySelectorAll("[data-news-more]").forEach(b=>b.onclick=()=>{
