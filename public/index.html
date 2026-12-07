@@ -1291,7 +1291,7 @@ async function loadHome(){
   setText("statWithdrawn",Number(s.withdrawnTotal||0).toLocaleString("ru-RU")+" ₽");
   setText("statClans",s.clans??0);
  }catch(e){toast(e.message)}
- await Promise.all([loadNews(),loadHomeRatings()]);
+ await loadNews();
 }
 
 const communityStatTitles={online:"Игроки онлайн",registered:"Зарегистрированные игроки",withdrawals:"Одобренные выводы",clans:"Кланы GhostPlay"};
@@ -1424,26 +1424,6 @@ async function loadRating(){
   const [d,c]=await Promise.all([api("/api/ranked/leaderboard?game=standoff2&mode="+( $("standoffRatingMode")?.value||"1v1")),api("/api/clans/leaderboard")]);
   ratingPlayers=d.leaderboard||[];ratingClans=c.clans||[];
   renderRatingLists();
- }catch(e){toast(e.message)}
-}
-let homePlayerRanking=[],homeClanRanking=[],homePlayersExpanded=false,homeClansExpanded=false;
-function renderHomeRankings(){
- const players=homePlayersExpanded?homePlayerRanking:homePlayerRanking.slice(0,3);
- const clans=homeClansExpanded?homeClanRanking:homeClanRanking.slice(0,3);
- $("homeTopPlayers").innerHTML=players.map((p,i)=>`<div class="item row space"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(p.photo_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(p.username||"Игрок")}</b><div class="muted small">${esc(p.elo??500)} Elo · ${esc(p.wins??0)} побед</div></div></div><button class="btn secondary" data-view-player="${esc(p.uid)}">Профиль</button></div>`).join("")||"Пока нет игроков";
- $("homeTopClans").innerHTML=clans.map((cl,i)=>`<button type="button" class="item row space" data-view-clan="${esc(cl.id)}" style="width:100%;text-align:left;color:inherit"><div class="row"><b>${i+1}.</b><img class="avatar" src="${esc(cl.image_url||"")}" alt="" onerror="this.style.visibility='hidden'"><div><b>${esc(cl.name||"Клан")}</b><div class="muted small">${Math.round(Number(cl.avg_elo||0))} среднего Elo · ${esc(cl.members||0)} участников</div></div></div><span class="pill">${esc(cl.wins||0)} побед</span></button>`).join("")||"Пока нет кланов";
- $("toggleHomePlayers").textContent=homePlayersExpanded?"← Назад":"Развернуть";
- $("toggleHomeClans").textContent=homeClansExpanded?"← Назад":"Развернуть";
- document.querySelectorAll("#homeTopPlayers [data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
- document.querySelectorAll("#homeTopClans [data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
-}
-if($("toggleHomePlayers"))$("toggleHomePlayers").onclick=()=>{homePlayersExpanded=!homePlayersExpanded;renderHomeRankings()};
-if($("toggleHomeClans"))$("toggleHomeClans").onclick=()=>{homeClansExpanded=!homeClansExpanded;renderHomeRankings()};
-async function loadHomeRatings(){
- try{
-  const [d,c]=await Promise.all([api("/api/leaderboard"),api("/api/clans/leaderboard")]);
-  homePlayerRanking=d.leaderboard||[];homeClanRanking=c.clans||[];
-  homePlayersExpanded=false;homeClansExpanded=false;renderHomeRankings();
  }catch(e){toast(e.message)}
 }
 function addClanSocialRow(value){const box=$("clanEditSocials");if(!box||box.children.length>=5)return;const row=document.createElement("div");row.className="clan-edit-social-row";const input=document.createElement("input");input.type="url";input.placeholder="https://...";input.value=value||"";input.maxLength=500;const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="×";remove.onclick=()=>row.remove();row.append(input,remove);box.append(row)}
