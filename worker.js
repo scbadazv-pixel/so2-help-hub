@@ -1547,14 +1547,18 @@ async function handle(request, env) {
 
   if (path === "/api/feed" && method === "GET") {
     const posts = await all(db, `
-      SELECT 'user' AS post_type,f.id AS post_id,f.uid,f.content,f.created_at,u.username,u.photo_url,
-        NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag
-      FROM feed f JOIN users u ON u.uid=f.uid
-      UNION ALL
-      SELECT 'clan' AS post_type,p.id AS post_id,p.uid,p.content,p.created_at,u.username,u.photo_url,
-        c.id AS clan_id,c.name AS clan_name,c.tag AS clan_tag
-      FROM clan_posts p JOIN users u ON u.uid=p.uid JOIN clans c ON c.id=p.clan_id
-      ORDER BY created_at DESC LIMIT 100
+      SELECT *
+      FROM (
+        SELECT 'user' AS post_type,f.id AS post_id,f.uid,f.content,f.created_at,u.username,u.photo_url,
+          NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag
+        FROM feed f JOIN users u ON u.uid=f.uid
+        UNION ALL
+        SELECT 'clan' AS post_type,p.id AS post_id,p.uid,p.content,p.created_at,u.username,u.photo_url,
+          c.id AS clan_id,c.name AS clan_name,c.tag AS clan_tag
+        FROM clan_posts p JOIN users u ON u.uid=p.uid JOIN clans c ON c.id=p.clan_id
+      ) AS combined_posts
+      ORDER BY combined_posts.created_at DESC
+      LIMIT 100
     `);
     const reactions=await all(db,"SELECT post_type,post_id,emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM feed_reactions GROUP BY post_type,post_id,emoji",uid);
     const comments=await all(db,"SELECT c.id,c.post_type,c.post_id,c.content,c.created_at,c.uid,u.username,u.photo_url FROM feed_comments c JOIN users u ON u.uid=c.uid ORDER BY c.id DESC LIMIT 500");
