@@ -192,6 +192,11 @@ async function run(db, sql, ...values) {
   return db.prepare(sql).bind(...values).run();
 }
 
+async function ensureTournamentGameColumn(db) {
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN game TEXT NOT NULL DEFAULT 'standoff2'"); }
+  catch (e) { /* column already exists */ }
+}
+
 async function ensureNotificationsTable(db) {
   await run(db, `CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1206,22 +1211,22 @@ async function handle(request, env) {
   // ТУРНИРЫ
 
   if (path === "/api/tournaments" && method === "GET") {
+    await ensureTournamentGameColumn(db);
+    const game = String(url.searchParams.get("game") || "standoff2");
+    if (!["standoff2","brawlstars","all"].includes(game)) return error("Неизвестная игра");
     const tournaments = await all(db, `
       SELECT t.*,
-        (SELECT COUNT(*) FROM tournament_players p
-         WHERE p.tournament_id = t.id) AS players,
-        EXISTS(
-          SELECT 1 FROM tournament_players p
-          WHERE p.tournament_id = t.id AND p.uid = ?
-        ) AS joined
+        (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id = t.id) AS players,
+        EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id = t.id AND p.uid = ?) AS joined
       FROM tournaments t
+      WHERE (? = 'all' OR COALESCE(t.game, 'standoff2') = ?)
       ORDER BY t.id DESC
-    `, uid);
-
+    `, uid, game, game);
     return response({ ok: true, tournaments });
   }
 
   if (path === "/api/tournaments/join" && method === "POST") {
+    await ensureTournamentGameColumn(db);
     const data = await body(request);
     const id = Number(data.id || data.tournament_id);
 
@@ -1507,6 +1512,17 @@ async function handle(request, env) {
     if (admin.response) return admin.response;
 
 
+    if(path==="/api/admin/tournaments"&&method==="POST"){
+      await ensureTournamentGameColumn(db);
+      const data=await body(request);
+      const title=String(data.title||"").trim().slice(0,100);
+      const description=String(data.description||"").trim().slice(0,1000);
+      const game=String(data.game||"standoff2");
+      if(!title)return error("Введи название турнира");
+      if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
+      const result=await run(db,"INSERT INTO tournaments (title,description,status,game) VALUES (?,?,?,?)",title,description,"open",game);
+      return response({ok:true,id:result.meta?.last_row_id||null,game});
+    }
     if(path==="/api/admin/wallet/withdrawals"&&method==="GET"){
       await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
       const withdrawals=await all(db,"SELECT w.id,w.uid,w.amount,w.method,w.details,w.status,w.created_at,u.username FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid ORDER BY CASE w.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1 ELSE 2 END,w.id DESC LIMIT 200");
