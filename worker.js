@@ -1250,7 +1250,9 @@ async function handle(request, env) {
       FROM battlepass_tasks t
       LEFT JOIN battlepass_submissions s
         ON s.task_id = t.id AND s.uid = ?
-      WHERE t.active = 1 AND (COALESCE(t.track, "free") = "free" OR ? = 1)
+      WHERE t.active = 1
+        AND (COALESCE(t.track, "free") = "free" OR ? = 1)
+        AND (s.id IS NULL OR s.status = 'rejected')
       ORDER BY t.id DESC
     `, uid, user.is_premium ? 1 : 0);
     const progress = await one(db, `SELECT COALESCE(SUM(CASE WHEN COALESCE(t.track,'free')='free' THEN 5 ELSE 0 END),0) AS free_xp, COALESCE(SUM(CASE WHEN COALESCE(t.track,'free')='premium' THEN 10 ELSE 0 END),0) AS premium_xp FROM battlepass_submissions s JOIN battlepass_tasks t ON t.id=s.task_id WHERE s.uid=? AND s.status='approved'`, uid);
@@ -1321,7 +1323,28 @@ async function handle(request, env) {
       return error("Задание не найдено");
     }
 
-    try {
+    const existing = await one(
+      db,
+      "SELECT id, status FROM battlepass_submissions WHERE task_id = ? AND uid = ?",
+      taskID,
+      uid
+    );
+
+    if (existing && existing.status !== "rejected") {
+      return error(existing.status === "approved"
+        ? "Это задание уже одобрено"
+        : "Задание уже отправлено и ожидает проверки");
+    }
+
+    if (existing) {
+      await run(
+        db,
+        "UPDATE battlepass_submissions SET proof_url = ?, status = 'pending', admin_reason = NULL, created_at = CURRENT_TIMESTAMP WHERE id = ? AND uid = ? AND status = 'rejected'",
+        proofURL,
+        existing.id,
+        uid
+      );
+    } else {
       await run(
         db,
         "INSERT INTO battlepass_submissions (task_id, uid, proof_url) VALUES (?, ?, ?)",
@@ -1329,12 +1352,6 @@ async function handle(request, env) {
         uid,
         proofURL
       );
-    } catch (e) {
-      if (String(e.message).includes("UNIQUE")) {
-        return error("Ты уже отправлял это задание");
-      }
-
-      throw e;
     }
 
     return response({ ok: true });
