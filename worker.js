@@ -602,11 +602,13 @@ async function handle(request, env) {
     const id=Number(url.searchParams.get("id"));
     if(!Number.isInteger(id)||id<1) return error("Некорректная новость");
     if(!await one(db,"SELECT id FROM news WHERE id=? AND active=1",id)) return error("Новость не найдена",404);
+    await run(db,"CREATE TABLE IF NOT EXISTS news_comment_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT,comment_id INTEGER NOT NULL,uid TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(comment_id,uid))");
     const comments=await all(db,`
       SELECT c.id,c.news_id,c.content,c.created_at,u.username
       FROM news_comments c LEFT JOIN users u ON u.uid=c.uid
       WHERE c.news_id=? ORDER BY c.id ASC
     `,id);
+    for(const c of comments){const rr=await all(db,"SELECT emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM news_comment_reactions WHERE comment_id=? GROUP BY emoji",uid,c.id);c.reactions=rr.map(x=>({emoji:x.emoji,count:Number(x.count),mine:!!x.mine}));}
     return response({ok:true,comments});
   }
 
@@ -1608,7 +1610,9 @@ async function handle(request, env) {
     if(!["user","clan"].includes(type)||!Number.isInteger(id)||id<1)return error("Некорректная публикация");
     const exists=type==="user"?await one(db,"SELECT id FROM feed WHERE id=?",id):await one(db,"SELECT id FROM clan_posts WHERE id=?",id);
     if(!exists)return error("Публикация не найдена",404);
+    await run(db,"CREATE TABLE IF NOT EXISTS feed_comment_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT,comment_id INTEGER NOT NULL,uid TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(comment_id,uid))");
     const comments=await all(db,"SELECT c.id,c.post_type,c.post_id,c.content,c.created_at,c.uid,u.username,u.photo_url FROM feed_comments c JOIN users u ON u.uid=c.uid WHERE c.post_type=? AND c.post_id=? ORDER BY c.id ASC",type,id);
+    for(const c of comments){const rr=await all(db,"SELECT emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM feed_comment_reactions WHERE comment_id=? GROUP BY emoji",uid,c.id);c.reactions=rr.map(x=>({emoji:x.emoji,count:Number(x.count),mine:!!x.mine}));}
     return response({ok:true,comments});
   }
 
@@ -1622,6 +1626,20 @@ async function handle(request, env) {
     else await run(db,"INSERT INTO feed_reactions(post_type,post_id,uid,emoji) VALUES(?,?,?,?) ON CONFLICT(post_type,post_id,uid) DO UPDATE SET emoji=excluded.emoji,created_at=CURRENT_TIMESTAMP",type,id,uid,emoji);
     const rows=await all(db,"SELECT emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM feed_reactions WHERE post_type=? AND post_id=? GROUP BY emoji",uid,type,id);
     return response({ok:true,reactions:rows.map(r=>({emoji:r.emoji,count:Number(r.count),mine:!!r.mine}))});
+  }
+
+  if (path === "/api/comment/reaction" && method === "POST") {
+    const data=await body(request),kind=String(data.kind||""),id=Number(data.comment_id),emoji=String(data.emoji||""),allowed=["👍","❤️","🔥","😂"];
+    if(!["feed","news"].includes(kind)||!Number.isInteger(id)||id<1||!allowed.includes(emoji))return error("Некорректная реакция");
+    const table=kind==="feed"?"feed_comment_reactions":"news_comment_reactions",commentTable=kind==="feed"?"feed_comments":"news_comments";
+    if(kind==="feed")await run(db,"CREATE TABLE IF NOT EXISTS feed_comment_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT,comment_id INTEGER NOT NULL,uid TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(comment_id,uid))");
+    else {await ensureNewsEngagement(db);await run(db,"CREATE TABLE IF NOT EXISTS news_comment_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT,comment_id INTEGER NOT NULL,uid TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(comment_id,uid))");}
+    if(!await one(db,"SELECT id FROM "+commentTable+" WHERE id=?",id))return error("Комментарий не найден",404);
+    const old=await one(db,"SELECT id,emoji FROM "+table+" WHERE comment_id=? AND uid=?",id,uid);
+    if(old&&old.emoji===emoji)await run(db,"DELETE FROM "+table+" WHERE comment_id=? AND uid=?",id,uid);
+    else await run(db,"INSERT INTO "+table+"(comment_id,uid,emoji) VALUES(?,?,?) ON CONFLICT(comment_id,uid) DO UPDATE SET emoji=excluded.emoji,created_at=CURRENT_TIMESTAMP",id,uid,emoji);
+    const rows=await all(db,"SELECT emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM "+table+" WHERE comment_id=? GROUP BY emoji",uid,id);
+    return response({ok:true,reactions:rows.map(x=>({emoji:x.emoji,count:Number(x.count),mine:!!x.mine}))});
   }
 
   if (path === "/api/feed/comments" && method === "POST") {
