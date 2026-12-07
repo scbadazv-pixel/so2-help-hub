@@ -1649,7 +1649,7 @@ async function loadClans(){
    if($("clanPhotoFile"))$("clanPhotoFile").onchange=async()=>{try{const file=$("clanPhotoFile").files[0];if(!file)return;if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");await post("/api/clans/photo",{image_data:await compressImage(file)});toast("Фото клана сохранено");loadClans()}catch(e){toast(e.message);$("clanPhotoFile").value=""}};
    const clanPostForm=$("clanPostForm");
    if(clanPostForm)clanPostForm.onsubmit=async e=>{e.preventDefault();const content=$("clanPostText").value.trim();if(!content)return;try{await post("/api/clans/posts",{content});$("clanPostText").value="";loadClanPosts(clan.id)}catch(e){toast(e.message)}};
-   await loadClanPosts(clan.id);
+   await loadClanPosts(clan.id,clan.role==="owner");
   }else{
    $("myClan").className="clan-empty-panel";
    $("myClan").innerHTML='<div style="font-size:42px">🛡️</div><h2>Ты пока не состоишь в клане</h2><p class="muted">Найди команду или создай собственный клан. Создать можно только один клан на аккаунт.</p><button class="btn" id="emptyBrowseClans">Найти клан</button>';
@@ -1661,9 +1661,18 @@ async function loadClans(){
   if($("clanSearch"))$("clanSearch").oninput=()=>document.querySelectorAll("#clanList .item").forEach(item=>item.classList.toggle("hidden",!item.textContent.toLowerCase().includes($("clanSearch").value.toLowerCase())));
  }catch(e){toast(e.message)}
 }
-async function loadClanPosts(clanId){
- try{const d=await api("/api/clans/public?id="+encodeURIComponent(clanId));$("clanPostsList").innerHTML=(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет";}
- catch(e){$("clanPostsList").textContent=e.message}
+async function loadClanPosts(clanId,canDelete=false){
+ try{
+  const d=await api("/api/clans/public?id="+encodeURIComponent(clanId));
+  $("clanPostsList").innerHTML=(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><div class="row space"><span class="muted small">${date(p.created_at)}</span>${canDelete?`<button type="button" class="btn danger smallbtn" data-delete-clan-post="${esc(p.id)}">Удалить</button>`:""}</div></div>`).join("")||"Публикаций пока нет";
+  $("clanPostsList").querySelectorAll("[data-delete-clan-post]").forEach(button=>button.onclick=async()=>{
+   const id=Number(button.dataset.deleteClanPost);
+   if(!confirm("Удалить эту публикацию клана?"))return;
+   button.disabled=true;
+   try{await post("/api/clans/posts/delete",{id});toast("Публикация удалена");await loadClanPosts(clanId,canDelete)}
+   catch(e){button.disabled=false;toast(e.message)}
+  });
+ }catch(e){$("clanPostsList").textContent=e.message}
 }
 let detailReturnState=null;
 function rememberDetailReturn(){
