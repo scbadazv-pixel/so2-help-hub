@@ -1757,7 +1757,15 @@ function renderAdminMediaPartners(){
 $("adminMediaPartnerSearch")?.addEventListener("input",renderAdminMediaPartners);
 function renderAdminUsers(users){
  const list=users||window.adminUserData||[];
- $("adminUsers").innerHTML=list.map(u=>`<div class="item"><b>${esc(u.username)}</b><p class="muted small">UID: ${esc(u.uid)}</p><p>Баланс: ${esc(u.coins)} GC · ELO: ${esc(u.elo)}</p><button class="btn smallbtn" data-ban="${esc(u.uid)}">Заблокировать</button></div>`).join("")||"Игроки не найдены";
+ $("adminUsers").innerHTML=list.map(u=>`<div class="item"><b>${esc(u.username)}</b><div class="row" style="margin:7px 0"><p class="muted small" style="margin:0">UID: ${esc(u.uid)}</p><button class="btn secondary smallbtn" type="button" data-copy-player-uid="${esc(u.uid)}">Копировать ID</button></div><p>Баланс: ${esc(u.coins)} GC · ELO: ${esc(u.elo)}</p><button class="btn smallbtn" data-ban="${esc(u.uid)}">Заблокировать</button></div>`).join("")||"Игроки не найдены";
+ document.querySelectorAll("[data-copy-player-uid]").forEach(b=>b.onclick=async()=>{
+  const uid=b.dataset.copyPlayerUid||"";if(!uid)return;
+  try{
+   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(uid);
+   else{const field=document.createElement("textarea");field.value=uid;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const copied=document.execCommand("copy");field.remove();if(!copied)throw new Error("Копирование недоступно");}
+   toast("ID игрока скопирован");
+  }catch(e){toast("Не удалось скопировать ID: "+(e.message||"ошибка"));}
+ });
  document.querySelectorAll("[data-ban]").forEach(b=>b.onclick=async()=>{
   const reason=prompt("Причина блокировки");if(reason===null)return;
   try{await post("/api/admin/ban",{uid:b.dataset.ban,reason});toast("Игрок заблокирован");loadAdmin()}
