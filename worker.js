@@ -980,12 +980,11 @@ async function handle(request, env) {
       const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
       if(!membership)return error("Ты не состоишь в клане Brawl Stars",403);
       if(membership.role!=="owner")return error("Изменять клан может только лидер",403);
-      const data=await body(request),name=String(data.name||"").trim().slice(0,32),tag=String(data.tag||"").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6),description=String(data.description||"").trim().slice(0,500);
+      const data=await body(request),name=String(data.name||"").trim().slice(0,32),description=String(data.description||"").trim().slice(0,500);
       if(name.length<3)return error("Название клана должно быть от 3 до 32 символов");
-      if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
-      const duplicate=await one(db,"SELECT id FROM brawl_clans WHERE (lower(name)=lower(?) OR tag=?) AND id<>?",name,tag,membership.clan_id);
-      if(duplicate)return error("Название или тег уже заняты другим кланом");
-      await run(db,"UPDATE brawl_clans SET name=?,tag=?,description=? WHERE id=?",name,tag,description,membership.clan_id);
+      const duplicate=await one(db,"SELECT id FROM brawl_clans WHERE lower(name)=lower(?) AND id<>?",name,membership.clan_id);
+      if(duplicate)return error("Это название уже занято другим кланом");
+      await run(db,"UPDATE brawl_clans SET name=?,description=? WHERE id=?",name,description,membership.clan_id);
       return response({ok:true});
     }
     if(path==="/api/brawl/clans/join"&&method==="POST"){
@@ -1067,14 +1066,19 @@ async function handle(request, env) {
   if (path === "/api/clans" && method === "POST") {
     const data = await body(request);
     const name = "GHOST PLAY";
+    const tag = String(data.tag || "").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
     const description = String(data.description || "").trim().slice(0,1000);
+    if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
+    const duplicate=await one(db,"SELECT id FROM clans WHERE tag=?",tag);
+    if(duplicate)return error("Этот тег уже занят другим кланом");
     const existing = await one(db, "SELECT clan_id FROM clan_members WHERE uid = ?", uid);
     if (existing) return error("Ты уже состоишь в клане. Сначала покинь его.");
 
     const result = await run(
       db,
-      "INSERT INTO clans (name, description, owner_uid) VALUES (?, ?, ?)",
+      "INSERT INTO clans (name, tag, description, owner_uid) VALUES (?, ?, ?, ?)",
       name,
+      tag,
       description,
       uid
     );
@@ -1098,14 +1102,10 @@ async function handle(request, env) {
     if (!membership) return error("Ты не состоишь в клане", 403);
     if (membership.role !== "owner") return error("Изменять информацию клана может только лидер", 403);
     const data = await body(request);
-    const tag = String(data.tag || "").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
-    if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
-    const duplicate = await one(db,"SELECT id FROM clans WHERE tag=? AND id<>?",tag,membership.clan_id);
-    if(duplicate)return error("Этот тег уже занят другим кланом");
     const description = String(data.description || "").trim().slice(0,1000);
     const recruitment = data.recruitment_open ? 1 : 0;
     const socials = Array.isArray(data.socials) ? data.socials.map(x=>String(x||"").trim()).filter(x=>/^https:\/\//i.test(x)).slice(0,5) : [];
-    await run(db, "UPDATE clans SET tag=?,description=?,recruitment_open=?,socials_json=? WHERE id=?", tag,description,recruitment,JSON.stringify(socials),membership.clan_id);
+    await run(db, "UPDATE clans SET description=?,recruitment_open=?,socials_json=? WHERE id=?", description,recruitment,JSON.stringify(socials),membership.clan_id);
     return response({ok:true});
   }
   if (path === "/api/clans/me" && method === "GET") {
