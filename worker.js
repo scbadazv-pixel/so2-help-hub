@@ -1626,7 +1626,7 @@ async function handle(request, env) {
 
     if(path==="/api/admin/ranked/reports"&&method==="GET"){
       await run(db,"CREATE TABLE IF NOT EXISTS ranked_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, mode TEXT NOT NULL, reporter_uid TEXT NOT NULL, team1_json TEXT NOT NULL, team2_json TEXT NOT NULL, score1 INTEGER NOT NULL, score2 INTEGER NOT NULL, winner_team INTEGER NOT NULL, proof_data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT, reviewed_by TEXT)");
-      const reports=await all(db,"SELECT r.*,u.username AS reporter_name FROM ranked_reports r LEFT JOIN users u ON u.uid=r.reporter_uid ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.id DESC LIMIT 100");
+      const reports=await all(db,"SELECT r.*,u.username AS reporter_name FROM ranked_reports r LEFT JOIN users u ON u.uid=r.reporter_uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 30");
       const enriched=[];
       for(const r of reports){
         const ids=[...JSON.parse(r.team1_json),...JSON.parse(r.team2_json)];
@@ -1642,6 +1642,8 @@ async function handle(request, env) {
       if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
       const report=await one(db,"SELECT * FROM ranked_reports WHERE id=?",id);
       if(!report||report.status!=="pending")return error("Этот результат уже рассмотрен или не найден");
+      const claim=await run(db,"UPDATE ranked_reports SET status='processing' WHERE id=? AND status='pending'",id);
+      if(!claim.meta?.changes)return error("Этот результат уже рассматривается");
       const team1=JSON.parse(report.team1_json),team2=JSON.parse(report.team2_json);
       if(decision==="approved"){
         const ids=[...team1,...team2];
@@ -1656,7 +1658,7 @@ async function handle(request, env) {
         for(const playerId of team1)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta1,actual1,1-actual1,playerId,report.game,report.mode);
         for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,report.game,report.mode);
       }
-      await run(db,"UPDATE ranked_reports SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='pending'",decision,String(data.reason||"").slice(0,500),uid,id);
+      await run(db,"UPDATE ranked_reports SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='processing'",decision,String(data.reason||"").slice(0,500),uid,id);
       return response({ok:true,status:decision});
     }
     if(path==="/api/admin/tournaments"&&method==="POST"){
