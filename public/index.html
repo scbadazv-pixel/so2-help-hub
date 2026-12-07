@@ -304,6 +304,70 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
 /* Единый шрифт GhostPlay: также применяется к кнопкам, полям и динамическим блокам */
 body, body *{font-family:var(--gp-font,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif)!important}
+
+/* Светлая тема: все поверхности и текст раздела кланов */
+:root[data-theme="light"] #page-clans .card,
+:root[data-theme="light"] #page-clans .clan-empty-panel,
+:root[data-theme="light"] #page-clans #myClan,
+:root[data-theme="light"] #page-clans #brawlMyClan,
+:root[data-theme="light"] #page-clans #clanList,
+:root[data-theme="light"] #page-clans #brawlClanList{
+  background:#fff!important;
+  color:#20263a!important;
+  border-color:#dce2ed!important;
+}
+:root[data-theme="light"] #page-clans #clanList>.item,
+:root[data-theme="light"] #page-clans #brawlClanList>.item{
+  background:#fff!important;
+  color:#20263a!important;
+  border:1px solid #dce2ed!important;
+  box-shadow:0 5px 16px rgba(30,40,65,.08)!important;
+}
+:root[data-theme="light"] #page-clans #clanList>.item b,
+:root[data-theme="light"] #page-clans #brawlClanList>.item b,
+:root[data-theme="light"] #page-clans .clan-cover-info h2,
+:root[data-theme="light"] #page-clans h1,
+:root[data-theme="light"] #page-clans h2{
+  color:#20263a!important;
+}
+:root[data-theme="light"] #page-clans .clan-tabs button,
+:root[data-theme="light"] #page-clans .clan-tabs .btn.secondary{
+  background:#edf0f6!important;
+  color:#283247!important;
+  border:1px solid #d8dfeb!important;
+}
+:root[data-theme="light"] #page-clans .clan-tabs button.active,
+:root[data-theme="light"] #page-clans .clan-tabs button.selected{
+  background:#eee7ff!important;
+  color:#7040d0!important;
+  border-color:#cdbaf8!important;
+}
+:root[data-theme="light"] #page-clans input,
+:root[data-theme="light"] #page-clans textarea,
+:root[data-theme="light"] #page-clans select{
+  background:#fff!important;
+  color:#20263a!important;
+  border:1px solid #d5ddec!important;
+}
+:root[data-theme="light"] #page-clans input::placeholder,
+:root[data-theme="light"] #page-clans textarea::placeholder{
+  color:#7b8495!important;
+}
+:root[data-theme="light"] #page-clans .clan-tag{
+  background:#eee7ff!important;
+  color:#7040c5!important;
+  border:1px solid #d7c7fa!important;
+}
+:root[data-theme="light"] #page-clans .pill{
+  background:#eee7ff!important;
+  color:#6040a8!important;
+  border:1px solid #d7c7fa!important;
+}
+:root[data-theme="light"] #page-clans .muted,
+:root[data-theme="light"] #page-clans .small{
+  color:#687386!important;
+}
+
 </style>
 <style>
 .wallet-main-card{padding:22px}.wallet-balance-line{display:flex;align-items:baseline;gap:9px}.wallet-balance-line strong{font-size:38px}.wallet-balance-line span{color:var(--muted)}.wallet-ruble-value{font-size:20px;margin:6px 0 17px}.wallet-ruble-value b{font-size:25px}.wallet-withdraw-open{width:100%;margin-top:5px}.wallet-modal{position:fixed;inset:0;z-index:10020;background:#050610c9;display:flex;align-items:center;justify-content:center;padding:14px}.wallet-modal.hidden{display:none}.wallet-modal-sheet{width:min(100%,480px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px #0008}.wallet-modal-sheet h2{margin:0}.wallet-modal-close{width:36px;height:36px;border-radius:10px;font-size:25px;background:var(--panel2);color:var(--text)}.wallet-payout-preview{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin:9px 0 14px}.wallet-payout-preview strong{font-size:21px}.wallet-modal-sheet label{display:block;font-weight:700;margin:12px 0 5px}.wallet-modal-sheet input,.wallet-modal-sheet select{margin:0}.wallet-modal-sheet .btn{width:100%;margin-top:14px}
