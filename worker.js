@@ -1550,20 +1550,30 @@ async function handle(request, env) {
       SELECT *
       FROM (
         SELECT 'user' AS post_type,f.id AS post_id,f.uid,f.content,f.created_at,u.username,u.photo_url,
-          NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag
+          NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag,
+          (SELECT COUNT(*) FROM feed_comments fc WHERE fc.post_type='user' AND fc.post_id=f.id) AS comments_count
         FROM feed f JOIN users u ON u.uid=f.uid
         UNION ALL
         SELECT 'clan' AS post_type,p.id AS post_id,p.uid,p.content,p.created_at,u.username,u.photo_url,
-          c.id AS clan_id,c.name AS clan_name,c.tag AS clan_tag
+          c.id AS clan_id,c.name AS clan_name,c.tag AS clan_tag,
+          (SELECT COUNT(*) FROM feed_comments fc WHERE fc.post_type='clan' AND fc.post_id=p.id) AS comments_count
         FROM clan_posts p JOIN users u ON u.uid=p.uid JOIN clans c ON c.id=p.clan_id
       ) AS combined_posts
       ORDER BY combined_posts.created_at DESC
       LIMIT 100
     `);
     const reactions=await all(db,"SELECT post_type,post_id,emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM feed_reactions GROUP BY post_type,post_id,emoji",uid);
-    const comments=await all(db,"SELECT c.id,c.post_type,c.post_id,c.content,c.created_at,c.uid,u.username,u.photo_url FROM feed_comments c JOIN users u ON u.uid=c.uid ORDER BY c.id DESC LIMIT 500");
-    const shaped=posts.map(p=>({...p,reactions:reactions.filter(r=>r.post_type===p.post_type&&Number(r.post_id)===Number(p.post_id)).map(r=>({emoji:r.emoji,count:Number(r.count),mine:!!r.mine})),comments:comments.filter(c=>c.post_type===p.post_type&&Number(c.post_id)===Number(p.post_id)).reverse(),comments_count:comments.filter(c=>c.post_type===p.post_type&&Number(c.post_id)===Number(p.post_id)).length}));
+    const shaped=posts.map(p=>({...p,reactions:reactions.filter(r=>r.post_type===p.post_type&&Number(r.post_id)===Number(p.post_id)).map(r=>({emoji:r.emoji,count:Number(r.count),mine:!!r.mine})),comments:[],commentsLoaded:false,comments_count:Number(p.comments_count||0)}));
     return response({ok:true,posts:shaped});
+  }
+
+  if(path==="/api/feed/comments"&&method==="GET"){
+    const type=String(url.searchParams.get("post_type")||""),id=Number(url.searchParams.get("post_id"));
+    if(!["user","clan"].includes(type)||!Number.isInteger(id)||id<1)return error("Некорректная публикация");
+    const exists=type==="user"?await one(db,"SELECT id FROM feed WHERE id=?",id):await one(db,"SELECT id FROM clan_posts WHERE id=?",id);
+    if(!exists)return error("Публикация не найдена",404);
+    const comments=await all(db,"SELECT c.id,c.post_type,c.post_id,c.content,c.created_at,c.uid,u.username,u.photo_url FROM feed_comments c JOIN users u ON u.uid=c.uid WHERE c.post_type=? AND c.post_id=? ORDER BY c.id ASC",type,id);
+    return response({ok:true,comments});
   }
 
   if (path === "/api/feed/reaction" && method === "POST") {
