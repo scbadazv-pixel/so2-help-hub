@@ -1156,6 +1156,17 @@ async function handle(request, env) {
     return response({ok:true});
   }
 
+  if (path === "/api/clans/posts/delete" && method === "POST") {
+    const membership = await one(db, "SELECT clan_id,role FROM clan_members WHERE uid=?", uid);
+    if (!membership) return error("Ты не состоишь в клане", 403);
+    if (membership.role !== "owner") return error("Удалять публикации может только лидер клана", 403);
+    const data = await body(request), id = Number(data.id);
+    if (!Number.isInteger(id) || id < 1) return error("Некорректная публикация");
+    const result = await run(db, "DELETE FROM clan_posts WHERE id=? AND clan_id=?", id, membership.clan_id);
+    if (!result.meta?.changes) return error("Публикация не найдена", 404);
+    return response({ok:true});
+  }
+
   if (path === "/api/clans/dissolve" && method === "POST") {
     const membership = await one(db, "SELECT clan_id,role FROM clan_members WHERE uid=?", uid);
     if (!membership) return error("Ты не состоишь в клане", 403);
