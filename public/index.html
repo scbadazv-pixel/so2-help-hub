@@ -2589,6 +2589,7 @@ if($("voiceCreateRoomBtn"))$("voiceCreateRoomBtn").onclick=async()=>{
  try{const d=await post("/api/voice/rooms",{name});$("voiceRoomName").value="";await voiceLoadRooms();await voiceJoin(d.id)}catch(e){toast(e.message)}
 };
 async function voiceSignal(to,payload){if(!voiceRoomId)return;try{await post("/api/voice/signal",{room_id:voiceRoomId,to,payload})}catch(e){console.warn("Voice signal:",e.message)}}
+function voiceGetVideoSender(pc){return pc.getTransceivers().find(t=>t.receiver?.track?.kind==="video")?.sender||null;}
 function voiceGetPeer(uid){
  if(voicePeers.has(uid))return voicePeers.get(uid);
  const pc=new RTCPeerConnection(voiceRtcConfig);voicePeers.set(uid,pc);
@@ -2696,12 +2697,12 @@ async function voiceToggleCamera(){
     if(!navigator.mediaDevices?.getUserMedia)throw new Error("Камера недоступна");
     voiceCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:voiceCameraFacing}},audio:false});
     voiceCameraOn=true;const track=voiceCameraStream.getVideoTracks()[0];
-    for(const pc of voicePeers.values()){const sender=pc.getSenders().find(x=>x.track?.kind==="video");if(sender)await sender.replaceTrack(track)}
+    for(const pc of voicePeers.values()){const sender=voiceGetVideoSender(pc);if(sender)await sender.replaceTrack(track)}
     $("voiceCameraBtn").textContent="📷 Выключить камеру";
     const preview=$("voiceLocalPreview");preview.srcObject=voiceCameraStream;preview.classList.toggle("is-front-camera",voiceCameraFacing==="user");preview.hidden=false;$("voiceCameraPlaceholder").hidden=true;
    }else{
     voiceCameraOn=false;
-    for(const pc of voicePeers.values()){for(const sender of pc.getSenders())if(sender.track?.kind==="video")await sender.replaceTrack(null)}
+    for(const pc of voicePeers.values()){const sender=voiceGetVideoSender(pc);if(sender)await sender.replaceTrack(null)}
     voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;
     $("voiceCameraBtn").textContent="📷 Камера";$("voiceLocalPreview").srcObject=null;$("voiceLocalPreview").hidden=true;$("voiceCameraPlaceholder").hidden=false;
    }
