@@ -1135,8 +1135,8 @@ async function loadMatches(){try{const [s,h,q]=await Promise.all([api("/api/rank
 
 async function submitRankedReport(prefix,game,mode){
  const teammate=$(prefix+"ReportTeammate").value.trim(),opponent=$(prefix+"ReportOpponent").value.trim(),opponent2=$(prefix+"ReportOpponent2").value.trim(),file=$(prefix+"ReportProof").files[0];
- if(!opponent||!$(prefix+"ReportScore1").value||!$(prefix+"ReportScore2").value||!file)throw new Error("Заполни UID соперника, счёт и приложи скриншот");
- if(mode==="2v2"&&(!teammate||!opponent2))throw new Error("Для 2×2 укажи UID напарника и второго соперника");
+ if(!opponent||!$(prefix+"ReportScore1").value||!$(prefix+"ReportScore2").value||!file)throw new Error("Заполни ник или UID соперника, счёт и приложи скриншот");
+ if(mode==="2v2"&&(!teammate||!opponent2))throw new Error("Для 2×2 укажи ники или UID напарника и обоих соперников");
  if(!file.type.startsWith("image/"))throw new Error("Выбери изображение");
  const proof=await compressNewsImage(file);if(proof.length>1800000)throw new Error("Скриншот слишком большой. Выбери другое изображение");
  await post("/api/ranked/report",{game,mode,teammate_uid:teammate,opponent_uid:opponent,opponent2_uid:opponent2,score1:Number($(prefix+"ReportScore1").value),score2:Number($(prefix+"ReportScore2").value),proof_data:proof});
