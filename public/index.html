@@ -441,7 +441,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
  <div class="layout">
   <aside class="sidebar">
    <button class="active" data-page="home">🏠 Главная</button>
-   <button data-page="matches">🎮 Играть</button>
+   <button data-page="play">🎮 Играть</button>
    <button data-page="rating">🏆 Рейтинг</button>
    <button data-page="clans">🛡️ Кланы</button>
    <button data-page="friends">👥 Друзья</button>
@@ -461,7 +461,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
       <h1>Добро пожаловать в GhostPlay</h1>
       <p>Турниры · Кланы · Матчи · Общение</p>
       <div class="home-actions">
-       <button class="btn" data-page="matches">🎮 Играть</button>
+       <button class="btn" data-page="play">🎮 Играть</button>
        <button class="btn" data-page="clans">🛡️ Кланы</button>
        <button class="btn" data-page="messages">💬 Общение</button>
       </div>
@@ -496,7 +496,24 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
    </div>
 
    <section class="page" id="page-search"><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h1>Поиск</h1><h2>Найти своих</h2><p class="muted">Игроки, команды и события GhostPlay</p><div class="card"><input id="globalSearchInput" placeholder="Ник, клан или название" autocomplete="off"><div id="globalSearchResults" class="empty">Начни вводить ник игрока или название клана.</div></div><h2>Быстрый переход</h2><div class="search-shortcuts"><button class="search-shortcut" data-search-action="tournaments"><span>🏆</span><b>Турниры</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="voice"><span>🎙️</span><b>Войсы</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="clans"><span>🛡️</span><b>Кланы</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="wallet"><span>💰</span><b>Кошелёк</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="support"><span>🛟</span><b>Поддержка</b><span class="settings-arrow">›</span></button></div></section>
-    <section class="page" id="page-tournaments"><div class="row space"><h1>Турниры</h1><button class="btn secondary" data-page="search">← Поиск</button></div><div id="tournamentsList" class="empty">Загрузка турниров...</div></section>
+    <section class="page" id="page-play">
+     <div class="settings-kicker">GHOSTPLAY COMPETITIVE</div><h1>Играть</h1><p class="muted">Выбери игру или перейди к турнирам сообщества</p>
+     <div class="grid">
+      <button class="card" type="button" data-page="matches"><div style="font-size:34px">🎯</div><h2>Standoff 2</h2><p class="muted">Рейтинговые матчи 1×1 и 2×2</p><b>Открыть игру →</b></button>
+      <button class="card" type="button" data-page="brawlstars"><div style="font-size:34px">⭐</div><h2>Brawl Stars</h2><p class="muted">Раздел игры и турниры Brawl Stars</p><b>Открыть игру →</b></button>
+      <button class="card" type="button" data-page="tournaments"><div style="font-size:34px">🏆</div><h2>Турниры</h2><p class="muted">Соревнования отдельно для каждой игры</p><b>Смотреть турниры →</b></button>
+     </div>
+    </section>
+    <section class="page" id="page-brawlstars">
+     <div class="row space"><div><div class="settings-kicker">GHOSTPLAY GAMES</div><h1>⭐ Brawl Stars</h1></div><button class="btn secondary" data-page="play">← Играть</button></div>
+     <div class="card"><h2>Добро пожаловать в раздел Brawl Stars</h2><p class="muted">Здесь будут турниры, наборы команд и события по Brawl Stars. Турниры этого раздела не смешиваются с турнирами Standoff 2.</p><button class="btn" data-page="tournaments" data-tournament-game="brawlstars">🏆 Турниры Brawl Stars</button></div>
+     <div class="card"><h2>Турниры Brawl Stars</h2><div id="brawlTournamentsList" class="empty">Загрузка турниров...</div></div>
+    </section>
+    <section class="page" id="page-tournaments">
+     <div class="row space"><h1>Турниры</h1><button class="btn secondary" data-page="play">← Играть</button></div>
+     <div class="clan-tabs"><button class="btn" type="button" data-tournament-tab="standoff2">🎯 Standoff 2</button><button class="btn secondary" type="button" data-tournament-tab="brawlstars">⭐ Brawl Stars</button></div>
+     <div id="tournamentsList" class="empty">Загрузка турниров...</div>
+    </section>
     <section class="page" id="page-matches">
 <div class="match-page-head"><div><div class="settings-kicker">GHOSTPLAY COMPETITIVE</div><h1>Рейтинговые матчи</h1><p class="muted">Соревнуйся, побеждай и поднимай свой Elo в Standoff 2</p></div><span class="match-live-pill">● РЕЙТИНГОВЫЙ РЕЖИМ</span></div>
 <div class="match-mode-grid"><button class="match-mode-card active" data-match-mode="1v1"><span class="match-mode-label">ДУЭЛЬ</span><strong>1×1</strong><small>Каждый сам за себя</small></button><button class="match-mode-card" data-match-mode="2v2"><span class="match-mode-label">КОМАНДНЫЙ</span><strong>2×2</strong><small>Играй вместе с другом</small></button></div>
@@ -795,6 +812,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
      <h3>Действующие партнёры</h3><input id="adminMediaPartnerSearch" placeholder="Поиск партнёра по никнейму" autocomplete="off"><div id="adminMediaPartners">Загрузка...</div>
      <h3>Публикации на проверке</h3><div id="adminMediaSubmissions">Загрузка...</div>
     </div>
+    <div class="card"><h2>🏆 Управление турнирами</h2><p class="muted small">Создавай турниры отдельно для Standoff 2 и Brawl Stars.</p><input id="adminTournamentTitle" maxlength="100" placeholder="Название турнира"><textarea id="adminTournamentDescription" maxlength="1000" placeholder="Описание и правила"></textarea><select id="adminTournamentGame"><option value="standoff2">Standoff 2</option><option value="brawlstars">Brawl Stars</option></select><button class="btn" id="adminCreateTournamentBtn">Создать турнир</button></div>
     <div class="card"><h2>Игроки</h2><p class="muted small">Введи ник игрока — админ-панель найдёт его UID по всей базе.</p><input id="adminUserSearch" placeholder="Введи ник игрока или UID" autocomplete="off"><div id="adminUsers"></div></div>
    </section>
 
@@ -804,7 +822,7 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
  <nav class="mobile-nav">
   <button class="active" data-page="home"><span>🏠</span>Главная</button>
-  <button data-page="matches"><span>🎮</span>Играть</button>
+  <button data-page="play"><span>🎮</span>Играть</button>
   <button data-page="rating"><span>🏆</span>Рейтинг</button>
   <button data-page="clans"><span>🛡️</span>Кланы</button>
   <button data-page="messages"><span>💬</span>Чат</button>
@@ -972,10 +990,11 @@ function showPage(name){
   if(name==="clans"){if($("myClan"))$("myClan").innerHTML='<div class="page-loading">Загружаем кланы…</div>';if($("clanList"))$("clanList").innerHTML='<div class="page-loading">Загружаем список кланов…</div>'}
  if(name==="clan-public"&&$("publicClanContent"))$("publicClanContent").innerHTML='<div class="page-loading">Загружаем страницу клана…</div>';
  requestAnimationFrame(()=>target?.classList.add("active"));
- const loaders={home:loadHome,profile:loadProfileDashboard,referrals:loadMyReferrals,matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,tournaments:loadTournaments,"clan-public":loadPublicClan};
+ const loaders={home:loadHome,profile:loadProfileDashboard,referrals:loadMyReferrals,play:()=>{},brawlstars:()=>{renderTournamentList("brawlTournamentsList","brawlstars")},matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,tournaments:loadTournaments,"clan-public":loadPublicClan};
  loaders[name]?.();
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{showPage(b.dataset.page);if(b.dataset.page==="rating"&&b.dataset.ratingTab)showRatingTab(b.dataset.ratingTab);if(b.dataset.page==="battlepass"&&b.dataset.bpScroll){const target=$(b.dataset.bpScroll==="tasks"?"bpTasksSection":"bpProgressSection");requestAnimationFrame(()=>target?.scrollIntoView({behavior:"smooth",block:"start"}));}});
+$("adminCreateTournamentBtn")?.addEventListener("click",async()=>{const title=$("adminTournamentTitle").value.trim(),description=$("adminTournamentDescription").value.trim(),game=$("adminTournamentGame").value;if(!title){toast("Введи название турнира");return}try{await post("/api/admin/tournaments",{title,description,game});$("adminTournamentTitle").value="";$("adminTournamentDescription").value="";toast("Турнир создан");if(game==="brawlstars")renderTournamentList("brawlTournamentsList","brawlstars");if(activeTournamentGame===game)loadTournaments()}catch(e){toast(e.message)}});
 $("backFromPlayer").onclick=returnFromDetail;
 $("backFromPublicClan").onclick=returnFromDetail;
 
@@ -1523,13 +1542,22 @@ document.querySelectorAll("[data-search-action]").forEach(b=>b.onclick=()=>{
  if(action==="wallet"){showPage("wallet");return;}
  if(action==="support"){showPage("messages");document.querySelector('[data-chat-tab="chats"]')?.click();selectChatRoom("beginners");return;}
 });
-async function loadTournaments(){
+let activeTournamentGame="standoff2";
+async function renderTournamentList(targetId,game){
+ const target=$(targetId);if(!target)return;
  try{
-  const d=await api("/api/tournaments");
-  $("tournamentsList").innerHTML=(d.tournaments||[]).map(t=>'<article class="card"><div class="row space"><h2>'+esc(t.title||t.name||"Турнир")+'</h2><span class="pill">'+(t.status==="open"?"Регистрация открыта":esc(t.status||"Завершён"))+'</span></div><p class="muted">'+esc(t.description||"Турнир сообщества GhostPlay")+'</p><p>Участники: '+esc(t.players??0)+'</p>'+(t.status==="open"?(t.joined?'<button class="btn secondary" disabled>Ты уже участвуешь</button>':'<button class="btn" data-join-tournament="'+esc(t.id)+'">Участвовать</button>'):"")+'</article>').join("")||'<div class="empty">Пока нет турниров.</div>';
-  $("tournamentsList").querySelectorAll("[data-join-tournament]").forEach(b=>b.onclick=async()=>{try{await post("/api/tournaments/join",{id:b.dataset.joinTournament});toast("Ты зарегистрирован на турнир");loadTournaments()}catch(e){toast(e.message)}});
- }catch(e){$("tournamentsList").textContent=e.message||"Не удалось загрузить турниры."}
+  const d=await api("/api/tournaments?game="+encodeURIComponent(game));
+  target.innerHTML=(d.tournaments||[]).map(t=>'<article class="card"><div class="row space"><h2>'+esc(t.title||t.name||"Турнир")+'</h2><span class="pill">'+(t.status==="open"?"Регистрация открыта":esc(t.status||"Завершён"))+'</span></div><p class="muted">'+esc(t.description||"Турнир сообщества GhostPlay")+'</p><p>Участники: '+esc(t.players??0)+'</p>'+(t.status==="open"?(t.joined?'<button class="btn secondary" disabled>Ты уже участвуешь</button>':'<button class="btn" data-join-tournament="'+esc(t.id)+'">Участвовать</button>'):"")+'</article>').join("")||'<div class="empty">Пока нет турниров для этой игры.</div>';
+  target.querySelectorAll("[data-join-tournament]").forEach(b=>b.onclick=async()=>{try{await post("/api/tournaments/join",{id:b.dataset.joinTournament});toast("Ты зарегистрирован на турнир");renderTournamentList(targetId,game)}catch(e){toast(e.message)}});
+ }catch(e){target.textContent=e.message||"Не удалось загрузить турниры."}
 }
+async function loadTournaments(){
+ document.querySelectorAll("[data-tournament-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tournamentTab===activeTournamentGame));
+ document.querySelectorAll("[data-tournament-tab]").forEach(b=>b.classList.toggle("secondary",b.dataset.tournamentTab!==activeTournamentGame));
+ await renderTournamentList("tournamentsList",activeTournamentGame);
+}
+document.querySelectorAll("[data-tournament-tab]").forEach(b=>b.onclick=()=>{activeTournamentGame=b.dataset.tournamentTab;loadTournaments()});
+document.querySelectorAll("[data-tournament-game]").forEach(b=>b.addEventListener("click",()=>{activeTournamentGame=b.dataset.tournamentGame;loadTournaments()}));
 let notificationKnownIds=new Set();
 let notificationFirstPoll=true;
 function renderNotifications(items){
