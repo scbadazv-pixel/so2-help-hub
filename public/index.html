@@ -809,6 +809,12 @@ img{max-width:100%;height:auto}
     <div class="settings-panel card" id="settingsPanel-appearance">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Оформление</h2><p class="muted">Настрой GhostPlay под себя</p></div></div>
      <h3>Тема</h3><div class="settings-options"><button class="choice-btn selected" data-theme-choice="dark">🌙 Тёмная</button><button class="choice-btn" data-theme-choice="light">☀️ Светлая</button></div>
+     <h3>Шрифт сайта</h3>
+     <select id="siteFontChoice" class="input"><option value="system">Стандартный</option><option value="inter">Inter</option><option value="roboto">Roboto</option><option value="nunito">Nunito</option><option value="montserrat">Montserrat</option><option value="manrope">Manrope</option></select>
+     <h3>Обои сайта</h3>
+     <p class="muted small">Выбери изображение из галереи телефона. Оно будет фоном GhostPlay на этом устройстве.</p>
+     <input id="siteWallpaperFile" type="file" accept="image/*">
+     <div class="settings-options"><button class="btn secondary" type="button" id="removeSiteWallpaper">Убрать обои</button></div>
      <h3>Ваш цвет</h3><div class="settings-colors"><button class="color-choice selected" style="--swatch:#8b5cf6" data-accent="#8b5cf6" aria-label="Фиолетовый"></button><button class="color-choice" style="--swatch:#3b82f6" data-accent="#3b82f6" aria-label="Синий"></button><button class="color-choice" style="--swatch:#06b6d4" data-accent="#06b6d4" aria-label="Бирюзовый"></button><button class="color-choice" style="--swatch:#22c55e" data-accent="#22c55e" aria-label="Зелёный"></button><button class="color-choice" style="--swatch:#ec4899" data-accent="#ec4899" aria-label="Розовый"></button><button class="color-choice" style="--swatch:#f97316" data-accent="#f97316" aria-label="Оранжевый"></button></div>
      <p class="muted small">Изменения оформления сохраняются на этом устройстве.</p>
     </div>
@@ -1875,6 +1881,29 @@ function applyAppearance(){
 document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("click",()=>{localStorage.setItem("gp_theme",b.dataset.themeChoice);applyAppearance()}));
 document.querySelectorAll("[data-accent]").forEach(b=>b.addEventListener("click",()=>{localStorage.setItem("gp_accent",b.dataset.accent);applyAppearance()}));
 applyAppearance();
+function applyCustomAppearance(){
+ const font=localStorage.getItem("gp_font")||"system";
+ const fonts={system:"-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",inter:"Inter,Arial,sans-serif",roboto:"Roboto,Arial,sans-serif",nunito:"Nunito,Arial,sans-serif",montserrat:"Montserrat,Arial,sans-serif",manrope:"Manrope,Arial,sans-serif"};
+ document.documentElement.style.setProperty("--gp-font",fonts[font]||fonts.system);
+ document.body.style.fontFamily="var(--gp-font)";
+ const wallpaper=localStorage.getItem("gp_wallpaper");
+ document.body.style.backgroundImage=wallpaper?'linear-gradient(rgba(8,8,14,.62),rgba(8,8,14,.72)),url("'+wallpaper+'")':"";
+ document.body.style.backgroundAttachment=wallpaper?"fixed":"";
+ document.body.style.backgroundSize=wallpaper?"cover":"";
+ document.body.style.backgroundPosition=wallpaper?"center":"";
+ const picker=$("siteFontChoice");if(picker)picker.value=font;
+}
+if($("siteFontChoice"))$("siteFontChoice").onchange=()=>{localStorage.setItem("gp_font",$("siteFontChoice").value);applyCustomAppearance()};
+if($("siteWallpaperFile"))$("siteWallpaperFile").onchange=()=>{
+ const file=$("siteWallpaperFile").files?.[0];if(!file)return;
+ if(!file.type.startsWith("image/")){toast("Выбери изображение");return}
+ if(file.size>3*1024*1024){toast("Изображение должно быть не больше 3 МБ");return}
+ const reader=new FileReader();
+ reader.onload=()=>{try{localStorage.setItem("gp_wallpaper",String(reader.result));applyCustomAppearance();toast("Обои установлены")}catch(e){toast("Не удалось сохранить обои. Выбери изображение меньшего размера.")}};
+ reader.readAsDataURL(file);
+};
+if($("removeSiteWallpaper"))$("removeSiteWallpaper").onclick=()=>{localStorage.removeItem("gp_wallpaper");if($("siteWallpaperFile"))$("siteWallpaperFile").value="";applyCustomAppearance();toast("Обои удалены")};
+applyCustomAppearance();
 
 if($("saveProfileBtn"))$("saveProfileBtn").onclick=async()=>{
  try{
