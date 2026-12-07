@@ -604,6 +604,61 @@ async function handle(request, env) {
     return response({ok:true});
   }
 
+  // РЕЙТИНГОВЫЕ ОТЧЁТЫ: отдельные рейтинги по игре и режиму.
+  if (path.startsWith("/api/ranked/")) {
+    await run(db, `CREATE TABLE IF NOT EXISTS ranked_ratings (
+      uid TEXT NOT NULL, game TEXT NOT NULL, mode TEXT NOT NULL,
+      elo INTEGER NOT NULL DEFAULT 500, wins INTEGER NOT NULL DEFAULT 0,
+      losses INTEGER NOT NULL DEFAULT 0, games_played INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY(uid,game,mode), FOREIGN KEY(uid) REFERENCES users(uid)
+    )`);
+    await run(db, `CREATE TABLE IF NOT EXISTS ranked_reports (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, mode TEXT NOT NULL,
+      reporter_uid TEXT NOT NULL, team1_json TEXT NOT NULL, team2_json TEXT NOT NULL,
+      score1 INTEGER NOT NULL, score2 INTEGER NOT NULL, winner_team INTEGER NOT NULL,
+      proof_data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending',
+      admin_reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      reviewed_at TEXT, reviewed_by TEXT
+    )`);
+    if(path==="/api/ranked/report" && method==="POST"){
+      const data=await body(request);
+      const game=String(data.game||""), mode=String(data.mode||"");
+      if(!["standoff2","brawlstars"].includes(game)||!["1v1","2v2"].includes(mode))return error("Выбери корректную игру и режим");
+      const teammate=String(data.teammate_uid||"").trim();
+      const opponent=String(data.opponent_uid||"").trim();
+      const opponent2=String(data.opponent2_uid||"").trim();
+      const team1=mode==="1v1"?[uid]:[uid,teammate];
+      const team2=mode==="1v1"?[opponent]:[opponent,opponent2];
+      if(mode==="2v2"&&!teammate)return error("Укажи UID напарника");
+      if(!opponent||(mode==="2v2"&&!opponent2))return error("Укажи UID всех соперников");
+      const allIds=[...team1,...team2];
+      if(new Set(allIds).size!==allIds.length)return error("Один игрок не может находиться в двух командах");
+      const players=await all(db,`SELECT uid FROM users WHERE uid IN (${allIds.map(()=>"?").join(",")}) AND is_banned=0`,...allIds);
+      if(players.length!==allIds.length)return error("Один или несколько UID не найдены");
+      const score1=Math.floor(Number(data.score1)),score2=Math.floor(Number(data.score2));
+      if(!Number.isInteger(score1)||!Number.isInteger(score2)||score1<0||score2<0||score1===score2)return error("Укажи итоговый счёт, победитель не может быть ничьей");
+      const proof=String(data.proof_data||"");
+      if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1800000)return error("Прикрепи скриншот JPG, PNG или WebP размером до 1,3 МБ");
+      const pending=await one(db,"SELECT id FROM ranked_reports WHERE reporter_uid=? AND status='pending' AND game=? AND mode=?",uid,game,mode);
+      if(pending)return error("У тебя уже есть результат этого режима на проверке");
+      const result=await run(db,"INSERT INTO ranked_reports(game,mode,reporter_uid,team1_json,team2_json,score1,score2,winner_team,proof_data) VALUES(?,?,?,?,?,?,?,?,?)",game,mode,uid,JSON.stringify(team1),JSON.stringify(team2),score1,score2,score1>score2?1:2,proof);
+      return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
+    }
+    if(path==="/api/ranked/stats"&&method==="GET"){
+      const game=String(url.searchParams.get("game")||"standoff2"),mode=String(url.searchParams.get("mode")||"1v1");
+      if(!["standoff2","brawlstars"].includes(game)||!["1v1","2v2"].includes(mode))return error("Некорректный рейтинг");
+      await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",uid,game,mode);
+      const stats=await one(db,"SELECT elo,wins,losses,games_played FROM ranked_ratings WHERE uid=? AND game=? AND mode=?",uid,game,mode);
+      return response({ok:true,stats:stats||{elo:500,wins:0,losses:0,games_played:0}});
+    }
+    if(path==="/api/ranked/leaderboard"&&method==="GET"){
+      const game=String(url.searchParams.get("game")||"standoff2"),mode=String(url.searchParams.get("mode")||"1v1");
+      if(!["standoff2","brawlstars"].includes(game)||!["1v1","2v2"].includes(mode))return error("Некорректный рейтинг");
+      const leaderboard=await all(db,"SELECT r.uid,u.username,u.photo_url,r.elo,r.wins,r.losses,r.games_played FROM ranked_ratings r JOIN users u ON u.uid=r.uid WHERE r.game=? AND r.mode=? AND u.is_banned=0 ORDER BY r.elo DESC,r.wins DESC LIMIT 100",game,mode);
+      return response({ok:true,leaderboard});
+    }
+  }
+
   // РЕЙТИНГ
 
   if (path === "/api/leaderboard" && method === "GET") {
@@ -1569,6 +1624,41 @@ async function handle(request, env) {
     if (admin.response) return admin.response;
 
 
+    if(path==="/api/admin/ranked/reports"&&method==="GET"){
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, mode TEXT NOT NULL, reporter_uid TEXT NOT NULL, team1_json TEXT NOT NULL, team2_json TEXT NOT NULL, score1 INTEGER NOT NULL, score2 INTEGER NOT NULL, winner_team INTEGER NOT NULL, proof_data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT, reviewed_by TEXT)");
+      const reports=await all(db,"SELECT r.*,u.username AS reporter_name FROM ranked_reports r LEFT JOIN users u ON u.uid=r.reporter_uid ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.id DESC LIMIT 100");
+      const enriched=[];
+      for(const r of reports){
+        const ids=[...JSON.parse(r.team1_json),...JSON.parse(r.team2_json)];
+        const players=await all(db,`SELECT uid,username,photo_url FROM users WHERE uid IN (${ids.map(()=>"?").join(",")})`,...ids);
+        enriched.push({...r,team1:JSON.parse(r.team1_json).map(id=>players.find(p=>p.uid===id)||{uid:id}),team2:JSON.parse(r.team2_json).map(id=>players.find(p=>p.uid===id)||{uid:id})});
+      }
+      return response({ok:true,reports:enriched});
+    }
+    if(path==="/api/admin/ranked/decision"&&method==="POST"){
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_ratings (uid TEXT NOT NULL,game TEXT NOT NULL,mode TEXT NOT NULL,elo INTEGER NOT NULL DEFAULT 500,wins INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0,games_played INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(uid,game,mode))");
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_reports (id INTEGER PRIMARY KEY AUTOINCREMENT,game TEXT NOT NULL,mode TEXT NOT NULL,reporter_uid TEXT NOT NULL,team1_json TEXT NOT NULL,team2_json TEXT NOT NULL,score1 INTEGER NOT NULL,score2 INTEGER NOT NULL,winner_team INTEGER NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',admin_reason TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT)");
+      const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
+      if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      const report=await one(db,"SELECT * FROM ranked_reports WHERE id=?",id);
+      if(!report||report.status!=="pending")return error("Этот результат уже рассмотрен или не найден");
+      const team1=JSON.parse(report.team1_json),team2=JSON.parse(report.team2_json);
+      if(decision==="approved"){
+        const ids=[...team1,...team2];
+        for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,report.game,report.mode);
+        const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",report.game,report.mode,...ids);
+        const avg1=team1.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team1.length;
+        const avg2=team2.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team2.length;
+        const expected1=1/(1+Math.pow(10,(avg2-avg1)/400));
+        const expected2=1-expected1;
+        const actual1=report.winner_team===1?1:0,actual2=1-actual1;
+        const delta1=Math.round(32*(actual1-expected1)),delta2=Math.round(32*(actual2-expected2));
+        for(const playerId of team1)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta1,actual1,1-actual1,playerId,report.game,report.mode);
+        for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,report.game,report.mode);
+      }
+      await run(db,"UPDATE ranked_reports SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='pending'",decision,String(data.reason||"").slice(0,500),uid,id);
+      return response({ok:true,status:decision});
+    }
     if(path==="/api/admin/tournaments"&&method==="POST"){
       await ensureTournamentGameColumn(db);
       const data=await body(request);
