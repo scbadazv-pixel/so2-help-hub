@@ -444,6 +444,34 @@ input,textarea,select{-webkit-appearance:none;appearance:none;min-width:0;max-wi
 img{max-width:100%;height:auto}
 .match-found-players{display:grid;gap:8px;margin:12px 0}
 @media (max-width:600px){.match-found-players .item{overflow-wrap:anywhere}.match-search-actions{flex-wrap:wrap}.match-search-actions .btn{flex:1 1 100%}}
+
+/* Clear spacing between navigation and game/rating buttons */
+#page-tournaments > .row.space,
+#page-rating > .row.space{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:16px;
+  margin-bottom:20px;
+}
+#page-tournaments > .clan-tabs,
+#page-rating > .clan-tabs,
+#standoffRatingGamePanel > .clan-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  margin:18px 0 22px;
+}
+#page-tournaments > .clan-tabs button,
+#page-rating > .clan-tabs button,
+#standoffRatingGamePanel > .clan-tabs button{
+  flex:1 1 145px;
+  min-width:0;
+}
+#page-rating #standoffRatingGamePanel > .card,
+#page-rating #brawlRatingGamePanel > .card{
+  margin-top:18px;
+}
 </style>
 </head>
 <body>
