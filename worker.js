@@ -457,7 +457,6 @@ async function handle(request, env) {
       if(!room)return error("Голосовая комната не найдена",404);
       const current=await one(db,"SELECT COUNT(*) AS n FROM voice_members WHERE room_id=?",roomId);
       const already=await one(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
-      if(!already&&Number(current?.n||0)>=8)return error("В комнате уже 8 игроков");
       await run(db,`INSERT INTO voice_members(room_id,uid,username,photo_url,last_seen)
         VALUES(?,?,?,?,CURRENT_TIMESTAMP)
         ON CONFLICT(room_id,uid) DO UPDATE SET username=excluded.username,photo_url=excluded.photo_url,last_seen=CURRENT_TIMESTAMP`,
