@@ -316,6 +316,14 @@ async function addCoins(db, uid, amount, description, type = "credit") {
       VALUES (?, ?, ?, ?)
     `).bind(uid, amount, type, description)
   ]);
+  await ensureNotificationsTable(db);
+  await run(
+    db,
+    "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
+    uid,
+    "Начислены GC-коины",
+    "На баланс поступило " + amount + " GC-коинов. " + String(description || "").trim()
+  );
 }
 
 async function ensureNewsEngagement(db) {
