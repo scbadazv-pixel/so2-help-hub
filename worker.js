@@ -461,7 +461,7 @@ async function handle(request, env) {
       await run(db,`INSERT INTO voice_members(room_id,uid,username,photo_url,last_seen)
         VALUES(?,?,?,?,CURRENT_TIMESTAMP)
         ON CONFLICT(room_id,uid) DO UPDATE SET username=excluded.username,photo_url=excluded.photo_url,last_seen=CURRENT_TIMESTAMP`,
-        roomId,user.username||"Игрок",user.photo_url||"");
+        roomId,uid,user.username||"Игрок",user.photo_url||"");
       const peers=await all(db,"SELECT uid,username,photo_url FROM voice_members WHERE room_id=? AND uid<>? ORDER BY username",roomId,uid);
       return response({ok:true,room,peers});
     }
