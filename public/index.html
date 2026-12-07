@@ -1823,11 +1823,19 @@ function renderCommunityFeed(){
  list.innerHTML=communityFeedCache.map(p=>{
   const key=feedPostKey(p),avatar=p.photo_url?'<img class="feed-avatar" src="'+esc(p.photo_url)+'" alt="">':'<div class="feed-avatar feed-avatar-empty">👤</div>';
   const clan=p.post_type==="clan"?'<span class="feed-clan-label">🛡️ '+esc(p.clan_name||"Клан")+(p.clan_tag?" ["+esc(p.clan_tag)+"]":"")+'</span>':"";
+  const deleteButton=p.post_type==="user"&&p.uid===profile()?.uid?'<button type="button" class="btn danger smallbtn" data-feed-delete="'+Number(p.post_id)+'">Удалить</button>':"";
   const reactions=["👍","❤️","🔥","😂"].map(emoji=>{const r=(p.reactions||[]).find(x=>x.emoji===emoji);return '<button type="button" class="feed-reaction '+(r?.mine?"mine":"")+'" data-feed-react="'+esc(key)+'" data-emoji="'+emoji+'">'+emoji+' <b>'+Number(r?.count||0)+'</b></button>'}).join("");
   const comments=(p.comments||[]).map(c=>'<div class="feed-comment" data-comment-id="'+esc(c.id)+'"><b>'+esc(c.username||"Игрок")+'</b><span>'+esc(c.content)+'</span><time>'+date(c.created_at)+'</time></div>').join("");
-  return '<article class="card feed-post" data-feed-post="'+esc(key)+'"><div class="feed-post-head">'+avatar+'<div class="feed-author"><b>'+esc(p.username||"Игрок")+'</b>'+clan+'<time>'+date(p.created_at)+'</time></div></div><div class="feed-post-content">'+esc(p.content)+'</div><div class="feed-reactions">'+reactions+'</div><div class="feed-comments-wrap"><button type="button" class="feed-comments-toggle" data-feed-comments="'+esc(key)+'">💬 Комментарии · <b>'+Number(p.comments_count||0)+'</b></button><div class="feed-comments" data-feed-comments-box="'+esc(key)+'">'+comments+'<form class="feed-comment-form" data-feed-comment-form="'+esc(key)+'"><input name="content" maxlength="1000" placeholder="Написать комментарий..." autocomplete="off" required><button type="submit" aria-label="Отправить">➤</button></form></div></div></article>';
+  return '<article class="card feed-post" data-feed-post="'+esc(key)+'"><div class="feed-post-head">'+avatar+'<div class="feed-author"><b>'+esc(p.username||"Игрок")+'</b>'+clan+'<time>'+date(p.created_at)+'</time></div>'+deleteButton+'</div><div class="feed-post-content">'+esc(p.content)+'</div><div class="feed-reactions">'+reactions+'</div><div class="feed-comments-wrap"><button type="button" class="feed-comments-toggle" data-feed-comments="'+esc(key)+'">💬 Комментарии · <b>'+Number(p.comments_count||0)+'</b></button><div class="feed-comments" data-feed-comments-box="'+esc(key)+'">'+comments+'<form class="feed-comment-form" data-feed-comment-form="'+esc(key)+'"><input name="content" maxlength="1000" placeholder="Написать комментарий..." autocomplete="off" required><button type="submit" aria-label="Отправить">➤</button></form></div></div></article>';
  }).join("")||'<div class="empty">Пока нет публикаций. Будь первым!</div>';
  list.querySelectorAll("[data-feed-comments-box]").forEach(box=>{if(opened.has(box.dataset.feedCommentsBox))box.classList.add("open")});
+ list.querySelectorAll("[data-feed-delete]").forEach(b=>b.onclick=async()=>{
+  const id=Number(b.dataset.feedDelete);
+  if(!confirm("Удалить свою публикацию? Реакции и комментарии тоже будут удалены."))return;
+  b.disabled=true;
+  try{await post("/api/feed/delete",{id});communityFeedCache=communityFeedCache.filter(p=>!(p.post_type==="user"&&Number(p.post_id)===id));renderCommunityFeed();toast("Публикация удалена")}
+  catch(e){b.disabled=false;toast(e.message)}
+ });
  list.querySelectorAll("[data-feed-react]").forEach(b=>b.onclick=async()=>{
   const key=b.dataset.feedReact,p=communityFeedCache.find(x=>feedPostKey(x)===key);if(!p||b.dataset.busy==="1")return;
   const emoji=b.dataset.emoji,old=(p.reactions||[]).map(x=>({...x})),previous=old.find(x=>x.mine),was=(old.find(x=>x.emoji===emoji)||{}).mine;
