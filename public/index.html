@@ -1495,7 +1495,11 @@ async function handleAuthState(user){
  }catch(e){
   $("siteSplash").classList.add("hidden");$("loginScreen").classList.remove("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
-  toast("Ошибка входа: "+e.message);
+  const message=String(e?.message||"Не удалось войти");
+  if(/заблокирован/i.test(message)){
+   if($("loginError"))$("loginError").textContent=message;
+   await signOut(auth).catch(()=>{});
+  }else toast("Ошибка входа: "+message);
  }
 }
 onAuthStateChanged(auth,user=>{
@@ -2466,7 +2470,7 @@ function renderAdminMediaPartners(){
 $("adminMediaPartnerSearch")?.addEventListener("input",renderAdminMediaPartners);
 function renderAdminUsers(users){
  const list=users||window.adminUserData||[];
- $("adminUsers").innerHTML=list.map(u=>`<div class="item"><b>${esc(u.username)}</b><div class="row" style="margin:7px 0"><p class="muted small" style="margin:0">UID: ${esc(u.uid)}</p><button class="btn secondary smallbtn" type="button" data-copy-player-uid="${esc(u.uid)}">Копировать ID</button></div><p>Баланс: ${esc(u.coins)} GC · ELO: ${esc(u.elo)}</p><button class="btn smallbtn" data-ban="${esc(u.uid)}">Заблокировать</button></div>`).join("")||"Игроки не найдены";
+ $("adminUsers").innerHTML=list.map(u=>`<div class="item"><div class="row space"><b>${esc(u.username)}</b><span class="pill" style="${u.is_banned?'background:#7f1d1d;color:#fff':''}">${u.is_banned?'Заблокирован':'Активен'}</span></div><div class="row" style="margin:7px 0"><p class="muted small" style="margin:0">UID: ${esc(u.uid)}</p><button class="btn secondary smallbtn" type="button" data-copy-player-uid="${esc(u.uid)}">Копировать ID</button></div><p>Баланс: ${esc(u.coins)} GC · ELO: ${esc(u.elo)}</p>${u.is_banned?`<p class="muted small">Причина блокировки: ${esc(u.ban_reason||"Не указана")}</p><button class="btn green smallbtn" data-unban="${esc(u.uid)}">Разблокировать</button>`:`<button class="btn danger smallbtn" data-ban="${esc(u.uid)}">Заблокировать</button>`}</div>`).join("")||"Игроки не найдены";
  document.querySelectorAll("[data-copy-player-uid]").forEach(b=>b.onclick=async()=>{
   const uid=b.dataset.copyPlayerUid||"";if(!uid)return;
   try{
@@ -2476,8 +2480,14 @@ function renderAdminUsers(users){
   }catch(e){toast("Не удалось скопировать ID: "+(e.message||"ошибка"));}
  });
  document.querySelectorAll("[data-ban]").forEach(b=>b.onclick=async()=>{
-  const reason=prompt("Причина блокировки");if(reason===null)return;
-  try{await post("/api/admin/ban",{uid:b.dataset.ban,reason});toast("Игрок заблокирован");loadAdmin()}
+  const reason=prompt("Укажи причину блокировки. Игрок увидит её при входе:");if(reason===null)return;
+  const cleanReason=reason.trim();if(!cleanReason){toast("Укажи причину блокировки");return;}
+  try{await post("/api/admin/ban",{uid:b.dataset.ban,reason:cleanReason});toast("Игрок заблокирован");loadAdmin()}
+  catch(e){toast(e.message)}
+ });
+ document.querySelectorAll("[data-unban]").forEach(b=>b.onclick=async()=>{
+  if(!confirm("Разблокировать этого игрока?"))return;
+  try{await post("/api/admin/ban",{uid:b.dataset.unban,action:"unban"});toast("Игрок разблокирован");loadAdmin()}
   catch(e){toast(e.message)}
  });
 }
