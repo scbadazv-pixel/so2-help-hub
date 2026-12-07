@@ -1338,12 +1338,27 @@ function updateIdentity(){
  $("mobileAdminNav").classList.toggle("hidden",!me?.isAdmin);
 }
 
-function showPage(name){
+let gpPageHistory=[];
+let gpCurrentPage="home";
+function ensurePageBackButton(page,name){
+ if(!page||name==="home")return;
+ if(page.querySelector(".gp-page-back,[id^=backFrom],.settings-menu-back"))return;
+ const back=document.createElement("button");
+ back.type="button";back.className="btn secondary gp-page-back";back.textContent="← Назад";
+ back.style.cssText="display:inline-flex;align-items:center;margin:0 0 16px 0;min-height:40px";
+ back.addEventListener("click",()=>{const previous=gpPageHistory.pop()||"home";showPage(previous,{fromBack:true});});
+ page.insertBefore(back,page.firstChild);
+}
+function showPage(name,options={}){
  if(name==="admin"&&!me?.isAdmin){toast("Нет доступа");return}
+ const current=document.querySelector(".page.active")?.id?.replace("page-","")||gpCurrentPage||"home";
+ if(name!==current&&!options.fromBack)gpPageHistory.push(current);
+ gpCurrentPage=name;
  // При открытии раздела всегда показываем его начало, чтобы баланс кошелька был сразу виден.
  window.scrollTo({top:0,left:0,behavior:"instant"});
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  const target=$("page-"+name);target?.classList.add("active");
+ ensurePageBackButton(target,name);
  const onProfile=name==="profile";$("notificationsBtn")?.classList.toggle("hidden",onProfile);$("profileTopSettingsBtn")?.classList.toggle("hidden",!onProfile);$("notificationsPanel")?.classList.add("hidden");
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===name));
  if(name==="matches"&&new URLSearchParams(location.search).get("mode")==="2v2")selectMatchMode("2v2"); if(name==="brawl-matches"&&new URLSearchParams(location.search).get("mode")==="2v2")selectBrawlMatchMode("2v2");
