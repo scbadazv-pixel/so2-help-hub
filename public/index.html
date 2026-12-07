@@ -1885,7 +1885,7 @@ function applyCustomAppearance(){
  const font=localStorage.getItem("gp_font")||"system";
  const fonts={system:"-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",inter:"Inter,Arial,sans-serif",roboto:"Roboto,Arial,sans-serif",nunito:"Nunito,Arial,sans-serif",montserrat:"Montserrat,Arial,sans-serif",manrope:"Manrope,Arial,sans-serif"};
  document.documentElement.style.setProperty("--gp-font",fonts[font]||fonts.system);
- document.body.style.fontFamily="var(--gp-font)";
+ document.body.style.fontFamily="var(--gp-font)";document.body.querySelectorAll("*").forEach(el=>el.style.fontFamily="var(--gp-font)");
  const wallpaper=localStorage.getItem("gp_wallpaper");
  document.body.style.backgroundImage=wallpaper?'linear-gradient(rgba(8,8,14,.62),rgba(8,8,14,.72)),url("'+wallpaper+'")':"";
  document.body.style.backgroundAttachment=wallpaper?"fixed":"";
