@@ -944,6 +944,7 @@ img{max-width:100%;height:auto}
      <div class="card voice-main-card">
       <div class="row space"><div><h2>🎙 Голосовые комнаты</h2><p class="muted small">Общайся с командой в реальном времени · до 8 игроков</p></div><span class="pill" id="voiceConnectionStatus">Не подключён</span></div>
       <div class="voice-create-row"><input id="voiceRoomName" maxlength="40" placeholder="Название комнаты"><button class="btn" id="voiceCreateRoomBtn" type="button">＋ Создать комнату</button></div>
+      <div class="voice-create-row"><input id="voiceJoinCode" maxlength="12" placeholder="Код голосовой комнаты"><button class="btn secondary" id="voiceJoinCodeBtn" type="button">Войти по коду</button></div>
       <div id="voiceRoomsList" class="voice-rooms-list"><div class="empty">Загрузка комнат...</div></div>
      </div>
      <div class="card hidden" id="voiceActiveRoom">
@@ -952,7 +953,6 @@ img{max-width:100%;height:auto}
       <div class="voice-controls"><button class="btn" id="voiceMuteBtn" type="button">🎙 Выключить микрофон</button><button class="btn secondary" id="voiceCopyCodeBtn" type="button">Копировать код</button><button class="btn danger" id="voiceLeaveBtn" type="button">Выйти</button></div>
       <p class="muted small" id="voiceRoomHint">Разреши доступ к микрофону, когда браузер спросит.</p>
      </div>
-     <div class="voice-mini hidden" id="voiceMini"><span>🎙 <b id="voiceMiniName">Войс</b></span><button type="button" id="voiceMiniMute">Микрофон</button><button type="button" id="voiceMiniLeave">Выйти</button></div>
     </div>
     <div id="chatTab-feed" class="hidden"><div class="card community-compose"><h2>◉ Лента GhostPlay</h2><textarea id="communityPostText" maxlength="2000" placeholder="Что нового? Поделись с игроками..."></textarea><button class="btn" id="communityPostBtn">Опубликовать</button></div><div id="communityFeedList"><div class="empty">Загрузка ленты...</div></div></div>
    </section>
@@ -1215,6 +1215,7 @@ img{max-width:100%;height:auto}
  </nav>
 </div>
 
+     <div class="voice-mini hidden" id="voiceMini"><span>🎙 <b id="voiceMiniName">Войс</b></span><button type="button" id="voiceMiniMute">Микрофон</button><button type="button" id="voiceMiniLeave">Выйти</button></div>
 <div id="toast" class="hidden"></div>
 
 <script>
@@ -2570,6 +2571,7 @@ function voiceRenderRooms(rooms){
 async function voiceLoadRooms(){
  try{const d=await api("/api/voice/rooms");voiceRenderRooms(d.rooms||[])}catch(e){if($("voiceRoomsList"))$("voiceRoomsList").textContent=e.message}
 }
+if($("voiceJoinCodeBtn"))$("voiceJoinCodeBtn").onclick=()=>{const code=$("voiceJoinCode").value.trim().toUpperCase();if(!code){toast("Введи код комнаты");return}voiceJoin(code)};
 if($("voiceCreateRoomBtn"))$("voiceCreateRoomBtn").onclick=async()=>{
  const name=$("voiceRoomName").value.trim();if(!name){toast("Введи название комнаты");return}
  try{const d=await post("/api/voice/rooms",{name});$("voiceRoomName").value="";await voiceLoadRooms();await voiceJoin(d.id)}catch(e){toast(e.message)}
