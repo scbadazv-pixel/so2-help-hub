@@ -681,6 +681,63 @@ async function handle(request, env) {
     return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null});
   }
 
+
+  // BRAWL STARS: separate rating, queue and match history.
+  if (path.startsWith("/api/brawl/")) {
+    await run(db, `CREATE TABLE IF NOT EXISTS brawl_player_stats (
+      uid TEXT PRIMARY KEY, elo INTEGER NOT NULL DEFAULT 500,
+      wins INTEGER NOT NULL DEFAULT 0, losses INTEGER NOT NULL DEFAULT 0,
+      games_played INTEGER NOT NULL DEFAULT 0,
+      FOREIGN KEY(uid) REFERENCES users(uid)
+    )`);
+    await run(db, `CREATE TABLE IF NOT EXISTS brawl_match_queue (
+      uid TEXT PRIMARY KEY, mode TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY(uid) REFERENCES users(uid)
+    )`);
+    await run(db, `CREATE TABLE IF NOT EXISTS brawl_matches (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'waiting', winner_uid TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`);
+    await run(db, `CREATE TABLE IF NOT EXISTS brawl_match_players (
+      match_id INTEGER NOT NULL, uid TEXT NOT NULL, team INTEGER NOT NULL DEFAULT 1,
+      PRIMARY KEY(match_id,uid)
+    )`);
+    await run(db,"INSERT OR IGNORE INTO brawl_player_stats(uid) VALUES(?)",uid);
+    if(path==="/api/brawl/stats"&&method==="GET"){
+      const stats=await one(db,"SELECT elo,wins,losses,games_played FROM brawl_player_stats WHERE uid=?",uid);
+      return response({ok:true,stats:stats||{elo:500,wins:0,losses:0,games_played:0}});
+    }
+    if(path==="/api/brawl/leaderboard"&&method==="GET"){
+      const leaders=await all(db,`SELECT s.uid,u.username,u.photo_url,s.elo,s.wins,s.losses,s.games_played FROM brawl_player_stats s JOIN users u ON u.uid=s.uid WHERE u.is_banned=0 ORDER BY s.elo DESC,s.wins DESC LIMIT 100`);
+      return response({ok:true,leaderboard:leaders.map((p,i)=>({...p,place:i+1,rank:i+1}))});
+    }
+    if(path==="/api/brawl/matches/join"&&method==="POST"){
+      const data=await body(request),mode=String(data.mode||"1v1");
+      if(!["1v1","2v2"].includes(mode))return error("Неизвестный режим");
+      await run(db,"DELETE FROM brawl_match_queue WHERE uid=?",uid);
+      await run(db,"INSERT INTO brawl_match_queue(uid,mode) VALUES(?,?)",uid,mode);
+      return response({ok:true,status:"searching",mode});
+    }
+    if(path==="/api/brawl/matches/leave"&&method==="POST"){
+      await run(db,"DELETE FROM brawl_match_queue WHERE uid=?",uid);
+      return response({ok:true});
+    }
+    if(path==="/api/brawl/matches/status"&&method==="GET"){
+      const searching=await one(db,"SELECT COUNT(*) AS count FROM brawl_match_queue");
+      const mine=await one(db,"SELECT mode FROM brawl_match_queue WHERE uid=?",uid);
+      return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:!!mine});
+    }
+    if(path==="/api/brawl/matches/history"&&method==="GET"){
+      const scope=url.searchParams.get("scope")==="all"?"all":"mine";
+      const matches=scope==="all"
+       ? await all(db,"SELECT id,mode,status,winner_uid,created_at FROM brawl_matches ORDER BY id DESC LIMIT 50")
+       : await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at,p.team FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? ORDER BY m.id DESC LIMIT 50",uid);
+      return response({ok:true,matches,history:matches});
+    }
+  }
+
   // КЛАНЫ
 
   if (path === "/api/clans/leaderboard" && method === "GET") {
