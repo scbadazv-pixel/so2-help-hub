@@ -1005,15 +1005,15 @@ function showPage(name){
 }
 document.querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>{showPage(b.dataset.page);if(b.dataset.page==="rating"&&b.dataset.ratingTab)showRatingTab(b.dataset.ratingTab);if(b.dataset.page==="battlepass"&&b.dataset.bpScroll){const target=$(b.dataset.bpScroll==="tasks"?"bpTasksSection":"bpProgressSection");requestAnimationFrame(()=>target?.scrollIntoView({behavior:"smooth",block:"start"}));}});
 $("adminCreateTournamentBtn")?.addEventListener("click",async()=>{const title=$("adminTournamentTitle").value.trim(),description=$("adminTournamentDescription").value.trim(),game=$("adminTournamentGame").value;if(!title){toast("Введи название турнира");return}try{await post("/api/admin/tournaments",{title,description,game});$("adminTournamentTitle").value="";$("adminTournamentDescription").value="";toast("Турнир создан");if(game==="brawlstars")renderTournamentList("brawlTournamentsList","brawlstars");if(activeTournamentGame===game)loadTournaments()}catch(e){toast(e.message)}});
-$("backFromPlayer").onclick=returnFromDetail;
-$("backFromPublicClan").onclick=returnFromDetail;
+if($("backFromPlayer"))$("backFromPlayer").onclick=returnFromDetail;
+if($("backFromPublicClan"))$("backFromPublicClan").onclick=returnFromDetail;
 
 let authMode="login";
 function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("referralHint").classList.toggle("hidden",!registering);$("authReferralCode").classList.toggle("hidden",!registering);$("authReferralCode").placeholder="Код приглашения (если есть)";$("loginBtn").textContent=registering?"G Зарегистрироваться через Google":"G Войти через Google";$("loginError").textContent="";}
 setAuthMode("login");
-$("showLogin").onclick=()=>setAuthMode("login");$("showRegister").onclick=()=>setAuthMode("register");
+if($("showLogin"))$("showLogin").onclick=()=>setAuthMode("login");if($("showRegister"))$("showRegister").onclick=()=>setAuthMode("register");
 let authDecisionPending=false,queuedAuthState,handledAuthUid=null;
-$("loginBtn").onclick=async()=>{
+if($("loginBtn"))$("loginBtn").onclick=async()=>{
  $("loginError").textContent="";
  const attemptMode=authMode;
  try{
@@ -1040,7 +1040,7 @@ $("loginBtn").onclick=async()=>{
   $("loginError").textContent=e.message;
  }
 };
-$("logoutBtn").onclick=async()=>{try{await signOut(auth);$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-home")?.classList.add("active");}catch(e){toast("Не удалось выйти: "+e.message)}};
+if($("logoutBtn"))$("logoutBtn").onclick=async()=>{try{await signOut(auth);$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-home")?.classList.add("active");}catch(e){toast("Не удалось выйти: "+e.message)}};
 
 async function handleAuthState(user){
  if(user&&handledAuthUid===user.uid)return;
@@ -1119,7 +1119,7 @@ async function openCommunityStats(kind){
  content.onclick=e=>{const player=e.target.closest("[data-view-player]");if(player){modal.classList.add("hidden");openPlayerProfile(player.dataset.viewPlayer);return}const clan=e.target.closest("[data-view-clan]");if(clan){modal.classList.add("hidden");openPublicClan(clan.dataset.viewClan)}};
 }
 document.querySelectorAll("[data-community-stat]").forEach(el=>el.addEventListener("click",()=>openCommunityStats(el.dataset.communityStat)));
-$("closeCommunityStats").onclick=()=>$("communityStatsModal").classList.add("hidden");
+if($("closeCommunityStats"))$("closeCommunityStats").onclick=()=>$("communityStatsModal").classList.add("hidden");
 $("communityStatsModal").addEventListener("click",e=>{if(e.target===$("communityStatsModal"))$("communityStatsModal").classList.add("hidden")});
 
 async function loadProfileDashboard(){try{const d=await api("/api/matches/history");const count=(d.matches||[]).length;setText("profileGamesCount",count);}catch(e){setText("profileGamesCount",0)}loadWallet();loadFriends();}
@@ -1144,15 +1144,15 @@ async function loadBrawlMatches(){
   setText("brawlMatchStatus",q.searching_mine?"Ты находишься в очереди поиска":"Подбери соперника своего уровня");
  }catch(e){setText("brawlMatchSearchingCount",0);$("brawlMatchHistory").textContent=e.message||"Не удалось загрузить матчи"}
 }
-$("brawlJoinMatchBtn").onclick=async()=>{try{await post("/api/brawl/matches/join",{mode:selectedBrawlMatchMode});setText("brawlMatchStatus","Поиск матча запущен");$("brawlLeaveMatchBtn").classList.remove("hidden");toast("Ты добавлен в очередь Brawl Stars");loadBrawlMatches()}catch(e){toast(e.message)}};
-$("brawlLeaveMatchBtn").onclick=async()=>{try{await post("/api/brawl/matches/leave",{});setText("brawlMatchStatus","Поиск отменён");$("brawlLeaveMatchBtn").classList.add("hidden");toast("Поиск отменён");loadBrawlMatches()}catch(e){toast(e.message)}};
-$("brawlInviteMatchFriendBtn").onclick=async()=>{const shareData={title:"GhostPlay — Brawl Stars",text:"Пойдём сыграем рейтинговый матч Brawl Stars в GhostPlay!",url:location.origin+"/?game=brawlstars&mode=2v2"};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);toast("Ссылка скопирована")}else toast("Не удалось поделиться ссылкой")}catch(e){if(e.name!=="AbortError")toast("Не удалось поделиться ссылкой")}};
+if($("brawlJoinMatchBtn"))$("brawlJoinMatchBtn").onclick=async()=>{try{await post("/api/brawl/matches/join",{mode:selectedBrawlMatchMode});setText("brawlMatchStatus","Поиск матча запущен");$("brawlLeaveMatchBtn").classList.remove("hidden");toast("Ты добавлен в очередь Brawl Stars");loadBrawlMatches()}catch(e){toast(e.message)}};
+if($("brawlLeaveMatchBtn"))$("brawlLeaveMatchBtn").onclick=async()=>{try{await post("/api/brawl/matches/leave",{});setText("brawlMatchStatus","Поиск отменён");$("brawlLeaveMatchBtn").classList.add("hidden");toast("Поиск отменён");loadBrawlMatches()}catch(e){toast(e.message)}};
+if($("brawlInviteMatchFriendBtn"))$("brawlInviteMatchFriendBtn").onclick=async()=>{const shareData={title:"GhostPlay — Brawl Stars",text:"Пойдём сыграем рейтинговый матч Brawl Stars в GhostPlay!",url:location.origin+"/?game=brawlstars&mode=2v2"};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);toast("Ссылка скопирована")}else toast("Не удалось поделиться ссылкой")}catch(e){if(e.name!=="AbortError")toast("Не удалось поделиться ссылкой")}};
 async function loadBrawlRating(){
  try{const [s,d]=await Promise.all([api("/api/brawl/stats"),api("/api/brawl/leaderboard")]);const u=s.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;setText("brawlRatingElo",u.elo??500);setText("brawlRatingWins",wins);setText("brawlRatingLosses",losses);setText("brawlRatingWinrate",played?Math.round(wins/played*100)+"%":"0%");$("brawlLeaderboard").innerHTML=(d.leaderboard||[]).map((p,i)=>'<div class="item rating-player-row"><div class="rating-player-info"><b class="rating-player-rank">'+(i+1)+'.</b><img class="avatar" src="'+esc(p.photo_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="rating-player-details"><b>'+esc(p.username||"Игрок")+'</b><p class="muted small">ELO: '+esc(p.elo??500)+' · '+esc(p.wins??0)+' побед</p></div></div></div>').join("")||"Игроков пока нет"}catch(e){$("brawlLeaderboard").textContent=e.message||"Не удалось загрузить рейтинг"}
 }
-$("joinMatchBtn").onclick=async()=>{try{await post("/api/matches/join",{mode:selectedMatchMode});setText("matchStatus","Поиск матча запущен");$("leaveMatchBtn").classList.remove("hidden");toast("Ты добавлен в очередь");loadMatches()}catch(e){toast(e.message)}};
-$("leaveMatchBtn").onclick=async()=>{try{await post("/api/matches/leave",{});setText("matchStatus","Поиск отменён");$("leaveMatchBtn").classList.add("hidden");toast("Поиск отменён");loadMatches()}catch(e){toast(e.message)}};
-$("inviteMatchFriendBtn").onclick=async()=>{const shareData={title:"GhostPlay — рейтинговые матчи",text:"Пойдём сыграем рейтинговый матч 2×2 в GhostPlay!",url:location.origin+"/?mode=2v2"};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);toast("Ссылка скопирована")}else toast("Не удалось поделиться ссылкой")}catch(e){if(e.name!=="AbortError")toast("Не удалось поделиться ссылкой")}};
+if($("joinMatchBtn"))$("joinMatchBtn").onclick=async()=>{try{await post("/api/matches/join",{mode:selectedMatchMode});setText("matchStatus","Поиск матча запущен");$("leaveMatchBtn").classList.remove("hidden");toast("Ты добавлен в очередь");loadMatches()}catch(e){toast(e.message)}};
+if($("leaveMatchBtn"))$("leaveMatchBtn").onclick=async()=>{try{await post("/api/matches/leave",{});setText("matchStatus","Поиск отменён");$("leaveMatchBtn").classList.add("hidden");toast("Поиск отменён");loadMatches()}catch(e){toast(e.message)}};
+if($("inviteMatchFriendBtn"))$("inviteMatchFriendBtn").onclick=async()=>{const shareData={title:"GhostPlay — рейтинговые матчи",text:"Пойдём сыграем рейтинговый матч 2×2 в GhostPlay!",url:location.origin+"/?mode=2v2"};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);toast("Ссылка скопирована")}else toast("Не удалось поделиться ссылкой")}catch(e){if(e.name!=="AbortError")toast("Не удалось поделиться ссылкой")}};
 function showRatingTab(tab){
  const clans=tab==="clans";
  $("playerRatingPanel").classList.toggle("hidden",clans);
@@ -1160,8 +1160,8 @@ function showRatingTab(tab){
  $("showPlayerRatingBtn").classList.toggle("secondary",clans);
  $("showClanRatingBtn").classList.toggle("secondary",!clans);
 }
-$("showPlayerRatingBtn").onclick=()=>showRatingTab("players");
-$("showClanRatingBtn").onclick=()=>showRatingTab("clans");
+if($("showPlayerRatingBtn"))$("showPlayerRatingBtn").onclick=()=>showRatingTab("players");
+if($("showClanRatingBtn"))$("showClanRatingBtn").onclick=()=>showRatingTab("clans");
 let ratingPlayers=[],ratingClans=[],ratingPlayersExpanded=false,ratingClansExpanded=false;
 function renderRatingLists(){
  const players=ratingPlayersExpanded?ratingPlayers:ratingPlayers.slice(0,3);
@@ -1173,8 +1173,8 @@ function renderRatingLists(){
  $("leaderboard").querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
  $("clanLeaderboard").querySelectorAll("[data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
 }
-$("toggleRatingPlayers").onclick=()=>{ratingPlayersExpanded=!ratingPlayersExpanded;renderRatingLists()};
-$("toggleRatingClans").onclick=()=>{ratingClansExpanded=!ratingClansExpanded;renderRatingLists()};
+if($("toggleRatingPlayers"))$("toggleRatingPlayers").onclick=()=>{ratingPlayersExpanded=!ratingPlayersExpanded;renderRatingLists()};
+if($("toggleRatingClans"))$("toggleRatingClans").onclick=()=>{ratingClansExpanded=!ratingClansExpanded;renderRatingLists()};
 async function loadRating(){
  try{
   const [d,c]=await Promise.all([api("/api/leaderboard"),api("/api/clans/leaderboard")]);
@@ -1193,8 +1193,8 @@ function renderHomeRankings(){
  document.querySelectorAll("#homeTopPlayers [data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
  document.querySelectorAll("#homeTopClans [data-view-clan]").forEach(b=>b.onclick=()=>openPublicClan(Number(b.dataset.viewClan)));
 }
-$("toggleHomePlayers").onclick=()=>{homePlayersExpanded=!homePlayersExpanded;renderHomeRankings()};
-$("toggleHomeClans").onclick=()=>{homeClansExpanded=!homeClansExpanded;renderHomeRankings()};
+if($("toggleHomePlayers"))$("toggleHomePlayers").onclick=()=>{homePlayersExpanded=!homePlayersExpanded;renderHomeRankings()};
+if($("toggleHomeClans"))$("toggleHomeClans").onclick=()=>{homeClansExpanded=!homeClansExpanded;renderHomeRankings()};
 async function loadHomeRatings(){
  try{
   const [d,c]=await Promise.all([api("/api/leaderboard"),api("/api/clans/leaderboard")]);
@@ -1207,8 +1207,8 @@ function openClanEditSheet(clan){
  const games=(()=>{try{return JSON.parse(clan.games_json||'["SO2"]')}catch{return ["SO2"]}})();
  const socials=(()=>{try{return JSON.parse(clan.socials_json||"[]")}catch{return []}})();
  let modal=$("clanEditModal");if(!modal){modal=document.createElement("div");modal.id="clanEditModal";modal.className="clan-edit-modal";modal.innerHTML='<form id="clanEditForm" class="clan-edit-sheet"><h2>О клане</h2><label>Название клана</label><div class="clan-fixed-name">GHOST PLAY</div><label>Чем живёт клан</label><textarea id="editClanDescription" maxlength="1000" rows="4" placeholder="Расскажи о клане"></textarea><label><input id="editClanRecruitment" type="checkbox" style="width:auto"> Набор открыт</label><label>Соцсети клана (до 5 ссылок)</label><div id="clanEditSocials"></div><button type="button" class="btn secondary" id="addClanSocial">＋ Добавить ссылку</button><div class="clan-edit-actions"><button type="submit" class="btn">Сохранить</button><button type="button" class="btn secondary" id="cancelClanEdit">Отмена</button></div></form>';document.body.append(modal);
-  $("cancelClanEdit").onclick=()=>modal.remove();$("addClanSocial").onclick=()=>{if($("clanEditSocials").children.length>=5)return toast("Можно добавить максимум 5 ссылок");addClanSocialRow("")};
-  $("clanEditForm").onsubmit=async e=>{e.preventDefault();const links=[...$("clanEditSocials").querySelectorAll("input")].map(x=>x.value.trim()).filter(Boolean);try{await post("/api/clans/update",{description:$("editClanDescription").value,recruitment_open:$("editClanRecruitment").checked,socials:links});modal.remove();toast("Информация клана сохранена");loadClans()}catch(err){toast(err.message)}};
+  if($("cancelClanEdit"))$("cancelClanEdit").onclick=()=>modal.remove();if($("addClanSocial"))$("addClanSocial").onclick=()=>{if($("clanEditSocials").children.length>=5)return toast("Можно добавить максимум 5 ссылок");addClanSocialRow("")};
+  if($("clanEditForm"))$("clanEditForm").onsubmit=async e=>{e.preventDefault();const links=[...$("clanEditSocials").querySelectorAll("input")].map(x=>x.value.trim()).filter(Boolean);try{await post("/api/clans/update",{description:$("editClanDescription").value,recruitment_open:$("editClanRecruitment").checked,socials:links});modal.remove();toast("Информация клана сохранена");loadClans()}catch(err){toast(err.message)}};
  }
  $("editClanDescription").value=clan.description||"";$("editClanRecruitment").checked=Number(clan.recruitment_open??1)===1;
  document.querySelectorAll('input[name="clanGame"]').forEach(x=>x.checked=games.includes(x.value));const box=$("clanEditSocials");box.innerHTML="";(socials.length?socials:[""]).forEach(addClanSocialRow);
@@ -1236,25 +1236,25 @@ async function loadClans(){
     if(!confirm(warning))return;
     try{await post("/api/clans/leave",{});toast("Ты покинул клан");await loadClans();showClanTab("mine")}catch(e){toast(e.message)}
    };
-   $("openClanPublic").onclick=()=>openPublicClan(clan.id);
+   if($("openClanPublic"))$("openClanPublic").onclick=()=>openPublicClan(clan.id);
    if(clan.role==="owner"){const editBtn=document.createElement("button");editBtn.type="button";editBtn.className="btn secondary";editBtn.textContent="✎ Редактировать";editBtn.onclick=()=>openClanEditSheet(clan);$("openClanPublic").parentElement.append(editBtn)}
    
    
    const dissolveClanBtn=$("dissolveClanBtn");
    if(dissolveClanBtn)dissolveClanBtn.onclick=async()=>{if(!confirm("Распустить клан? Все участники, сообщения и публикации клана будут удалены. Это действие нельзя отменить."))return;try{await post("/api/clans/dissolve",{});toast("Клан распущен");loadClans()}catch(e){toast(e.message)}};
-   $("clanPhotoFile").onchange=async()=>{try{const file=$("clanPhotoFile").files[0];if(!file)return;if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");await post("/api/clans/photo",{image_data:await compressImage(file)});toast("Фото клана сохранено");loadClans()}catch(e){toast(e.message);$("clanPhotoFile").value=""}};
+   if($("clanPhotoFile"))$("clanPhotoFile").onchange=async()=>{try{const file=$("clanPhotoFile").files[0];if(!file)return;if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");await post("/api/clans/photo",{image_data:await compressImage(file)});toast("Фото клана сохранено");loadClans()}catch(e){toast(e.message);$("clanPhotoFile").value=""}};
    const clanPostForm=$("clanPostForm");
    if(clanPostForm)clanPostForm.onsubmit=async e=>{e.preventDefault();const content=$("clanPostText").value.trim();if(!content)return;try{await post("/api/clans/posts",{content});$("clanPostText").value="";loadClanPosts(clan.id)}catch(e){toast(e.message)}};
    await loadClanPosts(clan.id);
   }else{
    $("myClan").className="clan-empty-panel";
    $("myClan").innerHTML='<div style="font-size:42px">🛡️</div><h2>Ты пока не состоишь в клане</h2><p class="muted">Найди команду или создай собственный клан. Создать можно только один клан на аккаунт.</p><button class="btn" id="emptyBrowseClans">Найти клан</button>';
-   $("emptyBrowseClans").onclick=()=>showClanTab("all");
+   if($("emptyBrowseClans"))$("emptyBrowseClans").onclick=()=>showClanTab("all");
   }
   $("clanList").innerHTML=(a.clans||[]).map(c=>{const isMyClan=clan&&String(c.id)===String(clan.id);return '<div class="item row space"><div><b>'+esc(c.name)+'</b><p class="muted small">'+esc(c.description||"Клан GhostPlay")+'</p><span class="pill">'+esc(c.members)+' / 10 участников</span></div><div class="row"><button class="btn secondary" data-clan-public="'+esc(c.id)+'">Паблик</button>'+(isMyClan?'<span class="pill">Твой клан</span>':'<button class="btn smallbtn" data-join="'+esc(c.id)+'">Вступить</button>')+'</div></div>'}).join("")||"Кланов пока нет";
   document.querySelectorAll("[data-clan-public]").forEach(b=>b.onclick=()=>openPublicClan(b.dataset.clanPublic));
   document.querySelectorAll("[data-join]").forEach(b=>b.onclick=async()=>{try{await post("/api/clans/join",{clan_id:b.dataset.join});toast("Ты вступил в клан");loadClans()}catch(e){toast(e.message)}});
-  $("clanSearch").oninput=()=>document.querySelectorAll("#clanList .item").forEach(item=>item.classList.toggle("hidden",!item.textContent.toLowerCase().includes($("clanSearch").value.toLowerCase())));
+  if($("clanSearch"))$("clanSearch").oninput=()=>document.querySelectorAll("#clanList .item").forEach(item=>item.classList.toggle("hidden",!item.textContent.toLowerCase().includes($("clanSearch").value.toLowerCase())));
  }catch(e){toast(e.message)}
 }
 async function loadClanPosts(clanId){
@@ -1279,16 +1279,16 @@ async function loadPublicClan(){
   const c=d.clan,st=d.statistics||{};
   $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<button type="button" class="clan-member" data-clan-player="${esc(p.uid)}" style="width:100%;text-align:left;color:inherit;background:transparent;border:0"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div><span class="pill">Профиль</span></button>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}<button class="btn secondary" id="backToClans">Назад к кланам</button>`;
   $("publicClanContent").querySelectorAll("[data-clan-player]").forEach(el=>el.onclick=()=>openPlayerProfile(el.dataset.clanPlayer));
-  $("backToClans").onclick=returnFromDetail;
+  if($("backToClans"))$("backToClans").onclick=returnFromDetail;
  }catch(e){$("publicClanContent").textContent=e.message}
 }
 function showClanTab(tab){
  $("myClanPanel").classList.toggle("hidden",tab!=="mine");$("allClansPanel").classList.toggle("hidden",tab!=="all");
  $("showMyClanBtn").classList.toggle("secondary",tab!=="mine");$("showAllClansBtn").classList.toggle("secondary",tab!=="all");
 }
-$("showMyClanBtn").onclick=()=>showClanTab("mine");$("showAllClansBtn").onclick=()=>showClanTab("all");
-$("clanSearch").oninput=()=>document.querySelectorAll("[data-join]").forEach(b=>{const item=b.closest(".item");if(item)item.classList.toggle("hidden",!item.textContent.toLowerCase().includes($("clanSearch").value.toLowerCase()))});
-$("createClanBtn").onclick=async()=>{
+if($("showMyClanBtn"))$("showMyClanBtn").onclick=()=>showClanTab("mine");if($("showAllClansBtn"))$("showAllClansBtn").onclick=()=>showClanTab("all");
+if($("clanSearch"))$("clanSearch").oninput=()=>document.querySelectorAll("[data-join]").forEach(b=>{const item=b.closest(".item");if(item)item.classList.toggle("hidden",!item.textContent.toLowerCase().includes($("clanSearch").value.toLowerCase()))});
+if($("createClanBtn"))$("createClanBtn").onclick=async()=>{
  try{
   await post("/api/clans",{name:$("clanName").value,description:$("clanDescription").value});
   toast("Клан создан");loadClans();
@@ -1305,7 +1305,7 @@ async function searchFriends(){
   document.querySelectorAll("[data-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.addFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});
  }catch(e){toast(e.message)}
 }
-$("friendSearch").oninput=searchFriends;
+if($("friendSearch"))$("friendSearch").oninput=searchFriends;
 
 async function searchHomePlayers(){
  const searchInput=$("homePlayerSearch");
@@ -1360,46 +1360,46 @@ function chatClock(value){if(!value)return "";const raw=String(value),d=new Date
 function setRoomPreview(room,messages){const last=(messages||[]).at(-1),preview=$("preview-"+room),time=$("time-"+room);if(preview)preview.textContent=last?last.content:"Нет сообщений";if(time)time.textContent=last?chatClock(last.created_at):""}
 async function loadChatPreviews(){const rooms=["general","beginners","clan-search","player-search"];await Promise.all(rooms.map(async room=>{try{const d=await api("/api/group-chats?room="+encodeURIComponent(room));setRoomPreview(room,d.messages||[])}catch(e){const p=$("preview-"+room);if(p)p.textContent="Не удалось загрузить"}}))}
 function clearChatReply(type){if(!activeChatReply||activeChatReply.type!==type)return;activeChatReply=null;const id=type==="clan"?"clanReplyPreview":"groupReplyPreview",box=$(id);if(box){box.classList.add("hidden");box.innerHTML=""}}
-function chooseChatReply(message,type,scope){activeChatReply={id:Number(message.id),username:message.username||"Игрок",content:message.content,type,scope};const box=$(type==="clan"?"clanReplyPreview":"groupReplyPreview");if(box){box.innerHTML='<span>Ответ '+esc(message.username||"Игрок")+': '+esc(message.content.slice(0,140))+'</span><button type="button" aria-label="Отменить ответ" id="cancelChatReply">×</button>';box.classList.remove("hidden");$("cancelChatReply").onclick=()=>clearChatReply(type)}const input=$(type==="clan"?"clanChatText":"groupChatText");if(input)input.focus()}
+function chooseChatReply(message,type,scope){activeChatReply={id:Number(message.id),username:message.username||"Игрок",content:message.content,type,scope};const box=$(type==="clan"?"clanReplyPreview":"groupReplyPreview");if(box){box.innerHTML='<span>Ответ '+esc(message.username||"Игрок")+': '+esc(message.content.slice(0,140))+'</span><button type="button" aria-label="Отменить ответ" id="cancelChatReply">×</button>';box.classList.remove("hidden");if($("cancelChatReply"))$("cancelChatReply").onclick=()=>clearChatReply(type)}const input=$(type==="clan"?"clanChatText":"groupChatText");if(input)input.focus()}
 function renderChatMessages(messages,boxId,type,scope={}){const box=$(boxId);box.innerHTML=(messages||[]).map(m=>'<div class="msg" data-message-id="'+Number(m.id)+'">'+(m.reply?'<div class="msg-reply-quote">↪ Ответ '+esc(m.reply.username)+': '+esc(m.reply.content)+'</div>':'')+'<div class="msg-meta"><b>'+esc(m.username||"Игрок")+'</b><time class="msg-time">'+chatClock(m.created_at)+'</time></div><div class="msg-content">'+esc(m.content)+'</div>'+(m.reactions&&m.reactions.length?'<div class="msg-reactions">'+m.reactions.map(r=>'<button type="button" class="'+(r.mine?"mine":"")+'" data-chat-action="react" data-message-id="'+Number(m.id)+'" data-reaction="'+esc(r.reaction)+'">'+esc(r.reaction)+' '+Number(r.count)+'</button>').join("")+'</div>':'')+'<div class="msg-tools"><button type="button" data-chat-action="reply" data-message-id="'+Number(m.id)+'">Ответить</button><button type="button" data-chat-action="copy" data-message-id="'+Number(m.id)+'">Копировать</button>'+["👍","❤️","😂","🔥","😮","👏"].map(e=>'<button type="button" data-chat-action="react" data-message-id="'+Number(m.id)+'" data-reaction="'+e+'">'+e+'</button>').join("")+'</div></div>').join("")||'<div class="empty">Нет сообщений. Начни общение первым!</div>';let holdTimer=null;const cancelHold=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null}};const showTools=msg=>{box.querySelectorAll(".msg.tools-open").forEach(x=>{if(x!==msg)x.classList.remove("tools-open")});msg?.classList.add("tools-open")};box.onpointerdown=event=>{const msg=event.target.closest(".msg");if(!msg||event.target.closest("button"))return;cancelHold();holdTimer=setTimeout(()=>showTools(msg),450)};["pointerup","pointercancel","pointerleave"].forEach(name=>box.addEventListener(name,cancelHold));box.oncontextmenu=event=>{const msg=event.target.closest(".msg");if(msg){event.preventDefault();cancelHold();showTools(msg)}};box.onclick=async event=>{const button=event.target.closest("[data-chat-action]");if(!button){const msg=event.target.closest(".msg");if(msg&&msg.classList.contains("tools-open"))msg.classList.remove("tools-open");return}const msg=(messages||[]).find(x=>Number(x.id)===Number(button.dataset.messageId));if(!msg)return;const action=button.dataset.chatAction;if(action==="reply"){chooseChatReply(msg,type,scope);return}if(action==="copy"){try{await navigator.clipboard.writeText(msg.content);toast("Сообщение скопировано")}catch{prompt("Скопируй сообщение",msg.content)}return}if(action==="react"){try{await post("/api/chat/reaction",{chat_type:type,message_id:Number(msg.id),reaction:button.dataset.reaction,room:scope.room,chat_id:scope.id});if(type==="group")await loadGroupChat();else if(type==="clan")await loadClanChat();else await loadCustomChatMessages()}catch(e){toast(e.message)}}};box.scrollTop=box.scrollHeight}
 async function loadGroupChat(){const token=chatViewToken,room=activeRoom;try{const d=await api("/api/group-chats?room="+encodeURIComponent(room));if(token!==chatViewToken||activeCustomChatId||activeChatUid||activeRoom!==room)return;const names={general:"Общий чат",beginners:"Новички и помощь","clan-search":"Поиск клана","player-search":"Поиск игроков"};$("groupChatTitle").textContent=names[room]||"Общий чат";$("activeChatSubtitle").textContent="Общение игроков GhostPlay";$("activeChatIcon").textContent=({general:"🌐",beginners:"🆕","clan-search":"🛡️","player-search":"🎮"})[room]||"💬";renderChatMessages(d.messages||[],"groupChatBox","group",{room});setRoomPreview(room,d.messages||[]);}catch(e){if(token===chatViewToken)$("groupChatBox").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
 async function loadClanChat(){const token=chatViewToken;try{const info=await api("/api/clans/me"),clan=info.clan;if(token!==chatViewToken)return;$("clanChatRoom").classList.toggle("hidden",!clan);if(!clan){$("chatClanPreview").textContent="";return}$("chatClanName").textContent=clan.name||"Мой клан";const d=await api("/api/clans/chat");if(token!==chatViewToken)return;renderChatMessages(d.messages||[],"clanChatBox","clan");$("chatClanPreview").textContent=(d.messages||[]).length?((d.messages||[]).at(-1).content||"Новое сообщение"):"Нет сообщений";$("clanChatRoom").querySelector(".chat-room-time").textContent=(d.messages||[]).length?chatClock(d.messages.at(-1).created_at):"";}catch(e){if(token===chatViewToken){$("chatClanPreview").textContent="Ошибка загрузки";$("clanChatBox").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}}
 function selectChatRoom(room){const token=++chatViewToken;activeChatUid="";activeCustomChatId=null;activeCustomChat=null;activeChatReply=null;["groupReplyPreview","clanReplyPreview"].forEach(id=>{const el=$(id);if(el){el.classList.add("hidden");el.innerHTML=""}});$("customChatInfoBtn").classList.add("hidden");$("chatTab-chats").classList.add("chat-room-open");document.querySelectorAll("[data-chat-room]").forEach(b=>b.classList.toggle("active",b.dataset.chatRoom===room));$("groupChatPanel").classList.toggle("hidden",!["general","beginners","clan-search","player-search"].includes(room));$("clanChatPanel").classList.toggle("hidden",room!=="clan");$("directChatPanel").classList.add("hidden");$("groupChatBox").innerHTML='<div class="empty">Загрузка...</div>';if(room==="clan"){$("groupChatTitle").textContent=$("chatClanName").textContent||"Чат клана";$("activeChatSubtitle").textContent="Клановый чат";$("activeChatIcon").textContent="🛡️";loadClanChat();}else{activeRoom=room;$("groupChatTitle").textContent=({general:"Общий чат",beginners:"Новички и помощь","clan-search":"Поиск клана","player-search":"Поиск игроков"})[room]||"Общий чат";$("activeChatSubtitle").textContent="Общение игроков GhostPlay";$("activeChatIcon").textContent=({general:"🌐",beginners:"🆕","clan-search":"🛡️","player-search":"🎮"})[room]||"💬";loadGroupChat();}}
 document.querySelectorAll("[data-chat-room]").forEach(b=>b.onclick=()=>selectChatRoom(b.dataset.chatRoom));
-$("chatBackBtn").onclick=()=>{$("chatTab-chats").classList.remove("chat-room-open");};
+if($("chatBackBtn"))$("chatBackBtn").onclick=()=>{$("chatTab-chats").classList.remove("chat-room-open");};
 document.querySelectorAll("[data-chat-tab]").forEach(b=>b.onclick=()=>{const tab=b.dataset.chatTab;document.querySelectorAll("[data-chat-tab]").forEach(x=>x.classList.toggle("active",x===b));["chats","voice","feed"].forEach(x=>$("chatTab-"+x).classList.toggle("hidden",x!==tab));if(tab==="feed")loadCommunityFeed();});
 async function searchTeams(){const q=$("teamSearchInput").value.trim();if(q.length<2){$("teamSearchResults").textContent="Введи минимум 2 символа для поиска.";return}try{const d=await api("/api/team/search?q="+encodeURIComponent(q));const clans=(d.clans||[]).map(c=>'<div class="item row space"><div><b>🛡️ '+esc(c.name)+'</b><p class="muted small">'+esc(c.members)+' участников · '+esc(c.description||"")+'</p></div><button class="btn secondary" data-team-clan="'+esc(c.id)+'">Паблик</button></div>').join("");const players=(d.players||[]).map(p=>'<div class="item row space"><div><b>👤 '+esc(p.username)+'</b><p class="muted small">ELO: '+esc(p.elo)+'</p></div><button class="btn secondary" data-team-player="'+esc(p.uid)+'">Профиль</button></div>').join("");$("teamSearchResults").innerHTML=(clans||"")+(players||"")||"Ничего не найдено";document.querySelectorAll("[data-team-clan]").forEach(b=>b.onclick=()=>openPublicClan(b.dataset.teamClan));document.querySelectorAll("[data-team-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.teamPlayer));}catch(e){$("teamSearchResults").textContent=e.message}}
-$("teamSearchInput").oninput=searchTeams;
-$("groupChatForm").onsubmit=async e=>{e.preventDefault();const content=$("groupChatText").value.trim();if(!content)return;try{if(activeCustomChatId){const reply=activeChatReply?.type==="custom"?activeChatReply:null;await post("/api/custom-chats/messages",{id:activeCustomChatId,content,reply_to_id:reply?.id});$("groupChatText").value="";clearChatReply("custom");await loadCustomChatMessages();await loadCustomChats()}else{const reply=activeChatReply?.type==="group"?activeChatReply:null;await post("/api/group-chats",{room:activeRoom,content,reply_to_id:reply?.id});$("groupChatText").value="";clearChatReply("group");await loadGroupChat()}}catch(e){toast(e.message)}};
-$("clanChatForm").onsubmit=async e=>{e.preventDefault();const content=$("clanChatText").value.trim();if(!content)return;try{const reply=activeChatReply?.type==="clan"?activeChatReply:null;await post("/api/clans/chat",{content,reply_to_id:reply?.id});$("clanChatText").value="";clearChatReply("clan");await loadClanChat()}catch(e){toast(e.message)}};
+if($("teamSearchInput"))$("teamSearchInput").oninput=searchTeams;
+if($("groupChatForm"))$("groupChatForm").onsubmit=async e=>{e.preventDefault();const content=$("groupChatText").value.trim();if(!content)return;try{if(activeCustomChatId){const reply=activeChatReply?.type==="custom"?activeChatReply:null;await post("/api/custom-chats/messages",{id:activeCustomChatId,content,reply_to_id:reply?.id});$("groupChatText").value="";clearChatReply("custom");await loadCustomChatMessages();await loadCustomChats()}else{const reply=activeChatReply?.type==="group"?activeChatReply:null;await post("/api/group-chats",{room:activeRoom,content,reply_to_id:reply?.id});$("groupChatText").value="";clearChatReply("group");await loadGroupChat()}}catch(e){toast(e.message)}};
+if($("clanChatForm"))$("clanChatForm").onsubmit=async e=>{e.preventDefault();const content=$("clanChatText").value.trim();if(!content)return;try{const reply=activeChatReply?.type==="clan"?activeChatReply:null;await post("/api/clans/chat",{content,reply_to_id:reply?.id});$("clanChatText").value="";clearChatReply("clan");await loadClanChat()}catch(e){toast(e.message)}};
 async function loadCommunityFeed(){try{const d=await api("/api/feed");$("communityFeedList").innerHTML=(d.posts||[]).map(p=>'<article class="card"><b>'+esc(p.username||"Игрок")+'</b><p>'+esc(p.content)+'</p><div class="muted small">'+date(p.created_at)+'</div></article>').join("")||'<div class="empty">Пока нет публикаций. Будь первым!</div>';}catch(e){$("communityFeedList").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-$("communityPostBtn").onclick=async()=>{const content=$("communityPostText").value.trim();if(!content)return toast("Напиши текст публикации");try{await post("/api/feed",{content});$("communityPostText").value="";toast("Публикация добавлена");await loadCommunityFeed();}catch(e){toast(e.message)}};
+if($("communityPostBtn"))$("communityPostBtn").onclick=async()=>{const content=$("communityPostText").value.trim();if(!content)return toast("Напиши текст публикации");try{await post("/api/feed",{content});$("communityPostText").value="";toast("Публикация добавлена");await loadCommunityFeed();}catch(e){toast(e.message)}};
 
 // ПОЛЬЗОВАТЕЛЬСКИЕ ГРУППОВЫЕ БЕСЕДЫ
 let activeCustomChatId=null,activeCustomChat=null,createdChatAvatar="";
 function closeChatSheet(id){$(id).classList.add("hidden")}
 document.querySelectorAll("[data-close-chat-sheet]").forEach(b=>b.onclick=()=>closeChatSheet(b.dataset.closeChatSheet));
-$("createChatOpen").onclick=()=>{$("newChatName").value="";$("newChatAvatar").value="";createdChatAvatar="";closeChatSheet("chatInfoSheet");$("createChatSheet").classList.remove("hidden")};
-$("newChatAvatar").onchange=async()=>{const f=$("newChatAvatar").files[0];if(!f)return;try{const data=await compressNewsImage(f);if(data.length>400000)throw new Error("Выбери фото поменьше");createdChatAvatar=data;$("newChatName").focus()}catch(e){toast(e.message)}};
-$("createChatForm").onsubmit=async e=>{e.preventDefault();const name=$("newChatName").value.trim();if(!name)return;try{const d=await post("/api/custom-chats",{name,avatar_data:createdChatAvatar});closeChatSheet("createChatSheet");await loadCustomChats();openCustomChat(d.id);openCustomChatInfo()}catch(e){toast(e.message)}};
+if($("createChatOpen"))$("createChatOpen").onclick=()=>{$("newChatName").value="";$("newChatAvatar").value="";createdChatAvatar="";closeChatSheet("chatInfoSheet");$("createChatSheet").classList.remove("hidden")};
+if($("newChatAvatar"))$("newChatAvatar").onchange=async()=>{const f=$("newChatAvatar").files[0];if(!f)return;try{const data=await compressNewsImage(f);if(data.length>400000)throw new Error("Выбери фото поменьше");createdChatAvatar=data;$("newChatName").focus()}catch(e){toast(e.message)}};
+if($("createChatForm"))$("createChatForm").onsubmit=async e=>{e.preventDefault();const name=$("newChatName").value.trim();if(!name)return;try{const d=await post("/api/custom-chats",{name,avatar_data:createdChatAvatar});closeChatSheet("createChatSheet");await loadCustomChats();openCustomChat(d.id);openCustomChatInfo()}catch(e){toast(e.message)}};
 async function loadCustomChats(){try{const d=await api("/api/custom-chats");$("customChatsList").innerHTML=(d.chats||[]).map(c=>'<button class="chat-room" data-open-custom-chat="'+c.id+'"><span class="chat-room-icon">'+(c.avatar_data?'<img src="'+c.avatar_data+'" alt="">':"👥")+'</span><span class="chat-room-copy"><b>'+esc(c.name)+'</b><small>'+esc(c.last_message||("Участников: "+c.members))+'</small></span><span class="chat-room-time">'+chatClock(c.last_message_at)+'</span></button>').join("")||'<div class="muted small">Пока нет созданных бесед</div>';document.querySelectorAll("[data-open-custom-chat]").forEach(b=>b.onclick=()=>openCustomChat(Number(b.dataset.openCustomChat)))}catch(e){$("customChatsList").textContent=e.message}}
 async function openCustomChat(id){const token=++chatViewToken;activeChatUid="";activeChatReply=null;$("groupReplyPreview").classList.add("hidden");$("groupReplyPreview").innerHTML="";activeCustomChatId=Number(id);activeCustomChat=null;$("chatTab-chats").classList.add("chat-room-open");document.querySelectorAll("[data-chat-room]").forEach(b=>b.classList.remove("active"));$("groupChatPanel").classList.remove("hidden");$("clanChatPanel").classList.add("hidden");$("directChatPanel").classList.add("hidden");$("customChatInfoBtn").classList.remove("hidden");$("groupChatTitle").textContent="Загрузка беседы...";$("activeChatSubtitle").textContent="Групповая беседа";$("activeChatIcon").textContent="👥";$("groupChatBox").innerHTML='<div class="empty">Загрузка сообщений...</div>';try{const d=await api("/api/custom-chats/info?id="+id);if(token!==chatViewToken||activeCustomChatId!==Number(id))return;activeCustomChat=d.chat;$("groupChatTitle").textContent=d.chat.name;$("activeChatSubtitle").textContent="Групповая беседа · "+d.participants.length+" из 25";$("activeChatIcon").innerHTML=d.chat.avatar_data?'<img src="'+d.chat.avatar_data+'" alt="">':"👥";await loadCustomChatMessages(token,Number(id))}catch(e){if(token===chatViewToken)toast(e.message)}}
 async function loadCustomChatMessages(token=chatViewToken,id=activeCustomChatId){if(!id)return;try{const d=await api("/api/custom-chats/messages?id="+id);if(token!==chatViewToken||activeCustomChatId!==id)return;renderChatMessages(d.messages||[],"groupChatBox","custom",{id})}catch(e){if(token===chatViewToken)$("groupChatBox").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}}
-$("customChatInfoBtn").onclick=openCustomChatInfo;
+if($("customChatInfoBtn"))$("customChatInfoBtn").onclick=openCustomChatInfo;
 async function openCustomChatInfo(){if(!activeCustomChatId)return;try{const d=await api("/api/custom-chats/info?id="+activeCustomChatId);activeCustomChat=d.chat;$("chatInfoName").textContent=d.chat.name;$("chatInfoCount").textContent="Участников: "+d.participants.length+" из 25";$("chatInfoAvatar").innerHTML=d.chat.avatar_data?'<img src="'+d.chat.avatar_data+'" alt="">':"👥";$("chatInfoParticipants").innerHTML=d.participants.map(p=>'<div class="chat-participant"><img src="'+esc(p.photo_url||"")+'" alt=""><div><b>'+esc(p.username||"Игрок")+'</b><span class="muted small">'+(p.role==="owner"?"Создатель":"Участник")+'</span></div></div>').join("");$("resetChatInvite").classList.toggle("hidden",d.chat.owner_uid!==profile().uid);$("chatInfoSheet").classList.remove("hidden")}catch(e){toast(e.message)}}
 function customChatInviteUrl(){return location.origin+location.pathname+"?chatInvite="+activeCustomChat.invite_token}
-$("copyChatInvite").onclick=async()=>{try{await navigator.clipboard.writeText(customChatInviteUrl());toast("Ссылка скопирована")}catch{prompt("Скопируй ссылку",customChatInviteUrl())}};
-$("resetChatInvite").onclick=async()=>{if(!confirm("Старая ссылка перестанет работать. Продолжить?"))return;try{const d=await post("/api/custom-chats/reset-link",{id:activeCustomChatId});activeCustomChat.invite_token=d.invite_token;toast("Ссылка обновлена")}catch(e){toast(e.message)}};
-$("addChatFriend").onclick=()=>{$("chatFriendPicker").classList.toggle("hidden");$("chatFriendSearch").focus()};
+if($("copyChatInvite"))$("copyChatInvite").onclick=async()=>{try{await navigator.clipboard.writeText(customChatInviteUrl());toast("Ссылка скопирована")}catch{prompt("Скопируй ссылку",customChatInviteUrl())}};
+if($("resetChatInvite"))$("resetChatInvite").onclick=async()=>{if(!confirm("Старая ссылка перестанет работать. Продолжить?"))return;try{const d=await post("/api/custom-chats/reset-link",{id:activeCustomChatId});activeCustomChat.invite_token=d.invite_token;toast("Ссылка обновлена")}catch(e){toast(e.message)}};
+if($("addChatFriend"))$("addChatFriend").onclick=()=>{$("chatFriendPicker").classList.toggle("hidden");$("chatFriendSearch").focus()};
 let chatFriendSearchTimer=null;
-$("chatFriendSearch").oninput=async()=>{const q=$("chatFriendSearch").value.trim();if(q.length<2){$("chatFriendResults").innerHTML="Введи минимум 2 символа";return}try{const d=await api("/api/users/search?q="+encodeURIComponent(q));$("chatFriendResults").innerHTML=(d.users||[]).map(u=>'<div class="chat-participant"><img src="'+esc(u.photo_url||"")+'" alt=""><div style="flex:1"><b>'+esc(u.username)+'</b></div><button class="btn smallbtn" data-add-chat-user="'+esc(u.uid)+'">Добавить</button></div>').join("")||"Игроки не найдены";document.querySelectorAll("[data-add-chat-user]").forEach(b=>b.onclick=async()=>{try{await post("/api/custom-chats/add-member",{id:activeCustomChatId,uid:b.dataset.addChatUser});toast("Игрок добавлен");await openCustomChatInfo()}catch(e){toast(e.message)}})}catch(e){$("chatFriendResults").textContent=e.message}};
-$("leaveCustomChat").onclick=async()=>{if(!confirm("Выйти из этой беседы?"))return;try{await post("/api/custom-chats/leave",{id:activeCustomChatId});closeChatSheet("chatInfoSheet");activeCustomChatId=null;activeCustomChat=null;$("chatTab-chats").classList.remove("chat-room-open");await loadCustomChats()}catch(e){toast(e.message)}};
+if($("chatFriendSearch"))$("chatFriendSearch").oninput=async()=>{const q=$("chatFriendSearch").value.trim();if(q.length<2){$("chatFriendResults").innerHTML="Введи минимум 2 символа";return}try{const d=await api("/api/users/search?q="+encodeURIComponent(q));$("chatFriendResults").innerHTML=(d.users||[]).map(u=>'<div class="chat-participant"><img src="'+esc(u.photo_url||"")+'" alt=""><div style="flex:1"><b>'+esc(u.username)+'</b></div><button class="btn smallbtn" data-add-chat-user="'+esc(u.uid)+'">Добавить</button></div>').join("")||"Игроки не найдены";document.querySelectorAll("[data-add-chat-user]").forEach(b=>b.onclick=async()=>{try{await post("/api/custom-chats/add-member",{id:activeCustomChatId,uid:b.dataset.addChatUser});toast("Игрок добавлен");await openCustomChatInfo()}catch(e){toast(e.message)}})}catch(e){$("chatFriendResults").textContent=e.message}};
+if($("leaveCustomChat"))$("leaveCustomChat").onclick=async()=>{if(!confirm("Выйти из этой беседы?"))return;try{await post("/api/custom-chats/leave",{id:activeCustomChatId});closeChatSheet("chatInfoSheet");activeCustomChatId=null;activeCustomChat=null;$("chatTab-chats").classList.remove("chat-room-open");await loadCustomChats()}catch(e){toast(e.message)}};
 async function loadConversations(){try{const d=await api("/api/messages");const ids=[...new Set((d.messages||[]).map(m=>m.sender_uid===profile().uid?m.receiver_uid:m.sender_uid))];const rows=await Promise.all(ids.map(async id=>{try{const p=await api("/api/users/profile?uid="+encodeURIComponent(id));return {id,name:p.user.username||"Игрок"}}catch{return {id,name:"Игрок"}}}));$("dmConversations").innerHTML=rows.map(x=>'<button class="item" data-open-dm="'+esc(x.id)+'">💬 '+esc(x.name)+'</button>').join("")||"Пока нет личных переписок";document.querySelectorAll("[data-open-dm]").forEach(b=>b.onclick=()=>openDirectChat(b.dataset.openDm,b.textContent.replace(/^💬\s*/,"").trim()));}catch(e){toast(e.message)}}
 async function openDirectChat(uid,name){++chatViewToken;activeChatReply=null;activeChatUid=uid;activeCustomChatId=null;activeCustomChat=null;$("chatTab-chats").classList.add("chat-room-open");document.querySelectorAll("[data-chat-room]").forEach(x=>x.classList.remove("active"));$("groupChatPanel").classList.add("hidden");$("clanChatPanel").classList.add("hidden");$("directChatPanel").classList.remove("hidden");$("customChatInfoBtn").classList.add("hidden");$("groupChatTitle").textContent=name||"Загрузка...";$("activeChatSubtitle").textContent="Личная переписка";$("activeChatIcon").textContent="💬";$("chatBox").innerHTML='<div class="empty">Загрузка сообщений...</div>';setText("chatTitle","");await loadChat()}
 async function loadChat(){const uid=activeChatUid,token=chatViewToken;try{const [d,p]=await Promise.all([api("/api/messages?to="+encodeURIComponent(uid)),api("/api/users/profile?uid="+encodeURIComponent(uid))]);if(token!==chatViewToken||uid!==activeChatUid)return;$("groupChatTitle").textContent=p.user.username||"Игрок";$("activeChatSubtitle").textContent="Личная переписка";$("chatBox").innerHTML=(d.messages||[]).map(m=>'<div class="msg">'+esc(m.content)+'</div>').join("")||'<div class="empty">Сообщений пока нет</div>';}catch(e){if(token===chatViewToken)toast(e.message)}}
-$("messageForm").onsubmit=async e=>{e.preventDefault();const content=$("messageText").value.trim();if(!activeChatUid)return toast("Сначала выбери переписку");if(!content)return;try{await post("/api/messages",{receiver:activeChatUid,content});$("messageText").value="";await loadChat()}catch(e){toast(e.message)}};
+if($("messageForm"))$("messageForm").onsubmit=async e=>{e.preventDefault();const content=$("messageText").value.trim();if(!activeChatUid)return toast("Сначала выбери переписку");if(!content)return;try{await post("/api/messages",{receiver:activeChatUid,content});$("messageText").value="";await loadChat()}catch(e){toast(e.message)}};
 
-$("toggleMySubmissions").onclick=()=>{
+if($("toggleMySubmissions"))$("toggleMySubmissions").onclick=()=>{
  const panel=$("mySubmissionsPanel"),open=panel.classList.contains("hidden");
  panel.classList.toggle("hidden",!open);
  $("toggleMySubmissions").setAttribute("aria-expanded",String(open));
@@ -1466,8 +1466,8 @@ async function loadBattlepass(){
  }catch(e){toast(e.message)}
 }
 async function loadMyReferrals(){try{const d=await api("/api/media/me");const code=d.partnerInfo?.referral_code||"";const link=d.referralLink||"";const count=Number(d.referralCount||0);setText("myReferralCount",count);setText("myReferralCount2",count);setText("myReferralRewards",Number(d.earnings?.referral_total||0)+" GC");$("myReferralLink").value=link;$("myReferralCode").value=code;$("myReferralUsers").innerHTML=(d.referrals||[]).map(x=>'<div class="item row space"><b>'+esc(x.username||"Игрок")+'</b><span class="muted small">'+date(x.created_at)+'</span></div>').join("")||"Пока никого. Отправьте ссылку друзьям, с которыми играете.";}catch(e){$("myReferralUsers").textContent=e.message;}}
-$("copyMyReferralLink").onclick=async()=>{try{await navigator.clipboard.writeText($("myReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать ссылку")}};
-$("copyMyReferralCode").onclick=async()=>{try{await navigator.clipboard.writeText($("myReferralCode").value);toast("Код скопирован")}catch{toast("Не удалось скопировать код")}};
+if($("copyMyReferralLink"))$("copyMyReferralLink").onclick=async()=>{try{await navigator.clipboard.writeText($("myReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать ссылку")}};
+if($("copyMyReferralCode"))$("copyMyReferralCode").onclick=async()=>{try{await navigator.clipboard.writeText($("myReferralCode").value);toast("Код скопирован")}catch{toast("Не удалось скопировать код")}};
 async function loadWallet(){
  try{
   const d=await api("/api/wallet"),balance=Number(d.balance??0);
@@ -1478,12 +1478,12 @@ async function loadWallet(){
  }catch(e){toast(e.message)}
 }
 function updateWithdrawPreview(){const n=Math.max(0,Math.floor(Number($("withdrawCoins").value)||0));setText("withdrawRubles",(n/20).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽");}
-$("openWalletWithdraw").onclick=async()=>{$("walletWithdrawModal").classList.remove("hidden");await loadWallet();};
-$("closeWalletWithdraw").onclick=()=>$("walletWithdrawModal").classList.add("hidden");
+if($("openWalletWithdraw"))$("openWalletWithdraw").onclick=async()=>{$("walletWithdrawModal").classList.remove("hidden");await loadWallet();};
+if($("closeWalletWithdraw"))$("closeWalletWithdraw").onclick=()=>$("walletWithdrawModal").classList.add("hidden");
 $("walletWithdrawModal").addEventListener("click",e=>{if(e.target===$("walletWithdrawModal"))$("walletWithdrawModal").classList.add("hidden")});
 $("withdrawCoins").addEventListener("input",updateWithdrawPreview);
-$("withdrawMethod").onchange=()=>{const sbp=$("withdrawMethod").value==="sbp";setText("withdrawDetailsLabel",sbp?"Номер телефона для СБП":"Номер банковской карты РФ");$("withdrawDetails").placeholder=sbp?"+7 900 000-00-00":"0000 0000 0000 0000";$("withdrawDetails").value="";};
-$("submitWalletWithdraw").onclick=async()=>{
+if($("withdrawMethod"))$("withdrawMethod").onchange=()=>{const sbp=$("withdrawMethod").value==="sbp";setText("withdrawDetailsLabel",sbp?"Номер телефона для СБП":"Номер банковской карты РФ");$("withdrawDetails").placeholder=sbp?"+7 900 000-00-00":"0000 0000 0000 0000";$("withdrawDetails").value="";};
+if($("submitWalletWithdraw"))$("submitWalletWithdraw").onclick=async()=>{
  const amount=Number($("withdrawCoins").value),method=$("withdrawMethod").value,details=$("withdrawDetails").value.trim(),button=$("submitWalletWithdraw");
  if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0){toast("Укажи от 500 до 10 000 GC-коинов, кратно 10");return;}
  if(!details){toast("Укажи реквизиты для получения");return;}
@@ -1511,15 +1511,15 @@ setText("mediaBalance",Number(d.balance||0)+" GC");setText("mediaReferralCount",
   }
  }catch(e){toast("MEDIA: "+e.message)}
 }
-$("mediaApplyBtn").onclick=async()=>{
+if($("mediaApplyBtn"))$("mediaApplyBtn").onclick=async()=>{
  try{
   await post("/api/media/apply",{social_url:$("mediaSocial").value.trim(),about:$("mediaAbout").value.trim()});
   toast("Заявка отправлена");await loadMedia();
  }catch(e){toast(e.message)}
 };
-$("battlepassRedeemBtn").onclick=async()=>{try{await post("/api/media/redeem",{code:$("battlepassPremiumCode").value.trim()});$("battlepassPremiumCode").value="";toast("Премиум-пропуск активирован!");await loadBattlepass()}catch(e){toast(e.message)}};
-$("copyMediaReferral").onclick=async()=>{try{await navigator.clipboard.writeText($("mediaReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать")}};
-$("mediaSubmitContent").onclick=async()=>{try{await post("/api/media/submissions",{content_url:$("mediaContentUrl").value.trim()});$("mediaContentUrl").value="";toast("Ссылка отправлена на проверку");await loadMedia()}catch(e){toast(e.message)}};
+if($("battlepassRedeemBtn"))$("battlepassRedeemBtn").onclick=async()=>{try{await post("/api/media/redeem",{code:$("battlepassPremiumCode").value.trim()});$("battlepassPremiumCode").value="";toast("Премиум-пропуск активирован!");await loadBattlepass()}catch(e){toast(e.message)}};
+if($("copyMediaReferral"))$("copyMediaReferral").onclick=async()=>{try{await navigator.clipboard.writeText($("mediaReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать")}};
+if($("mediaSubmitContent"))$("mediaSubmitContent").onclick=async()=>{try{await post("/api/media/submissions",{content_url:$("mediaContentUrl").value.trim()});$("mediaContentUrl").value="";toast("Ссылка отправлена на проверку");await loadMedia()}catch(e){toast(e.message)}};
 
 document.addEventListener("click",e=>{const results=$("homePlayerResults");if(results&&!e.target.closest(".top-search-wrap"))results.classList.add("hidden");});
 if(homePlayerSearchInput)homePlayerSearchInput.addEventListener("focus",()=>{const results=$("homePlayerResults");if(results&&homePlayerSearchInput.value.trim().length>=2)results.classList.remove("hidden");});
@@ -1623,8 +1623,8 @@ async function loadNotifications(){
   $("notificationDot").classList.add("hidden");
  }catch(e){list.textContent=e.message||"Не удалось загрузить уведомления."}
 }
-$("notificationsBtn").onclick=()=>{if($("notificationsPanel").classList.contains("hidden"))loadNotifications();else $("notificationsPanel").classList.add("hidden")};
-$("closeNotificationsBtn").onclick=()=>$("notificationsPanel").classList.add("hidden");
+if($("notificationsBtn"))$("notificationsBtn").onclick=()=>{if($("notificationsPanel").classList.contains("hidden"))loadNotifications();else $("notificationsPanel").classList.add("hidden")};
+if($("closeNotificationsBtn"))$("closeNotificationsBtn").onclick=()=>$("notificationsPanel").classList.add("hidden");
 document.addEventListener("click",e=>{if(!e.target.closest(".top-notifications-wrap"))$("notificationsPanel")?.classList.add("hidden")});
 
 const PROFILE_PLATFORMS=["TikTok","YouTube","Telegram","Twitch"];
@@ -1647,7 +1647,7 @@ function renderProfileLinkInputs(links=[]){
 function readProfileLinkInputs(){
  return [...$("profileCustomLinks").querySelectorAll(".profile-link-editor")].map(row=>{const platform=row.querySelector("select");const url=row.querySelector("input");return {title:platform.value,url:url.value.trim()}});
 }
-$("addProfileLinkBtn").onclick=()=>{
+if($("addProfileLinkBtn"))$("addProfileLinkBtn").onclick=()=>{
  const links=readProfileLinkInputs();if(links.length>=4){toast("Можно добавить не более 4 ссылок — по одной на платформу");return}
  const available=PROFILE_PLATFORMS.find(name=>!links.some(link=>link.title===name));
  if(!available){toast("Все доступные платформы уже добавлены");return}
@@ -1657,9 +1657,9 @@ $("addProfileLinkBtn").onclick=()=>{
 // Profile settings navigation and local appearance preferences
 document.querySelectorAll("[data-profile-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-profile-tab]").forEach(x=>x.classList.toggle("active",x===b));["overview","stats","awards"].forEach(n=>$("profileTab"+n[0].toUpperCase()+n.slice(1))?.classList.toggle("hidden",n!==b.dataset.profileTab));});
 function openProfileSettings(){showPage("profile");$("profileSettingsArea").classList.remove("hidden");$("settings-overview")?.classList.add("hidden");$("profilePageTitle").textContent="Настройки";}
-$("profileTopSettingsBtn").onclick=openProfileSettings;
-$("openSearchBtn").onclick=()=>{showPage("search");$("globalSearchInput")?.focus()};
-$("settingsMenuBack").onclick=()=>{$("profileSettingsArea").classList.add("hidden");$("settings-overview")?.classList.remove("hidden");$("profilePageTitle").textContent="Профиль";closeSettingsPanels()};
+if($("profileTopSettingsBtn"))$("profileTopSettingsBtn").onclick=openProfileSettings;
+if($("openSearchBtn"))$("openSearchBtn").onclick=()=>{showPage("search");$("globalSearchInput")?.focus()};
+if($("settingsMenuBack"))$("settingsMenuBack").onclick=()=>{$("profileSettingsArea").classList.add("hidden");$("settings-overview")?.classList.remove("hidden");$("profilePageTitle").textContent="Профиль";closeSettingsPanels()};
 function openSettingsPanel(name){
  $("settingsMenuBack")?.classList.add("hidden");
  document.querySelector(".settings-logout")?.classList.add("hidden");
@@ -1690,7 +1690,7 @@ document.querySelectorAll("[data-theme-choice]").forEach(b=>b.addEventListener("
 document.querySelectorAll("[data-accent]").forEach(b=>b.addEventListener("click",()=>{localStorage.setItem("gp_accent",b.dataset.accent);applyAppearance()}));
 applyAppearance();
 
-$("saveProfileBtn").onclick=async()=>{
+if($("saveProfileBtn"))$("saveProfileBtn").onclick=async()=>{
  try{
   const socialLinks=readProfileLinkInputs();
   if(socialLinks.length>4)throw new Error("Можно добавить не более 4 ссылок");
@@ -1833,7 +1833,7 @@ function renderAdminUsers(users){
  });
 }
 let adminUserSearchTimer=null;
-$("adminUserSearch").oninput=()=>{
+if($("adminUserSearch"))$("adminUserSearch").oninput=()=>{
  clearTimeout(adminUserSearchTimer);
  const q=$("adminUserSearch").value.trim();
  if(!q){renderAdminUsers(window.adminUserData||[]);return;}
@@ -1845,15 +1845,15 @@ $("adminUserSearch").oninput=()=>{
  },250);
 };
 
-$("creditBtn").onclick=async()=>{
+if($("creditBtn"))$("creditBtn").onclick=async()=>{
  try{await post("/api/admin/wallet/credit",{uid:$("creditUid").value.trim(),amount:Number($("creditAmount").value),description:$("creditReason").value.trim()});toast("GC-коинов начислены");loadAdmin()}
  catch(e){toast(e.message)}
 };
-$("debitBtn").onclick=async()=>{
+if($("debitBtn"))$("debitBtn").onclick=async()=>{
  try{await post("/api/admin/wallet/debit",{uid:$("debitUid").value.trim(),amount:Number($("debitAmount").value),description:$("debitReason").value.trim()});toast("GC-коинов списаны");loadAdmin()}
  catch(e){toast(e.message)}
 };
-$("createNewsBtn").onclick=async()=>{
+if($("createNewsBtn"))$("createNewsBtn").onclick=async()=>{
  const button=$("createNewsBtn");
  try{
   const title=$("newsTitle").value.trim(),content=$("newsContent").value.trim();
@@ -1874,7 +1874,7 @@ $("createNewsBtn").onclick=async()=>{
  }catch(e){toast("Не удалось опубликовать: "+(e.message||"ошибка"))}
  finally{button.disabled=false;button.textContent="Опубликовать"}
 };
-$("createTaskBtn").onclick=async()=>{
+if($("createTaskBtn"))$("createTaskBtn").onclick=async()=>{
  try{
   const title=$("taskTitle").value.trim();
   const description=$("taskDescription").value.trim();
