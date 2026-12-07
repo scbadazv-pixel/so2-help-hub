@@ -1588,6 +1588,18 @@ async function handle(request, env) {
     const comment=await one(db,"SELECT c.id,c.post_type,c.post_id,c.content,c.created_at,c.uid,u.username,u.photo_url FROM feed_comments c JOIN users u ON u.uid=c.uid WHERE c.id=?",Number(result.meta?.last_row_id||0));
     return response({ok:true,comment});
   }
+  if (path === "/api/feed/delete" && method === "POST") {
+    const data = await body(request);
+    const id = Number(data.id);
+    if (!Number.isInteger(id) || id < 1) return error("Некорректная публикация");
+    const ownPost = await one(db, "SELECT id FROM feed WHERE id=? AND uid=?", id, uid);
+    if (!ownPost) return error("Публикация не найдена или принадлежит другому игроку", 404);
+    await run(db, "DELETE FROM feed_comments WHERE post_type='user' AND post_id=?", id);
+    await run(db, "DELETE FROM feed_reactions WHERE post_type='user' AND post_id=?", id);
+    await run(db, "DELETE FROM feed WHERE id=? AND uid=?", id, uid);
+    return response({ok:true,deleted:true});
+  }
+
   if (path === "/api/feed" && method === "POST") {
     const data = await body(request);
     const content = String(data.content || "").trim();
