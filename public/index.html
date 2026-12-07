@@ -532,13 +532,13 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
    <section class="page" id="page-brawl-rating">
     <div class="row space"><div><div class="settings-kicker">GHOSTPLAY BRAWL STARS</div><h1>🏆 Рейтинг игроков</h1></div><button class="btn secondary" data-page="brawl-matches">← Матчи Brawl Stars</button></div>
-    <div class="match-rating-card"><div class="match-rating-top"><div><span class="match-muted-label">МОЙ РЕЙТИНГ</span><h2>Brawl Stars</h2></div><div class="match-elo"><strong id="brawlRatingElo">500</strong><span>ELO</span></div></div><div class="match-stats-grid"><div><strong id="brawlRatingWins">0</strong><span>Побед</span></div><div><strong id="brawlRatingLosses">0</strong><span>Поражений</span></div><div><strong id="brawlRatingWinrate">0%</strong><span>Винрейт</span></div></div></div>
+    <div class="match-rating-card"><label>Режим рейтинга<select id="brawlRatingMode"><option value="1v1">1×1</option><option value="2v2">2×2</option></select></label><div class="match-rating-top"><div><span class="match-muted-label">МОЙ РЕЙТИНГ</span><h2>Brawl Stars</h2></div><div class="match-elo"><strong id="brawlRatingElo">500</strong><span>ELO</span></div></div><div class="match-stats-grid"><div><strong id="brawlRatingWins">0</strong><span>Побед</span></div><div><strong id="brawlRatingLosses">0</strong><span>Поражений</span></div><div><strong id="brawlRatingWinrate">0%</strong><span>Винрейт</span></div></div></div>
     <div class="card"><h2>Топ игроков Brawl Stars</h2><div id="brawlLeaderboard" class="empty">Загрузка рейтинга...</div></div>
    </section>
    <section class="page" id="page-rating">
     <div class="row space"><h1>Рейтинг Standoff 2</h1><button class="btn secondary" data-page="standoff2">← Standoff 2</button></div>
     <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn">🛡️ Кланы</button></div>
-    <div id="playerRatingPanel" class="card"><div class="row space"><h2>Топ игроков по Elo</h2><button type="button" class="btn secondary" id="toggleRatingPlayers">Развернуть</button></div><div id="leaderboard" class="empty">Загрузка...</div></div>
+    <div id="playerRatingPanel" class="card"><div class="row space"><h2>Топ игроков по Elo</h2><select id="standoffRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select><button type="button" class="btn secondary" id="toggleRatingPlayers">Развернуть</button></div><div id="leaderboard" class="empty">Загрузка...</div></div>
     <div id="clanRatingPanel" class="card hidden"><div class="row space"><h2>Топ кланов по среднему Elo</h2><button type="button" class="btn secondary" id="toggleRatingClans">Развернуть</button></div><div id="clanLeaderboard" class="empty">Загрузка...</div></div>
    </section>
 
@@ -1128,10 +1128,10 @@ $("communityStatsModal").addEventListener("click",e=>{if(e.target===$("community
 
 async function loadProfileDashboard(){try{const d=await api("/api/matches/history");const count=(d.matches||[]).length;setText("profileGamesCount",count);}catch(e){setText("profileGamesCount",0)}loadWallet();loadFriends();}
 let selectedMatchMode="1v1",matchHistoryScope="mine";
-function selectMatchMode(mode){selectedMatchMode=mode;document.querySelectorAll("[data-match-mode]").forEach(b=>b.classList.toggle("active",b.dataset.matchMode===mode));setText("matchSelectedMode",mode==="2v2"?"Рейтинговый матч 2×2":"Рейтинговый матч 1×1")}
+function selectMatchMode(mode){selectedMatchMode=mode;document.querySelectorAll("[data-match-mode]").forEach(b=>b.classList.toggle("active",b.dataset.matchMode===mode));setText("matchSelectedMode",mode==="2v2"?"Рейтинговый матч 2×2":"Рейтинговый матч 1×1");loadMatches()}
 document.querySelectorAll("[data-match-mode]").forEach(b=>b.onclick=()=>selectMatchMode(b.dataset.matchMode));
 document.querySelectorAll("[data-match-history]").forEach(b=>b.onclick=()=>{matchHistoryScope=b.dataset.matchHistory;document.querySelectorAll("[data-match-history]").forEach(x=>x.classList.toggle("active",x===b));loadMatches()});
-async function loadMatches(){const u=profile(),wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;setText("matchElo",u.elo??500);setText("matchWins",wins);setText("matchLosses",losses);setText("matchWinrate",played?Math.round(wins/played*100)+"%":"0%");try{const [h,q]=await Promise.all([api("/api/matches/history?scope="+matchHistoryScope),api("/api/matches/status")]);const matches=h.matches||[];$("matchHistory").innerHTML=matches.map(x=>`<div class="item"><div class="row space"><b>${esc(x.mode==="1v1"?"1×1":x.mode==="2v2"?"2×2":x.mode)}</b><span class="pill">${esc(x.status)}</span></div><p class="muted small">${date(x.created_at)}</p></div>`).join("")||(matchHistoryScope==="mine"?"Твоя история ещё впереди":"Завершённых матчей пока нет");setText("matchSearchingCount",q.searching??0)}catch(e){setText("matchSearchingCount",0);$("matchHistory").textContent=e.message||"Не удалось загрузить матчи"}}
+async function loadMatches(){try{const [s,h,q]=await Promise.all([api("/api/ranked/stats?game=standoff2&mode="+selectedMatchMode),api("/api/matches/history?scope="+matchHistoryScope),api("/api/matches/status")]);const u=s.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;setText("matchElo",u.elo??500);setText("matchWins",wins);setText("matchLosses",losses);setText("matchWinrate",played?Math.round(wins/played*100)+"%":"0%");const matches=h.matches||[];$("matchHistory").innerHTML=matches.map(x=>`<div class="item"><div class="row space"><b>${esc(x.mode==="1v1"?"1×1":x.mode==="2v2"?"2×2":x.mode)}</b><span class="pill">${esc(x.status)}</span></div><p class="muted small">${date(x.created_at)}</p></div>`).join("")||(matchHistoryScope==="mine"?"Твоя история ещё впереди":"Завершённых матчей пока нет");setText("matchSearchingCount",q.searching??0)}catch(e){setText("matchSearchingCount",0);$("matchHistory").textContent=e.message||"Не удалось загрузить матчи"}}
 
 async function submitRankedReport(prefix,game,mode){
  const teammate=$(prefix+"ReportTeammate").value.trim(),opponent=$(prefix+"ReportOpponent").value.trim(),opponent2=$(prefix+"ReportOpponent2").value.trim(),file=$(prefix+"ReportProof").files[0];
@@ -1145,12 +1145,12 @@ async function submitRankedReport(prefix,game,mode){
 $("stReportSubmit")?.addEventListener("click",async()=>{const b=$("stReportSubmit");b.disabled=true;try{await submitRankedReport("st","standoff2",selectedMatchMode)}catch(e){toast(e.message)}finally{b.disabled=false}});
 $("brReportSubmit")?.addEventListener("click",async()=>{const b=$("brReportSubmit");b.disabled=true;try{await submitRankedReport("br","brawlstars",selectedBrawlMatchMode)}catch(e){toast(e.message)}finally{b.disabled=false}});
 let selectedBrawlMatchMode="1v1",brawlMatchHistoryScope="mine";
-function selectBrawlMatchMode(mode){selectedBrawlMatchMode=mode;document.querySelectorAll("[data-brawl-match-mode]").forEach(b=>b.classList.toggle("active",b.dataset.brawlMatchMode===mode));setText("brawlMatchSelectedMode",mode==="2v2"?"Рейтинговый матч 2×2":"Рейтинговый матч 1×1")}
+function selectBrawlMatchMode(mode){selectedBrawlMatchMode=mode;document.querySelectorAll("[data-brawl-match-mode]").forEach(b=>b.classList.toggle("active",b.dataset.brawlMatchMode===mode));setText("brawlMatchSelectedMode",mode==="2v2"?"Рейтинговый матч 2×2":"Рейтинговый матч 1×1");loadBrawlMatches()}
 document.querySelectorAll("[data-brawl-match-mode]").forEach(b=>b.onclick=()=>selectBrawlMatchMode(b.dataset.brawlMatchMode));
 document.querySelectorAll("[data-brawl-match-history]").forEach(b=>b.onclick=()=>{brawlMatchHistoryScope=b.dataset.brawlMatchHistory;document.querySelectorAll("[data-brawl-match-history]").forEach(x=>x.classList.toggle("active",x===b));loadBrawlMatches()});
 async function loadBrawlMatches(){
  try{
-  const [s,h,q]=await Promise.all([api("/api/brawl/stats"),api("/api/brawl/matches/history?scope="+brawlMatchHistoryScope),api("/api/brawl/matches/status")]);
+  const [s,h,q]=await Promise.all([api("/api/ranked/stats?game=brawlstars&mode="+selectedBrawlMatchMode),api("/api/brawl/matches/history?scope="+brawlMatchHistoryScope),api("/api/brawl/matches/status")]);
   const u=s.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;
   setText("brawlMatchElo",u.elo??500);setText("brawlMatchWins",wins);setText("brawlMatchLosses",losses);setText("brawlMatchWinrate",played?Math.round(wins/played*100)+"%":"0%");
   $("brawlMatchHistory").innerHTML=(h.matches||[]).map(x=>'<div class="item"><div class="row space"><b>'+esc(x.mode==="1v1"?"1×1":x.mode==="2v2"?"2×2":x.mode)+'</b><span class="pill">'+esc(x.status||"Завершён")+'</span></div><p class="muted small">'+date(x.created_at)+'</p></div>').join("")||(brawlMatchHistoryScope==="mine"?"Твоя история ещё впереди":"Завершённых матчей пока нет");
@@ -1163,7 +1163,7 @@ if($("brawlJoinMatchBtn"))$("brawlJoinMatchBtn").onclick=async()=>{try{await pos
 if($("brawlLeaveMatchBtn"))$("brawlLeaveMatchBtn").onclick=async()=>{try{await post("/api/brawl/matches/leave",{});setText("brawlMatchStatus","Поиск отменён");$("brawlLeaveMatchBtn").classList.add("hidden");toast("Поиск отменён");loadBrawlMatches()}catch(e){toast(e.message)}};
 if($("brawlInviteMatchFriendBtn"))$("brawlInviteMatchFriendBtn").onclick=async()=>{const shareData={title:"GhostPlay — Brawl Stars",text:"Пойдём сыграем рейтинговый матч Brawl Stars в GhostPlay!",url:location.origin+"/?game=brawlstars&mode=2v2"};try{if(navigator.share)await navigator.share(shareData);else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(shareData.url);toast("Ссылка скопирована")}else toast("Не удалось поделиться ссылкой")}catch(e){if(e.name!=="AbortError")toast("Не удалось поделиться ссылкой")}};
 async function loadBrawlRating(){
- try{const [s,d]=await Promise.all([api("/api/brawl/stats"),api("/api/brawl/leaderboard")]);const u=s.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;setText("brawlRatingElo",u.elo??500);setText("brawlRatingWins",wins);setText("brawlRatingLosses",losses);setText("brawlRatingWinrate",played?Math.round(wins/played*100)+"%":"0%");$("brawlLeaderboard").innerHTML=(d.leaderboard||[]).map((p,i)=>'<div class="item rating-player-row"><div class="rating-player-info"><b class="rating-player-rank">'+(i+1)+'.</b><img class="avatar" src="'+esc(p.photo_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="rating-player-details"><b>'+esc(p.username||"Игрок")+'</b><p class="muted small">ELO: '+esc(p.elo??500)+' · '+esc(p.wins??0)+' побед</p></div></div></div>').join("")||"Игроков пока нет"}catch(e){$("brawlLeaderboard").textContent=e.message||"Не удалось загрузить рейтинг"}
+ try{const [s,d]=await Promise.all([api("/api/ranked/stats?game=brawlstars&mode="+($("brawlRatingMode")?.value||"1v1")),api("/api/ranked/leaderboard?game=brawlstars&mode="+($("brawlRatingMode")?.value||"1v1"))]);const u=s.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;setText("brawlRatingElo",u.elo??500);setText("brawlRatingWins",wins);setText("brawlRatingLosses",losses);setText("brawlRatingWinrate",played?Math.round(wins/played*100)+"%":"0%");$("brawlLeaderboard").innerHTML=(d.leaderboard||[]).map((p,i)=>'<div class="item rating-player-row"><div class="rating-player-info"><b class="rating-player-rank">'+(i+1)+'.</b><img class="avatar" src="'+esc(p.photo_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="rating-player-details"><b>'+esc(p.username||"Игрок")+'</b><p class="muted small">ELO: '+esc(p.elo??500)+' · '+esc(p.wins??0)+' побед</p></div></div></div>').join("")||"Игроков пока нет"}catch(e){$("brawlLeaderboard").textContent=e.message||"Не удалось загрузить рейтинг"}
 }
 if($("joinMatchBtn"))$("joinMatchBtn").onclick=async()=>{try{await post("/api/matches/join",{mode:selectedMatchMode});setText("matchStatus","Поиск матча запущен");$("leaveMatchBtn").classList.remove("hidden");toast("Ты добавлен в очередь");loadMatches()}catch(e){toast(e.message)}};
 if($("leaveMatchBtn"))$("leaveMatchBtn").onclick=async()=>{try{await post("/api/matches/leave",{});setText("matchStatus","Поиск отменён");$("leaveMatchBtn").classList.add("hidden");toast("Поиск отменён");loadMatches()}catch(e){toast(e.message)}};
@@ -1176,6 +1176,8 @@ function showRatingTab(tab){
  $("showClanRatingBtn").classList.toggle("secondary",!clans);
 }
 if($("showPlayerRatingBtn"))$("showPlayerRatingBtn").onclick=()=>showRatingTab("players");
+if($("standoffRatingMode"))$("standoffRatingMode").onchange=loadRating;
+if($("brawlRatingMode"))$("brawlRatingMode").onchange=loadBrawlRating;
 if($("showClanRatingBtn"))$("showClanRatingBtn").onclick=()=>showRatingTab("clans");
 let ratingPlayers=[],ratingClans=[],ratingPlayersExpanded=false,ratingClansExpanded=false;
 function renderRatingLists(){
@@ -1192,7 +1194,7 @@ if($("toggleRatingPlayers"))$("toggleRatingPlayers").onclick=()=>{ratingPlayersE
 if($("toggleRatingClans"))$("toggleRatingClans").onclick=()=>{ratingClansExpanded=!ratingClansExpanded;renderRatingLists()};
 async function loadRating(){
  try{
-  const [d,c]=await Promise.all([api("/api/leaderboard"),api("/api/clans/leaderboard")]);
+  const [d,c]=await Promise.all([api("/api/ranked/leaderboard?game=standoff2&mode="+( $("standoffRatingMode")?.value||"1v1")),api("/api/clans/leaderboard")]);
   ratingPlayers=d.leaderboard||[];ratingClans=c.clans||[];
   renderRatingLists();
  }catch(e){toast(e.message)}
