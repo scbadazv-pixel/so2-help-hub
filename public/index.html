@@ -553,8 +553,8 @@ img{max-width:100%;height:auto}
      <div id="clanRatingPanel" class="card hidden"><div class="row space"><h2>Топ кланов по среднему Elo</h2><button type="button" class="btn secondary" id="toggleRatingClans">Развернуть</button></div><div id="clanLeaderboard" class="empty">Загрузка...</div></div>
     </div>
     <div id="brawlRatingGamePanel" class="hidden">
-     <div class="card"><div class="row space"><h2>Топ игроков Brawl Stars</h2><select id="brawlRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select></div><div class="match-rating-top"><div><span class="match-muted-label">МОЙ РЕЙТИНГ</span><h2>Brawl Stars</h2></div><div class="match-elo"><strong id="brawlRatingElo">500</strong><span>ELO</span></div></div><div class="match-stats-grid"><div><strong id="brawlRatingWins">0</strong><span>Побед</span></div><div><strong id="brawlRatingLosses">0</strong><span>Поражений</span></div><div><strong id="brawlRatingWinrate">0%</strong><span>Винрейт</span></div></div></div>
-     <div class="card"><div id="brawlLeaderboard" class="empty">Загрузка рейтинга...</div></div>
+     <div class="card"><div class="row space"><h2>Топ игроков Brawl Stars</h2><select id="mainBrawlRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select></div><div class="match-rating-top"><div><span class="match-muted-label">МОЙ РЕЙТИНГ</span><h2>Brawl Stars</h2></div><div class="match-elo"><strong id="mainBrawlRatingElo">500</strong><span>ELO</span></div></div><div class="match-stats-grid"><div><strong id="mainBrawlRatingWins">0</strong><span>Побед</span></div><div><strong id="mainBrawlRatingLosses">0</strong><span>Поражений</span></div><div><strong id="mainBrawlRatingWinrate">0%</strong><span>Винрейт</span></div></div></div>
+     <div class="card"><div id="mainBrawlLeaderboard" class="empty">Загрузка рейтинга...</div></div>
     </div>
    </section>
 
@@ -1229,13 +1229,23 @@ if($("showPlayerRatingBtn"))$("showPlayerRatingBtn").onclick=()=>showRatingTab("
 if($("standoffRatingMode"))$("standoffRatingMode").onchange=loadRating;
 if($("brawlRatingMode"))$("brawlRatingMode").onchange=loadBrawlRating;
 if($("showClanRatingBtn"))$("showClanRatingBtn").onclick=()=>showRatingTab("clans");
+async function loadMainBrawlRating(){
+ try{
+  const mode=$("mainBrawlRatingMode")?.value||"1v1";
+  const [statsData,boardData]=await Promise.all([api("/api/ranked/stats?game=brawlstars&mode="+mode),api("/api/ranked/leaderboard?game=brawlstars&mode="+mode)]);
+  const u=statsData.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;
+  setText("mainBrawlRatingElo",u.elo??500);setText("mainBrawlRatingWins",wins);setText("mainBrawlRatingLosses",losses);setText("mainBrawlRatingWinrate",played?Math.round(wins/played*100)+"%":"0%");
+  $("mainBrawlLeaderboard").innerHTML=(boardData.leaderboard||[]).map((p,i)=>'<div class="item rating-player-row"><div class="rating-player-info"><b class="rating-player-rank">'+(i+1)+'.</b><img class="avatar" src="'+esc(p.photo_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="rating-player-details"><b>'+esc(p.username||"Игрок")+'</b><p class="muted small">ELO: '+esc(p.elo??500)+' · '+esc(p.wins??0)+' побед</p></div></div></div>').join("")||"Игроков пока нет";
+ }catch(e){$("mainBrawlLeaderboard").textContent=e.message||"Не удалось загрузить рейтинг"}
+}
+if($("mainBrawlRatingMode"))$("mainBrawlRatingMode").onchange=loadMainBrawlRating;
 function showRatingGame(game){
  const brawl=game==="brawlstars";
  $("standoffRatingGamePanel").classList.toggle("hidden",brawl);
  $("brawlRatingGamePanel").classList.toggle("hidden",!brawl);
  $("showStandoffRatingGame").classList.toggle("secondary",brawl);
  $("showBrawlRatingGame").classList.toggle("secondary",!brawl);
- if(brawl)loadBrawlRating();else loadRating();
+ if(brawl)loadMainBrawlRating();else loadRating();
 }
 if($("showStandoffRatingGame"))$("showStandoffRatingGame").onclick=()=>showRatingGame("standoff2");
 if($("showBrawlRatingGame"))$("showBrawlRatingGame").onclick=()=>showRatingGame("brawlstars");
