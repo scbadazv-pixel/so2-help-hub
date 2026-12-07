@@ -1155,7 +1155,7 @@ async function handleAuthState(user){
   await pollNotifications();
   window.ghostplayNotificationTimer=setInterval(()=>{
     if(document.visibilityState==="visible")pollNotifications();
-  },12000);
+  },5000);
   if(window.ghostplayRealtimeTimer)clearInterval(window.ghostplayRealtimeTimer);
   window.ghostplayRealtimeTimer=setInterval(()=>{
    if(document.visibilityState!=="visible")return;
@@ -1168,9 +1168,9 @@ async function handleAuthState(user){
     else if(activeRoom==="clan")loadClanChat();
     else loadGroupChat();
     const now=Date.now();
-    if(now-(window.ghostplayLastPreviewPoll||0)>12000){window.ghostplayLastPreviewPoll=now;loadChatPreviews();}
+    if(now-(window.ghostplayLastPreviewPoll||0)>4000){window.ghostplayLastPreviewPoll=now;loadChatPreviews();}
    }
-  },2500);
+  },1000);
  }catch(e){
   $("siteSplash").classList.add("hidden");$("loginScreen").classList.remove("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
