@@ -1162,8 +1162,11 @@ async function handle(request, env) {
     if (membership.role !== "owner") return error("Удалять публикации может только лидер клана", 403);
     const data = await body(request), id = Number(data.id);
     if (!Number.isInteger(id) || id < 1) return error("Некорректная публикация");
+    const found=await one(db,"SELECT id FROM clan_posts WHERE id=? AND clan_id=?",id,membership.clan_id);
+    if (!found) return error("Публикация не найдена", 404);
+    await run(db,"DELETE FROM feed_reactions WHERE post_type='clan' AND post_id=?",id);
+    await run(db,"DELETE FROM feed_comments WHERE post_type='clan' AND post_id=?",id);
     const result = await run(db, "DELETE FROM clan_posts WHERE id=? AND clan_id=?", id, membership.clan_id);
-    if (!result.meta?.changes) return error("Публикация не найдена", 404);
     return response({ok:true});
   }
 
@@ -1531,20 +1534,52 @@ async function handle(request, env) {
 
     
 
+  // ЛЕНТА: общие публикации игроков и кланов, реакции и комментарии
+  await run(db,"CREATE TABLE IF NOT EXISTS feed_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT,post_type TEXT NOT NULL,post_id INTEGER NOT NULL,uid TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(post_type,post_id,uid))");
+  await run(db,"CREATE INDEX IF NOT EXISTS idx_feed_reactions_post ON feed_reactions(post_type,post_id)");
+  await run(db,"CREATE TABLE IF NOT EXISTS feed_comments (id INTEGER PRIMARY KEY AUTOINCREMENT,post_type TEXT NOT NULL,post_id INTEGER NOT NULL,uid TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db,"CREATE INDEX IF NOT EXISTS idx_feed_comments_post ON feed_comments(post_type,post_id,id)");
   // ЛЕНТА
 
   if (path === "/api/feed" && method === "GET") {
     const posts = await all(db, `
-      SELECT f.*, u.username, u.photo_url
-      FROM feed f
-      JOIN users u ON u.uid = f.uid
-      ORDER BY f.id DESC
-      LIMIT 100
+      SELECT 'user' AS post_type,f.id AS post_id,f.uid,f.content,f.created_at,u.username,u.photo_url,
+        NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag
+      FROM feed f JOIN users u ON u.uid=f.uid
+      UNION ALL
+      SELECT 'clan' AS post_type,p.id AS post_id,p.uid,p.content,p.created_at,u.username,u.photo_url,
+        c.id AS clan_id,c.name AS clan_name,c.tag AS clan_tag
+      FROM clan_posts p JOIN users u ON u.uid=p.uid JOIN clans c ON c.id=p.clan_id
+      ORDER BY created_at DESC LIMIT 100
     `);
-
-    return response({ ok: true, posts });
+    const reactions=await all(db,"SELECT post_type,post_id,emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM feed_reactions GROUP BY post_type,post_id,emoji",uid);
+    const comments=await all(db,"SELECT c.id,c.post_type,c.post_id,c.content,c.created_at,c.uid,u.username,u.photo_url FROM feed_comments c JOIN users u ON u.uid=c.uid ORDER BY c.id DESC LIMIT 500");
+    const shaped=posts.map(p=>({...p,reactions:reactions.filter(r=>r.post_type===p.post_type&&Number(r.post_id)===Number(p.post_id)).map(r=>({emoji:r.emoji,count:Number(r.count),mine:!!r.mine})),comments:comments.filter(c=>c.post_type===p.post_type&&Number(c.post_id)===Number(p.post_id)).reverse(),comments_count:comments.filter(c=>c.post_type===p.post_type&&Number(c.post_id)===Number(p.post_id)).length}));
+    return response({ok:true,posts:shaped});
   }
 
+  if (path === "/api/feed/reaction" && method === "POST") {
+    const data=await body(request),type=String(data.post_type||""),id=Number(data.post_id),emoji=String(data.emoji||"");
+    if(!["user","clan"].includes(type)||!Number.isInteger(id)||id<1||!["👍","❤️","🔥","😂"].includes(emoji))return error("Некорректная реакция");
+    const exists=type==="user"?await one(db,"SELECT id FROM feed WHERE id=?",id):await one(db,"SELECT id FROM clan_posts WHERE id=?",id);
+    if(!exists)return error("Публикация не найдена",404);
+    const old=await one(db,"SELECT id,emoji FROM feed_reactions WHERE post_type=? AND post_id=? AND uid=?",type,id,uid);
+    if(old&&old.emoji===emoji)await run(db,"DELETE FROM feed_reactions WHERE post_type=? AND post_id=? AND uid=?",type,id,uid);
+    else await run(db,"INSERT INTO feed_reactions(post_type,post_id,uid,emoji) VALUES(?,?,?,?) ON CONFLICT(post_type,post_id,uid) DO UPDATE SET emoji=excluded.emoji,created_at=CURRENT_TIMESTAMP",type,id,uid,emoji);
+    const rows=await all(db,"SELECT emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM feed_reactions WHERE post_type=? AND post_id=? GROUP BY emoji",uid,type,id);
+    return response({ok:true,reactions:rows.map(r=>({emoji:r.emoji,count:Number(r.count),mine:!!r.mine}))});
+  }
+
+  if (path === "/api/feed/comments" && method === "POST") {
+    const data=await body(request),type=String(data.post_type||""),id=Number(data.post_id),content=String(data.content||"").trim();
+    if(!["user","clan"].includes(type)||!Number.isInteger(id)||id<1)return error("Некорректная публикация");
+    if(!content||content.length>1000)return error("Комментарий должен быть от 1 до 1000 символов");
+    const exists=type==="user"?await one(db,"SELECT id FROM feed WHERE id=?",id):await one(db,"SELECT id FROM clan_posts WHERE id=?",id);
+    if(!exists)return error("Публикация не найдена",404);
+    const result=await run(db,"INSERT INTO feed_comments(post_type,post_id,uid,content) VALUES(?,?,?,?)",type,id,uid,content);
+    const comment=await one(db,"SELECT c.id,c.post_type,c.post_id,c.content,c.created_at,c.uid,u.username,u.photo_url FROM feed_comments c JOIN users u ON u.uid=c.uid WHERE c.id=?",Number(result.meta?.last_row_id||0));
+    return response({ok:true,comment});
+  }
   if (path === "/api/feed" && method === "POST") {
     const data = await body(request);
     const content = String(data.content || "").trim();
