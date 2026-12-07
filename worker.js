@@ -1066,6 +1066,7 @@ async function handle(request, env) {
     const tag = String(data.tag || "").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
     const description = String(data.description || "").trim().slice(0,1000);
     if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
+    await run(db,"CREATE TABLE IF NOT EXISTS brawl_clans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,tag TEXT NOT NULL UNIQUE,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,image_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const duplicate=await one(db,"SELECT id FROM clans WHERE lower(name)=lower(?) OR tag=? UNION ALL SELECT id FROM brawl_clans WHERE lower(name)=lower(?) OR tag=? LIMIT 1",name,tag,name,tag);
     if(duplicate)return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars");
     const existing = await one(db, "SELECT clan_id FROM clan_members WHERE uid = ?", uid);
