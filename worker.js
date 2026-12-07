@@ -753,10 +753,18 @@ async function handle(request, env) {
     if(!["1v1","2v2"].includes(mode))return error("Неизвестный режим");
     const searching=await one(db,"SELECT COUNT(*) AS count FROM match_queue WHERE mode=?",mode);
     const mine=await one(db,"SELECT mode FROM match_queue WHERE uid=?",uid);
-    const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
+    const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? AND m.status IN ('waiting','completed','void') ORDER BY m.id DESC LIMIT 1",uid);
     await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
+    await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_state(game TEXT NOT NULL,match_id INTEGER NOT NULL,started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id))");
+    await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_confirmations(game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))");
+    let finishState=null;
+    if(match){
+      finishState=await one(db,"SELECT started_at,CAST(MAX(0,600-(strftime('%s','now')-strftime('%s',started_at))) AS INTEGER) AS seconds_left FROM ranked_match_finish_state WHERE game='standoff2' AND match_id=?",match.id);
+      if(match.status==="waiting"&&finishState&&Number(finishState.seconds_left||0)<=0){await run(db,"UPDATE matches SET status='void' WHERE id=? AND status='waiting'",match.id);match.status="void";}
+    }
+    const finishCounts=match?await one(db,"SELECT (SELECT COUNT(*) FROM match_players WHERE match_id=?) AS total,(SELECT COUNT(*) FROM ranked_match_finish_confirmations WHERE game='standoff2' AND match_id=?) AS confirmed,(SELECT COUNT(*) FROM ranked_match_finish_confirmations WHERE game='standoff2' AND match_id=? AND uid=?) AS mine",match.id,match.id,match.id,uid):null;
     const players=match?await all(db,"SELECT mp.uid,mp.team,u.username,u.photo_url,d.game_id FROM match_players mp JOIN users u ON u.uid=mp.uid LEFT JOIN ranked_match_external_details d ON d.game='standoff2' AND d.match_id=mp.match_id AND d.uid=mp.uid WHERE mp.match_id=? ORDER BY mp.team,mp.uid",match.id):[];
-    return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode,match:match?{...match,players}:null});
+    return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode,match:match?{...match,players,finish_confirmed:Number(finishCounts?.confirmed||0),finish_total:Number(finishCounts?.total||0),finish_confirmed_by_me:Number(finishCounts?.mine||0),finish_seconds_left:finishState?Number(finishState.seconds_left):null}:null});
   }
   if(path==="/api/matches/details"&&method==="POST"){
     await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
@@ -856,11 +864,19 @@ async function handle(request, env) {
       if(!["1v1","2v2"].includes(mode))return error("Неизвестный режим");
       const searching=await one(db,"SELECT COUNT(*) AS count FROM brawl_match_queue WHERE mode=?",mode);
       const mine=await one(db,"SELECT mode FROM brawl_match_queue WHERE uid=?",uid);
-      const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
+      const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? AND m.status IN ('waiting','completed','void') ORDER BY m.id DESC LIMIT 1",uid);
       await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_state(game TEXT NOT NULL,match_id INTEGER NOT NULL,started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id))");
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_finish_confirmations(game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,confirmed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))");
+      let finishState=null;
+      if(match){
+        finishState=await one(db,"SELECT started_at,CAST(MAX(0,600-(strftime('%s','now')-strftime('%s',started_at))) AS INTEGER) AS seconds_left FROM ranked_match_finish_state WHERE game='brawlstars' AND match_id=?",match.id);
+        if(match.status==="waiting"&&finishState&&Number(finishState.seconds_left||0)<=0){await run(db,"UPDATE brawl_matches SET status='void' WHERE id=? AND status='waiting'",match.id);match.status="void";}
+      }
+      const finishCounts=match?await one(db,"SELECT (SELECT COUNT(*) FROM brawl_match_players WHERE match_id=?) AS total,(SELECT COUNT(*) FROM ranked_match_finish_confirmations WHERE game='brawlstars' AND match_id=?) AS confirmed,(SELECT COUNT(*) FROM ranked_match_finish_confirmations WHERE game='brawlstars' AND match_id=? AND uid=?) AS mine",match.id,match.id,match.id,uid):null;
       const players=match?await all(db,"SELECT p.uid,p.team,u.username,u.photo_url FROM brawl_match_players p JOIN users u ON u.uid=p.uid WHERE p.match_id=? ORDER BY p.team,p.uid",match.id):[];
       const room=match?await one(db,"SELECT uid AS room_owner_uid,room_id FROM ranked_match_external_details WHERE game='brawlstars' AND match_id=? ORDER BY uid LIMIT 1",match.id):null;
-      return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode,match:match?{...match,players,room_owner_uid:room?.room_owner_uid||null,room_id:room?.room_id||null}:null});
+      return response({ok:true,searching:Number(searching?.count||0),searching_mode:mine?.mode||null,searching_mine:mine?.mode===mode,match:match?{...match,players,room_owner_uid:room?.room_owner_uid||null,room_id:room?.room_id||null,finish_confirmed:Number(finishCounts?.confirmed||0),finish_total:Number(finishCounts?.total||0),finish_confirmed_by_me:Number(finishCounts?.mine||0),finish_seconds_left:finishState?Number(finishState.seconds_left):null}:null});
     }
     if(path==="/api/brawl/matches/details"&&method==="POST"){
       await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
