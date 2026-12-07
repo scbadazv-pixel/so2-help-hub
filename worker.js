@@ -1241,18 +1241,15 @@ async function handle(request, env) {
     return response({ok:true});
   }
 
-    if (path === "/api/clans/join" && method === "POST") {
+      if (path === "/api/clans/join" && method === "POST") {
     const data = await body(request);
     const clanID = Number(data.clan_id || data.id);
     if (!Number.isInteger(clanID) || clanID < 1) return error("Некорректный клан");
-
     const existing = await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",uid);
     if(existing)return error("Ты уже состоишь в клане");
-
     const clan = await one(db,"SELECT id,recruitment_open FROM clans WHERE id=?",clanID);
     if(!clan)return error("Клан не найден");
     if(Number(clan.recruitment_open)!==1)return error("В этом клане закрыт набор");
-
     const count = await one(db,"SELECT COUNT(*) AS total FROM clan_members WHERE clan_id=?",clanID);
     if(Number(count?.total||0)>=10)return error("В клане нет свободных мест");
     await run(db,"INSERT INTO clan_members (clan_id,uid,role) VALUES (?,?,'member')",clanID,uid);
