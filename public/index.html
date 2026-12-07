@@ -1020,28 +1020,35 @@ let authDecisionPending=false,queuedAuthState,handledAuthUid=null;
 if($("loginBtn"))$("loginBtn").onclick=async()=>{
  $("loginError").textContent="";
  const attemptMode=authMode;
+ authDecisionPending=true;queuedAuthState=undefined;
  try{
   const code=$("authReferralCode").value.trim().toUpperCase();
   if(attemptMode==="register"){
    if(code)sessionStorage.setItem("gp_ref",code);else sessionStorage.removeItem("gp_ref");
-   authDecisionPending=true;queuedAuthState=undefined;
   }
   const result=await signInWithPopup(auth,provider);
-  if(attemptMode==="register"&&!getAdditionalUserInfo(result)?.isNewUser){
+  const idToken=await result.user.getIdToken();
+  const statusResponse=await fetch("/api/auth/status",{headers:{Authorization:"Bearer "+idToken}});
+  const status=await statusResponse.json();
+  if(!statusResponse.ok)throw new Error(status.error||"Не удалось проверить регистрацию");
+  if(attemptMode==="login"&&!status.registered){
    authDecisionPending=false;queuedAuthState=undefined;sessionStorage.removeItem("gp_ref");
-   await signOut(auth);
-   setAuthMode("login");
-   $("loginError").textContent="Этот аккаунт уже зарегистрирован. Перейдите во вкладку «Вход» и войдите в свой аккаунт.";
+   await signOut(auth);setAuthMode("register");
+   $("loginError").textContent="Аккаунт ещё не зарегистрирован. Перейдите во вкладку «Регистрация».";
    return;
   }
-  if(attemptMode==="register"){
-   authDecisionPending=false;
-   const pendingUser=queuedAuthState||auth.currentUser;queuedAuthState=undefined;
-   if(pendingUser)handleAuthState(pendingUser);
+  if(attemptMode==="register"&&status.registered){
+   authDecisionPending=false;queuedAuthState=undefined;sessionStorage.removeItem("gp_ref");
+   await signOut(auth);setAuthMode("login");
+   $("loginError").textContent="Этот аккаунт уже зарегистрирован. Перейдите во вкладку «Вход».";
+   return;
   }
+  authDecisionPending=false;
+  const pendingUser=queuedAuthState||auth.currentUser;queuedAuthState=undefined;
+  if(pendingUser)handleAuthState(pendingUser);
  }catch(e){
   authDecisionPending=false;queuedAuthState=undefined;
-  $("loginError").textContent=e.message;
+  $("loginError").textContent=e.message||"Не удалось выполнить вход";
  }
 };
 if($("logoutBtn"))$("logoutBtn").onclick=async()=>{try{await signOut(auth);$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-home")?.classList.add("active");}catch(e){toast("Не удалось выйти: "+e.message)}};
@@ -1053,6 +1060,7 @@ async function handleAuthState(user){
  currentUser=user;
  if(!user){
   if(window.ghostplayNotificationTimer){clearInterval(window.ghostplayNotificationTimer);window.ghostplayNotificationTimer=null;}
+  if(window.ghostplayRealtimeTimer){clearInterval(window.ghostplayRealtimeTimer);window.ghostplayRealtimeTimer=null;}
   notificationKnownIds=new Set();notificationFirstPoll=true;
   me=null;$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("siteSplash").classList.add("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
@@ -1060,7 +1068,16 @@ async function handleAuthState(user){
  }
  $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
  try{
-  me=await api("/api/me");updateIdentity();$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
+  const authToken=await user.getIdToken();
+  const authCheckResponse=await fetch("/api/auth/status",{headers:{Authorization:"Bearer "+authToken}});
+  const authCheck=await authCheckResponse.json();
+  if(!authCheckResponse.ok)throw new Error(authCheck.error||"Не удалось проверить аккаунт");
+  if(!authCheck.registered){
+   await signOut(auth);setAuthMode("register");
+   $("loginError").textContent="Аккаунт ещё не зарегистрирован. Выбери «Регистрация», чтобы создать профиль.";
+   return;
+  }
+ me=await api("/api/me");updateIdentity();$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
   const referralCode=sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
   showPage("home");
