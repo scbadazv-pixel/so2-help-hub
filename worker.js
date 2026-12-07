@@ -874,6 +874,60 @@ async function handle(request, env) {
     }
   }
 
+  // ОТДЕЛЬНЫЕ КЛАНЫ BRAWL STARS
+  if(path.startsWith("/api/brawl/clans")){
+    await run(db,`CREATE TABLE IF NOT EXISTS brawl_clans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,tag TEXT NOT NULL UNIQUE,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,image_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+    await run(db,`CREATE TABLE IF NOT EXISTS brawl_clan_members(clan_id INTEGER NOT NULL,uid TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member',joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(clan_id,uid),UNIQUE(uid),FOREIGN KEY(clan_id) REFERENCES brawl_clans(id) ON DELETE CASCADE)`);
+    if(path==="/api/brawl/clans"&&method==="GET"){
+      const clans=await all(db,`SELECT c.id,c.name,c.tag,c.description,c.owner_uid,c.image_url,c.created_at,COUNT(m.uid) AS members,u.username AS owner_username FROM brawl_clans c LEFT JOIN brawl_clan_members m ON m.clan_id=c.id LEFT JOIN users u ON u.uid=c.owner_uid GROUP BY c.id ORDER BY members DESC,c.id DESC LIMIT 100`);
+      const mine=await one(db,`SELECT c.id,c.name,c.tag,c.description,c.owner_uid,c.image_url,c.created_at,m.role FROM brawl_clan_members m JOIN brawl_clans c ON c.id=m.clan_id WHERE m.uid=?`,uid);
+      const members=mine?await all(db,`SELECT u.uid,u.username,u.photo_url,m.role,m.joined_at FROM brawl_clan_members m JOIN users u ON u.uid=m.uid WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,m.joined_at`,mine.id):[];
+      return response({ok:true,clans,mine:mine||null,members});
+    }
+    if(path==="/api/brawl/clans"&&method==="POST"){
+      const data=await body(request),name=String(data.name||"").trim().slice(0,32),tag=String(data.tag||"").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6),description=String(data.description||"").trim().slice(0,500);
+      if(name.length<3)return error("Название клана должно быть от 3 до 32 символов");
+      if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
+      const existing=await one(db,"SELECT clan_id FROM brawl_clan_members WHERE uid=?",uid);
+      if(existing)return error("Ты уже состоишь в клане Brawl Stars");
+      const duplicate=await one(db,"SELECT id FROM brawl_clans WHERE lower(name)=lower(?) OR tag=?",name,tag);
+      if(duplicate)return error("Клан с таким названием или тегом уже существует");
+      const created=await run(db,"INSERT INTO brawl_clans(name,tag,description,owner_uid) VALUES(?,?,?,?)",name,tag,description,uid);
+      const id=Number(created.meta?.last_row_id||0);
+      await run(db,"INSERT INTO brawl_clan_members(clan_id,uid,role) VALUES(?,?,'owner')",id,uid);
+      return response({ok:true,id});
+    }
+    if(path==="/api/brawl/clans/join"&&method==="POST"){
+      const data=await body(request),clanId=Number(data.clan_id);
+      if(!Number.isInteger(clanId)||clanId<1)return error("Клан не найден");
+      if(await one(db,"SELECT uid FROM brawl_clan_members WHERE uid=?",uid))return error("Ты уже состоишь в клане Brawl Stars");
+      const clan=await one(db,"SELECT id FROM brawl_clans WHERE id=?",clanId);
+      if(!clan)return error("Клан не найден",404);
+      const count=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",clanId);
+      if(Number(count?.n||0)>=30)return error("В клане уже 30 участников");
+      await run(db,"INSERT INTO brawl_clan_members(clan_id,uid,role) VALUES(?,?,'member')",clanId,uid);
+      return response({ok:true});
+    }
+    if(path==="/api/brawl/clans/leave"&&method==="POST"){
+      const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
+      if(!membership)return error("Ты не состоишь в клане Brawl Stars");
+      if(membership.role==="owner"){
+        const successor=await one(db,"SELECT uid FROM brawl_clan_members WHERE clan_id=? AND uid<>? ORDER BY joined_at,uid LIMIT 1",membership.clan_id,uid);
+        if(successor)await run(db,"UPDATE brawl_clan_members SET role='owner' WHERE clan_id=? AND uid=?",membership.clan_id,successor.uid);
+        else await run(db,"DELETE FROM brawl_clans WHERE id=?",membership.clan_id);
+      }
+      await run(db,"DELETE FROM brawl_clan_members WHERE clan_id=? AND uid=?",membership.clan_id,uid);
+      return response({ok:true});
+    }
+    if(path==="/api/brawl/clans/dissolve"&&method==="POST"){
+      const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
+      if(!membership||membership.role!=="owner")return error("Распустить клан может только лидер",403);
+      await run(db,"DELETE FROM brawl_clans WHERE id=?",membership.clan_id);
+      return response({ok:true});
+    }
+    return error("Неизвестный запрос кланов Brawl Stars",404);
+  }
+
   // КЛАНЫ
 
   if (path === "/api/clans/leaderboard" && method === "GET") {
