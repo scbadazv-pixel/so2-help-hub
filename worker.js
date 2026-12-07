@@ -644,6 +644,12 @@ async function handle(request, env) {
       const result=await run(db,"INSERT INTO ranked_reports(game,mode,reporter_uid,team1_json,team2_json,score1,score2,winner_team,proof_data) VALUES(?,?,?,?,?,?,?,?,?)",game,mode,uid,JSON.stringify(team1),JSON.stringify(team2),score1,score2,score1>score2?1:2,proof);
       return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
     }
+    if(path==="/api/ranked/my-reports"&&method==="GET"){
+      const game=String(url.searchParams.get("game")||"standoff2"),mode=String(url.searchParams.get("mode")||"1v1");
+      if(!["standoff2","brawlstars"].includes(game)||!["1v1","2v2"].includes(mode))return error("Некорректный режим");
+      const reports=await all(db,"SELECT id,game,mode,score1,score2,status,admin_reason,created_at FROM ranked_reports WHERE reporter_uid=? AND game=? AND mode=? ORDER BY id DESC LIMIT 20",uid,game,mode);
+      return response({ok:true,reports});
+    }
     if(path==="/api/ranked/stats"&&method==="GET"){
       const game=String(url.searchParams.get("game")||"standoff2"),mode=String(url.searchParams.get("mode")||"1v1");
       if(!["standoff2","brawlstars"].includes(game)||!["1v1","2v2"].includes(mode))return error("Некорректный рейтинг");
