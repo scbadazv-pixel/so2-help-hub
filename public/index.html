@@ -2466,7 +2466,7 @@ function closeSettingsPanels(){
 document.querySelectorAll("[data-settings-tab]").forEach(b=>b.addEventListener("click",()=>openSettingsPanel(b.dataset.settingsTab)));
 document.querySelectorAll("[data-settings-back]").forEach(b=>b.addEventListener("click",closeSettingsPanels));
 
-{
+function applyAppearance(){
  const theme="dark";
  localStorage.setItem("gp_theme","dark");
  const accent=localStorage.getItem("gp_accent")||"#8b5cf6";
