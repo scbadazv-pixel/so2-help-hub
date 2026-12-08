@@ -2367,6 +2367,11 @@ async function handle(request, env) {
         "invites","invite_uses","media_applications","media_codes","media_materials","media_partners","media_referrals",
         "media_submissions","referral_claims","achievements","featured_achievements","user_achievements"
       ];
+      // Создаём таблицы, которые используются отдельными функциями и раньше создавались только при первом обращении к ним.
+      await run(db,"CREATE TABLE IF NOT EXISTS brawl_clan_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,clan_id INTEGER NOT NULL,uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(clan_id,uid))");
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player1_partner_uid TEXT,player2_uid TEXT,player2_partner_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_auto_awards(pair_key TEXT PRIMARY KEY,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
       await run(db,"CREATE TABLE IF NOT EXISTS ghostplay_db_probe (id TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
       const existingRows=await all(db,"SELECT name FROM sqlite_master WHERE type='table'");
       const existing=new Set(existingRows.map(row=>String(row.name)));
