@@ -1361,6 +1361,12 @@ img{max-width:100%;height:auto}
     <h1>Панель администратора</h1>
     <div class="card"><h2>Статистика</h2><div id="adminOverview" class="grid"></div></div>
     <div class="card">
+     <h2>Проверка базы данных</h2>
+     <p class="muted small">Проверяет наличие основных таблиц GhostPlay и возможность чтения записей из Cloudflare D1.</p>
+     <button class="btn secondary" id="adminDatabaseAuditBtn">Проверить ghostplay-db</button>
+     <div id="adminDatabaseAuditResult" class="empty" aria-live="polite">Проверка ещё не запускалась.</div>
+    </div>
+    <div class="card">
      <h2>Начислить GC-коинов</h2>
      <input id="creditUid" placeholder="UID игрока">
      <input id="creditAmount" type="number" min="1" placeholder="Количество GC-коинов">
@@ -2691,6 +2697,25 @@ function compressNewsImage(file){
   reader.readAsDataURL(file);
  });
 }
+
+async function runDatabaseAudit(){
+ const button=$("adminDatabaseAuditBtn"),box=$("adminDatabaseAuditResult");
+ if(!button||!box)return;
+ button.disabled=true;button.textContent="Проверяем базу...";
+ box.textContent="Проверяем таблицы и чтение данных из D1...";
+ try{
+  const result=await api("/api/admin/database/audit");
+  const tables=result.tables||[];
+  const ok=tables.filter(t=>t.exists&&t.readable).length;
+  const missing=result.missing||[],unreadable=result.unreadable||[];
+  box.innerHTML='<p><b>Проверено таблиц: '+tables.length+'</b> · Доступны для чтения: '+ok+'</p>'+
+   (missing.length?'<p class="muted">Отсутствуют: '+missing.map(esc).join(", ")+'</p>':'<p>Все проверяемые таблицы найдены.</p>')+
+   (unreadable.length?'<p class="muted">Не удалось прочитать: '+unreadable.map(esc).join(", ")+'</p>':'')+
+   '<div class="admin-db-audit-list">'+tables.map(t=>'<div class="item row space"><b>'+esc(t.name)+'</b><span class="pill">'+(!t.exists?'Нет таблицы':!t.readable?'Ошибка чтения':Number(t.rows)===0?'Пусто':'Записей: '+Number(t.rows))+'</span></div>').join("")+'</div>';
+ }catch(e){box.textContent="Проверка не выполнена: "+(e.message||"ошибка");}
+ finally{button.disabled=false;button.textContent="Проверить ghostplay-db";}
+}
+if($("adminDatabaseAuditBtn"))$("adminDatabaseAuditBtn").onclick=runDatabaseAudit;
 
 async function loadAdmin(){
  if(!me?.isAdmin)return;
