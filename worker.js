@@ -870,6 +870,14 @@ async function handle(request, env) {
       if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1800000)return error("Прикрепи скриншот JPG, PNG или WebP размером до 1,3 МБ");
       const pending=await one(db,"SELECT id FROM ranked_reports WHERE reporter_uid=? AND status='pending' AND game=? AND mode=?",uid,game,mode);
       if(pending)return error("У тебя уже есть результат этого режима на проверке");
+      // Анти-фарм: одни и те же соперники не могут приносить Elo чаще одного раза за 24 часа.
+      const recentApproved=await all(db,"SELECT team1_json,team2_json FROM ranked_reports WHERE game=? AND mode=? AND status='approved' AND created_at>=datetime('now','-24 hours')",game,mode);
+      const repeatedOpponent=recentApproved.some(row=>{
+        let previous1=[],previous2=[];
+        try{previous1=JSON.parse(row.team1_json||"[]");previous2=JSON.parse(row.team2_json||"[]")}catch(e){}
+        return team1.some(playerId=>previous2.includes(playerId))||team2.some(playerId=>previous1.includes(playerId));
+      });
+      if(repeatedOpponent)return error("С этим соперником уже был рейтинговый матч за последние 24 часа. Повторно получить Elo можно завтра.");
       const result=await run(db,"INSERT INTO ranked_reports(game,mode,reporter_uid,team1_json,team2_json,score1,score2,winner_team,proof_data) VALUES(?,?,?,?,?,?,?,?,?)",game,mode,uid,JSON.stringify(team1),JSON.stringify(team2),score1,score2,score1>score2?1:2,proof);
       return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
     }
