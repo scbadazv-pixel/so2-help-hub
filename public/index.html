@@ -884,8 +884,34 @@ img{max-width:100%;height:auto}
 }
 #matchFoundCard #finishMatchBtn{margin-top:10px}
 #matchFoundCard #matchFoundContent #cancelFoundMatchBtn{margin-bottom:0}
-</style></head>
+</style>
+<style id="gp-winter-effects-css">
+/* GhostPlay winter season: frost, icicles, snowfall and Santa's sleigh */
+#gpWinterIcicles{display:none;position:fixed;inset:0 0 auto;height:76px;z-index:12;pointer-events:none;overflow:hidden}
+#gpWinterIcicles .gp-icicle{position:absolute;top:0;width:clamp(7px,1.15vw,15px);height:var(--icicle-h);background:linear-gradient(90deg,#a8e8ff55,#f4fdffdd 42%,#8dd7f6aa);clip-path:polygon(0 0,100% 0,88% 72%,65% 100%,42% 76%,20% 91%);filter:drop-shadow(0 2px 3px #8bdcff55);border-radius:0 0 50% 50%}
+.gp-winter #gpWinterIcicles{display:block}
+#gpWinterSnow{display:none;position:fixed;inset:0;z-index:7;overflow:hidden;pointer-events:none}
+.gp-winter #gpWinterSnow{display:block}
+#gpWinterSnow .gp-snowflake{position:absolute;top:-24px;left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);border-radius:50%;background:#eafaff;opacity:var(--snow-opacity);box-shadow:0 0 7px #bdeaffaa;animation:gpSnowFall var(--snow-duration) linear var(--snow-delay) infinite}
+@keyframes gpSnowFall{0%{transform:translate3d(0,-5vh,0) rotate(0);opacity:0}10%{opacity:var(--snow-opacity)}50%{transform:translate3d(var(--snow-drift),52vh,0) rotate(180deg)}90%{opacity:var(--snow-opacity)}100%{transform:translate3d(calc(var(--snow-drift)*-.45),110vh,0) rotate(360deg);opacity:0}}
+#gpWinterSleigh{display:none;position:fixed;top:clamp(78px,13vh,125px);left:-340px;z-index:11;pointer-events:none;white-space:nowrap;font-size:clamp(25px,4vw,43px);filter:drop-shadow(0 4px 9px #0b1c35aa);text-shadow:0 0 14px #b9eaff;will-change:transform}
+#gpWinterSleigh.gp-sleigh-fly{display:block;animation:gpSleighFlight 13s linear forwards}
+@keyframes gpSleighFlight{0%{transform:translateX(0) translateY(0)}18%{transform:translateX(25vw) translateY(-13px)}48%{transform:translateX(65vw) translateY(9px)}76%{transform:translateX(105vw) translateY(-10px)}100%{transform:translateX(calc(100vw + 360px)) translateY(0)}}
+.gp-winter .btn:not(.danger),.gp-winter .home-tile,.gp-winter .settings-tile,.gp-winter .choice-btn,.gp-winter .admin-collapse-toggle,.gp-winter .sidebar button,.gp-winter .mobile-nav button{border:1px solid #9bdfff55;box-shadow:inset 0 1px 0 #ffffff35,0 5px 16px #071a2b44}
+.gp-winter .btn:not(.danger){background:linear-gradient(145deg,#368bb8,#345b9e 60%,#263e70)!important;color:#f4fcff!important}
+.gp-winter .btn.secondary,.gp-winter .choice-btn,.gp-winter .admin-collapse-toggle{background:linear-gradient(145deg,#294b67,#1b314b)!important;color:#e8f8ff!important}
+.gp-winter .card,.gp-winter .item,.gp-winter .home-tile,.gp-winter .settings-tile,.gp-winter .stat{box-shadow:inset 0 1px 0 #ffffff13,0 8px 22px #06152530;backdrop-filter:blur(5px)}
+.gp-winter .topbar{box-shadow:0 4px 18px #06152555}
+@media(max-width:750px){#gpWinterIcicles{height:56px}#gpWinterSleigh{top:72px}}
+@media(prefers-reduced-motion:reduce){#gpWinterSnow .gp-snowflake{animation:none;top:12vh;opacity:.35}#gpWinterSleigh{display:none!important}.gp-winter *{scroll-behavior:auto!important}}
+</style>
+</head>
 <body>
+
+<div id="gpWinterIcicles" aria-hidden="true"></div>
+<div id="gpWinterSnow" aria-hidden="true"></div>
+<div id="gpWinterSleigh" aria-hidden="true">🦌 🦌 🛷 🎅</div>
+
 <div id="siteSplash" class="site-splash"><div class="logo"><span>GHOST</span><span>PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
 
 <section id="loginScreen" class="hidden"><div class="login-card"><div class="logo"><span>GHOST</span><span>PLAY</span></div><h2 id="authTitle">Вход</h2><div class="auth-switch"><button id="showLogin" class="active">Вход</button><button id="showRegister">Регистрация</button></div><p id="referralHint" class="hidden" style="font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 6px;text-align:left">Сначала введи код приглашения ниже, если он у тебя есть, и только потом нажми «Зарегистрироваться через Google». Если кода нет — оставь поле пустым.</p><input id="authReferralCode" class="hidden" placeholder="Код приглашения (если есть)" autocomplete="off"><button class="btn secondary" id="loginBtn" style="width:100%">G Войти через Google</button><p id="loginError" style="color:#f87171"></p></div></section>
@@ -2464,6 +2490,33 @@ function closeSettingsPanels(){
 }
 document.querySelectorAll("[data-settings-tab]").forEach(b=>b.addEventListener("click",()=>openSettingsPanel(b.dataset.settingsTab)));
 document.querySelectorAll("[data-settings-back]").forEach(b=>b.addEventListener("click",closeSettingsPanels));
+
+let gpWinterSleighTimer=null;
+function gpStopWinterEffects(){
+ if(gpWinterSleighTimer){clearTimeout(gpWinterSleighTimer);gpWinterSleighTimer=null}
+ const sleigh=$("gpWinterSleigh");if(sleigh)sleigh.classList.remove("gp-sleigh-fly");
+}
+function gpStartWinterEffects(){
+ const icicles=$("gpWinterIcicles"),snow=$("gpWinterSnow"),sleigh=$("gpWinterSleigh");
+ if(!icicles||!snow||!sleigh)return;
+ if(!icicles.childElementCount){
+  for(let i=0;i<34;i++){const spike=document.createElement("i");spike.className="gp-icicle";spike.style.left=(i*3.05+Math.random()*1.1)+"%";spike.style.setProperty("--icicle-h",(12+Math.random()*48)+"px");icicles.appendChild(spike)}
+ }
+ if(!snow.childElementCount){
+  for(let i=0;i<30;i++){const flake=document.createElement("i");flake.className="gp-snowflake";flake.style.setProperty("--snow-x",Math.random()*100+"vw");flake.style.setProperty("--snow-size",(2+Math.random()*5)+"px");flake.style.setProperty("--snow-opacity",(0.28+Math.random()*0.62).toFixed(2));flake.style.setProperty("--snow-duration",(9+Math.random()*17)+"s");flake.style.setProperty("--snow-delay",(-Math.random()*24)+"s");flake.style.setProperty("--snow-drift",(Math.random()*90-45)+"px");snow.appendChild(flake)}
+ }
+ gpStopWinterEffects();
+ if(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+ const fly=()=>{
+  if(!document.documentElement.classList.contains("gp-winter"))return;
+  sleigh.classList.remove("gp-sleigh-fly");void sleigh.offsetWidth;sleigh.classList.add("gp-sleigh-fly");
+  const done=()=>sleigh.classList.remove("gp-sleigh-fly");
+  sleigh.addEventListener("animationend",done,{once:true});
+  gpWinterSleighTimer=setTimeout(fly,38000+Math.random()*42000);
+ };
+ gpWinterSleighTimer=setTimeout(fly,14000+Math.random()*18000);
+}
+
 function applyAppearance(){
  const theme="dark";
  localStorage.setItem("gp_theme","dark");
@@ -2476,6 +2529,7 @@ function applyAppearance(){
  document.querySelectorAll("[data-accent]").forEach(b=>b.classList.toggle("selected",b.dataset.accent===accent));
  const winter=localStorage.getItem("gp_winter_theme")==="1";
  root.classList.toggle("gp-winter",winter);
+ if(winter)gpStartWinterEffects();else gpStopWinterEffects();
  if($("winterThemeToggle"))$("winterThemeToggle").checked=winter;
 }
 document.querySelectorAll("[data-accent]").forEach(b=>b.addEventListener("click",()=>{localStorage.setItem("gp_accent",b.dataset.accent);applyAppearance()}));
