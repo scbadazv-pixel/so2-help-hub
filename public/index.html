@@ -2392,6 +2392,34 @@ function openTournamentPhoto(src,alt){
 }
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){const modal=document.getElementById("gpTournamentLightbox");if(modal)modal.hidden=true}});
 
+function tournamentRoundTitle(roundNo,totalRounds){
+ if(roundNo===totalRounds)return "Финал";
+ if(roundNo===totalRounds-1)return "Полуфинал";
+ const denominator=2**(totalRounds-roundNo+1);
+ return denominator===4?"Четвертьфинал":denominator===8?"1/8 финала":denominator===16?"1/16 финала":denominator===32?"1/32 финала":"1/"+denominator+" финала";
+}
+function renderTournamentBracket(matches,mode){
+ if(!matches.length)return '<div class="empty">Сетка пока пуста.</div>';
+ const rounds=[...new Set(matches.map(m=>Number(m.round_no)||1))].sort((a,b)=>a-b);
+ const totalRounds=Math.max(...rounds);
+ const firstRoundMatches=matches.filter(m=>Number(m.round_no)===1).length;
+ const gridRows=Math.max(2,firstRoundMatches*2);
+ const team=(m,side)=>{
+  const uid=m[side+"_uid"],name=m[side+"_name"],partner=m[side+"_partner_name"];
+  const winner=!!uid&&String(m.winner_uid||"")===String(uid);
+  const label=name?[name,partner].filter(Boolean).join(" + "):"Ожидает победителя";
+  return '<div class="gp-bracket-team'+(winner?' is-winner':'')+'"><span class="gp-bracket-team-name">'+esc(label)+'</span>'+(winner?'<span class="gp-bracket-win">Победа</span>':"")+'</div>';
+ };
+ return '<div class="gp-bracket-scroll"><div class="gp-bracket" style="--gp-bracket-rows:'+gridRows+'">'+rounds.map(round=>{
+  const list=matches.filter(m=>Number(m.round_no)===round).sort((a,b)=>Number(a.match_no)-Number(b.match_no));
+  return '<section class="gp-bracket-round"><h4>'+esc(tournamentRoundTitle(round,totalRounds))+'</h4><div class="gp-bracket-round-grid">'+list.map(m=>{
+   const rowStart=((Number(m.match_no)-1)*Math.pow(2,round))+1;
+   const rowSpan=Math.pow(2,round);
+   const state=m.status==="bye"?"Автоматический проход":m.winner_name?"Матч завершён":"Ожидает матча";
+   return '<article class="gp-bracket-match" style="grid-row:'+rowStart+' / span '+rowSpan+'"><div class="gp-bracket-match-head"><span>Матч '+esc(m.match_no)+'</span><span>'+esc(state)+'</span></div>'+team(m,"player1")+'<div class="gp-bracket-match-divider"></div>'+team(m,"player2")+'</article>';
+  }).join("")+'</div></section>';
+ }).join("")+'</div></div>';
+}
 async function renderTournamentList(targetId,game){
  const target=$(targetId);if(!target)return;
  try{
@@ -2400,7 +2428,7 @@ async function renderTournamentList(targetId,game){
   target.innerHTML=tournaments.map(t=>'<article class="card tournament-card">'+(t.cover_data?'<img class="tournament-cover" src="'+t.cover_data+'" alt="Обложка турнира" loading="lazy">':"")+'<div class="row space"><h2>'+esc(t.title||t.name||"Турнир")+'</h2><span class="pill">'+'<p class="muted small">Формат: '+(t.mode==="2v2"?"2 на 2":"1 на 1")+' · Игроки: '+esc(t.players??0)+' / '+esc(t.max_players||"—")+'</p>'+(t.status==="open"?"Регистрация открыта":t.status==="bracket"?"Сетка сформирована":esc(t.status||"Завершён"))+'</span></div><p class="muted">'+esc(t.description||"Турнир сообщества GhostPlay")+'</p>'+tournamentPublicExtras(t)+'<p>Участники: '+esc(t.players??0)+'</p>'+(t.status==="open"?(t.joined?'<button class="btn secondary" disabled>Ты уже участвуешь</button>':'<button class="btn" data-join-tournament="'+esc(t.id)+'">Участвовать</button>'):"")+'<div data-tournament-bracket="'+esc(t.id)+'"></div></article>').join("")||'<div class="empty">Пока нет турниров для этой игры.</div>';
 
   target.querySelectorAll(".tournament-cover,.tournament-winners-photo").forEach(img=>{img.title="Нажми, чтобы открыть фото полностью";img.onclick=()=>openTournamentPhoto(img.currentSrc||img.src,img.alt)});
-  for(const t of tournaments){if(t.status==="bracket"||t.status==="finished"){try{const br=await api("/api/tournaments/bracket?id="+encodeURIComponent(t.id));const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.innerHTML='<h3>Турнирная сетка</h3>'+(br.matches||[]).map(m=>'<div class="item"><b>Раунд '+esc(m.round_no)+'</b><p>'+esc([m.player1_name,m.player1_partner_name].filter(Boolean).join(" + ")||"Ожидают игроков")+' — '+esc([m.player2_name,m.player2_partner_name].filter(Boolean).join(" + ")||"Свободное место")+'</p>'+(m.winner_name?'<span class="muted small">Победитель: '+esc(m.winner_name)+'</span>':"")+'</div>').join("")}catch(e){}}}
+  for(const t of tournaments){if(t.status==="bracket"||t.status==="finished"){try{const br=await api("/api/tournaments/bracket?id="+encodeURIComponent(t.id));const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.innerHTML=renderTournamentBracket(br.matches||[],t.mode)}catch(e){}}}
   target.querySelectorAll("[data-join-tournament]").forEach(b=>b.onclick=async()=>{try{await post("/api/tournaments/join",{id:b.dataset.joinTournament});toast("Ты зарегистрирован на турнир");renderTournamentList(targetId,game)}catch(e){toast(e.message)}});
  }catch(e){target.innerHTML='<div class="empty">Не удалось загрузить турниры. Проверь соединение и обнови страницу.</div>';toast("Ошибка загрузки турниров: "+e.message)}
 }
@@ -3000,7 +3028,23 @@ document.querySelectorAll("[data-chat-tab]").forEach(b=>{if(b.dataset.chatTab===
 window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceLocalStream?.getTracks().forEach(t=>t.stop())});
 
 </script>
-<style id="gp-voice-status-indicators">.voice-avatar-wrap{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;line-height:0}.voice-connect-spinner{position:absolute;inset:-5px;border:3px solid #8b8b8b55;border-top-color:#7775ff;border-radius:50%;animation:gpVoiceSpin .8s linear infinite;pointer-events:none}.voice-mic-indicator{position:absolute;right:-5px;bottom:-4px;z-index:2;width:25px;height:25px;border:2px solid var(--panel);border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;background:#777;color:white;box-shadow:0 1px 5px #0005}.voice-mic-indicator.is-muted{background:#d93636}.voice-mic-indicator.is-speaking{background:#16a765;animation:gpVoicePulse .85s ease-in-out infinite}.voice-mic-indicator.is-silent{background:#777}@keyframes gpVoiceSpin{to{transform:rotate(360deg)}}@keyframes gpVoicePulse{50%{box-shadow:0 0 0 5px #16a76540}}</style>
+<style id="gp-voice-status-indicators">.voice-avatar-wrap{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;line-height:0}.voice-connect-spinner{position:absolute;inset:-5px;border:3px solid #8b8b8b55;border-top-color:#7775ff;border-radius:50%;animation:gpVoiceSpin .8s linear infinite;pointer-events:none}.voice-mic-indicator{position:absolute;right:-5px;bottom:-4px;z-index:2;width:25px;height:25px;border:2px solid var(--panel);border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;background:#777;color:white;box-shadow:0 1px 5px #0005}.voice-mic-indicator.is-muted{background:#d93636}.voice-mic-indicator.is-speaking{background:#16a765;animation:gpVoicePulse .85s ease-in-out infinite}.voice-mic-indicator.is-silent{background:#777}@keyframes gpVoiceSpin{to{transform:rotate(360deg)}}@keyframes gpVoicePulse{50%{box-shadow:0 0 0 5px #16a76540}}
+/* GhostPlay esports tournament bracket */
+.gp-bracket-scroll{width:100%;overflow-x:auto;padding:8px 2px 14px;overscroll-behavior-x:contain}
+.gp-bracket{display:flex;align-items:stretch;gap:22px;min-width:max-content;padding:8px 4px 12px}
+.gp-bracket-round{width:238px;flex:0 0 238px;display:flex;flex-direction:column;gap:12px}
+.gp-bracket-round h4{margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;text-align:center}
+.gp-bracket-round-grid{display:grid;grid-template-rows:repeat(var(--gp-bracket-rows),38px);min-height:76px}
+.gp-bracket-match{align-self:center;min-height:70px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:visible;padding:8px 10px;border:1px solid var(--line);border-radius:11px;background:var(--panel);box-shadow:0 5px 16px #0002}
+.gp-bracket-match:not(:last-child)::after{content:"";position:absolute;right:-12px;top:50%;width:11px;border-top:1px solid var(--accent);opacity:.65}
+.gp-bracket-match-head{display:flex;justify-content:space-between;gap:6px;margin-bottom:6px;color:var(--muted);font-size:10px}
+.gp-bracket-team{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;padding:5px 7px;border-radius:6px;background:var(--panel2);font-size:12px}
+.gp-bracket-team-name{min-width:0;overflow-wrap:anywhere;line-height:1.25}
+.gp-bracket-team.is-winner{background:#16653424;border:1px solid #22c55e66;color:var(--text);font-weight:800}
+.gp-bracket-win{flex:0 0 auto;color:#22c55e;font-size:9px;font-weight:900;text-transform:uppercase}
+.gp-bracket-match-divider{height:4px}
+@media(max-width:750px){.gp-bracket{gap:14px}.gp-bracket-round{width:220px;flex-basis:220px}.gp-bracket-round-grid{grid-template-rows:repeat(var(--gp-bracket-rows),36px)}.gp-bracket-match{min-height:68px}}
+</style>
 </body>
 </html>
 
