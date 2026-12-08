@@ -1812,6 +1812,7 @@ async function searchFriends(){
   if(requestId!==friendSearchRequest||q!==$("friendSearch").value.trim())return;
   $("friendSearchResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><div class="row"><button class="btn secondary" data-view-player="${esc(u.uid)}">Профиль</button><button class="btn" data-add-friend="${esc(u.uid)}">Добавить</button></div></div>`).join("")||"Игроки не найдены";
   document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
+  document.querySelectorAll("[data-friend-respond]").forEach(b=>b.onclick=async()=>{try{b.disabled=true;await post("/api/friends/respond",{uid:b.dataset.friendUid,action:b.dataset.friendRespond});toast(b.dataset.friendRespond==="accept"?"Заявка принята":"Заявка отклонена");await loadFriends()}catch(e){b.disabled=false;toast(e.message)}});
   document.querySelectorAll("[data-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.addFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});
  }catch(e){toast(e.message)}
 }
@@ -1847,7 +1848,8 @@ async function loadFriends(){
    const name=f.username||"Игрок";
    const target=incoming?f.uid:f.friend_uid;
    const friendStatus=f.status==="accepted"?"В друзьях":f.status==="pending"?(incoming?"Входящая заявка":"Ожидает ответа"):f.status==="rejected"?"Отклонена":f.status==="blocked"?"Заблокирован": "Неизвестный статус";
-   return `<div class="item row space"><div><b>${esc(name)}</b><p class="muted small">${friendStatus}</p></div><button class="btn secondary" data-view-player="${esc(target)}">Профиль</button></div>`;
+   const actions=f.status==="pending"&&incoming?`<button class="btn" data-friend-respond="accept" data-friend-uid="${esc(target)}">Принять</button><button class="btn secondary" data-friend-respond="reject" data-friend-uid="${esc(target)}">Отклонить</button>`:"";
+   return `<div class="item row space"><div><b>${esc(name)}</b><p class="muted small">${friendStatus}</p></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn secondary" data-view-player="${esc(target)}">Профиль</button>${actions}</div></div>`;
   }).join("")||"Пока нет друзей и заявок";
   document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
  }catch(e){toast(e.message)}
