@@ -2320,11 +2320,17 @@ async function handle(request, env) {
     if(path==="/api/admin/database/audit"&&method==="GET"){
       const requiredTables=[
         "users","matches","match_players","match_queue","brawl_player_stats","brawl_matches","brawl_match_players","brawl_match_queue",
-        "clans","clan_members","brawl_clans","brawl_clan_members","friends","messages","custom_chats","custom_chat_members",
-        "custom_chat_messages","group_chat_messages_v2","feed","feed_comments","feed_reactions","clan_posts","news",
-        "tournaments","tournament_players","tournament_bracket_matches","tournament_results","battlepass_tasks",
-        "battlepass_submissions","battlepass_level_claims","transactions","wallet_withdrawals","notifications",
-        "voice_rooms","voice_members","voice_signals","ranked_ratings","ranked_reports"
+        "clans","clan_members","clan_join_requests","clan_chat_messages","brawl_clans","brawl_clan_members","brawl_clan_requests",
+        "friends","messages","custom_chats","custom_chat_members","custom_chat_messages","group_chat_messages","group_chat_messages_v2",
+        "community_messages","feed","feed_comments","feed_comment_reactions","feed_reactions","clan_posts",
+        "news","news_comments","news_comment_reactions","news_likes","news_reactions",
+        "tournaments","tournament_players","tournament_bracket_matches","tournament_results",
+        "battlepass_tasks","battlepass_submissions","battlepass_level_claims","transactions","wallet_withdrawals",
+        "notifications","voice_rooms","voice_members","voice_signals","ranked_ratings","ranked_reports",
+        "ranked_match_external_details","ranked_match_finish_state","ranked_match_finish_confirmations",
+        "chat_message_meta","chat_message_reactions","ghostplay_settings","app_migrations","user_blocks",
+        "invites","invite_uses","media_applications","media_codes","media_materials","media_partners","media_referrals",
+        "media_submissions","referral_claims","achievements","featured_achievements","user_achievements"
       ];
       const existingRows=await all(db,"SELECT name FROM sqlite_master WHERE type='table'");
       const existing=new Set(existingRows.map(row=>String(row.name)));
