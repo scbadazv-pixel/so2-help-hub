@@ -2357,7 +2357,7 @@ async function handle(request, env) {
 
     if(path==="/api/admin/database/audit"&&method==="GET"){
       const requiredTables=[
-        "users","matches","match_players","match_queue","brawl_player_stats","brawl_matches","brawl_match_players","brawl_match_queue",
+        "ghostplay_db_probe","users","matches","match_players","match_queue","brawl_player_stats","brawl_matches","brawl_match_players","brawl_match_queue",
         "clans","clan_members","clan_join_requests","clan_chat_messages","brawl_clans","brawl_clan_members","brawl_clan_requests",
         "friends","messages","custom_chats","custom_chat_members","custom_chat_messages","group_chat_messages","group_chat_messages_v2",
         "community_messages","feed","feed_comments","feed_comment_reactions","feed_reactions","clan_posts",
@@ -2370,6 +2370,7 @@ async function handle(request, env) {
         "invites","invite_uses","media_applications","media_codes","media_materials","media_partners","media_referrals",
         "media_submissions","referral_claims","achievements","featured_achievements","user_achievements"
       ];
+      await run(db,"CREATE TABLE IF NOT EXISTS ghostplay_db_probe (id TEXT PRIMARY KEY, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
       const existingRows=await all(db,"SELECT name FROM sqlite_master WHERE type='table'");
       const existing=new Set(existingRows.map(row=>String(row.name)));
       const tables=[];
@@ -2380,7 +2381,22 @@ async function handle(request, env) {
           tables.push({name,exists:true,readable:true,rows:Number(count?.count||0)});
         }catch(e){tables.push({name,exists:true,readable:false,rows:null});}
       }
-      return response({ok:true,checked_at:new Date().toISOString(),tables,missing:tables.filter(x=>!x.exists).map(x=>x.name),unreadable:tables.filter(x=>!x.readable).map(x=>x.name)});
+      const probeId=crypto.randomUUID();
+      let writeTest={ok:false,insert:false,read:false,delete:false,error:null};
+      try{
+        await run(db,"INSERT INTO ghostplay_db_probe(id) VALUES(?)",probeId);
+        writeTest.insert=true;
+        const probe=await one(db,"SELECT id FROM ghostplay_db_probe WHERE id=?",probeId);
+        writeTest.read=!!probe&&probe.id===probeId;
+        if(!writeTest.read)throw new Error("Тестовая запись не прочитана");
+        await run(db,"DELETE FROM ghostplay_db_probe WHERE id=?",probeId);
+        writeTest.delete=true;
+        writeTest.ok=true;
+      }catch(e){
+        writeTest.error=String(e?.message||e);
+        try{await run(db,"DELETE FROM ghostplay_db_probe WHERE id=?",probeId);writeTest.delete=true}catch{}
+      }
+      return response({ok:true,checked_at:new Date().toISOString(),tables,missing:tables.filter(x=>!x.exists).map(x=>x.name),unreadable:tables.filter(x=>!x.readable).map(x=>x.name),writeTest});
     }
 
 
