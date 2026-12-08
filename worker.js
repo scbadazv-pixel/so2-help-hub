@@ -1998,6 +1998,18 @@ async function handle(request, env) {
   // BATTLE PASS
 
   if (path === "/api/battlepass" && method === "GET") {
+    await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
+    await run(db, "INSERT OR IGNORE INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_open','1')");
+    await run(db, "INSERT OR IGNORE INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_opens_at','')");
+    const bpOpen = await one(db, "SELECT setting_value FROM ghostplay_settings WHERE setting_key='battlepass_open'");
+    const bpDateRow = await one(db, "SELECT setting_value FROM ghostplay_settings WHERE setting_key='battlepass_opens_at'");
+    const bpDate = String(bpDateRow?.setting_value || "");
+    let bpIsOpen = bpOpen?.setting_value !== "0";
+    if (!bpIsOpen && bpDate && Number.isFinite(Date.parse(bpDate)) && Date.parse(bpDate) <= Date.now()) {
+      await run(db, "UPDATE ghostplay_settings SET setting_value='1' WHERE setting_key='battlepass_open'");
+      bpIsOpen = true;
+    }
+    if (!bpIsOpen) return response({ok:true,closed:true,opensAt:bpDate});
     await run(db, "CREATE TABLE IF NOT EXISTS battlepass_level_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, level INTEGER NOT NULL, track TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(uid, level, track))");
     const tasks = await all(db, `
       SELECT t.*, s.id AS submission_id,
@@ -2053,6 +2065,12 @@ async function handle(request, env) {
      path === "/api/battlepass/submit") &&
     method === "POST"
   ) {
+    await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
+    await run(db, "INSERT OR IGNORE INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_open','1')");
+    await run(db, "INSERT OR IGNORE INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_opens_at','')");
+    const passState = await one(db, "SELECT setting_value FROM ghostplay_settings WHERE setting_key='battlepass_open'");
+    const passDate = await one(db, "SELECT setting_value FROM ghostplay_settings WHERE setting_key='battlepass_opens_at'");
+    if (passState?.setting_value === "0" && !(passDate?.setting_value && Date.parse(passDate.setting_value) <= Date.now())) return error("Battle Pass сейчас закрыт", 403);
     const data = await body(request);
     const taskID = Number(data.task_id || data.taskId);
     const proofURL = String(
@@ -2669,6 +2687,25 @@ async function handle(request, env) {
       const result = await run(db, "DELETE FROM news WHERE id = ?", id);
       if (!result.meta?.changes) return error("Новость не найдена");
       return response({ ok: true });
+    }
+
+    if (path === "/api/admin/battlepass/settings" && method === "GET") {
+      await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
+      await run(db, "INSERT OR IGNORE INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_open','1')");
+      await run(db, "INSERT OR IGNORE INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_opens_at','')");
+      const state = await all(db, "SELECT setting_key,setting_value FROM ghostplay_settings WHERE setting_key IN ('battlepass_open','battlepass_opens_at')");
+      const values = Object.fromEntries(state.map(x=>[x.setting_key,x.setting_value]));
+      return response({ok:true,isOpen:values.battlepass_open !== "0",opensAt:values.battlepass_opens_at || ""});
+    }
+    if (path === "/api/admin/battlepass/settings" && method === "POST") {
+      const data = await body(request);
+      const isOpen = data.is_open === true;
+      const opensAt = String(data.opens_at || "").trim();
+      if (opensAt && (!Number.isFinite(Date.parse(opensAt)) || opensAt.length > 40)) return error("Укажи корректную дату и время открытия");
+      await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
+      await run(db, "INSERT INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_open',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value", isOpen ? "1" : "0");
+      await run(db, "INSERT INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_opens_at',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value", opensAt);
+      return response({ok:true,isOpen,opensAt});
     }
 
     if (path === "/api/admin/battlepass/tasks" && method === "GET") {
