@@ -1138,6 +1138,18 @@ async function handle(request, env) {
       if(path.endsWith("/approve")){const n=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",m.clan_id);if(Number(n?.n||0)>=30)return error("В клане уже 30 участников");if(await one(db,"SELECT uid FROM brawl_clan_members WHERE uid=?",req.uid))return error("Игрок уже состоит в другом клане");await run(db,"INSERT INTO brawl_clan_members(clan_id,uid) VALUES(?,?)",m.clan_id,req.uid);}
       await run(db,"DELETE FROM brawl_clan_requests WHERE id=?",req.id);return response({ok:true});
     }
+    if(path==="/api/brawl/clans/kick"&&method==="POST"){
+      const leader=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
+      if(!leader||leader.role!=="owner")return error("Только лидер может исключать участников",403);
+      const data=await body(request),targetUid=String(data.uid||"").trim();
+      if(!targetUid||targetUid===uid)return error("Нельзя исключить себя");
+      const target=await one(db,"SELECT uid,role FROM brawl_clan_members WHERE clan_id=? AND uid=?",leader.clan_id,targetUid);
+      if(!target)return error("Игрок не состоит в твоём клане",404);
+      if(target.role==="owner")return error("Нельзя исключить лидера клана",403);
+      await run(db,"DELETE FROM brawl_clan_members WHERE clan_id=? AND uid=?",leader.clan_id,targetUid);
+      await run(db,"DELETE FROM brawl_clan_requests WHERE clan_id=? AND uid=?",leader.clan_id,targetUid);
+      return response({ok:true});
+    }
     if(path==="/api/brawl/clans/leave"&&method==="POST"){
       const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
       if(!membership)return error("Ты не состоишь в клане Brawl Stars");
@@ -1379,6 +1391,19 @@ async function handle(request, env) {
       await run(db,"INSERT INTO clan_members(clan_id,uid) VALUES(?,?)",m.clan_id,req.uid);
     }
     await run(db,"DELETE FROM clan_join_requests WHERE id=?",req.id);
+    return response({ok:true});
+  }
+
+  if(path==="/api/clans/kick"&&method==="POST"){
+    const leader=await one(db,"SELECT clan_id,role FROM clan_members WHERE uid=?",uid);
+    if(!leader||leader.role!=="owner")return error("Только лидер может исключать участников",403);
+    const data=await body(request),targetUid=String(data.uid||"").trim();
+    if(!targetUid||targetUid===uid)return error("Нельзя исключить себя");
+    const target=await one(db,"SELECT uid,role FROM clan_members WHERE clan_id=? AND uid=?",leader.clan_id,targetUid);
+    if(!target)return error("Игрок не состоит в твоём клане",404);
+    if(target.role==="owner")return error("Нельзя исключить лидера клана",403);
+    await run(db,"DELETE FROM clan_members WHERE clan_id=? AND uid=?",leader.clan_id,targetUid);
+    await run(db,"DELETE FROM clan_join_requests WHERE clan_id=? AND uid=?",leader.clan_id,targetUid);
     return response({ok:true});
   }
 
