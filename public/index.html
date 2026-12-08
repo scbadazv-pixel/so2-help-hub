@@ -406,7 +406,16 @@ body, body *{font-family:var(--gp-font,-apple-system,BlinkMacSystemFont,"Segoe U
 /* GhostPlay voice rooms */
 .voice-main-card h2{margin:0 0 5px}.voice-active-shell{width:100%;min-height:70vh;padding:20px;display:flex;flex-direction:column;gap:16px}.voice-active-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}.voice-active-header h2{font-size:23px;margin:2px 0}.voice-active-header .pill{white-space:nowrap;font-size:14px}.voice-participants{margin:0;display:flex;flex-direction:column;gap:9px}.voice-participants-title{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:800}.voice-participants-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}.voice-participants-actions{display:flex;gap:7px;flex-wrap:wrap}.voice-participants-actions button{padding:7px 10px;font-size:12px}.voice-participants.is-collapsed{display:none!important}.voice-participant.is-hidden-by-user{display:none!important}.voice-participant-head{width:100%}.voice-participant-hide{margin-left:auto;padding:5px 8px;font-size:11px;flex:0 0 auto}.voice-camera-stage{width:100%;min-height:230px;flex:1;background:#080a12;border:1px solid var(--line);border-radius:16px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.voice-camera-stage video{width:100%;height:100%;min-height:230px;max-height:48vh;object-fit:cover}.voice-camera-placeholder{color:#aab1c2;text-align:center;padding:24px}.voice-camera-placeholder b{display:block;font-size:15px;margin-top:8px}.voice-controls{display:flex;gap:10px;flex-wrap:wrap}.voice-controls button{flex:1 1 130px;min-height:48px}.voice-controls .voice-camera-switch{flex:1 1 100%;background:var(--panel2);color:var(--text)}.voice-create-row{display:flex;gap:10px;align-items:center;margin:14px 0}.voice-create-row input{margin:0;min-width:0}.voice-create-row button{white-space:nowrap}.voice-room-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;margin:9px 0}.voice-room-item .voice-room-info{min-width:0}.voice-room-item b{display:block;overflow-wrap:anywhere}.voice-room-item small{color:var(--muted)}.voice-participants{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}.voice-participant{display:flex;align-items:center;gap:9px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;min-width:0;position:relative}.voice-participant video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#08090d;margin-top:8px}.voice-participant-card{display:flex;flex-direction:column;min-width:0}.voice-participant-head{display:flex;align-items:center;gap:9px;min-width:0}.voice-participant-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-participant .avatar{width:32px;height:32px;flex:0 0 32px}.voice-participant b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-controls{display:flex;flex-wrap:wrap;gap:9px}.voice-mini{position:fixed;right:14px;bottom:84px;z-index:24;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);padding:9px 11px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 30px #0009}.voice-mini span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.voice-mini button{padding:7px 9px;border-radius:8px;background:var(--panel2);color:var(--text);white-space:nowrap}.voice-mini button:last-child{background:#7f1d1d}@media(max-width:520px){.voice-create-row{flex-direction:column;align-items:stretch}.voice-create-row button{width:100%}.voice-room-item{align-items:flex-start}.voice-room-item .btn{padding:9px 11px}.voice-controls>*{flex:1 1 100%}.voice-mini{right:8px;bottom:78px;left:8px;justify-content:space-between}.voice-mini span{flex:1}}
 
-.tournament-cover{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin:0 0 14px}\n</style>
+.tournament-cover{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin:0 0 14px}\n.gp-winter body{background:radial-gradient(ellipse at 10% 0%,#173b5b55,transparent 42%),radial-gradient(ellipse at 90% 10%,#245b7950,transparent 38%),var(--bg)}
+.gp-winter .topbar,.gp-winter .sidebar,.gp-winter .mobile-nav{background:linear-gradient(120deg,#102338,#152b42);border-color:#31516d}
+.gp-winter .home-hero,.gp-winter .home-pass{background:linear-gradient(125deg,#102b45,#183b58 55%,#263b66)!important;border-color:#52799b}
+.gp-winter .card,.gp-winter .item,.gp-winter .home-tile{border-color:#35536e}
+.gp-winter .btn:not(.danger){background:linear-gradient(120deg,#2876a8,#536fc1);color:#fff}
+.gp-winter .pill{background:#193b57;color:#c9eaff;border:1px solid #477394}
+.winter-toggle-row{display:flex;align-items:center;padding:12px 0;color:var(--text);font-weight:700}
+.bp-closed-notice{text-align:center;padding:30px 20px;background:linear-gradient(140deg,#17263b,#1d2b45);border-color:#4b6586}
+.bp-closed-notice h2{margin:10px 0}.bp-closed-notice p{line-height:1.55}
+</style>
 <style>
 .wallet-main-card{padding:22px}.wallet-balance-line{display:flex;align-items:baseline;gap:9px}.wallet-balance-line strong{font-size:38px}.wallet-balance-line span{color:var(--muted)}.wallet-ruble-value{font-size:20px;margin:6px 0 17px}.wallet-ruble-value b{font-size:25px}.wallet-withdraw-open{width:100%;margin-top:5px}.wallet-modal{position:fixed;inset:0;z-index:10020;background:#050610c9;display:flex;align-items:center;justify-content:center;padding:14px}.wallet-modal.hidden{display:none}.wallet-modal-sheet{width:min(100%,480px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px #0008}.wallet-modal-sheet h2{margin:0}.wallet-modal-close{width:36px;height:36px;border-radius:10px;font-size:25px;background:var(--panel2);color:var(--text)}.wallet-payout-preview{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin:9px 0 14px}.wallet-payout-preview strong{font-size:21px}.wallet-modal-sheet label{display:block;font-weight:700;margin:12px 0 5px}.wallet-modal-sheet input,.wallet-modal-sheet select{margin:0}.wallet-modal-sheet .btn{width:100%;margin-top:14px}
 
@@ -1384,7 +1393,7 @@ async function api(path,options={}){
   const raw=await r.text();let data={};
   try{data=raw?JSON.parse(raw):{}}catch{data={error:raw}}
   if(!r.ok)throw new Error([data.error||"Ошибка сервера: "+r.status,data.details?String(data.details):""].filter(Boolean).join(" — "));
-  if(cacheable&&cacheVersion===apiReadCacheVersion)apiReadCache.set(cacheKey,{data:cloneApiResult(data),expires:Date.now()+2200});
+  if(cacheable&&cacheVersion===apiReadCacheVersion)apiReadCache.set(cacheKey,{data:cloneApiResult(data),expires:Date.now()+3500});
   return data;
  })();
  if(isRead)apiReadPending.set(cacheKey,requestPromise);
@@ -2070,6 +2079,14 @@ function renderBattlepassLevels(data){
 async function loadBattlepass(){
  try{
   const [d,s]=await Promise.all([api("/api/battlepass"),api("/api/battlepass/submissions")]);
+  const closedNotice=$("battlepassClosedNotice");
+  if(d.closed){
+   document.querySelectorAll("#page-battlepass .bp-track-card,#page-battlepass .bp-submissions-card").forEach(el=>el.classList.add("hidden"));
+   if(closedNotice){closedNotice.classList.remove("hidden");const when=d.opensAt?new Date(d.opensAt).toLocaleString("ru-RU",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}):"Дата открытия пока не назначена";closedNotice.innerHTML="<div style=\"font-size:30px\">🔒</div><h2>Battle Pass временно закрыт</h2><p>Следующее открытие: <b>"+esc(when)+"</b></p><p class=\"muted\">Администрация сообщит, когда пропуск снова станет доступен.</p>";}
+   return;
+  }
+  if(closedNotice)closedNotice.classList.add("hidden");
+  document.querySelectorAll("#page-battlepass .bp-track-card,#page-battlepass .bp-submissions-card").forEach(el=>el.classList.remove("hidden"));
   setText("premiumStatus",d.premium?"Премиум активен":"Требуется премиум");
    if($("premiumAccessPanel"))$("premiumAccessPanel").classList.toggle("hidden",!!d.premium);
   const renderTasks=items=>(items||[]).length?`<div class="bp-task-list"><div class="bp-task-heading">Новые сегодня</div>${items.map(t=>`<div class="bp-task-row">
@@ -2508,9 +2525,12 @@ function compressNewsImage(file){
 async function loadAdmin(){
  if(!me?.isAdmin)return;
  try{
-  const results=await Promise.allSettled([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks")]);
+  const results=await Promise.allSettled([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks"),api("/api/admin/battlepass/settings")]);
   const value=(i,fallback)=>results[i].status==="fulfilled"?results[i].value:fallback;
-  const o=value(0,{}),u=value(1,{users:[]}),s=value(2,{submissions:[]}),n=value(3,{news:[]}),t=value(4,{tasks:[]});
+  const o=value(0,{}),u=value(1,{users:[]}),s=value(2,{submissions:[]}),n=value(3,{news:[]}),t=value(4,{tasks:[]}),bp=value(5,{isOpen:true,opensAt:""});
+  if($("adminBattlepassStatus"))$("adminBattlepassStatus").value=bp.isOpen?"open":"closed";
+  if($("adminBattlepassOpensAt"))$("adminBattlepassOpensAt").value=bp.opensAt?new Date(bp.opensAt).toISOString().slice(0,16):"";
+  if($("adminBattlepassSettingsStatus"))$("adminBattlepassSettingsStatus").textContent=bp.isOpen?"Пропуск сейчас открыт":"Пропуск сейчас закрыт";
   if(results[3].status==="rejected") $("adminNewsList").innerHTML="Не удалось загрузить новости: "+esc(results[3].reason?.message||"ошибка");
   const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC-коинов",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке",clans:"Всего кланов",withdrawnTotal:"Выведено денег, ₽"};
   $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
@@ -2649,6 +2669,18 @@ if($("createNewsBtn"))$("createNewsBtn").onclick=async()=>{
  }catch(e){toast("Не удалось опубликовать: "+(e.message||"ошибка"))}
  finally{button.disabled=false;button.textContent="Опубликовать"}
 };
+if($("saveBattlepassSettingsBtn"))$("saveBattlepassSettingsBtn").onclick=async()=>{
+ try{
+  const is_open=$("adminBattlepassStatus").value==="open";
+  const raw=$("adminBattlepassOpensAt").value;
+  const opens_at=raw?new Date(raw).toISOString():"";
+  await post("/api/admin/battlepass/settings",{is_open,opens_at});
+  toast(is_open?"Battle Pass открыт":"Battle Pass закрыт");
+  $("adminBattlepassSettingsStatus").textContent=is_open?"Пропуск открыт для всех игроков":(opens_at?"Закрыт до "+new Date(opens_at).toLocaleString("ru-RU"):"Закрыт без даты открытия");
+  await loadBattlepass();
+ }catch(e){toast(e.message)}
+};
+
 if($("createTaskBtn"))$("createTaskBtn").onclick=async()=>{
  try{
   const title=$("taskTitle").value.trim();
