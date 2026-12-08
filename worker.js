@@ -1122,12 +1122,21 @@ async function handle(request, env) {
       const data=await body(request),clanId=Number(data.clan_id);
       if(!Number.isInteger(clanId)||clanId<1)return error("Клан не найден");
       if(await one(db,"SELECT uid FROM brawl_clan_members WHERE uid=?",uid))return error("Ты уже состоишь в клане Brawl Stars");
-      const clan=await one(db,"SELECT id FROM brawl_clans WHERE id=?",clanId);
-      if(!clan)return error("Клан не найден",404);
-      const count=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",clanId);
-      if(Number(count?.n||0)>=30)return error("В клане уже 30 участников");
-      await run(db,"INSERT INTO brawl_clan_members(clan_id,uid,role) VALUES(?,?,'member')",clanId,uid);
-      return response({ok:true});
+      const clan=await one(db,"SELECT id FROM brawl_clans WHERE id=?",clanId);if(!clan)return error("Клан не найден",404);
+      const count=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",clanId);if(Number(count?.n||0)>=30)return error("В клане уже 30 участников");
+      await run(db,"CREATE TABLE IF NOT EXISTS brawl_clan_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,clan_id INTEGER NOT NULL,uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(clan_id,uid))");
+      await run(db,"INSERT OR IGNORE INTO brawl_clan_requests(clan_id,uid) VALUES(?,?)",clanId,uid);return response({ok:true,requested:true});
+    }
+    if(path==="/api/brawl/clans/requests"&&method==="GET"){
+      const m=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);if(!m||m.role!=="owner")return error("Только лидер может просматривать заявки",403);
+      await run(db,"CREATE TABLE IF NOT EXISTS brawl_clan_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,clan_id INTEGER NOT NULL,uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(clan_id,uid))");
+      const requests=await all(db,"SELECT r.id,r.uid,r.created_at,u.username,u.photo_url FROM brawl_clan_requests r JOIN users u ON u.uid=r.uid WHERE r.clan_id=? ORDER BY r.id",m.clan_id);return response({ok:true,requests});
+    }
+    if((path==="/api/brawl/clans/requests/approve"||path==="/api/brawl/clans/requests/reject")&&method==="POST"){
+      const m=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);if(!m||m.role!=="owner")return error("Только лидер может обрабатывать заявки",403);
+      const data=await body(request),req=await one(db,"SELECT id,uid FROM brawl_clan_requests WHERE id=? AND clan_id=?",Number(data.request_id),m.clan_id);if(!req)return error("Заявка не найдена");
+      if(path.endsWith("/approve")){const n=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",m.clan_id);if(Number(n?.n||0)>=30)return error("В клане уже 30 участников");if(await one(db,"SELECT uid FROM brawl_clan_members WHERE uid=?",req.uid))return error("Игрок уже состоит в другом клане");await run(db,"INSERT INTO brawl_clan_members(clan_id,uid) VALUES(?,?)",m.clan_id,req.uid);}
+      await run(db,"DELETE FROM brawl_clan_requests WHERE id=?",req.id);return response({ok:true});
     }
     if(path==="/api/brawl/clans/leave"&&method==="POST"){
       const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
