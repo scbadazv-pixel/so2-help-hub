@@ -1347,17 +1347,38 @@ async function handle(request, env) {
   }
 
       if (path === "/api/clans/join" && method === "POST") {
-    const data = await body(request);
-    const clanID = Number(data.clan_id || data.id);
-    if (!Number.isInteger(clanID) || clanID < 1) return error("Некорректный клан");
-    const existing = await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",uid);
-    if(existing)return error("Ты уже состоишь в клане");
-    const clan = await one(db,"SELECT id,recruitment_open FROM clans WHERE id=?",clanID);
+    const data=await body(request),clanID=Number(data.clan_id||data.id);
+    if(!Number.isInteger(clanID)||clanID<1)return error("Некорректный клан");
+    if(await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",uid))return error("Ты уже состоишь в клане");
+    const clan=await one(db,"SELECT id,recruitment_open FROM clans WHERE id=?",clanID);
     if(!clan)return error("Клан не найден");
     if(Number(clan.recruitment_open)!==1)return error("В этом клане закрыт набор");
-    const count = await one(db,"SELECT COUNT(*) AS total FROM clan_members WHERE clan_id=?",clanID);
+    const count=await one(db,"SELECT COUNT(*) AS total FROM clan_members WHERE clan_id=?",clanID);
     if(Number(count?.total||0)>=10)return error("В клане нет свободных мест");
-    await run(db,"INSERT INTO clan_members (clan_id,uid,role) VALUES (?,?,'member')",clanID,uid);
+    await run(db,"CREATE TABLE IF NOT EXISTS clan_join_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,clan_id INTEGER NOT NULL,uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(clan_id,uid))");
+    await run(db,"INSERT OR IGNORE INTO clan_join_requests(clan_id,uid) VALUES(?,?)",clanID,uid);
+    return response({ok:true,requested:true});
+  }
+  if(path==="/api/clans/requests"&&method==="GET"){
+    const m=await one(db,"SELECT clan_id,role FROM clan_members WHERE uid=?",uid);
+    if(!m||m.role!=="owner")return error("Только лидер может просматривать заявки",403);
+    await run(db,"CREATE TABLE IF NOT EXISTS clan_join_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,clan_id INTEGER NOT NULL,uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(clan_id,uid))");
+    const requests=await all(db,"SELECT r.id,r.uid,r.created_at,u.username,u.photo_url FROM clan_join_requests r JOIN users u ON u.uid=r.uid WHERE r.clan_id=? ORDER BY r.id",m.clan_id);
+    return response({ok:true,requests});
+  }
+  if((path==="/api/clans/requests/approve"||path==="/api/clans/requests/reject")&&method==="POST"){
+    const m=await one(db,"SELECT clan_id,role FROM clan_members WHERE uid=?",uid);
+    if(!m||m.role!=="owner")return error("Только лидер может обрабатывать заявки",403);
+    await run(db,"CREATE TABLE IF NOT EXISTS clan_join_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,clan_id INTEGER NOT NULL,uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(clan_id,uid))");
+    const data=await body(request),req=await one(db,"SELECT id,uid FROM clan_join_requests WHERE id=? AND clan_id=?",Number(data.request_id),m.clan_id);
+    if(!req)return error("Заявка не найдена");
+    if(path.endsWith("/approve")){
+      const n=await one(db,"SELECT COUNT(*) AS total FROM clan_members WHERE clan_id=?",m.clan_id);
+      if(Number(n?.total||0)>=10)return error("В клане нет свободных мест");
+      if(await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",req.uid))return error("Игрок уже состоит в другом клане");
+      await run(db,"INSERT INTO clan_members(clan_id,uid) VALUES(?,?)",m.clan_id,req.uid);
+    }
+    await run(db,"DELETE FROM clan_join_requests WHERE id=?",req.id);
     return response({ok:true});
   }
 
