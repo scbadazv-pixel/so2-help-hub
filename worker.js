@@ -1859,6 +1859,40 @@ async function handle(request, env) {
 
   // ТУРНИРЫ
 
+  if(path==="/api/tournaments/bracket"&&method==="GET"){
+    const id=Number(url.searchParams.get("id"));
+    if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player2_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
+    const matches=await all(db,"SELECT m.*,u1.username AS player1_name,u2.username AS player2_name,uw.username AS winner_name FROM tournament_bracket_matches m LEFT JOIN users u1 ON u1.uid=m.player1_uid LEFT JOIN users u2 ON u2.uid=m.player2_uid LEFT JOIN users uw ON uw.uid=m.winner_uid WHERE m.tournament_id=? ORDER BY m.round_no,m.match_no",id);
+    return response({ok:true,matches:matches.map(m=>({...m,round_label:"Раунд "+m.round_no}))});
+  }
+
+  if(path==="/api/admin/tournaments/bracket"&&method==="POST"){
+    const data=await body(request),id=Number(data.id);
+    if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player2_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
+    const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",id);
+    if(!tournament)return error("Турнир не найден");
+    if(tournament.status!=="open")return error("Сетка уже сформирована или регистрация закрыта");
+    const players=await all(db,"SELECT p.uid FROM tournament_players p WHERE p.tournament_id=? ORDER BY p.rowid",id);
+    if(players.length<2)return error("Для сетки нужно минимум 2 зарегистрированных игрока");
+    for(let i=players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[players[i],players[j]]=[players[j],players[i]];}
+    const size=2**Math.ceil(Math.log2(players.length)),rounds=Math.log2(size);
+    await run(db,"DELETE FROM tournament_bracket_matches WHERE tournament_id=?",id);
+    let slot=0;
+    for(let m=0;m<size/2;m++){
+      const p1=players[slot++]?.uid||null,p2=players[slot++]?.uid||null;
+      const winner=p1&&!p2?p1:null,status=p1&&!p2?"bye":"waiting";
+      await run(db,"INSERT INTO tournament_bracket_matches(tournament_id,round_no,match_no,player1_uid,player2_uid,winner_uid,status) VALUES(?,?,?,?,?,?,?)",id,1,m+1,p1,p2,winner,status);
+    }
+    for(let round=2;round<=rounds;round++){
+      const count=size/Math.pow(2,round);
+      for(let m=0;m<count;m++)await run(db,"INSERT INTO tournament_bracket_matches(tournament_id,round_no,match_no) VALUES(?,?,?)",id,round,m+1);
+    }
+    await run(db,"UPDATE tournaments SET status='bracket' WHERE id=?",id);
+    return response({ok:true,players:players.length,matches:size/2,rounds});
+  }
+
   if (path === "/api/tournaments" && method === "GET") {
     await ensureTournamentGameColumn(db);
     const game = String(url.searchParams.get("game") || "standoff2");
