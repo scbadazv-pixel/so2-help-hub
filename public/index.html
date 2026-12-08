@@ -1846,7 +1846,8 @@ async function loadFriends(){
    const incoming=f.friend_uid===profile().uid;
    const name=f.username||"Игрок";
    const target=incoming?f.uid:f.friend_uid;
-   return `<div class="item row space"><div><b>${esc(name)}</b><p class="muted small">${esc(f.status)}</p></div><button class="btn secondary" data-view-player="${esc(target)}">Профиль</button></div>`;
+   const friendStatus=f.status==="accepted"?"В друзьях":f.status==="pending"?(incoming?"Входящая заявка":"Ожидает ответа"):f.status==="rejected"?"Отклонена":f.status==="blocked"?"Заблокирован": "Неизвестный статус";
+   return `<div class="item row space"><div><b>${esc(name)}</b><p class="muted small">${friendStatus}</p></div><button class="btn secondary" data-view-player="${esc(target)}">Профиль</button></div>`;
   }).join("")||"Пока нет друзей и заявок";
   document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
  }catch(e){toast(e.message)}
