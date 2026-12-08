@@ -533,7 +533,7 @@ async function handle(request, env) {
     if (path === "/api/voice/signal" && method === "POST") {
       const data=await body(request), roomId=String(data.room_id||"").trim().toUpperCase();
       const to=String(data.to||""), payload=data.payload;
-      if(!payload||!["offer","answer","ice"].includes(String(payload.type||"")))return error("Некорректный сигнал");
+      if(!payload||!["offer","answer","ice","state"].includes(String(payload.type||"")))return error("Некорректный сигнал");
       const sender=await one(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
       const receiver=await one(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid=?",roomId,to);
       if(!sender||!receiver)return error("Участник уже вышел из комнаты");
