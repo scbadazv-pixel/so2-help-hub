@@ -462,12 +462,28 @@ async function handle(request, env) {
         ON CONFLICT(room_id,uid) DO UPDATE SET username=excluded.username,photo_url=excluded.photo_url,last_seen=CURRENT_TIMESTAMP`,
         roomId,uid,user.username||"Игрок",user.photo_url||"");
       const peers=await all(db,"SELECT uid,username,photo_url FROM voice_members WHERE room_id=? AND uid<>? ORDER BY username",roomId,uid);
+      if(!already){
+        await ensureNotificationsTable(db);
+        for(const peer of peers){
+          await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
+            peer.uid,"Новый участник в войсе",(user.username||"Игрок")+" подключился к комнате «"+room.name+"».");
+        }
+      }
       return response({ok:true,room,peers});
     }
     if (path === "/api/voice/leave" && method === "POST") {
       const data=await body(request), roomId=String(data.room_id||"").trim().toUpperCase();
+      const leavingRoom=await one(db,"SELECT name FROM voice_rooms WHERE id=?",roomId);
+      const remaining=await all(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid<>?",roomId,uid);
       await run(db,"DELETE FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
       await run(db,"DELETE FROM voice_signals WHERE room_id=? AND (from_uid=? OR to_uid=?)",roomId,uid,uid);
+      if(remaining.length){
+        await ensureNotificationsTable(db);
+        for(const peer of remaining){
+          await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
+            peer.uid,"Участник вышел из войса",(user.username||"Игрок")+" покинул комнату «"+(leavingRoom?.name||"войс")+"».");
+        }
+      }
       // Голосовые комнаты сохраняются после выхода всех участников, как обычные чаты.
       return response({ok:true});
     }
@@ -1464,6 +1480,11 @@ async function handle(request, env) {
       uid
     );
     if (!result.meta?.changes) return error("Заявка не найдена или уже обработана", 404);
+    await ensureNotificationsTable(db);
+    await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
+      senderUID,
+      action === "accept" ? "Заявка в друзья одобрена" : "Заявка в друзья отклонена",
+      (user.username||"Игрок") + (action === "accept" ? " принял твою заявку в друзья." : " отклонил твою заявку в друзья."));
     return response({ ok: true, status: action === "accept" ? "accepted" : "rejected" });
   }
 
@@ -1483,12 +1504,17 @@ async function handle(request, env) {
 
     if (!target) return error("Игрок не найден");
 
-    await run(
+    const inserted = await run(
       db,
       "INSERT OR IGNORE INTO friends (uid, friend_uid, status) VALUES (?, ?, 'pending')",
       uid,
       friendUID
     );
+    if (inserted.meta?.changes) {
+      await ensureNotificationsTable(db);
+      await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
+        friendUID,"Новая заявка в друзья",(user.username||"Игрок")+" хочет добавить тебя в друзья.");
+    }
 
     return response({ ok: true });
   }
