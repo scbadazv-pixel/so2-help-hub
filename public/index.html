@@ -1988,7 +1988,6 @@ async function loadBattlepass(){
   setText("premiumStatus",d.premium?"Премиум активен":"Требуется премиум");
    $("premiumCodeEntry").classList.toggle("hidden",!!d.premium);
    $("premiumCodeHint").classList.toggle("hidden",!!d.premium);
-   $("premiumActiveButton").classList.toggle("hidden",!d.premium);
   const renderTasks=items=>(items||[]).length?`<div class="bp-task-list"><div class="bp-task-heading">Новые сегодня</div>${items.map(t=>`<div class="bp-task-row">
    <div class="bp-task-main"><div class="bp-task-title">${esc(t.title)}</div><div class="bp-task-description">${esc(t.description)}</div></div>
    <div class="bp-task-reward">${esc(t.reward)} <small>GC</small></div>
