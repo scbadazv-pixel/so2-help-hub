@@ -1723,7 +1723,6 @@ async function loadClans(){
     <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0"><button class="btn secondary" id="openClanPublic">Паблик клана</button></div><div class="row" style="flex-wrap:wrap;gap:8px;margin:0 0 16px"><button class="btn danger" id="leaveClanBtn">Покинуть клан</button>${clan.role==="owner"?'<button class="btn danger" id="dissolveClanBtn">Распустить клан</button>':""}</div>
     
     <div class="clan-metrics"><div class="clan-metric"><strong>${esc(st.members??members.length)}/10</strong><span>Участники</span></div><div class="clan-metric"><strong>${Math.round(Number(st.avg_elo||0))}</strong><span>Средний ELO</span></div><div class="clan-metric"><strong>${esc(st.wins??0)}</strong><span>Победы участников</span></div><div class="clan-metric"><strong>${esc(st.matches??0)}</strong><span>Матчи участников</span></div></div>
-    <div class="card"><h2>Публикации клана</h2>${clan.role==="owner"?'<form id="clanPostForm"><textarea id="clanPostText" maxlength="1200" placeholder="Новость или объявление клана"></textarea><button class="btn">Опубликовать</button></form>':'<p class="muted">Публиковать новости и объявления может только лидер клана.</p>'}<div id="clanPostsList" class="empty">Загрузка...</div></div>
     <div class="card"><h2>Состав • ${members.length}/10</h2>${members.map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div style="flex:1"><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} • ELO ${esc(p.elo??500)}</div></div>${clan.role==="owner"&&p.role!=="owner"?`<button type="button" class="btn danger smallbtn" data-kick-standoff="${esc(p.uid)}">Кикнуть</button>`:""}</div>`).join("")}</div>
    </div>`;
    if(clan.role==="owner")$("myClan").querySelectorAll("[data-kick-standoff]").forEach(btn=>btn.onclick=async()=>{if(!confirm("Исключить игрока из клана Standoff 2?"))return;try{await post("/api/clans/kick",{uid:btn.dataset.kickStandoff});toast("Игрок исключён из клана");await loadClans();showClanTab("mine")}catch(e){toast(e.message)}});
@@ -1743,9 +1742,6 @@ async function loadClans(){
    const dissolveClanBtn=$("dissolveClanBtn");
    if(dissolveClanBtn)dissolveClanBtn.onclick=async()=>{if(!confirm("Распустить клан? Все участники, сообщения и публикации клана будут удалены. Это действие нельзя отменить."))return;try{await post("/api/clans/dissolve",{});toast("Клан распущен");loadClans()}catch(e){toast(e.message)}};
    if($("clanPhotoFile"))$("clanPhotoFile").onchange=async()=>{try{const file=$("clanPhotoFile").files[0];if(!file)return;if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");await post("/api/clans/photo",{image_data:await compressImage(file)});toast("Фото клана сохранено");loadClans()}catch(e){toast(e.message);$("clanPhotoFile").value=""}};
-   const clanPostForm=$("clanPostForm");
-   if(clanPostForm)clanPostForm.onsubmit=async e=>{e.preventDefault();const content=$("clanPostText").value.trim();if(!content)return;try{await post("/api/clans/posts",{content});$("clanPostText").value="";await loadClanPosts(clan.id,clan.role==="owner")}catch(e){toast(e.message)}};
-   await loadClanPosts(clan.id,clan.role==="owner");
   }else{
    $("myClan").className="clan-empty-panel";
    $("myClan").innerHTML='<div style="font-size:42px">🛡️</div><h2>Ты пока не состоишь в клане</h2><p class="muted">Найди команду или создай собственный клан. Создать можно только один клан на аккаунт.</p><button class="btn" id="emptyBrowseClans">Найти клан</button>';
@@ -1756,19 +1752,6 @@ async function loadClans(){
   document.querySelectorAll("[data-join]").forEach(b=>b.onclick=async()=>{try{await post("/api/clans/join",{clan_id:b.dataset.join});toast("Заявка отправлена лидеру клана");loadClans()}catch(e){toast(e.message)}});
   if($("clanSearch"))$("clanSearch").oninput=()=>document.querySelectorAll("#clanList .item").forEach(item=>item.classList.toggle("hidden",!item.textContent.toLowerCase().includes($("clanSearch").value.toLowerCase())));
  }catch(e){toast(e.message)}
-}
-async function loadClanPosts(clanId,canDelete=false){
- try{
-  const d=await api("/api/clans/public?id="+encodeURIComponent(clanId));
-  $("clanPostsList").innerHTML=(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><div class="row space"><span class="muted small">${date(p.created_at)}</span>${canDelete?`<button type="button" class="btn danger smallbtn" data-delete-clan-post="${esc(p.id)}">Удалить</button>`:""}</div></div>`).join("")||"Публикаций пока нет";
-  $("clanPostsList").querySelectorAll("[data-delete-clan-post]").forEach(button=>button.onclick=async()=>{
-   const id=Number(button.dataset.deleteClanPost);
-   if(!confirm("Удалить эту публикацию клана?"))return;
-   button.disabled=true;
-   try{await post("/api/clans/posts/delete",{id});toast("Публикация удалена");await loadClanPosts(clanId,canDelete)}
-   catch(e){button.disabled=false;toast(e.message)}
-  });
- }catch(e){$("clanPostsList").textContent=e.message}
 }
 let detailReturnState=null;
 function rememberDetailReturn(){
@@ -1786,7 +1769,7 @@ async function loadPublicClan(){
  try{
   const d=await api("/api/clans/public?id="+encodeURIComponent(activePublicClanId));
   const c=d.clan,st=d.statistics||{};
-  $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<button type="button" class="clan-member" data-clan-player="${esc(p.uid)}" style="width:100%;text-align:left;color:inherit;background:transparent;border:0"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div><span class="pill">Профиль</span></button>`).join("")}<h2>Публикации клана</h2>${(d.posts||[]).map(p=>`<div class="item"><b>${esc(p.username)}</b><p>${esc(p.content)}</p><span class="muted small">${date(p.created_at)}</span></div>`).join("")||"Публикаций пока нет"}`;
+  $("publicClanContent").innerHTML=`<div class="clan-cover"><div class="clan-cover-info"><h2>${esc(c.name)}</h2><p>${esc(c.description||"Клан GhostPlay")}</p></div><img class="clan-cover-photo" src="${esc(c.image_url||"")}" alt="Фото клана" loading="eager"></div><div class="grid"><div class="stat">Участники<strong>${esc(st.members||0)}</strong></div><div class="stat">Средний ELO<strong>${Math.round(Number(st.avg_elo||0))}</strong></div><div class="stat">Победы<strong>${esc(st.wins||0)}</strong></div><div class="stat">Матчи<strong>${esc(st.matches||0)}</strong></div></div><h2>Состав</h2>${(d.members||[]).map(p=>`<button type="button" class="clan-member" data-clan-player="${esc(p.uid)}" style="width:100%;text-align:left;color:inherit;background:transparent;border:0"><img src="${esc(p.photo_url||"")}" alt=""><div><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} · ELO ${esc(p.elo||0)}</div></div><span class="pill">Профиль</span></button>`).join("")}`;
   $("publicClanContent").querySelectorAll("[data-clan-player]").forEach(el=>el.onclick=()=>openPlayerProfile(el.dataset.clanPlayer));
   if($("backToClans"))$("backToClans").onclick=returnFromDetail;
  }catch(e){$("publicClanContent").textContent=e.message}
