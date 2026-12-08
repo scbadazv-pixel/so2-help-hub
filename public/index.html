@@ -812,6 +812,8 @@ img{max-width:100%;height:auto}
  min-height:52px;
  white-space:normal;
 }
+/* Камера в войсе: не зеркалить и не перезапускать воспроизведение при обновлении списка */
+#voiceParticipants video,#voiceLocalPreview{transform:none!important;-webkit-transform:none!important;animation:none!important;backface-visibility:visible!important}
 </style></head>
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo"><span>GHOST</span><span>PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
@@ -2687,7 +2689,7 @@ async function voiceHandleSignal(signal){
   if(pc.remoteDescription){try{await pc.addIceCandidate(candidate)}catch(e){console.warn("ICE:",e)}}else{const list=voicePendingIce.get(uid)||[];list.push(candidate);voicePendingIce.set(uid,list)}
  }
 }
-function voiceAttachVideo(uid,tile,stream){const tracks=stream?.getVideoTracks?.()||[];if(!tracks.length)return;let video=tile.querySelector("video");if(!video){video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.muted=true;video.setAttribute("aria-label","Видео участника");tile.appendChild(video)}if(video.srcObject!==stream){video.srcObject=stream;video.play?.().catch(()=>{})}else if(video.paused){video.play?.().catch(()=>{})}}
+function voiceAttachVideo(uid,tile,stream){const tracks=stream?.getVideoTracks?.()||[];if(!tracks.length)return;let video=tile.querySelector("video");if(!video){video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.setAttribute("playsinline","");video.muted=true;video.setAttribute("aria-label","Видео участника");tile.appendChild(video)}if(video.srcObject!==stream){video.srcObject=stream;video.play?.().catch(()=>{})}else if(video.paused&&!video.ended){video.play?.().catch(()=>{})}}
 let voiceHiddenMembers=new Set(),voiceParticipantsCollapsed=false,voiceMemberRenderSignature="";
 function voiceUpdateParticipantControls(){
  const box=$("voiceParticipants"),collapse=$("voiceParticipantsCollapseBtn"),show=$("voiceShowHiddenBtn");if(!box)return;
@@ -2712,7 +2714,7 @@ function voiceRenderMembers(members){
   head.innerHTML=(m.photo_url?'<img class="avatar" src="'+esc(m.photo_url)+'" alt="">':'<div class="avatar" style="display:grid;place-items:center">👤</div>')+'<b>'+esc(m.username||"Игрок")+(mine?' (ты)':'')+'</b><button class="btn secondary voice-participant-hide" type="button" data-voice-hide="'+esc(uid)+'">Скрыть</button>';
   if(mine){
    let preview=tile.querySelector("video");if(!preview){preview=document.createElement("video");preview.id="voiceLocalPreview";preview.autoplay=true;preview.playsInline=true;preview.muted=true;preview.hidden=true;tile.appendChild(preview)}
-   if(voiceCameraOn&&voiceCameraStream){if(preview.srcObject!==voiceCameraStream)preview.srcObject=voiceCameraStream;preview.hidden=false;preview.play?.().catch(()=>{})}
+   if(voiceCameraOn&&voiceCameraStream){if(preview.srcObject!==voiceCameraStream){preview.srcObject=voiceCameraStream;preview.play?.().catch(()=>{})}else if(preview.paused&&!preview.ended){preview.play?.().catch(()=>{})}preview.hidden=false}
    else preview.hidden=true;
   }else if(!voiceRemoteStreams.has(uid)){tile.querySelector("video")?.remove()}
   box.appendChild(tile);
