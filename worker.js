@@ -1452,6 +1452,21 @@ async function handle(request, env) {
     return response({ ok: true, friends });
   }
 
+  if (path === "/api/friends/respond" && method === "POST") {
+    const data = await body(request);
+    const senderUID = String(data.uid || "");
+    const action = String(data.action || "");
+    if (!senderUID || senderUID === uid || !["accept", "reject"].includes(action)) return error("Некорректный ответ на заявку");
+    const result = await run(db,
+      "UPDATE friends SET status=? WHERE uid=? AND friend_uid=? AND status='pending'",
+      action === "accept" ? "accepted" : "rejected",
+      senderUID,
+      uid
+    );
+    if (!result.meta?.changes) return error("Заявка не найдена или уже обработана", 404);
+    return response({ ok: true, status: action === "accept" ? "accepted" : "rejected" });
+  }
+
   if (path === "/api/friends/add" && method === "POST") {
     const data = await body(request);
     const friendUID = String(data.uid || data.friend_uid || "");
