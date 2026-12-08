@@ -2774,10 +2774,6 @@ let voiceRoomId="",voiceRoomName="",voiceLocalStream=null,voiceMuted=false,voice
 const voicePeers=new Map(),voicePendingIce=new Map(),voiceAudioElements=new Map();
 const voiceOfferSent=new Set();
 const voiceRtcConfig={iceServers:[{urls:"stun:stun.cloudflare.com:3478"},{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}],iceCandidatePoolSize:10,bundlePolicy:"max-bundle",rtcpMuxPolicy:"require"};
-async function voiceLoadRtcConfig(){
- try{const d=await api("/api/voice/config");if(Array.isArray(d.iceServers)&&d.iceServers.length)voiceRtcConfig.iceServers=d.iceServers}
- catch(e){console.warn("Voice ICE config:",e.message)}
-}
 function voiceStatus(message){const el=$("voiceConnectionStatus");if(el)el.textContent=message}
 async function voiceLoadDevices(){
  const select=$("voiceMicSelect");if(!select)return;
@@ -2812,17 +2808,17 @@ if($("voiceCreateRoomBtn"))$("voiceCreateRoomBtn").onclick=async()=>{
  const name=$("voiceRoomName").value.trim();if(!name){toast("Введи название комнаты");return}
  try{const d=await post("/api/voice/rooms",{name});$("voiceRoomName").value="";await voiceLoadRooms();await voiceJoin(d.id)}catch(e){toast(e.message)}
 };
-async function voiceSignal(to,payload){if(!voiceRoomId)return;try{await post("/api/voice/signal",{room_id:voiceRoomId,to,payload})}catch(e){console.warn("Voice signal:",e.message)}}
+async function voiceSignal(to,payload){if(!voiceRoomId)return;await post("/api/voice/signal",{room_id:voiceRoomId,to,payload})}
 function voiceGetPeer(uid){
  if(voicePeers.has(uid))return voicePeers.get(uid);
  const pc=new RTCPeerConnection(voiceRtcConfig);voicePeers.set(uid,pc);
  voiceLocalStream?.getAudioTracks().forEach(track=>pc.addTrack(track,voiceLocalStream));
- pc.onicecandidate=e=>{if(e.candidate)voiceSignal(uid,{type:"ice",candidate:e.candidate.toJSON()})};
+ pc.onicecandidate=e=>{if(e.candidate)voiceSignal(uid,{type:"ice",candidate:e.candidate.toJSON()}).catch(err=>{console.warn("Voice ICE send:",err);voiceStatus("Ошибка передачи аудиосигнала")})};
  pc.ontrack=e=>{
   if(e.track?.kind!=="audio")return;
   const stream=e.streams?.[0]||new MediaStream([e.track]);
   let audio=voiceAudioElements.get(uid);if(!audio){audio=document.createElement("audio");audio.autoplay=true;audio.playsInline=true;audio.setAttribute("autoplay","");audio.volume=1;audio.dataset.voiceUid=uid;document.body.appendChild(audio);voiceAudioElements.set(uid,audio)}
-  audio.srcObject=stream;audio.muted=!voiceSoundOn;audio.play().catch(()=>toast("Нажми на страницу, чтобы разрешить звук"));
+  audio.srcObject=stream;audio.muted=!voiceSoundOn;audio.onplaying=()=>voiceStatus("Звук подключён");audio.play().catch(err=>{console.warn("Remote audio playback:",err);voiceStatus("Нажми «Звук», чтобы услышать участников")});
  };
  pc.oniceconnectionstatechange=()=>{voiceStatus("ICE: "+pc.iceConnectionState);if(pc.iceConnectionState==="failed"||pc.iceConnectionState==="disconnected")console.warn("Voice ICE state",uid,pc.iceConnectionState)};
  pc.onicecandidateerror=e=>console.warn("Voice ICE candidate error",e.errorCode,e.errorText);
@@ -2911,7 +2907,7 @@ async function voiceJoin(id){
  if(voiceRoomId){toast("Сначала выйди из текущей комнаты");return}
  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){toast("Этот браузер не поддерживает голосовой чат");return}
  try{
-  voiceStatus("Подготавливаем голосовую связь…");await voiceLoadRtcConfig();voiceStatus("Запрашиваем микрофон…");voiceLocalStream=await voiceGetStream();
+  voiceStatus("Запрашиваем микрофон…");voiceLocalStream=await voiceGetStream();
   const d=await post("/api/voice/join",{room_id:id});voiceRoomId=id;voiceRoomName=d.room.name;voiceMuted=false;
   $("voiceActiveRoom").classList.remove("hidden");document.querySelector(".voice-main-card")?.classList.add("hidden");$("voiceActiveRoomName").textContent=voiceRoomName;$("voiceActiveRoomCode").textContent=id;
   $("voiceRoomHint").textContent="Ты подключён. Не закрывай вкладку, пока общаешься.";
