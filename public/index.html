@@ -2649,7 +2649,7 @@ async function voiceHandleSignal(signal){
   if(pc.remoteDescription){try{await pc.addIceCandidate(candidate)}catch(e){console.warn("ICE:",e)}}else{const list=voicePendingIce.get(uid)||[];list.push(candidate);voicePendingIce.set(uid,list)}
  }
 }
-function voiceAttachVideo(uid,tile,stream){const tracks=stream?.getVideoTracks?.()||[];if(!tracks.length)return;let video=tile.querySelector("video");if(!video){video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.muted=true;video.setAttribute("aria-label","Видео участника");tile.appendChild(video)}if(video.srcObject!==stream)video.srcObject=stream;video.play?.().catch(()=>{});}
+function voiceAttachVideo(uid,tile,stream){const tracks=stream?.getVideoTracks?.()||[];if(!tracks.length)return;let video=tile.querySelector("video");if(!video){video=document.createElement("video");video.autoplay=true;video.playsInline=true;video.muted=true;video.setAttribute("aria-label","Видео участника");tile.appendChild(video)}if(video.srcObject!==stream){video.srcObject=stream;video.play?.().catch(()=>{})}else if(video.paused){video.play?.().catch(()=>{})}}
 let voiceHiddenMembers=new Set(),voiceParticipantsCollapsed=false,voiceMemberRenderSignature="";
 function voiceUpdateParticipantControls(){
  const box=$("voiceParticipants"),collapse=$("voiceParticipantsCollapseBtn"),show=$("voiceShowHiddenBtn");if(!box)return;
@@ -2658,10 +2658,11 @@ function voiceUpdateParticipantControls(){
  if(show){show.classList.toggle("hidden",hiddenCount===0);show.textContent="Показать скрытых ("+hiddenCount+")"}
 }
 function voiceRenderMembers(members){
- const box=$("voiceParticipants");if(!box)return;const list=members||[];
+ const box=$("voiceParticipants");if(!box)return;const list=members||[];const preservedVideos=new Map();box.querySelectorAll("video").forEach(video=>{const tile=video.closest("[data-voice-member]");if(tile)preservedVideos.set(String(tile.dataset.voiceMember),video)});
  voiceMemberRenderSignature=JSON.stringify(list.map(m=>[String(m.uid||""),String(m.username||""),String(m.photo_url||"")]).sort((a,b)=>a[0].localeCompare(b[0])));
  const liveIds=new Set(list.map(m=>String(m.uid)));voiceHiddenMembers=new Set([...voiceHiddenMembers].filter(uid=>liveIds.has(uid)));
  box.innerHTML=list.map(m=>{const uid=String(m.uid),mine=uid===String(profile()?.uid||"");return '<div class="voice-participant voice-participant-card'+(voiceHiddenMembers.has(uid)?' is-hidden-by-user':'')+'" data-voice-member="'+esc(uid)+'"><div class="voice-participant-head">'+(m.photo_url?'<img class="avatar" src="'+esc(m.photo_url)+'" alt="">':'<div class="avatar" style="display:grid;place-items:center">👤</div>')+'<b>'+esc(m.username||"Игрок")+(mine?' (ты)':'')+'</b><button class="btn secondary voice-participant-hide" type="button" data-voice-hide="'+esc(uid)+'">Скрыть</button></div>'+(mine?'<video id="voiceLocalPreview" autoplay playsinline muted hidden></video>':'')+'</div>'}).join("");
+ for(const [uid,video] of preservedVideos){const tile=box.querySelector('[data-voice-member="'+CSS.escape(uid)+'"]');if(tile&&!tile.querySelector("video"))tile.appendChild(video)}
  if(voiceCameraOn&&$("voiceLocalPreview")){$("voiceLocalPreview").srcObject=voiceCameraStream;$("voiceLocalPreview").hidden=false}
  for(const [peerUid,stream] of voiceRemoteStreams){const tile=box.querySelector('[data-voice-member="'+CSS.escape(peerUid)+'"]');if(tile)voiceAttachVideo(peerUid,tile,stream)}
  box.querySelectorAll("[data-voice-hide]").forEach(button=>button.onclick=()=>{voiceHiddenMembers.add(button.dataset.voiceHide);voiceUpdateParticipantControls()});
