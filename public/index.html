@@ -2594,7 +2594,7 @@ if($("voiceTestMicBtn"))$("voiceTestMicBtn").onclick=voiceTestMic;
 if($("voiceMicSelect"))$("voiceMicSelect").onchange=()=>{if(voiceRoomId)toast("Чтобы сменить микрофон, выйди и подключись к комнате заново.");};
 function voiceRenderRooms(rooms){
  const box=$("voiceRoomsList");if(!box)return;const list=rooms||[];if($("voiceOnlineTotal"))$("voiceOnlineTotal").textContent=list.reduce((n,r)=>n+Number(r.members||0),0);
- const general=list.filter(r=>Number(r.is_public)===1),clans=list.filter(r=>Number(r.is_public)!==1&&/^\\s*\\[[^\\]]+\\]/.test(String(r.name||""))),custom=list.filter(r=>Number(r.is_public)!==1&&!clans.includes(r));
+ const general=list.filter(r=>Number(r.is_public)===1),clans=list.filter(r=>Number(r.is_public)!==1&&/^\s*\[[^\]]+\]/.test(String(r.name||""))),custom=list.filter(r=>Number(r.is_public)!==1&&!clans.includes(r));
  const group=(title,items)=>items.length?'<section class="gp-voice-group"><h3 class="gp-voice-group-title">'+title+'</h3>'+items.map(r=>'<button class="gp-voice-room-row" type="button" data-voice-join="'+esc(r.id)+'"><span class="gp-voice-room-icon">♧</span><span class="gp-voice-room-main"><b>'+esc(r.name)+'</b>'+(clans.includes(r)?'<small>Клановая комната</small>':'')+'</span><span class="gp-voice-room-count">'+Number(r.members||0)+'/'+(Number(r.is_public)===1?'100':'10')+'</span></button>').join("")+'</section>':'';
  box.innerHTML=group("Общие",general)+group("Клановые войсы",clans)+group("Комнаты",custom)||'<div class="empty">Пока нет комнат. Создай первую!</div>';
  box.querySelectorAll("[data-voice-join]").forEach(b=>b.onclick=()=>voiceJoin(b.dataset.voiceJoin));
@@ -2743,7 +2743,7 @@ async function voiceToggleCamera(){
   }catch(e){toast("Не удалось включить камеру: "+e.message)}
 }
 async function voiceFlipCamera(){
- if(!voiceCameraOn||!voiceRoomId){voiceCameraFacing=voiceCameraFacing==="user"?"environment":"user";$("voiceCameraFlipBtn").textContent=voiceCameraFacing==="user"?"↻ Фронтальная камера":"↻ Основная камера";return}
+ if(!voiceCameraOn||!voiceRoomId){voiceCameraFacing=voiceCameraFacing==="user"?"environment":"user";$("voiceCameraModeLabel").textContent=voiceCameraFacing==="user"?"Фронтальная камера":"Основная камера";return}
  const next=voiceCameraFacing==="user"?"environment":"user";
  try{
   const fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}},audio:false});
