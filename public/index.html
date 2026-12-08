@@ -1533,7 +1533,6 @@ function showPage(name,options={}){
  if(name==="matches"&&new URLSearchParams(location.search).get("mode")==="2v2")selectMatchMode("2v2"); if(name==="brawl-matches"&&new URLSearchParams(location.search).get("mode")==="2v2")selectBrawlMatchMode("2v2");
   if(name==="clans"){if($("myClan"))$("myClan").innerHTML='<div class="page-loading">Загружаем кланы…</div>';if($("clanList"))$("clanList").innerHTML='<div class="page-loading">Загружаем список кланов…</div>'}
  if(name==="clan-public"&&$("publicClanContent"))$("publicClanContent").innerHTML='<div class="page-loading">Загружаем страницу клана…</div>';
- requestAnimationFrame(()=>target?.classList.add("active"));
  const loaders={home:loadHome,profile:loadProfileDashboard,referrals:loadMyReferrals,play:()=>{},brawlstars:()=>{renderTournamentList("brawlTournamentsList","brawlstars")}, "brawl-matches":loadBrawlMatches, "brawl-rating":loadBrawlRating, matches:loadMatches,rating:loadRating,clans:loadClans,friends:loadFriends,messages:loadMessages,battlepass:loadBattlepass,wallet:loadWallet,news:loadNews,media:loadMedia,admin:loadAdmin,tournaments:loadTournaments,"clan-public":loadPublicClan};
  loaders[name]?.();
 }
