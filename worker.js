@@ -1,14 +1,34 @@
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type,Authorization"
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
+  "Content-Security-Policy": "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
 };
-
-function response(data, status = 200) {
+const ALLOWED_ORIGINS = new Set([
+  "https://so2-help-hub.scbadazv.workers.dev",
+  "https://ghostplay-723db.web.app",
+  "https://ghostplay-723db.firebaseapp.com",
+  "http://localhost:8787",
+  "http://127.0.0.1:8787"
+]);
+function corsHeaders(request) {
+  const origin = request?.headers?.get("Origin") || "";
+  return {
+    ...SECURITY_HEADERS,
+    "Vary": "Origin",
+    ...(ALLOWED_ORIGINS.has(origin) ? {"Access-Control-Allow-Origin": origin} : {}),
+    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type,Authorization",
+    "Access-Control-Max-Age": "600"
+  };
+}
+function response(data, status = 200, request = null) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
-      ...CORS,
+      ...corsHeaders(request),
       "Content-Type": "application/json; charset=utf-8"
     }
   });
@@ -20,7 +40,11 @@ function error(message, status = 400) {
 
 async function body(request) {
   try {
-    return await request.json();
+    const declared = Number(request.headers.get("Content-Length") || 0);
+    if (declared > 5 * 1024 * 1024) return {};
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > 5 * 1024 * 1024) return {};
+    return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
   }
@@ -364,7 +388,7 @@ async function handle(request, env) {
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: CORS
+      headers: corsHeaders(request)
     });
   }
 
@@ -379,7 +403,14 @@ async function handle(request, env) {
       return error("ASSETS binding не настроен", 500);
     }
 
-    return env.ASSETS.fetch(request);
+    const assetResponse = await env.ASSETS.fetch(request);
+    const assetHeaders = new Headers(assetResponse.headers);
+    for (const [key, value] of Object.entries(SECURITY_HEADERS)) assetHeaders.set(key, value);
+    return new Response(assetResponse.body, {
+      status: assetResponse.status,
+      statusText: assetResponse.statusText,
+      headers: assetHeaders
+    });
   }
 
   if (!env.DB) {
