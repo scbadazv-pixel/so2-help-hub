@@ -1008,7 +1008,7 @@ img{max-width:100%;height:auto}
       <p class="muted" id="premiumCodeHint">Введи Premium-код от медиапартнёра, чтобы открыть пропуск.</p>
       <div class="row" id="premiumCodeEntry"><input id="battlepassPremiumCode" placeholder="Введи Premium-код" style="flex:1"><button class="btn" id="battlepassRedeemBtn">Активировать</button></div>
      </div>
-     <div class="bp-task-panel"><div class="bp-section-heading"><div><h3>Premium-задания</h3><p>Дополнительные задания и награды</p></div><span class="bp-section-icon">✦</span></div>
+     <div class="bp-task-panel"><div class="bp-section-heading"><div><h3>Premium-задания</h3></div><span class="bp-section-icon">✦</span></div>
       <div id="premiumBattlepassTasks" class="empty">Загрузка...</div>
      </div>
     </div>
@@ -1997,7 +1997,7 @@ async function loadBattlepass(){
   const freeTasks=(d.tasks||[]).filter(t=>t.track!=="premium");
   const premiumTasks=(d.tasks||[]).filter(t=>t.track==="premium");
   $("battlepassTasks").innerHTML=renderTasks(freeTasks);
-  $("premiumBattlepassTasks").innerHTML=d.premium?(renderTasks(premiumTasks)||"Премиум-заданий пока нет"):"Премиум-пропуск закрыт. Введи код выше, чтобы открыть его.";
+  $("premiumBattlepassTasks").innerHTML=d.premium?(renderTasks(premiumTasks)||"Пока нет доступных заданий"):"Премиум-пропуск закрыт. Введи код выше, чтобы открыть его.";
   document.querySelectorAll("[data-submit]").forEach(b=>b.onclick=async()=>{
    const id=b.dataset.submit,file=$("proof-"+id).files[0];
    if(!file)return toast("Выбери фото или видео");
