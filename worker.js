@@ -2471,12 +2471,14 @@ async function handle(request, env) {
       if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
       const item=await one(db,"SELECT * FROM wallet_withdrawals WHERE id=?",id);
       if(!item||item.status!=="pending")return error("Заявка уже обработана");
-      const changed=await run(db,"UPDATE wallet_withdrawals SET status=? WHERE id=? AND status='pending'",decision,id);
-      if(!changed.meta?.changes)return error("Заявка уже обработана");
-      if(decision==="rejected"){
-        await run(db,"UPDATE users SET coins=coins+? WHERE uid=?",item.amount,item.uid);
-        await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'credit',?)",item.uid,item.amount,"Возврат GC-коинов: заявка на вывод №"+id+" отклонена");
-      }
+      // Статус заявки и возврат средств при отказе фиксируются одной транзакцией.
+      const decisionBatch=await db.batch([
+        db.prepare("UPDATE wallet_withdrawals SET status=? WHERE id=? AND status='pending'").bind(decision,id),
+        db.prepare("UPDATE users SET coins=coins+? WHERE uid=? AND ?='rejected' AND changes()>0").bind(item.amount,item.uid,decision),
+        db.prepare(`INSERT INTO transactions(uid,amount,type,description)
+          SELECT ?,?,'credit',? WHERE changes()>0`).bind(item.uid,item.amount,"Возврат GC-коинов: заявка на вывод №"+id+" отклонена")
+      ]);
+      if(!decisionBatch?.[0]?.meta?.changes)return error("Заявка уже обработана");
       const rubles=Number(item.amount)/20;
       const coinLabel=Number(item.amount).toLocaleString("ru-RU")+" GC-коинов";
       if(decision==="approved"){
