@@ -972,7 +972,7 @@ img{max-width:100%;height:auto}
      <input id="friendSearch" placeholder="Найти игрока по никнейму" autocomplete="off">
      <div id="friendSearchResults" class="empty">Введи минимум 2 символа</div>
     </div>
-    <div class="card"><h2>Мои друзья и заявки</h2><div id="friendsList" class="empty">Загрузка...</div></div>
+    <div class="card"><h2>Мои друзья и заявки</h2><div id="friendsList" class="empty">Загрузка...</div></div><div class="card"><h2>Заблокированные игроки</h2><div id="blockedUsersList" class="empty">Нет заблокированных игроков</div></div>
    </section>
 
    <section class="page" id="page-messages">
@@ -1838,7 +1838,7 @@ if($("createClanBtn"))$("createClanBtn").onclick=async()=>{
   $("clanName").value="";$("clanTag").value="";$("clanDescription").value="";toast("Клан Standoff 2 создан");loadClans();
  }catch(e){toast(e.message)}
 };
-async function openPlayerProfile(id){rememberDetailReturn();try{const own=String(id)===String(profile().uid||"");const d=own?{user:profile()}:await api("/api/users/profile?uid="+encodeURIComponent(id));const p=d.user;if(!p)throw new Error("Профиль игрока не найден");p.isOwner=own?!!me?.isAdmin:!!p.isOwner;let achievements=[];try{const a=await api("/api/users/achievements?uid="+encodeURIComponent(id));achievements=a.achievements||[]}catch(err){console.warn("Не удалось загрузить достижения игрока:",err)}let out="<div class=\"row\"><img class=\"profile-avatar\" src=\""+esc(p.photo_url||"")+"\"><div><h2>"+esc(p.username||"Игрок")+"</h2>"+(p.isOwner?"<div class=\'owner-badge\'>♛ Владелец сайта</div>":"")+"<p>"+esc(p.bio||"")+"</p>"+"</div></div>";out+="<div class=\"grid\"><div class=\"stat\">ELO<strong>"+esc(p.elo??500)+"</strong></div><div class=\"stat\">Победы<strong>"+esc(p.wins??0)+"</strong></div><div class=\"stat\">Поражения<strong>"+esc(p.losses??0)+"</strong></div></div><h2>Достижения</h2>";out+=achievements.length?achievements.map(x=>"<div class=\"item\">"+(x.unlocked?"🏆":"🔒")+" <b>"+esc(x.title)+"</b><p>"+esc(x.description||"")+"</p></div>").join(""):"<div class=\"empty\">Достижений пока нет</div>";out+=own?"<p class=\"muted\">Это ваш профиль</p>":"<div class=\"player-message-action\"><button class=\"btn\" id=\"playerMessageBtn\">Написать в личку</button></div>";$("publicPlayerProfile").innerHTML=out;showPage("player");const msgBtn=$("playerMessageBtn");if(msgBtn)msgBtn.onclick=()=>{showPage("messages");openDirectChat(id,p.username||"Игрок")};}catch(e){$("publicPlayerProfile").textContent=e.message||"Не удалось открыть профиль";showPage("player");toast(e.message)}}
+async function openPlayerProfile(id){rememberDetailReturn();try{const own=String(id)===String(profile().uid||"");const d=own?{user:profile()}:await api("/api/users/profile?uid="+encodeURIComponent(id));const p=d.user;if(!p)throw new Error("Профиль игрока не найден");p.isOwner=own?!!me?.isAdmin:!!p.isOwner;let out="<div class=\"row\"><img class=\"profile-avatar\" src=\""+esc(p.photo_url||"")+"\"><div><h2>"+esc(p.username||"Игрок")+"</h2>"+(p.isOwner?"<div class='owner-badge'>♛ Владелец сайта</div>":"")+"<p>"+esc(p.bio||"")+"</p></div></div>";out+="<div class=\"grid\"><div class=\"stat\">ELO<strong>"+esc(p.elo??500)+"</strong></div><div class=\"stat\">Победы<strong>"+esc(p.wins??0)+"</strong></div><div class=\"stat\">Поражения<strong>"+esc(p.losses??0)+"</strong></div></div>";out+=own?"<p class=\"muted\">Это ваш профиль</p>":"<div class=\"player-message-action\"><button class=\"btn\" id=\"playerMessageBtn\">Написать в личку</button></div>";$("publicPlayerProfile").innerHTML=out;showPage("player");const msgBtn=$("playerMessageBtn");if(msgBtn)msgBtn.onclick=()=>{showPage("messages");openDirectChat(id,p.username||"Игрок")};}catch(e){$("publicPlayerProfile").textContent=e.message||"Не удалось открыть профиль";showPage("player");toast(e.message)}}
 let friendSearchRequest=0;
 async function searchFriends(){
  const requestId=++friendSearchRequest,q=$("friendSearch").value.trim();
@@ -1847,9 +1847,9 @@ async function searchFriends(){
  try{
   const d=await api("/api/users/search?q="+encodeURIComponent(q));
   if(requestId!==friendSearchRequest||q!==$("friendSearch").value.trim())return;
-  $("friendSearchResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><div class="row"><button class="btn secondary" data-view-player="${esc(u.uid)}">Профиль</button><button class="btn" data-add-friend="${esc(u.uid)}">Добавить</button></div></div>`).join("")||"Игроки не найдены";
+  $("friendSearchResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn secondary" data-view-player="${esc(u.uid)}">Профиль</button><button class="btn" data-add-friend="${esc(u.uid)}">Добавить</button><button class="btn secondary" data-block-player="${esc(u.uid)}">Заблокировать</button></div></div>`).join("")||"Игроки не найдены";
   $("friendSearchResults").querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
-  document.querySelectorAll("[data-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.addFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});
+  document.querySelectorAll("[data-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.addFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});document.querySelectorAll("[data-block-player]").forEach(b=>b.onclick=()=>blockPlayer(b.dataset.blockPlayer));
  }catch(e){toast(e.message)}
 }
 if($("friendSearch"))$("friendSearch").oninput=searchFriends;
@@ -1867,9 +1867,9 @@ async function searchHomePlayers(){
  try{
   const d=await api("/api/users/search?q="+encodeURIComponent(q));
   if(requestId!==homePlayerSearchRequest||q!==searchInput.value.trim())return;
-  $("homePlayerResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><div class="row"><button class="btn secondary" data-home-view-player="${esc(u.uid)}">Профиль</button><button class="btn" data-home-add-friend="${esc(u.uid)}">Добавить</button></div></div>`).join("")||"Игроки не найдены";
+  $("homePlayerResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn secondary" data-home-view-player="${esc(u.uid)}">Профиль</button><button class="btn" data-home-add-friend="${esc(u.uid)}">Добавить</button><button class="btn secondary" data-block-player="${esc(u.uid)}">Заблокировать</button></div></div>`).join("")||"Игроки не найдены";
   document.querySelectorAll("[data-home-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.homeViewPlayer));
-  document.querySelectorAll("[data-home-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.homeAddFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});
+  document.querySelectorAll("[data-home-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.homeAddFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});document.querySelectorAll("[data-block-player]").forEach(b=>b.onclick=()=>blockPlayer(b.dataset.blockPlayer));
  }catch(e){$("homePlayerResults").textContent=e.message||"Не удалось найти игроков";}
 }
 const homePlayerSearchInput=$("homePlayerSearch");
@@ -1880,17 +1880,29 @@ async function loadFriends(){
   const d=await api("/api/friends");
   const friendCount=(d.friends||[]).filter(f=>f.status==="accepted").length;setText("profileFriendsCount",friendCount);setText("profileFriendsSmall",friendCount);setText("profileReferralCount",friendCount);
   $("friendsList").innerHTML=(d.friends||[]).map(f=>{
-   const incoming=f.friend_uid===profile().uid;
-   const name=f.username||"Игрок";
-   const target=incoming?f.uid:f.friend_uid;
-   const friendStatus=f.status==="accepted"?"В друзьях":f.status==="pending"?(incoming?"Входящая заявка":"Ожидает ответа"):f.status==="rejected"?"Отклонена":f.status==="blocked"?"Заблокирован": "Неизвестный статус";
+   const incoming=f.friend_uid===profile().uid,name=f.username||"Игрок",target=incoming?f.uid:f.friend_uid;
+   const status=f.status==="accepted"?"В друзьях":f.status==="pending"?(incoming?"Входящая заявка":"Ожидает ответа"):f.status==="rejected"?"Отклонена":"Заявка";
    const actions=f.status==="pending"&&incoming?`<button class="btn" data-friend-respond="accept" data-friend-uid="${esc(target)}">Принять</button><button class="btn secondary" data-friend-respond="reject" data-friend-uid="${esc(target)}">Отклонить</button>`:"";
-   return `<div class="item row space"><div><b>${esc(name)}</b><p class="muted small">${friendStatus}</p></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn secondary" data-view-player="${esc(target)}">Профиль</button>${actions}</div></div>`;
+   const manage=f.status==="accepted"?`<button class="btn secondary" data-friend-remove="${esc(target)}">Удалить из друзей</button><button class="btn secondary" data-block-player="${esc(target)}">Заблокировать</button>`:"";
+   return `<div class="item row space"><div><b>${esc(name)}</b><p class="muted small">${status}</p></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn secondary" data-view-player="${esc(target)}">Профиль</button>${actions}${manage}</div></div>`;
   }).join("")||"Пока нет друзей и заявок";
-  const friendsBox=$("friendsList");
-  if(friendsBox){friendsBox.querySelectorAll("[data-view-player]").forEach(button=>button.onclick=()=>openPlayerProfile(button.dataset.viewPlayer));friendsBox.querySelectorAll("[data-friend-respond]").forEach(button=>{button.type="button";button.onclick=async event=>{event.preventDefault();event.stopPropagation();if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent="Обработка…";try{const result=await post("/api/friends/respond",{uid:button.dataset.friendUid,action:button.dataset.friendRespond});if(!result.ok)throw new Error(result.error||"Сервер не подтвердил действие");toast(button.dataset.friendRespond==="accept"?"Заявка принята":"Заявка отклонена");await loadFriends()}catch(error){button.disabled=false;button.textContent=original;toast(error.message||"Не удалось обработать заявку")}}})}
+  const blockedBox=$("blockedUsersList");
+  if(blockedBox)blockedBox.innerHTML=(d.blockedUsers||[]).map(p=>`<div class="item row space"><div><b>${esc(p.username||"Игрок")}</b><p class="muted small">Заблокирован тобой</p></div><button class="btn secondary" data-unblock-player="${esc(p.uid)}">Разблокировать</button></div>`).join("")||"Нет заблокированных игроков";
+  const box=$("friendsList");
+  if(box){
+   box.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
+   box.querySelectorAll("[data-friend-respond]").forEach(b=>b.onclick=async e=>{e.preventDefault();e.stopPropagation();b.disabled=true;try{await post("/api/friends/respond",{uid:b.dataset.friendUid,action:b.dataset.friendRespond});toast(b.dataset.friendRespond==="accept"?"Заявка принята":"Заявка отклонена");await loadFriends()}catch(err){b.disabled=false;toast(err.message)}});
+   box.querySelectorAll("[data-friend-remove]").forEach(b=>b.onclick=async()=>{if(!confirm("Удалить игрока из друзей?"))return;b.disabled=true;try{await post("/api/friends/remove",{uid:b.dataset.friendRemove});toast("Игрок удалён из друзей");await loadFriends()}catch(e){b.disabled=false;toast(e.message)}});
+   box.querySelectorAll("[data-block-player]").forEach(b=>b.onclick=()=>blockPlayer(b.dataset.blockPlayer));
+  }
+  if(blockedBox)blockedBox.querySelectorAll("[data-unblock-player]").forEach(b=>b.onclick=async()=>{b.disabled=true;try{await post("/api/users/unblock",{uid:b.dataset.unblockPlayer});toast("Игрок разблокирован");await loadFriends()}catch(e){b.disabled=false;toast(e.message)}});
  }catch(e){toast(e.message)}
 }
+async function blockPlayer(targetUid){
+ if(!targetUid||!confirm("Заблокировать игрока? Он не сможет отправлять тебе личные сообщения и заявки в друзья."))return;
+ try{await post("/api/users/block",{uid:targetUid});toast("Игрок заблокирован");await loadFriends()}catch(e){toast(e.message)}
+}
+
 // Старый ручной ввод UID удалён из интерфейса; добавление друзей работает через поиск по нику.
 let activeRoom="general",chatViewToken=0;
 async function loadMessages(){
