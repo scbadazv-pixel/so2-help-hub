@@ -1347,15 +1347,34 @@ function toast(msg){
 }
 function setText(id,value){if($(id))$(id).textContent=value??""}
 
+const apiReadCache=new Map(),apiReadPending=new Map();
+function cloneApiResult(value){return value&&typeof value==="object"?JSON.parse(JSON.stringify(value)):value}
 async function api(path,options={}){
- const headers={...(options.headers||{})};
- if(currentUser)headers.Authorization="Bearer "+await currentUser.getIdToken();
- if(options.body!==undefined)headers["Content-Type"]="application/json";
- const r=await fetch(path,{...options,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});
- const raw=await r.text();let data={};
- try{data=raw?JSON.parse(raw):{}}catch{data={error:raw}}
- if(!r.ok)throw new Error([data.error||"Ошибка сервера: "+r.status,data.details?String(data.details):""].filter(Boolean).join(" — "));
- return data;
+ const method=String(options.method||"GET").toUpperCase();
+ const isRead=method==="GET";
+ if(!isRead)apiReadCache.clear();
+ const cacheKey=(currentUser?.uid||"guest")+"|"+path;
+ const cacheable=isRead&&!/(heartbeat|notifications|messages|chat|voice|matches|match|status|stats|online|community\\/details)/i.test(path);
+ if(cacheable){
+  const cached=apiReadCache.get(cacheKey);
+  if(cached&&cached.expires>Date.now())return cloneApiResult(cached.data);
+  if(cached)apiReadCache.delete(cacheKey);
+ }
+ if(isRead&&apiReadPending.has(cacheKey))return cloneApiResult(await apiReadPending.get(cacheKey));
+ const requestPromise=(async()=>{
+  const headers={...(options.headers||{})};
+  if(currentUser)headers.Authorization="Bearer "+await currentUser.getIdToken();
+  if(options.body!==undefined)headers["Content-Type"]="application/json";
+  const r=await fetch(path,{...options,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});
+  const raw=await r.text();let data={};
+  try{data=raw?JSON.parse(raw):{}}catch{data={error:raw}}
+  if(!r.ok)throw new Error([data.error||"Ошибка сервера: "+r.status,data.details?String(data.details):""].filter(Boolean).join(" — "));
+  if(cacheable)apiReadCache.set(cacheKey,{data:cloneApiResult(data),expires:Date.now()+2200});
+  return data;
+ })();
+ if(isRead)apiReadPending.set(cacheKey,requestPromise);
+ try{return cloneApiResult(await requestPromise)}
+ finally{if(isRead&&apiReadPending.get(cacheKey)===requestPromise)apiReadPending.delete(cacheKey)}
 }
 const post=(path,body)=>api(path,{method:"POST",body});
 
@@ -1499,6 +1518,7 @@ async function handleAuthState(user){
  if(user&&handledAuthUid===user.uid)return;
  if(user)handledAuthUid=user.uid;else handledAuthUid=null;
  window.__ghostplayStage="состояние входа получено";
+ if((currentUser?.uid||"")!==(user?.uid||"")){apiReadCache.clear();apiReadPending.clear();}
  currentUser=user;
  if(!user){
   if(window.ghostplayNotificationTimer){clearInterval(window.ghostplayNotificationTimer);window.ghostplayNotificationTimer=null;}
@@ -1564,14 +1584,13 @@ onAuthStateChanged(auth,user=>{
 });
 
 async function loadHome(){
- try{
-  const s=await api("/api/stats");
+ const statsTask=api("/api/stats").then(s=>{
   setText("statOnline",s.online??0);
   setText("statRegistered",s.registered??s.users??0);
   setText("statWithdrawn",Number(s.withdrawnTotal||0).toLocaleString("ru-RU")+" ₽");
   setText("statClans",s.clans??0);
- }catch(e){toast(e.message)}
- await loadNews();
+ }).catch(e=>toast(e.message));
+ await Promise.all([statsTask,loadNews()]);
 }
 
 const communityStatTitles={online:"Игроки онлайн",registered:"Зарегистрированные игроки",withdrawals:"Одобренные выводы",clans:"Кланы GhostPlay"};
