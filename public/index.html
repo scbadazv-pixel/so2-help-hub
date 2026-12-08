@@ -1836,8 +1836,7 @@ async function searchFriends(){
   const d=await api("/api/users/search?q="+encodeURIComponent(q));
   if(requestId!==friendSearchRequest||q!==$("friendSearch").value.trim())return;
   $("friendSearchResults").innerHTML=(d.users||[]).map(u=>`<div class="item row space"><div><b>${esc(u.username)}</b><div class="muted small">ELO: ${esc(u.elo)}</div></div><div class="row"><button class="btn secondary" data-view-player="${esc(u.uid)}">Профиль</button><button class="btn" data-add-friend="${esc(u.uid)}">Добавить</button></div></div>`).join("")||"Игроки не найдены";
-  document.querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
-  document.querySelectorAll("[data-friend-respond]").forEach(b=>b.onclick=async()=>{try{b.disabled=true;await post("/api/friends/respond",{uid:b.dataset.friendUid,action:b.dataset.friendRespond});toast(b.dataset.friendRespond==="accept"?"Заявка принята":"Заявка отклонена");await loadFriends()}catch(e){b.disabled=false;toast(e.message)}});
+  $("friendSearchResults").querySelectorAll("[data-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.viewPlayer));
   document.querySelectorAll("[data-add-friend]").forEach(b=>b.onclick=async()=>{try{await post("/api/friends/add",{uid:b.dataset.addFriend});toast("Заявка отправлена");loadFriends();}catch(e){toast(e.message)}});
  }catch(e){toast(e.message)}
 }
@@ -1877,7 +1876,7 @@ async function loadFriends(){
    return `<div class="item row space"><div><b>${esc(name)}</b><p class="muted small">${friendStatus}</p></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn secondary" data-view-player="${esc(target)}">Профиль</button>${actions}</div></div>`;
   }).join("")||"Пока нет друзей и заявок";
   const friendsBox=$("friendsList");
-  if(friendsBox)friendsBox.onclick=async e=>{const profileButton=e.target.closest("[data-view-player]");if(profileButton){openPlayerProfile(profileButton.dataset.viewPlayer);return;}const actionButton=e.target.closest("[data-friend-respond]");if(!actionButton||actionButton.disabled)return;actionButton.disabled=true;try{const result=await post("/api/friends/respond",{uid:actionButton.dataset.friendUid,action:actionButton.dataset.friendRespond});if(!result.ok)throw new Error(result.error||"Сервер не подтвердил действие");toast(actionButton.dataset.friendRespond==="accept"?"Заявка принята":"Заявка отклонена");await loadFriends()}catch(e){actionButton.disabled=false;toast(e.message||"Не удалось обработать заявку")}};
+  if(friendsBox){friendsBox.querySelectorAll("[data-view-player]").forEach(button=>button.onclick=()=>openPlayerProfile(button.dataset.viewPlayer));friendsBox.querySelectorAll("[data-friend-respond]").forEach(button=>{button.type="button";button.onclick=async event=>{event.preventDefault();event.stopPropagation();if(button.disabled)return;button.disabled=true;const original=button.textContent;button.textContent="Обработка…";try{const result=await post("/api/friends/respond",{uid:button.dataset.friendUid,action:button.dataset.friendRespond});if(!result.ok)throw new Error(result.error||"Сервер не подтвердил действие");toast(button.dataset.friendRespond==="accept"?"Заявка принята":"Заявка отклонена");await loadFriends()}catch(error){button.disabled=false;button.textContent=original;toast(error.message||"Не удалось обработать заявку")}}})}
  }catch(e){toast(e.message)}
 }
 // Старый ручной ввод UID удалён из интерфейса; добавление друзей работает через поиск по нику.
