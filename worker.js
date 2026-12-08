@@ -2364,7 +2364,7 @@ async function handle(request, env) {
         "news","news_comments","news_comment_reactions","news_likes","news_reactions",
         "tournaments","tournament_players","tournament_bracket_matches","tournament_results",
         "battlepass_tasks","battlepass_submissions","battlepass_level_claims","transactions","wallet_withdrawals",
-        "notifications","voice_rooms","voice_members","voice_signals","ranked_ratings","ranked_reports",
+        "notifications","voice_rooms","voice_members","voice_signals","ranked_ratings","ranked_reports","ranked_auto_awards",
         "ranked_match_external_details","ranked_match_finish_state","ranked_match_finish_confirmations",
         "chat_message_meta","chat_message_reactions","ghostplay_settings","app_migrations","user_blocks",
         "invites","invite_uses","media_applications","media_codes","media_materials","media_partners","media_referrals",
