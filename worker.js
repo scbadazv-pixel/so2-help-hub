@@ -196,6 +196,8 @@ async function run(db, sql, ...values) {
 async function ensureTournamentGameColumn(db) {
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN game TEXT NOT NULL DEFAULT 'standoff2'"); }
   catch (e) { /* column already exists */ }
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN cover_data TEXT NOT NULL DEFAULT ''"); }
+  catch (e) { /* column already exists */ }
 }
 
 async function ensureNotificationsTable(db) {
@@ -2252,9 +2254,11 @@ async function handle(request, env) {
       const title=String(data.title||"").trim().slice(0,100);
       const description=String(data.description||"").trim().slice(0,1000);
       const game=String(data.game||"standoff2");
+      const cover=String(data.cover_data||"");
       if(!title)return error("Введи название турнира");
       if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
-      const result=await run(db,"INSERT INTO tournaments (title,description,status,game) VALUES (?,?,?,?)",title,description,"open",game);
+      if(cover && (!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover)||cover.length>850000))return error("Некорректное фото турнира или слишком большой файл");
+      const result=await run(db,"INSERT INTO tournaments (title,description,status,game,cover_data) VALUES (?,?,?,?,?)",title,description,"open",game,cover);
       return response({ok:true,id:result.meta?.last_row_id||null,game});
     }
     if(path==="/api/admin/tournaments/finish"&&method==="POST"){
