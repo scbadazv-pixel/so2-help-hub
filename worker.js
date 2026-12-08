@@ -198,6 +198,8 @@ async function ensureTournamentGameColumn(db) {
   catch (e) { /* column already exists */ }
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN cover_data TEXT NOT NULL DEFAULT ''"); }
   catch (e) { /* column already exists */ }
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN mode TEXT NOT NULL DEFAULT '1v1'"); } catch (e) {}
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN max_players INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
 }
 
 async function ensureNotificationsTable(db) {
@@ -1931,22 +1933,17 @@ async function handle(request, env) {
 
     const tournament = await one(
       db,
-      "SELECT id, status FROM tournaments WHERE id = ?",
+      "SELECT id, status, max_players FROM tournaments WHERE id = ?",
       id
     );
 
     if (!tournament) return error("Турнир не найден");
-    if (tournament.status !== "open") {
-      return error("Регистрация закрыта");
-    }
-
-    await run(
-      db,
-      "INSERT OR IGNORE INTO tournament_players (tournament_id, uid) VALUES (?, ?)",
-      id,
-      uid
-    );
-
+    if (tournament.status !== "open") return error("Регистрация закрыта");
+    const already=await one(db,"SELECT id FROM tournament_players WHERE tournament_id=? AND uid=?",id,uid);
+    if(already)return error("Ты уже зарегистрирован");
+    const count=await one(db,"SELECT COUNT(*) AS total FROM tournament_players WHERE tournament_id=?",id);
+    if(Number(tournament.max_players)>0&&Number(count?.total||0)>=Number(tournament.max_players))return error("Все места на турнир уже заняты");
+    await run(db,"INSERT OR IGNORE INTO tournament_players (tournament_id, uid) VALUES (?, ?)",id,uid);
     return response({ ok: true });
   }
 
@@ -2289,11 +2286,14 @@ async function handle(request, env) {
       const description=String(data.description||"").trim().slice(0,1000);
       const game=String(data.game||"standoff2");
       const cover=String(data.cover_data||"");
+      const mode=String(data.mode||"1v1"),maxPlayers=Number(data.max_players||0);
       if(!title)return error("Введи название турнира");
       if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
+      if(!["1v1","2v2"].includes(mode))return error("Выбери формат 1 на 1 или 2 на 2");
+      if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>256||(mode==="2v2"&&maxPlayers%2!==0))return error("Укажи корректное количество игроков; для 2 на 2 нужно чётное число");
       if(cover && (!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover)||cover.length>850000))return error("Некорректное фото турнира или слишком большой файл");
-      const result=await run(db,"INSERT INTO tournaments (title,description,status,game,cover_data) VALUES (?,?,?,?,?)",title,description,"open",game,cover);
-      return response({ok:true,id:result.meta?.last_row_id||null,game});
+      const result=await run(db,"INSERT INTO tournaments (title,description,status,game,cover_data,mode,max_players) VALUES (?,?,?,?,?,?,?)",title,description,"open",game,cover,mode,maxPlayers);
+      return response({ok:true,id:result.meta?.last_row_id||null,game,mode,max_players:maxPlayers});
     }
     if(path==="/api/admin/tournaments/finish"&&method==="POST"){
       const data=await body(request),id=Number(data.id);
