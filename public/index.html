@@ -1041,6 +1041,7 @@ img{max-width:100%;height:auto}
      <div class="bp-season-mark">30 <small>УРОВНЕЙ</small></div>
     </div>
 
+    <div id="battlepassClosedNotice" class="card hidden bp-closed-notice"></div>
     <div class="bp-track-card bp-free-card">
      <div class="bp-track-top"><div><span class="bp-track-kicker">ДОСТУПЕН ВСЕМ</span><h2>Бесплатный пропуск</h2></div><span class="bp-track-symbol">★</span></div>
      <div class="bp-progress-meta"><span id="bpFreeLevel">Уровень 0 / 30</span><b id="bpFreeXp">0 / 300 XP</b></div>
@@ -1170,6 +1171,9 @@ img{max-width:100%;height:auto}
      <h3>Шрифт сайта</h3>
      <select id="siteFontChoice" class="input"><option value="system">Стандартный</option><option value="inter">Inter</option><option value="roboto">Roboto</option><option value="nunito">Nunito</option><option value="montserrat">Montserrat</option><option value="manrope">Manrope</option></select>
      <h3>Ваш цвет</h3><div class="settings-colors"><button class="color-choice selected" style="--swatch:#8b5cf6" data-accent="#8b5cf6" aria-label="Фиолетовый"></button><button class="color-choice" style="--swatch:#3b82f6" data-accent="#3b82f6" aria-label="Синий"></button><button class="color-choice" style="--swatch:#06b6d4" data-accent="#06b6d4" aria-label="Бирюзовый"></button><button class="color-choice" style="--swatch:#22c55e" data-accent="#22c55e" aria-label="Зелёный"></button><button class="color-choice" style="--swatch:#ec4899" data-accent="#ec4899" aria-label="Розовый"></button><button class="color-choice" style="--swatch:#f97316" data-accent="#f97316" aria-label="Оранжевый"></button></div>
+     <h3>Зимний интерфейс</h3>
+     <label class="winter-toggle-row"><input id="winterThemeToggle" type="checkbox" style="width:auto;margin:0 9px 0 0"> ❄️ Включить зимнее оформление</label>
+     <p class="muted small">Зимняя тема включается только на этом устройстве. Её можно в любой момент отключить.</p>
      <p class="muted small">Изменения оформления сохраняются на этом устройстве.</p>
     </div>
     <div class="settings-panel card hidden" id="settingsPanel-profile">
@@ -1228,6 +1232,16 @@ img{max-width:100%;height:auto}
      <button class="btn" id="createNewsBtn">Опубликовать</button>
      <h3>Опубликованные новости</h3>
      <div id="adminNewsList" class="empty">Загрузка...</div>
+    </div>
+    <div class="card">
+     <h2>Управление Battle Pass</h2>
+     <p class="muted small">Можно полностью закрыть пропуск для всех игроков или открыть его вручную. Если указать дату открытия, пропуск откроется автоматически в это время.</p>
+     <label for="adminBattlepassStatus">Состояние пропуска</label>
+     <select id="adminBattlepassStatus"><option value="open">Открыт</option><option value="closed">Закрыт</option></select>
+     <label for="adminBattlepassOpensAt">Дата и время следующего открытия</label>
+     <input id="adminBattlepassOpensAt" type="datetime-local">
+     <button class="btn" id="saveBattlepassSettingsBtn">Сохранить настройки Battle Pass</button>
+     <div id="adminBattlepassSettingsStatus" class="muted small"></div>
     </div>
     <div class="card">
      <h2>Создать задание Battle Pass</h2>
@@ -2395,8 +2409,12 @@ function applyAppearance(){
  root.style.setProperty("--accent-soft",accent+"22");
  root.style.setProperty("--accent-border",accent+"77");
  document.querySelectorAll("[data-accent]").forEach(b=>b.classList.toggle("selected",b.dataset.accent===accent));
+ const winter=localStorage.getItem("gp_winter_theme")==="1";
+ root.classList.toggle("gp-winter",winter);
+ if($("winterThemeToggle"))$("winterThemeToggle").checked=winter;
 }
 document.querySelectorAll("[data-accent]").forEach(b=>b.addEventListener("click",()=>{localStorage.setItem("gp_accent",b.dataset.accent);applyAppearance()}));
+if($("winterThemeToggle"))$("winterThemeToggle").addEventListener("change",()=>{localStorage.setItem("gp_winter_theme",$("winterThemeToggle").checked?"1":"0");applyAppearance()});
 applyAppearance();
 function applyCustomAppearance(){
  const font=localStorage.getItem("gp_font")||"system";
