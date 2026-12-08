@@ -772,7 +772,10 @@ img{max-width:100%;height:auto}
 @media(max-width:520px){#page-clan-public > .row.space{align-items:flex-start;}#page-clan-public #backFromPublicClan{flex:0 0 auto;white-space:nowrap;}}
 </style>
 
-</head>
+<style id="gp-voice-redesign">
+.gp-voice-tab{padding-bottom:18px}.gp-voice-directory{padding:18px 16px 22px;border:0;border-radius:24px;background:transparent;box-shadow:none}.gp-voice-directory-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 2px 28px}.gp-voice-directory-head h2{font-size:21px;margin:0}.gp-voice-directory-head p{margin:5px 0 0;color:var(--muted);font-size:13px}.gp-voice-create-toggle{border:0;background:transparent;color:var(--accent);font:inherit;font-weight:750;white-space:nowrap;padding:9px 2px}.gp-voice-create-panel{padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;margin-bottom:20px}.gp-voice-directory .voice-create-row{margin:8px 0}.gp-voice-directory .voice-rooms-list{display:flex;flex-direction:column;gap:25px}.gp-voice-group{display:flex;flex-direction:column;gap:9px}.gp-voice-group-title{font-size:14px;font-weight:750;margin:0 6px 3px;color:var(--text)}.gp-voice-room-row{width:100%;display:flex;align-items:center;gap:14px;text-align:left;border:0;border-radius:24px;padding:17px 18px;background:var(--panel);color:var(--text);min-height:76px}.gp-voice-room-icon{font-size:25px;color:#5960d9;flex:0 0 28px}.gp-voice-room-main{min-width:0;flex:1}.gp-voice-room-main b{display:block;font-size:17px;overflow-wrap:anywhere}.gp-voice-room-main small{display:block;color:var(--muted);margin-top:5px}.gp-voice-room-count{font-weight:750;color:var(--muted);white-space:nowrap}.gp-voice-room-row.is-active{background:#e4edf8;color:#171827}.gp-voice-room-row.is-active .gp-voice-room-count{color:#1688ca}
+.gp-voice-room{width:100%;min-height:calc(100dvh - 190px);padding:18px 14px 14px;border:0;border-radius:0;background:transparent;box-shadow:none;display:flex;flex-direction:column;gap:20px}.gp-voice-room-head{display:flex;align-items:center;gap:15px}.gp-voice-back{border:0;background:transparent;color:var(--text);font-size:38px;line-height:1;padding:0 3px}.gp-voice-room-title{min-width:0;flex:1}.gp-voice-room-title h2{font-size:22px;margin:0;overflow-wrap:anywhere}.gp-voice-room-title span{display:block;font-size:13px;color:var(--muted);margin-top:4px}.gp-voice-live-dot{width:10px;height:10px;border-radius:50%;background:#20b879;box-shadow:0 0 0 5px #20b87920}.gp-voice-section-label{font-size:14px;color:var(--muted);margin:2px 4px -7px}.gp-voice-participants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;align-content:start}.gp-voice-participants.is-collapsed{display:none!important}.gp-voice-participants .voice-participant{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:10px;min-height:205px;padding:10px;border:0;border-radius:22px;background:var(--panel);overflow:hidden}.gp-voice-participants .voice-participant-head{display:flex;flex:1;flex-direction:column;justify-content:center;align-items:center;gap:12px;min-width:0}.gp-voice-participants .voice-participant-head .avatar{width:92px;height:92px;flex:0 0 92px;border-radius:50%;object-fit:cover}.gp-voice-participants .voice-participant-head b{max-width:100%;font-size:15px;text-align:center}.gp-voice-participants .voice-participant-hide{position:absolute;right:8px;top:8px;margin:0;padding:5px 7px;font-size:10px}.gp-voice-participants .voice-participant video{width:100%;height:100%;min-height:170px;max-height:300px;aspect-ratio:3/4;object-fit:cover;border-radius:15px;background:#111;margin:0;order:-1}.gp-voice-participants .voice-participant:has(video) .voice-participant-head{flex:0 0 auto;flex-direction:row;justify-content:flex-start}.gp-voice-participants .voice-participant:has(video) .voice-participant-head .avatar{width:30px;height:30px;flex-basis:30px}.gp-voice-participants .voice-participant:has(video) .voice-participant-hide{display:none}.gp-voice-member-actions{justify-content:flex-end}.gp-voice-bottom{position:sticky;bottom:8px;margin-top:auto;padding:15px 12px 10px;background:var(--panel);border:1px solid var(--line);border-radius:28px;box-shadow:0 8px 28px #0000000c}.gp-voice-camera-tools{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px;margin:0 2px 14px}.gp-voice-flip{width:42px;height:42px;border:0;border-radius:50%;background:var(--panel2);color:var(--text);font-size:24px}.gp-voice-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.gp-voice-control{min-width:0;min-height:90px;border:0;border-radius:22px;background:var(--panel2);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.gp-voice-control span{font-size:27px;line-height:1}.gp-voice-control small{font-size:12px;color:var(--muted)}.gp-voice-control.active{background:#6265ee;color:white}.gp-voice-control.active small{color:white}.gp-voice-control.leave{background:#e32229;color:#fff}.gp-voice-control.leave small{color:#fff}.gp-voice-bottom #voiceRoomHint{text-align:center;margin:10px 0 0}@media(max-width:390px){.gp-voice-participants .voice-participant{min-height:175px}.gp-voice-participants .voice-participant-head .avatar{width:76px;height:76px;flex-basis:76px}.gp-voice-control{min-height:78px}.gp-voice-control small{font-size:10px}}@media(min-width:700px){.gp-voice-room{max-width:900px;margin:auto}.gp-voice-participants{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.gp-voice-bottom{max-width:650px;width:100%;margin-left:auto;margin-right:auto}}
+</style></head>
 <body>
 <div id="siteSplash" class="site-splash"><div class="logo"><span>GHOST</span><span>PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
 
@@ -942,20 +945,19 @@ img{max-width:100%;height:auto}
       <div id="directChatPanel" class="hidden chat-message-area"><h3 id="chatTitle">Выбери собеседника</h3><div id="chatBox" class="chat-scroll"></div><form id="messageForm" class="chat-compose"><input id="messageText" placeholder="Напишите сообщение..." required><button class="btn">Отправить</button></form></div>
      </div>
     </div>
-    <div id="chatTab-voice" class="hidden">
-     <div class="card voice-main-card">
-      <div class="row space"><div><h2>🎙 Голосовые комнаты</h2><p class="muted small"></p></div></div>
-      <div class="voice-create-row"><input id="voiceRoomName" maxlength="40" placeholder="Название комнаты"><button class="btn" id="voiceCreateRoomBtn" type="button">＋ Создать комнату</button></div>
-      <div class="voice-create-row"><input id="voiceJoinCode" maxlength="12" placeholder="Код голосовой комнаты"><button class="btn secondary" id="voiceJoinCodeBtn" type="button">Войти по коду</button></div>
+    <div id="chatTab-voice" class="hidden gp-voice-tab">
+     <div class="card voice-main-card gp-voice-directory">
+      <div class="gp-voice-directory-head"><div><h2>Войс · сейчас <b id="voiceOnlineTotal">0</b></h2><p>Общайся с игроками GhostPlay</p></div><button class="gp-voice-create-toggle" id="voiceCreateToggle" type="button">＋ Своя комната</button></div>
+      <div class="gp-voice-create-panel hidden" id="voiceCreatePanel"><div class="voice-create-row"><input id="voiceRoomName" maxlength="40" placeholder="Название комнаты"><button class="btn" id="voiceCreateRoomBtn" type="button">Создать</button></div><div class="voice-create-row"><input id="voiceJoinCode" maxlength="12" placeholder="Код голосовой комнаты"><button class="btn secondary" id="voiceJoinCodeBtn" type="button">Войти по коду</button></div></div>
       <div id="voiceRoomsList" class="voice-rooms-list"><div class="empty">Загрузка комнат...</div></div>
      </div>
-     <div class="card hidden voice-active-shell" id="voiceActiveRoom">
-      <div class="voice-active-header"><div><div class="muted small">ГОЛОСОВАЯ КОМНАТА</div><h2 id="voiceActiveRoomName">Название комнаты</h2><div class="muted small">Код: <b id="voiceActiveRoomCode"></b></div></div><span class="pill" id="voiceMemberCount">1 в войсе</span></div>
-      <div class="voice-participants-toolbar"><div class="voice-participants-title">УЧАСТНИКИ</div><div class="voice-participants-actions"><button class="btn secondary" id="voiceParticipantsCollapseBtn" type="button">Свернуть</button><button class="btn secondary hidden" id="voiceShowHiddenBtn" type="button">Показать скрытых</button></div></div>
-      <div id="voiceParticipants" class="voice-participants"></div>
-      <div class="voice-camera-stage" id="voiceCameraStage"><div class="voice-camera-placeholder" id="voiceCameraPlaceholder">📷<b>Камера выключена</b></div><video id="voiceLocalPreview" autoplay playsinline muted hidden></video></div>
-      <div class="voice-controls"><button class="btn" id="voiceMuteBtn" type="button">🎙 Микрофон</button><button class="btn secondary" id="voiceCameraBtn" type="button">📷 Камера</button><button class="btn secondary voice-camera-switch" id="voiceCameraFlipBtn" type="button">↻ Фронтальная камера</button><button class="btn secondary" id="voiceSoundBtn" type="button">🔊 Звук</button><button class="btn danger" id="voiceLeaveBtn" type="button">Выйти</button></div>
-      <p class="muted small" id="voiceRoomHint">Разреши доступ к микрофону, когда браузер спросит.</p>
+     <div class="card hidden voice-active-shell gp-voice-room" id="voiceActiveRoom">
+      <div class="gp-voice-room-head"><button class="gp-voice-back" id="voiceBackBtn" type="button" aria-label="Назад">‹</button><div class="gp-voice-room-title"><h2 id="voiceActiveRoomName">Название комнаты</h2><span id="voiceMemberCount">1 в войсе</span></div><span class="gp-voice-live-dot"></span></div>
+      <div class="gp-voice-section-label">▥ Участники</div><div id="voiceParticipants" class="voice-participants gp-voice-participants"></div>
+      <div class="voice-participants-actions gp-voice-member-actions"><button class="btn secondary" id="voiceParticipantsCollapseBtn" type="button">Свернуть</button><button class="btn secondary hidden" id="voiceShowHiddenBtn" type="button">Показать скрытых</button></div>
+      <div class="gp-voice-bottom"><div class="gp-voice-camera-tools"><span id="voiceCameraModeLabel">Камера выключена</span><button class="gp-voice-flip" id="voiceCameraFlipBtn" type="button" aria-label="Переключить камеру">↻</button></div>
+       <div class="voice-controls gp-voice-controls"><button class="gp-voice-control active" id="voiceMuteBtn" type="button"><span>♩</span><small>Микрофон</small></button><button class="gp-voice-control" id="voiceCameraBtn" type="button"><span>▣</span><small>Камера</small></button><button class="gp-voice-control" id="voiceSoundBtn" type="button"><span>◖))</span><small>Звук</small></button><button class="gp-voice-control leave" id="voiceLeaveBtn" type="button"><span>⌕</span><small>Выйти</small></button></div><p class="muted small" id="voiceRoomHint">Разреши доступ к микрофону, когда браузер спросит.</p>
+      </div><span id="voiceActiveRoomCode" class="hidden"></span>
      </div>
     </div>
     <div id="chatTab-feed" class="hidden"><div class="card community-compose"><h2>◉ Лента GhostPlay</h2><textarea id="communityPostText" maxlength="2000" placeholder="Что нового? Поделись с игроками..."></textarea><button class="btn" id="communityPostBtn">Опубликовать</button></div><div id="communityFeedList"><div class="empty">Загрузка ленты...</div></div></div>
@@ -2591,8 +2593,10 @@ async function voiceTestMic(){
 if($("voiceTestMicBtn"))$("voiceTestMicBtn").onclick=voiceTestMic;
 if($("voiceMicSelect"))$("voiceMicSelect").onchange=()=>{if(voiceRoomId)toast("Чтобы сменить микрофон, выйди и подключись к комнате заново.");};
 function voiceRenderRooms(rooms){
- const box=$("voiceRoomsList");if(!box)return;
- box.innerHTML=(rooms||[]).map(r=>'<div class="voice-room-item"><div class="voice-room-info"><b>🎙 '+esc(r.name)+' '+(Number(r.is_public)===1?'<span class="pill">ОБЩАЯ</span>':'<span class="pill">ПО КОДУ</span>')+'</b><small>'+(Number(r.is_public)===1?'Открыта всем игрокам':'Код: '+esc(r.id))+' · '+Number(r.members||0)+' участников</small></div><button class="btn" type="button" data-voice-join="'+esc(r.id)+'">Подключиться</button></div>').join("")||'<div class="empty">Пока нет комнат. Создай первую!</div>';
+ const box=$("voiceRoomsList");if(!box)return;const list=rooms||[];if($("voiceOnlineTotal"))$("voiceOnlineTotal").textContent=list.reduce((n,r)=>n+Number(r.members||0),0);
+ const general=list.filter(r=>Number(r.is_public)===1),clans=list.filter(r=>Number(r.is_public)!==1&&/^\\s*\\[[^\\]]+\\]/.test(String(r.name||""))),custom=list.filter(r=>Number(r.is_public)!==1&&!clans.includes(r));
+ const group=(title,items)=>items.length?'<section class="gp-voice-group"><h3 class="gp-voice-group-title">'+title+'</h3>'+items.map(r=>'<button class="gp-voice-room-row" type="button" data-voice-join="'+esc(r.id)+'"><span class="gp-voice-room-icon">♧</span><span class="gp-voice-room-main"><b>'+esc(r.name)+'</b>'+(clans.includes(r)?'<small>Клановая комната</small>':'')+'</span><span class="gp-voice-room-count">'+Number(r.members||0)+'/'+(Number(r.is_public)===1?'100':'10')+'</span></button>').join("")+'</section>':'';
+ box.innerHTML=group("Общие",general)+group("Клановые войсы",clans)+group("Комнаты",custom)||'<div class="empty">Пока нет комнат. Создай первую!</div>';
  box.querySelectorAll("[data-voice-join]").forEach(b=>b.onclick=()=>voiceJoin(b.dataset.voiceJoin));
 }
 async function voiceLoadRooms(){
@@ -2657,9 +2661,9 @@ function voiceUpdateParticipantControls(){
  if(show){show.classList.toggle("hidden",hiddenCount===0);show.textContent="Показать скрытых ("+hiddenCount+")"}
 }
 function voiceRenderMembers(members){
- const box=$("voiceParticipants");if(!box)return;const list=members||[],liveIds=new Set(list.map(m=>String(m.uid)));
- voiceHiddenMembers=new Set([...voiceHiddenMembers].filter(uid=>liveIds.has(uid)));
- box.innerHTML=list.map(m=>{const uid=String(m.uid);return '<div class="voice-participant voice-participant-card'+(voiceHiddenMembers.has(uid)?' is-hidden-by-user':'')+'" data-voice-member="'+esc(uid)+'"><div class="voice-participant-head">'+(m.photo_url?'<img class="avatar" src="'+esc(m.photo_url)+'" alt="">':'<div class="avatar" style="display:grid;place-items:center">👤</div>')+'<b>'+esc(m.username||"Игрок")+(uid===profile()?.uid?' (ты)':'')+'</b><button class="btn secondary voice-participant-hide" type="button" data-voice-hide="'+esc(uid)+'">Скрыть</button></div></div>'}).join("");
+ const box=$("voiceParticipants");if(!box)return;const list=members||[],liveIds=new Set(list.map(m=>String(m.uid)));voiceHiddenMembers=new Set([...voiceHiddenMembers].filter(uid=>liveIds.has(uid)));
+ box.innerHTML=list.map(m=>{const uid=String(m.uid),mine=uid===String(profile()?.uid||"");return '<div class="voice-participant voice-participant-card'+(voiceHiddenMembers.has(uid)?' is-hidden-by-user':'')+'" data-voice-member="'+esc(uid)+'"><div class="voice-participant-head">'+(m.photo_url?'<img class="avatar" src="'+esc(m.photo_url)+'" alt="">':'<div class="avatar" style="display:grid;place-items:center">👤</div>')+'<b>'+esc(m.username||"Игрок")+(mine?' (ты)':'')+'</b><button class="btn secondary voice-participant-hide" type="button" data-voice-hide="'+esc(uid)+'">Скрыть</button></div>'+(mine?'<video id="voiceLocalPreview" autoplay playsinline muted hidden></video>':'')+'</div>'}).join("");
+ if(voiceCameraOn&&$("voiceLocalPreview")){$("voiceLocalPreview").srcObject=voiceCameraStream;$("voiceLocalPreview").hidden=false}
  for(const [peerUid,stream] of voiceRemoteStreams){const tile=box.querySelector('[data-voice-member="'+CSS.escape(peerUid)+'"]');if(tile)voiceAttachVideo(peerUid,tile,stream)}
  box.querySelectorAll("[data-voice-hide]").forEach(button=>button.onclick=()=>{voiceHiddenMembers.add(button.dataset.voiceHide);voiceUpdateParticipantControls()});
  if($("voiceMemberCount"))$("voiceMemberCount").textContent=list.length+" в войсе";voiceUpdateParticipantControls();
@@ -2694,7 +2698,7 @@ async function voiceJoin(id){
   const d=await post("/api/voice/join",{room_id:id});voiceRoomId=id;voiceRoomName=d.room.name;voiceMuted=false;
   $("voiceActiveRoom").classList.remove("hidden");document.querySelector(".voice-main-card")?.classList.add("hidden");$("voiceActiveRoomName").textContent=voiceRoomName;$("voiceActiveRoomCode").textContent=id;
   $("voiceRoomHint").textContent="Ты подключён. Не закрывай вкладку, пока общаешься.";
-  $("voiceMuteBtn").textContent="🎙 Выключить микрофон";$("voiceMini").classList.remove("hidden");$("voiceMiniName").textContent=voiceRoomName;
+  $("voiceMuteBtn").classList.add("active");$("voiceMuteBtn").querySelector("small").textContent="Микрофон";$("voiceCameraModeLabel").textContent="Камера выключена";$("voiceMini").classList.remove("hidden");$("voiceMiniName").textContent=voiceRoomName;
   voiceStatus("В комнате");voiceRenderMembers([{uid:profile()?.uid,username:profile()?.username,photo_url:profile()?.photo_url},...(d.peers||[])]);
   clearInterval(voicePollTimer);voicePollTimer=setInterval(voicePoll,900);await voicePoll();await voiceLoadRooms();
  }catch(e){
@@ -2706,16 +2710,18 @@ async function voiceLeave(){
  const id=voiceRoomId;if(!id)return;
  voiceRoomId="";clearInterval(voicePollTimer);voicePollTimer=null;
  for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);voiceOfferSent.clear();
- voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;voiceCameraOn=false;voiceCameraFacing="user";$("voiceLocalPreview").srcObject=null;$("voiceLocalPreview").hidden=true;$("voiceCameraPlaceholder").hidden=false;$("voiceCameraBtn").textContent="📷 Камера";$("voiceCameraFlipBtn").textContent="↻ Фронтальная камера";voiceMuted=false;
+ voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;voiceCameraOn=false;voiceCameraFacing="user";voiceMuted=false;
  $("voiceActiveRoom").classList.add("hidden");document.querySelector(".voice-main-card")?.classList.remove("hidden");$("voiceMini").classList.add("hidden");voiceStatus("Не подключён");
  try{await post("/api/voice/leave",{room_id:id})}catch(e){console.warn(e)}
  await voiceLoadRooms();
 }
 if($("voiceLeaveBtn"))$("voiceLeaveBtn").onclick=voiceLeave;
+if($("voiceBackBtn"))$("voiceBackBtn").onclick=voiceLeave;
+if($("voiceCreateToggle"))$("voiceCreateToggle").onclick=()=> $("voiceCreatePanel").classList.toggle("hidden");
 if($("voiceMiniLeave"))$("voiceMiniLeave").onclick=voiceLeave;
 function voiceToggleMute(){
  if(!voiceLocalStream)return;voiceMuted=!voiceMuted;voiceLocalStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
- $("voiceMuteBtn").textContent=voiceMuted?"🔇 Микрофон выключен":"🎙 Микрофон";$("voiceMiniMute").textContent=voiceMuted?"Включить":"Микрофон";
+ $("voiceMuteBtn").classList.toggle("active",!voiceMuted);$("voiceMuteBtn").querySelector("small").textContent=voiceMuted?"Выкл. микрофон":"Микрофон";$("voiceMuteBtn").querySelector("span").textContent=voiceMuted?"♩̸":"♩";$("voiceMiniMute").textContent=voiceMuted?"Включить":"Микрофон";
 }
 async function voiceRenegotiate(){for(const [peerUid,pc] of voicePeers){if(pc.signalingState!=="stable")continue;try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);await voiceSignal(peerUid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice renegotiate:",e)}}}
 async function voiceToggleCamera(){
@@ -2726,13 +2732,13 @@ async function voiceToggleCamera(){
     voiceCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:voiceCameraFacing}},audio:false});
     voiceCameraOn=true;const track=voiceCameraStream.getVideoTracks()[0];
     for(const pc of voicePeers.values()){const sender=voiceGetVideoSender(pc);if(sender)await sender.replaceTrack(track)}
-    $("voiceCameraBtn").textContent="📷 Выключить камеру";
-    const preview=$("voiceLocalPreview");preview.srcObject=voiceCameraStream;preview.classList.toggle("is-front-camera",voiceCameraFacing==="user");preview.hidden=false;$("voiceCameraPlaceholder").hidden=true;
+    $("voiceCameraBtn").classList.add("active");$("voiceCameraBtn").querySelector("small").textContent="Камера вкл.";$("voiceCameraModeLabel").textContent=voiceCameraFacing==="user"?"Фронтальная камера":"Основная камера";
+    const preview=$("voiceLocalPreview");if(preview){preview.srcObject=voiceCameraStream;preview.classList.toggle("is-front-camera",voiceCameraFacing==="user");preview.hidden=false;}
    }else{
     voiceCameraOn=false;
     for(const pc of voicePeers.values()){const sender=voiceGetVideoSender(pc);if(sender)await sender.replaceTrack(null)}
     voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;
-    $("voiceCameraBtn").textContent="📷 Камера";$("voiceLocalPreview").srcObject=null;$("voiceLocalPreview").hidden=true;$("voiceCameraPlaceholder").hidden=false;
+    $("voiceCameraBtn").classList.remove("active");$("voiceCameraBtn").querySelector("small").textContent="Камера";$("voiceCameraModeLabel").textContent="Камера выключена";const preview=$("voiceLocalPreview");if(preview){preview.srcObject=null;preview.hidden=true;}
    }
   }catch(e){toast("Не удалось включить камеру: "+e.message)}
 }
@@ -2742,12 +2748,12 @@ async function voiceFlipCamera(){
  try{
   const fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}},audio:false});
   const track=fresh.getVideoTracks()[0];
-  for(const pc of voicePeers.values()){const sender=pc.getSenders().find(x=>x.track?.kind==="video");if(sender)await sender.replaceTrack(track)}
+  for(const pc of voicePeers.values()){const sender=voiceGetVideoSender(pc);if(sender)await sender.replaceTrack(track)}
   voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=fresh;voiceCameraFacing=next;
-  $("voiceLocalPreview").srcObject=fresh;$("voiceLocalPreview").classList.toggle("is-front-camera",next==="user");$("voiceCameraFlipBtn").textContent=next==="user"?"↻ Фронтальная камера":"↻ Основная камера";
+  const preview=$("voiceLocalPreview");if(preview){preview.srcObject=fresh;preview.classList.toggle("is-front-camera",next==="user");}$("voiceCameraModeLabel").textContent=next==="user"?"Фронтальная камера":"Основная камера";
  }catch(e){toast("Не удалось переключить камеру: "+e.message)}
 }
-function voiceToggleSound(){voiceSoundOn=!voiceSoundOn;for(const audio of voiceAudioElements.values()){audio.muted=!voiceSoundOn;if(voiceSoundOn)audio.play?.().catch(()=>toast("Разреши воспроизведение звука в браузере"));}$("voiceSoundBtn").textContent=voiceSoundOn?"🔊 Звук":"🔇 Звук выключен";}
+function voiceToggleSound(){voiceSoundOn=!voiceSoundOn;for(const audio of voiceAudioElements.values()){audio.muted=!voiceSoundOn;if(voiceSoundOn)audio.play?.().catch(()=>toast("Разреши воспроизведение звука в браузере"));}$("voiceSoundBtn").classList.toggle("active",voiceSoundOn);$("voiceSoundBtn").querySelector("small").textContent=voiceSoundOn?"Звук":"Звук выкл.";}
 if($("voiceMuteBtn"))$("voiceMuteBtn").onclick=voiceToggleMute;
 if($("voiceCameraBtn"))$("voiceCameraBtn").onclick=voiceToggleCamera;
 if($("voiceCameraFlipBtn"))$("voiceCameraFlipBtn").onclick=voiceFlipCamera;
