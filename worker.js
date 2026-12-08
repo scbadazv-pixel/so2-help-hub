@@ -326,11 +326,8 @@ async function stats(db) {
     AND is_banned = 0
   `);
 
-  const matches = await one(
-    db,
-    "SELECT COUNT(*) AS count FROM matches"
-  );
-  const clans = await one(db, "SELECT COUNT(*) AS count FROM clans");
+  const matches = await one(db, "SELECT (SELECT COUNT(*) FROM matches) + (SELECT COUNT(*) FROM brawl_matches) AS count");
+  const clans = await one(db, "SELECT (SELECT COUNT(*) FROM clans) + (SELECT COUNT(*) FROM brawl_clans) AS count");
   await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   const withdrawn = await one(db, "SELECT COALESCE(SUM(amount), 0) / 20.0 AS total FROM wallet_withdrawals WHERE status IN ('approved','completed','paid','success')");
 
