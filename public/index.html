@@ -2660,7 +2660,7 @@ function voiceGetPeer(uid){
   const attach=()=>{const tile=document.querySelector('[data-voice-member="'+CSS.escape(uid)+'"]');if(tile)voiceAttachVideo(uid,tile,stream)};
   e.track.addEventListener("unmute",attach);stream.addEventListener("addtrack",attach);attach();
  };
- pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"&&String(profile()?.uid||"").localeCompare(String(uid))<0){(async()=>{try{pc.restartIce();const offer=await pc.createOffer({iceRestart:true});await pc.setLocalDescription(offer);voiceOfferSent.add(uid);await voiceSignal(uid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice ICE restart:",e)}})()}else if(pc.connectionState==="closed")voiceRemovePeer(uid)};
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"&&String(profile()?.uid||"")<String(uid)){(async()=>{try{pc.restartIce();const offer=await pc.createOffer({iceRestart:true});await pc.setLocalDescription(offer);voiceOfferSent.add(uid);await voiceSignal(uid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice ICE restart:",e)}})()}else if(pc.connectionState==="closed")voiceRemovePeer(uid)};
  return pc;
 }
 async function voiceRemovePeer(uid){
@@ -2729,7 +2729,7 @@ async function voiceEnsurePeerConnections(members){
  for(const member of members||[]){
   const peerUid=String(member.uid||"");if(!peerUid||peerUid===myUid)continue;
   // Один инициатор на пару: меньший UID отправляет offer, второй отвечает.
-  if(myUid.localeCompare(peerUid)>=0||voiceOfferSent.has(peerUid))continue;
+  if(myUid>=peerUid||voiceOfferSent.has(peerUid))continue;
   const pc=voiceGetPeer(peerUid);if(pc.signalingState!=="stable")continue;
   try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);voiceOfferSent.add(peerUid);await voiceSignal(peerUid,{type:"offer",description:pc.localDescription.toJSON()})}
   catch(e){console.warn("Voice offer:",e);voiceOfferSent.delete(peerUid)}
