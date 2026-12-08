@@ -903,7 +903,7 @@ async function handle(request, env) {
           const actual1=score1>score2?1:0,actual2=1-actual1;
           const delta1=Math.round(32*(actual1-expected1)),delta2=Math.round(32*(actual2-expected2));
           for(const playerId of team1)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta1,actual1,1-actual1,playerId,game,mode);
-          for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+1,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,game,mode);
+          for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,game,mode);
           await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Результат автоматически подтверждён совпадающими отчётами обеих команд',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id IN (?,?) AND status='pending'",reportId,opponentReport.id);
         }
         const current=await one(db,"SELECT status FROM ranked_reports WHERE id=?",reportId);
