@@ -2770,8 +2770,8 @@ if($("createTaskBtn"))$("createTaskBtn").onclick=async()=>{
 };
 
 /* WebRTC multi-user voice rooms */
-let voiceRoomId="",voiceRoomName="",voiceLocalStream=null,voiceMuted=false,voiceSoundOn=true,voicePollTimer=null,voiceRoomRefreshTimer=null,voicePollBusy=false;
-const voicePeers=new Map(),voicePendingIce=new Map(),voiceAudioElements=new Map();
+let voiceRoomId="",voiceRoomName="",voiceLocalStream=null,voiceMuted=false,voiceSoundOn=true,voicePollTimer=null,voiceRoomRefreshTimer=null,voicePollBusy=false,voiceMicMeterTimer=null,voiceMicAudioContext=null,voiceMicAnalyser=null,voiceMicSource=null,voiceLocalSpeaking=false;
+const voicePeers=new Map(),voicePendingIce=new Map(),voiceAudioElements=new Map(),voicePeerStates=new Map();
 const voiceOfferSent=new Set();
 const voiceRtcConfig={iceServers:[{urls:"stun:stun.cloudflare.com:3478"},{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}],iceCandidatePoolSize:10,bundlePolicy:"max-bundle",rtcpMuxPolicy:"require"};
 function voiceStatus(message){const el=$("voiceConnectionStatus");if(el)el.textContent=message}
@@ -2822,13 +2822,13 @@ function voiceGetPeer(uid){
  };
  pc.oniceconnectionstatechange=()=>{voiceStatus("ICE: "+pc.iceConnectionState);if(pc.iceConnectionState==="failed"||pc.iceConnectionState==="disconnected")console.warn("Voice ICE state",uid,pc.iceConnectionState)};
  pc.onicecandidateerror=e=>console.warn("Voice ICE candidate error",e.errorCode,e.errorText);
- pc.onconnectionstatechange=()=>{voiceStatus("Связь: "+pc.connectionState);if(pc.connectionState==="failed"&&String(profile()?.uid||"")<String(uid)){(async()=>{try{pc.restartIce();const offer=await pc.createOffer({iceRestart:true});await pc.setLocalDescription(offer);voiceOfferSent.add(uid);await voiceSignal(uid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice ICE restart:",e)}})()}else if(pc.connectionState==="closed")voiceRemovePeer(uid)};
+ pc.onconnectionstatechange=()=>{voiceStatus("Связь: "+pc.connectionState);voiceUpdateIndicators();if(pc.connectionState==="failed"&&String(profile()?.uid||"")<String(uid)){(async()=>{try{pc.restartIce();const offer=await pc.createOffer({iceRestart:true});await pc.setLocalDescription(offer);voiceOfferSent.add(uid);await voiceSignal(uid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice ICE restart:",e)}})()}else if(pc.connectionState==="closed")voiceRemovePeer(uid)};
  return pc;
 }
 async function voiceRemovePeer(uid){
  const pc=voicePeers.get(uid);if(pc){pc.ontrack=null;pc.close();voicePeers.delete(uid)}voiceOfferSent.delete(uid);
  const audio=voiceAudioElements.get(uid);if(audio){audio.srcObject=null;audio.remove();voiceAudioElements.delete(uid)}
- voicePendingIce.delete(uid);
+ voicePendingIce.delete(uid);voicePeerStates.delete(String(uid));voiceUpdateIndicators();
 }
 async function voiceDrainIce(uid,pc){
  const pending=voicePendingIce.get(uid)||[];voicePendingIce.delete(uid);
@@ -2847,6 +2847,8 @@ async function voiceHandleSignal(signal){
  }else if(signal.type==="ice"){
   const pc=voiceGetPeer(uid),candidate=new RTCIceCandidate(signal.candidate);
   if(pc.remoteDescription){try{await pc.addIceCandidate(candidate)}catch(e){console.warn("ICE:",e)}}else{const list=voicePendingIce.get(uid)||[];list.push(candidate);voicePendingIce.set(uid,list)}
+ }else if(signal.type==="state"){
+  voicePeerStates.set(String(uid),{muted:!!signal.muted,speaking:!!signal.speaking});voiceUpdateIndicators();
  }
 }
 
@@ -2857,6 +2859,10 @@ function voiceUpdateParticipantControls(){
  const hiddenCount=[...voiceHiddenMembers].filter(uid=>box.querySelector('[data-voice-member="'+CSS.escape(uid)+'"]')).length;
  if(show){show.classList.toggle("hidden",hiddenCount===0);show.textContent="Показать скрытых ("+hiddenCount+")"}
 }
+function voiceDecorateMemberTiles(){const box=$("voiceParticipants");if(!box)return;box.querySelectorAll("[data-voice-member]").forEach(tile=>{const avatar=tile.querySelector(".voice-participant-head .avatar");if(!avatar||avatar.parentElement?.classList.contains("voice-avatar-wrap"))return;const wrap=document.createElement("span");wrap.className="voice-avatar-wrap";avatar.parentNode.insertBefore(wrap,avatar);wrap.appendChild(avatar);const spinner=document.createElement("span");spinner.className="voice-connect-spinner";wrap.appendChild(spinner);const mic=document.createElement("span");mic.className="voice-mic-indicator is-silent";mic.textContent="♩";wrap.appendChild(mic)})}
+function voiceUpdateIndicators(){const box=$("voiceParticipants");if(!box)return;const myUid=String(profile()?.uid||"");box.querySelectorAll("[data-voice-member]").forEach(tile=>{const uid=String(tile.dataset.voiceMember||""),mine=uid===myUid,pc=voicePeers.get(uid),state=mine?{muted:voiceMuted,speaking:voiceLocalSpeaking}:voicePeerStates.get(uid),wrap=tile.querySelector(".voice-avatar-wrap"),spinner=wrap?.querySelector(".voice-connect-spinner"),mic=wrap?.querySelector(".voice-mic-indicator");if(!wrap||!spinner||!mic)return;spinner.classList.toggle("hidden",mine||pc?.connectionState==="connected");mic.classList.toggle("is-muted",!!state?.muted);mic.classList.toggle("is-speaking",!!state?.speaking&&!state?.muted);mic.classList.toggle("is-silent",!state?.muted&&!state?.speaking);mic.textContent=state?.muted?"♩̸":"♩"})}
+function voiceBroadcastMicState(){if(!voiceRoomId)return;const state={type:"state",muted:voiceMuted,speaking:voiceLocalSpeaking&&!voiceMuted};for(const uid of voicePeers.keys())voiceSignal(uid,state).catch(e=>console.warn("Voice state send:",e))}
+function voiceStartMicMeter(){clearInterval(voiceMicMeterTimer);voiceMicMeterTimer=null;const Ctx=window.AudioContext||window.webkitAudioContext;if(!voiceLocalStream||!Ctx)return;try{voiceMicAudioContext=new Ctx();voiceMicAnalyser=voiceMicAudioContext.createAnalyser();voiceMicAnalyser.fftSize=512;voiceMicSource=voiceMicAudioContext.createMediaStreamSource(voiceLocalStream);voiceMicSource.connect(voiceMicAnalyser);const samples=new Uint8Array(voiceMicAnalyser.fftSize);let lastSent=0;voiceMicMeterTimer=setInterval(()=>{if(!voiceMicAnalyser||!voiceRoomId)return;voiceMicAnalyser.getByteTimeDomainData(samples);let sum=0;for(let i=0;i<samples.length;i++){const v=(samples[i]-128)/128;sum+=v*v}const speaking=!voiceMuted&&Math.sqrt(sum/samples.length)>0.035;if(speaking!==voiceLocalSpeaking){voiceLocalSpeaking=speaking;voiceUpdateIndicators();const now=Date.now();if(now-lastSent>250){lastSent=now;voiceBroadcastMicState()}}},120);voiceBroadcastMicState()}catch(e){console.warn("Voice mic indicator:",e)}}
 function voiceRenderMembers(members){
  const box=$("voiceParticipants");if(!box)return;
  const list=members||[],liveIds=new Set(list.map(m=>String(m.uid)));
@@ -2875,7 +2881,7 @@ function voiceRenderMembers(members){
  }
  box.querySelectorAll("[data-voice-hide]").forEach(button=>button.onclick=()=>{voiceHiddenMembers.add(button.dataset.voiceHide);voiceUpdateParticipantControls()});
  if($("voiceMemberCount"))$("voiceMemberCount").textContent=list.length+" в войсе";
- voiceUpdateParticipantControls();
+ voiceDecorateMemberTiles();voiceUpdateParticipantControls();voiceUpdateIndicators();
 }
 
 if($("voiceParticipantsCollapseBtn"))$("voiceParticipantsCollapseBtn").onclick=()=>{voiceParticipantsCollapsed=!voiceParticipantsCollapsed;voiceUpdateParticipantControls()};
@@ -2912,7 +2918,7 @@ async function voiceJoin(id){
   $("voiceActiveRoom").classList.remove("hidden");document.querySelector(".voice-main-card")?.classList.add("hidden");$("voiceActiveRoomName").textContent=voiceRoomName;$("voiceActiveRoomCode").textContent=id;
   $("voiceRoomHint").textContent="Ты подключён. Не закрывай вкладку, пока общаешься.";
   $("voiceMuteBtn").classList.add("active");$("voiceMuteBtn").querySelector("small").textContent="Микрофон";
-  voiceStatus("В комнате");voiceRenderMembers([{uid:profile()?.uid,username:profile()?.username,photo_url:profile()?.photo_url},...(d.peers||[])]);
+  voiceStatus("В комнате");voiceRenderMembers([{uid:profile()?.uid,username:profile()?.username,photo_url:profile()?.photo_url},...(d.peers||[])]);voiceStartMicMeter();
   clearInterval(voicePollTimer);voicePollTimer=setInterval(voicePoll,900);await voicePoll();await voiceLoadRooms();
  }catch(e){
   voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceRoomId="";document.querySelector(".voice-main-card")?.classList.remove("hidden");$("voiceActiveRoom").classList.add("hidden");
@@ -2920,20 +2926,19 @@ async function voiceJoin(id){
  }
 }
 async function voiceLeave(){
- const id=voiceRoomId;if(!id)return;
- voiceRoomId="";clearInterval(voicePollTimer);voicePollTimer=null;
- for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);voiceOfferSent.clear();
+ const id=voiceRoomId;if(!id)return;voiceRoomId="";clearInterval(voicePollTimer);voicePollTimer=null;clearInterval(voiceMicMeterTimer);voiceMicMeterTimer=null;
+ voiceMicSource?.disconnect();voiceMicSource=null;voiceMicAnalyser=null;if(voiceMicAudioContext){voiceMicAudioContext.close().catch(()=>{});voiceMicAudioContext=null}voiceLocalSpeaking=false;
+ for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);voiceOfferSent.clear();voicePeerStates.clear();
  voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceMuted=false;
  $("voiceActiveRoom").classList.add("hidden");document.querySelector(".voice-main-card")?.classList.remove("hidden");voiceStatus("Не подключён");
- try{await post("/api/voice/leave",{room_id:id})}catch(e){console.warn(e)}
- await voiceLoadRooms();
+ try{await post("/api/voice/leave",{room_id:id})}catch(e){console.warn(e)}await voiceLoadRooms();
 }
 if($("voiceLeaveBtn"))$("voiceLeaveBtn").onclick=voiceLeave;
 if($("voiceBackBtn"))$("voiceBackBtn").onclick=voiceLeave;
 if($("voiceCreateToggle"))$("voiceCreateToggle").onclick=()=> $("voiceCreatePanel").classList.toggle("hidden");
 function voiceToggleMute(){
  if(!voiceLocalStream)return;voiceMuted=!voiceMuted;voiceLocalStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
- $("voiceMuteBtn").classList.toggle("active",!voiceMuted);$("voiceMuteBtn").querySelector("small").textContent=voiceMuted?"Выкл. микрофон":"Микрофон";$("voiceMuteBtn").querySelector("span").textContent=voiceMuted?"♩̸":"♩";
+ $("voiceMuteBtn").classList.toggle("active",!voiceMuted);$("voiceMuteBtn").querySelector("small").textContent=voiceMuted?"Выкл. микрофон":"Микрофон";$("voiceMuteBtn").querySelector("span").textContent=voiceMuted?"♩̸":"♩";if(voiceMuted)voiceLocalSpeaking=false;voiceBroadcastMicState();voiceUpdateIndicators();
 }
 async function voiceRenegotiate(){for(const [peerUid,pc] of voicePeers){if(pc.signalingState!=="stable")continue;try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);await voiceSignal(peerUid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice renegotiate:",e)}}}
 function voiceToggleSound(){voiceSoundOn=!voiceSoundOn;for(const audio of voiceAudioElements.values()){audio.muted=!voiceSoundOn;if(voiceSoundOn)audio.play?.().catch(()=>toast("Разреши воспроизведение звука в браузере"));}$("voiceSoundBtn").classList.toggle("active",voiceSoundOn);$("voiceSoundBtn").querySelector("small").textContent=voiceSoundOn?"Звук":"Звук выкл.";}
@@ -2944,6 +2949,7 @@ document.querySelectorAll("[data-chat-tab]").forEach(b=>{if(b.dataset.chatTab===
 window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceLocalStream?.getTracks().forEach(t=>t.stop())});
 
 </script>
+<style id="gp-voice-status-indicators">.voice-avatar-wrap{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;line-height:0}.voice-connect-spinner{position:absolute;inset:-5px;border:3px solid #8b8b8b55;border-top-color:#7775ff;border-radius:50%;animation:gpVoiceSpin .8s linear infinite;pointer-events:none}.voice-mic-indicator{position:absolute;right:-5px;bottom:-4px;z-index:2;width:25px;height:25px;border:2px solid var(--panel);border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;background:#777;color:white;box-shadow:0 1px 5px #0005}.voice-mic-indicator.is-muted{background:#d93636}.voice-mic-indicator.is-speaking{background:#16a765;animation:gpVoicePulse .85s ease-in-out infinite}.voice-mic-indicator.is-silent{background:#777}@keyframes gpVoiceSpin{to{transform:rotate(360deg)}}@keyframes gpVoicePulse{50%{box-shadow:0 0 0 5px #16a76540}}</style>
 </body>
 </html>
 
