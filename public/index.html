@@ -1744,7 +1744,7 @@ async function loadClans(){
    if(dissolveClanBtn)dissolveClanBtn.onclick=async()=>{if(!confirm("Распустить клан? Все участники, сообщения и публикации клана будут удалены. Это действие нельзя отменить."))return;try{await post("/api/clans/dissolve",{});toast("Клан распущен");loadClans()}catch(e){toast(e.message)}};
    if($("clanPhotoFile"))$("clanPhotoFile").onchange=async()=>{try{const file=$("clanPhotoFile").files[0];if(!file)return;if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");await post("/api/clans/photo",{image_data:await compressImage(file)});toast("Фото клана сохранено");loadClans()}catch(e){toast(e.message);$("clanPhotoFile").value=""}};
    const clanPostForm=$("clanPostForm");
-   if(clanPostForm)clanPostForm.onsubmit=async e=>{e.preventDefault();const content=$("clanPostText").value.trim();if(!content)return;try{await post("/api/clans/posts",{content});$("clanPostText").value="";loadClanPosts(clan.id)}catch(e){toast(e.message)}};
+   if(clanPostForm)clanPostForm.onsubmit=async e=>{e.preventDefault();const content=$("clanPostText").value.trim();if(!content)return;try{await post("/api/clans/posts",{content});$("clanPostText").value="";await loadClanPosts(clan.id,clan.role==="owner")}catch(e){toast(e.message)}};
    await loadClanPosts(clan.id,clan.role==="owner");
   }else{
    $("myClan").className="clan-empty-panel";
