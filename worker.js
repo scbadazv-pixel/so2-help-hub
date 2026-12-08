@@ -879,7 +879,37 @@ async function handle(request, env) {
       });
       if(repeatedOpponent)return error("С этим соперником уже был рейтинговый матч за последние 24 часа. Повторно получить Elo можно завтра.");
       const result=await run(db,"INSERT INTO ranked_reports(game,mode,reporter_uid,team1_json,team2_json,score1,score2,winner_team,proof_data) VALUES(?,?,?,?,?,?,?,?,?)",game,mode,uid,JSON.stringify(team1),JSON.stringify(team2),score1,score2,score1>score2?1:2,proof);
-      return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
+      const reportId=Number(result.meta?.last_row_id||0);
+      // Автоподтверждение: игроки с противоположных команд должны отправить одинаковый результат со своей стороны.
+      const pendingReports=await all(db,"SELECT * FROM ranked_reports WHERE game=? AND mode=? AND status='pending' AND id<>? ORDER BY id DESC LIMIT 50",game,mode,reportId);
+      const sorted=(values)=>[...values].map(String).sort();
+      const same=(a,b)=>JSON.stringify(sorted(a))===JSON.stringify(sorted(b));
+      const opponentReport=pendingReports.find(r=>{
+        let r1=[],r2=[];
+        try{r1=JSON.parse(r.team1_json||"[]");r2=JSON.parse(r.team2_json||"[]")}catch(e){return false;}
+        return same(team1,r2)&&same(team2,r1)&&Number(r.score1)===score2&&Number(r.score2)===score1&&r.reporter_uid!==uid;
+      });
+      if(opponentReport){
+        await run(db,"CREATE TABLE IF NOT EXISTS ranked_auto_awards(pair_key TEXT PRIMARY KEY,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+        const pairKey=[reportId,Number(opponentReport.id)].sort((a,b)=>a-b).join(":");
+        const awardClaim=await run(db,"INSERT OR IGNORE INTO ranked_auto_awards(pair_key) VALUES(?)",pairKey);
+        if(awardClaim.meta?.changes){
+          const ids=[...team1,...team2];
+          for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,game,mode);
+          const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",game,mode,...ids);
+          const avg1=team1.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team1.length;
+          const avg2=team2.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team2.length;
+          const expected1=1/(1+Math.pow(10,(avg2-avg1)/400)),expected2=1-expected1;
+          const actual1=score1>score2?1:0,actual2=1-actual1;
+          const delta1=Math.round(32*(actual1-expected1)),delta2=Math.round(32*(actual2-expected2));
+          for(const playerId of team1)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta1,actual1,1-actual1,playerId,game,mode);
+          for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+1,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,game,mode);
+          await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Результат автоматически подтверждён совпадающими отчётами обеих команд',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id IN (?,?) AND status='pending'",reportId,opponentReport.id);
+        }
+        const current=await one(db,"SELECT status FROM ranked_reports WHERE id=?",reportId);
+        if(current?.status==="approved")return response({ok:true,id:reportId,status:"approved",auto_approved:true,message:"Обе команды подтвердили одинаковый счёт. Elo начислен автоматически."});
+      }
+      return response({ok:true,id:reportId,status:"pending"});
     }
     if(path==="/api/ranked/my-reports"&&method==="GET"){
       const game=String(url.searchParams.get("game")||"standoff2"),mode=String(url.searchParams.get("mode")||"1v1");
