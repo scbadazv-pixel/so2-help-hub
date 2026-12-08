@@ -2303,7 +2303,7 @@ async function handle(request, env) {
       if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
       if(!["1v1","2v2"].includes(mode))return error("Выбери формат 1 на 1 или 2 на 2");
       if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>256||(mode==="2v2"&&maxPlayers%2!==0))return error("Укажи корректное количество игроков; для 2 на 2 нужно чётное число");
-      if(cover && (!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover)||cover.length>850000))return error("Некорректное фото турнира или слишком большой файл");
+      if(cover && (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover)||cover.length>850000))return error("Некорректное фото турнира или слишком большой файл");
       const result=await run(db,"INSERT INTO tournaments (title,description,rules,status,game,cover_data,mode,max_players) VALUES (?,?,?,?,?,?,?,?)",title,description,rules,"open",game,cover,mode,maxPlayers);
       return response({ok:true,id:result.meta?.last_row_id||null,game,mode,max_players:maxPlayers});
     }
