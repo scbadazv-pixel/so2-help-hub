@@ -894,8 +894,8 @@ async function handle(request, env) {
   if (path === "/api/matches/history" && method === "GET") {
     const scope=url.searchParams.get("scope")==="all"?"all":"mine";
     const history=scope==="all"
-      ? await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at FROM matches m ORDER BY m.id DESC LIMIT 50")
-      : await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at,mp.team FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? ORDER BY m.id DESC LIMIT 50",uid);
+      ? await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at,GROUP_CONCAT(COALESCE(u.username,'Игрок'), ', ') AS player_names FROM matches m LEFT JOIN match_players mp ON mp.match_id=m.id LEFT JOIN users u ON u.uid=mp.uid GROUP BY m.id ORDER BY m.id DESC LIMIT 50")
+      : await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at,mp.team,GROUP_CONCAT(COALESCE(u.username,'Игрок'), ', ') AS player_names FROM match_players mine JOIN matches m ON m.id=mine.match_id LEFT JOIN match_players mp ON mp.match_id=m.id LEFT JOIN users u ON u.uid=mp.uid WHERE mine.uid=? GROUP BY m.id ORDER BY m.id DESC LIMIT 50",uid);
     return response({ok:true,matches:history,history});
   }
 
@@ -1081,8 +1081,8 @@ async function handle(request, env) {
     if(path==="/api/brawl/matches/history"&&method==="GET"){
       const scope=url.searchParams.get("scope")==="all"?"all":"mine";
       const matches=scope==="all"
-       ? await all(db,"SELECT id,mode,status,winner_uid,created_at FROM brawl_matches ORDER BY id DESC LIMIT 50")
-       : await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at,p.team FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? ORDER BY m.id DESC LIMIT 50",uid);
+       ? await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at,GROUP_CONCAT(COALESCE(u.username,'Игрок'), ', ') AS player_names FROM brawl_matches m LEFT JOIN brawl_match_players p ON p.match_id=m.id LEFT JOIN users u ON u.uid=p.uid GROUP BY m.id ORDER BY m.id DESC LIMIT 50")
+       : await all(db,"SELECT m.id,m.mode,m.status,m.winner_uid,m.created_at,mine.team,GROUP_CONCAT(COALESCE(u.username,'Игрок'), ', ') AS player_names FROM brawl_match_players mine JOIN brawl_matches m ON m.id=mine.match_id LEFT JOIN brawl_match_players p ON p.match_id=m.id LEFT JOIN users u ON u.uid=p.uid WHERE mine.uid=? GROUP BY m.id ORDER BY m.id DESC LIMIT 50",uid);
       return response({ok:true,matches,history:matches});
     }
   }
