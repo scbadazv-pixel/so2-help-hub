@@ -2660,7 +2660,7 @@ function voiceGetPeer(uid){
   const attach=()=>{const tile=document.querySelector('[data-voice-member="'+CSS.escape(uid)+'"]');if(tile)voiceAttachVideo(uid,tile,stream)};
   e.track.addEventListener("unmute",attach);stream.addEventListener("addtrack",attach);attach();
  };
- pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"&&String(profile()?.uid||"").localeCompare(String(uid))<0){try{pc.restartIce();voiceOfferSent.delete(uid)}catch(e){console.warn("Voice ICE restart:",e)}}else if(pc.connectionState==="closed")voiceRemovePeer(uid)};
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"&&String(profile()?.uid||"").localeCompare(String(uid))<0){(async()=>{try{pc.restartIce();const offer=await pc.createOffer({iceRestart:true});await pc.setLocalDescription(offer);voiceOfferSent.add(uid);await voiceSignal(uid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice ICE restart:",e)}})()}else if(pc.connectionState==="closed")voiceRemovePeer(uid)};
  return pc;
 }
 async function voiceRemovePeer(uid){
