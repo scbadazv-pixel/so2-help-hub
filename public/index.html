@@ -1611,6 +1611,17 @@ async function handleAuthState(user){
   const referralCode=sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
   showPage("home");
+  // Открываем страницу рейтинговых матчей, если игрок перешёл по приглашению.
+  const matchInviteParams=new URLSearchParams(location.search);
+  const matchInviteMode=matchInviteParams.get("mode");
+  if(matchInviteMode==="1v1"||matchInviteMode==="2v2"){
+   const matchInviteGame=matchInviteParams.get("game")==="brawlstars"?"brawl-matches":"matches";
+   showPage(matchInviteGame);
+   if(matchInviteMode==="1v1"){
+    if(matchInviteGame==="brawl-matches")selectBrawlMatchMode("1v1");
+    else selectMatchMode("1v1");
+   }
+  }
   $("siteSplash").classList.add("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
   api("/api/heartbeat",{method:"POST"}).catch(()=>{});
