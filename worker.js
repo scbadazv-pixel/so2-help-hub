@@ -200,6 +200,11 @@ async function ensureTournamentGameColumn(db) {
   catch (e) { /* column already exists */ }
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN mode TEXT NOT NULL DEFAULT '1v1'"); } catch (e) {}
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN max_players INTEGER NOT NULL DEFAULT 0"); } catch (e) {}
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN rules TEXT"); } catch (e) {}
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN winner1 TEXT"); } catch (e) {}
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN winner2 TEXT"); } catch (e) {}
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN winner3 TEXT"); } catch (e) {}
+  try { await run(db, "ALTER TABLE tournaments ADD COLUMN winners_photo TEXT"); } catch (e) {}
 }
 
 async function ensureNotificationsTable(db) {
@@ -2290,6 +2295,7 @@ async function handle(request, env) {
       const data=await body(request);
       const title=String(data.title||"").trim().slice(0,100);
       const description=String(data.description||"").trim().slice(0,1000);
+      const rules=String(data.rules||"").trim().slice(0,5000);
       const game=String(data.game||"standoff2");
       const cover=String(data.cover_data||"");
       const mode=String(data.mode||"1v1"),maxPlayers=Number(data.max_players||0);
@@ -2298,8 +2304,20 @@ async function handle(request, env) {
       if(!["1v1","2v2"].includes(mode))return error("Выбери формат 1 на 1 или 2 на 2");
       if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>256||(mode==="2v2"&&maxPlayers%2!==0))return error("Укажи корректное количество игроков; для 2 на 2 нужно чётное число");
       if(cover && (!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(cover)||cover.length>850000))return error("Некорректное фото турнира или слишком большой файл");
-      const result=await run(db,"INSERT INTO tournaments (title,description,status,game,cover_data,mode,max_players) VALUES (?,?,?,?,?,?,?)",title,description,"open",game,cover,mode,maxPlayers);
+      const result=await run(db,"INSERT INTO tournaments (title,description,rules,status,game,cover_data,mode,max_players) VALUES (?,?,?,?,?,?,?,?)",title,description,rules,"open",game,cover,mode,maxPlayers);
       return response({ok:true,id:result.meta?.last_row_id||null,game,mode,max_players:maxPlayers});
+    }
+    if(path==="/api/admin/tournaments/winners"&&method==="POST"){
+      await ensureTournamentGameColumn(db);
+      const data=await body(request),id=Number(data.id);
+      if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      const tournament=await one(db,"SELECT id FROM tournaments WHERE id=?",id);
+      if(!tournament)return error("Турнир не найден",404);
+      const winner1=String(data.winner1||"").trim().slice(0,120),winner2=String(data.winner2||"").trim().slice(0,120),winner3=String(data.winner3||"").trim().slice(0,120),photo=String(data.photo_data||"");
+      if(!winner1&&!winner2&&!winner3&&!photo)return error("Укажи победителей или добавь фото");
+      if(photo&&(!photo.startsWith("data:image/")||!photo.includes(";base64,")||photo.length>850000))return error("Некорректное фото или слишком большой файл");
+      await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status=? WHERE id=?",winner1,winner2,winner3,photo,photo,"finished",id);
+      return response({ok:true,status:"finished"});
     }
     if(path==="/api/admin/tournaments/finish"&&method==="POST"){
       const data=await body(request),id=Number(data.id);
