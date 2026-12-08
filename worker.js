@@ -207,6 +207,16 @@ async function ensureTournamentGameColumn(db) {
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN winners_photo TEXT"); } catch (e) {}
 }
 
+async function ensureUserBlocks(db) {
+  await run(db, `CREATE TABLE IF NOT EXISTS user_blocks (
+    uid TEXT NOT NULL,
+    blocked_uid TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY(uid,blocked_uid)
+  )`);
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked_uid ON user_blocks(blocked_uid)");
+}
+
 async function ensureNotificationsTable(db) {
   await run(db, `CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1446,35 +1456,56 @@ async function handle(request, env) {
 
   // ПОИСК ИГРОКОВ ПО НИКНЕЙМУ
   if (path === "/api/users/search" && method === "GET") {
-    const q = String(url.searchParams.get("q") || "").trim().slice(0, 24);
-    if (q.length < 2) return response({ ok: true, users: [] });
-    // SQLite NOCASE не умеет корректно сравнивать кириллицу — фильтруем в JS.
-    const candidates = await all(db, "SELECT uid, username, photo_url, elo FROM users WHERE is_banned = 0 ORDER BY username LIMIT 2000");
-    const needle = q.toLocaleLowerCase("ru-RU");
-    const found = candidates.filter(p => String(p.username || "").toLocaleLowerCase("ru-RU").includes(needle)).slice(0, 20);
-    return response({ ok: true, users: found });
+    const q=String(url.searchParams.get("q")||"").trim().slice(0,24);
+    if(q.length<2)return response({ok:true,users:[]});
+    await ensureUserBlocks(db);
+    const candidates=await all(db,"SELECT uid,username,photo_url,elo FROM users WHERE is_banned=0 ORDER BY username LIMIT 2000");
+    const blocked=await all(db,"SELECT blocked_uid AS other_uid FROM user_blocks WHERE uid=? UNION SELECT uid AS other_uid FROM user_blocks WHERE blocked_uid=?",uid,uid);
+    const blockedIds=new Set(blocked.map(x=>String(x.other_uid)));
+    const needle=q.toLocaleLowerCase("ru-RU");
+    const found=candidates.filter(p=>!blockedIds.has(String(p.uid))&&String(p.username||"").toLocaleLowerCase("ru-RU").includes(needle)).slice(0,20);
+    return response({ok:true,users:found});
   }
 
   // ДРУЗЬЯ
 
   if (path === "/api/friends" && method === "GET") {
-    const friends = await all(db, `
-      SELECT f.uid, f.friend_uid, f.status, f.created_at,
-        u.username, u.photo_url, u.elo
-      FROM friends f
-      JOIN users u ON u.uid = f.friend_uid
-      WHERE f.uid = ?
-
+    await ensureUserBlocks(db);
+    const friends=await all(db,`
+      SELECT f.uid,f.friend_uid,f.status,f.created_at,u.username,u.photo_url,u.elo FROM friends f JOIN users u ON u.uid=f.friend_uid WHERE f.uid=?
       UNION ALL
+      SELECT f.uid,f.friend_uid,f.status,f.created_at,u.username,u.photo_url,u.elo FROM friends f JOIN users u ON u.uid=f.uid WHERE f.friend_uid=?
+    `,uid,uid);
+    const blockedUsers=await all(db,"SELECT b.blocked_uid AS uid,u.username,u.photo_url FROM user_blocks b JOIN users u ON u.uid=b.blocked_uid WHERE b.uid=? ORDER BY b.created_at DESC",uid);
+    return response({ok:true,friends,blockedUsers});
+  }
 
-      SELECT f.uid, f.friend_uid, f.status, f.created_at,
-        u.username, u.photo_url, u.elo
-      FROM friends f
-      JOIN users u ON u.uid = f.uid
-      WHERE f.friend_uid = ?
-    `, uid, uid);
+  if (path === "/api/friends/remove" && method === "POST") {
+    const data=await body(request),target=String(data.uid||"");
+    if(!target||target===uid)return error("Некорректный игрок");
+    const existing=await one(db,"SELECT uid FROM friends WHERE (uid=? AND friend_uid=?) OR (uid=? AND friend_uid=?) LIMIT 1",uid,target,target,uid);
+    if(!existing)return error("Связь с игроком не найдена",404);
+    await run(db,"DELETE FROM friends WHERE (uid=? AND friend_uid=?) OR (uid=? AND friend_uid=?)",uid,target,target,uid);
+    return response({ok:true,removed:true});
+  }
 
-    return response({ ok: true, friends });
+  if (path === "/api/users/block" && method === "POST") {
+    const data=await body(request),target=String(data.uid||"");
+    if(!target||target===uid)return error("Некорректный игрок");
+    const exists=await one(db,"SELECT uid FROM users WHERE uid=? AND is_banned=0",target);
+    if(!exists)return error("Игрок не найден",404);
+    await ensureUserBlocks(db);
+    await run(db,"INSERT OR IGNORE INTO user_blocks(uid,blocked_uid) VALUES(?,?)",uid,target);
+    await run(db,"DELETE FROM friends WHERE (uid=? AND friend_uid=?) OR (uid=? AND friend_uid=?)",uid,target,target,uid);
+    return response({ok:true,blocked:true});
+  }
+
+  if (path === "/api/users/unblock" && method === "POST") {
+    const data=await body(request),target=String(data.uid||"");
+    if(!target||target===uid)return error("Некорректный игрок");
+    await ensureUserBlocks(db);
+    await run(db,"DELETE FROM user_blocks WHERE uid=? AND blocked_uid=?",uid,target);
+    return response({ok:true,unblocked:true});
   }
 
   if (path === "/api/friends/respond" && method === "POST") {
@@ -1512,6 +1543,9 @@ async function handle(request, env) {
     );
 
     if (!target) return error("Игрок не найден");
+    await ensureUserBlocks(db);
+    const blockedPair=await one(db,"SELECT uid FROM user_blocks WHERE (uid=? AND blocked_uid=?) OR (uid=? AND blocked_uid=?) LIMIT 1",uid,friendUID,friendUID,uid);
+    if(blockedPair)return error("Нельзя отправить заявку: один из игроков заблокировал другого",403);
 
     const inserted = await run(
       db,
@@ -1575,6 +1609,9 @@ async function handle(request, env) {
     );
 
     if (!target) return error("Получатель не найден");
+    await ensureUserBlocks(db);
+    const blocked=await one(db,"SELECT uid FROM user_blocks WHERE (uid=? AND blocked_uid=?) OR (uid=? AND blocked_uid=?) LIMIT 1",uid,receiver,receiver,uid);
+    if(blocked)return error("Нельзя отправить сообщение: один из игроков заблокировал другого",403);
 
     await run(
       db,
