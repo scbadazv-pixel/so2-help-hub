@@ -2529,7 +2529,7 @@ async function loadAdmin(){
   const value=(i,fallback)=>results[i].status==="fulfilled"?results[i].value:fallback;
   const o=value(0,{}),u=value(1,{users:[]}),s=value(2,{submissions:[]}),n=value(3,{news:[]}),t=value(4,{tasks:[]}),bp=value(5,{isOpen:true,opensAt:""});
   if($("adminBattlepassStatus"))$("adminBattlepassStatus").value=bp.isOpen?"open":"closed";
-  if($("adminBattlepassOpensAt"))$("adminBattlepassOpensAt").value=bp.opensAt?new Date(bp.opensAt).toISOString().slice(0,16):"";
+  if($("adminBattlepassOpensAt")){const bpDate=bp.opensAt?new Date(bp.opensAt):null;if(bpDate&&!Number.isNaN(bpDate.getTime())){bpDate.setMinutes(bpDate.getMinutes()-bpDate.getTimezoneOffset());$("adminBattlepassOpensAt").value=bpDate.toISOString().slice(0,16)}else $("adminBattlepassOpensAt").value="";}
   if($("adminBattlepassSettingsStatus"))$("adminBattlepassSettingsStatus").textContent=bp.isOpen?"Пропуск сейчас открыт":"Пропуск сейчас закрыт";
   if(results[3].status==="rejected") $("adminNewsList").innerHTML="Не удалось загрузить новости: "+esc(results[3].reason?.message||"ошибка");
   const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC-коинов",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке",clans:"Всего кланов",withdrawnTotal:"Выведено денег, ₽"};
