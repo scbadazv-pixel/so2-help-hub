@@ -723,10 +723,27 @@ async function handle(request, env) {
     if(method==="card"&&!/^[\d\s-]{16,25}$/.test(details))return error("Укажи номер банковской карты РФ");
     const month=await one(db,"SELECT COALESCE(SUM(amount),0) AS used FROM wallet_withdrawals WHERE uid=? AND created_at>=datetime('now','start of month') AND status IN ('pending','approved','completed','paid','success')",uid);
     if(Number(month?.used||0)+amount>10000)return error("Месячный лимит — 10 000 GC-коинов. Остаток: "+Math.max(0,10000-Number(month?.used||0)));
-    const debit=await run(db,"UPDATE users SET coins=coins-? WHERE uid=? AND coins>=?",amount,uid,amount);
-    if(!debit.meta?.changes)return error("Недостаточно GC-коинов на балансе");
-    await run(db,"INSERT INTO wallet_withdrawals(uid,amount,method,details,status) VALUES(?,?,?,?, 'pending')",uid,amount,method,details);
-    await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,?,'debit',?)",uid,-amount,"Заявка на вывод "+(amount/20)+" ₽");
+    // Списание, создание заявки и запись истории выполняются одной D1-транзакцией.
+    // changes() не позволяет создать заявку, если условное списание не прошло.
+    const withdrawalBatch=await db.batch([
+      db.prepare(`UPDATE users SET coins=coins-?
+        WHERE uid=? AND coins>=?
+        AND (SELECT COALESCE(SUM(amount),0) FROM wallet_withdrawals
+          WHERE uid=? AND created_at>=datetime('now','start of month')
+          AND status IN ('pending','approved','completed','paid','success')) + ? <= 10000`)
+        .bind(amount,uid,amount,uid,amount),
+      db.prepare(`INSERT INTO wallet_withdrawals(uid,amount,method,details,status)
+        SELECT ?,?,?,?,'pending' WHERE changes()>0`).bind(uid,amount,method,details),
+      db.prepare(`INSERT INTO transactions(uid,amount,type,description)
+        SELECT ?,?,'debit',? WHERE changes()>0`)
+        .bind(uid,-amount,"Заявка на вывод "+(amount/20)+" ₽")
+    ]);
+    if(!withdrawalBatch?.[0]?.meta?.changes){
+      const current=await one(db,"SELECT coins FROM users WHERE uid=?",uid);
+      const currentMonth=await one(db,"SELECT COALESCE(SUM(amount),0) AS used FROM wallet_withdrawals WHERE uid=? AND created_at>=datetime('now','start of month') AND status IN ('pending','approved','completed','paid','success')",uid);
+      if(Number(currentMonth?.used||0)+amount>10000)return error("Месячный лимит — 10 000 GC-коинов. Остаток: "+Math.max(0,10000-Number(currentMonth?.used||0)));
+      return error("Недостаточно GC-коинов на балансе");
+    }
     return response({ok:true,amount,rubles:amount/20});
   }
 
@@ -2299,6 +2316,28 @@ async function handle(request, env) {
     const admin = await requireAdmin(request, env);
 
     if (admin.response) return admin.response;
+
+    if(path==="/api/admin/database/audit"&&method==="GET"){
+      const requiredTables=[
+        "users","matches","match_players","match_queue","brawl_player_stats","brawl_matches","brawl_match_players","brawl_match_queue",
+        "clans","clan_members","brawl_clans","brawl_clan_members","friends","messages","custom_chats","custom_chat_members",
+        "custom_chat_messages","group_chat_messages_v2","feed","feed_comments","feed_reactions","clan_posts","news",
+        "tournaments","tournament_players","tournament_bracket_matches","tournament_results","battlepass_tasks",
+        "battlepass_submissions","battlepass_level_claims","transactions","wallet_withdrawals","notifications",
+        "voice_rooms","voice_members","voice_signals","ranked_ratings","ranked_reports"
+      ];
+      const existingRows=await all(db,"SELECT name FROM sqlite_master WHERE type='table'");
+      const existing=new Set(existingRows.map(row=>String(row.name)));
+      const tables=[];
+      for(const name of requiredTables){
+        if(!existing.has(name)){tables.push({name,exists:false,readable:false,rows:null});continue;}
+        try{
+          const count=await one(db,"SELECT COUNT(*) AS count FROM "+name);
+          tables.push({name,exists:true,readable:true,rows:Number(count?.count||0)});
+        }catch(e){tables.push({name,exists:true,readable:false,rows:null});}
+      }
+      return response({ok:true,checked_at:new Date().toISOString(),tables,missing:tables.filter(x=>!x.exists).map(x=>x.name),unreadable:tables.filter(x=>!x.readable).map(x=>x.name)});
+    }
 
 
     if(path==="/api/admin/matches"&&method==="GET"){
