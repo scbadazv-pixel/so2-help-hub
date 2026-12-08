@@ -1219,7 +1219,6 @@ img{max-width:100%;height:auto}
  </nav>
 </div>
 
-     <div class="voice-mini hidden" id="voiceMini"><span>🎙 <b id="voiceMiniName">Войс</b></span><button type="button" id="voiceMiniMute">Микрофон</button><button type="button" id="voiceMiniLeave">Выйти</button></div>
 <div id="toast" class="hidden"></div>
 
 <script>
@@ -2681,7 +2680,7 @@ async function voiceJoin(id){
   const d=await post("/api/voice/join",{room_id:id});voiceRoomId=id;voiceRoomName=d.room.name;voiceMuted=false;
   $("voiceActiveRoom").classList.remove("hidden");document.querySelector(".voice-main-card")?.classList.add("hidden");$("voiceActiveRoomName").textContent=voiceRoomName;$("voiceActiveRoomCode").textContent=id;
   $("voiceRoomHint").textContent="Ты подключён. Не закрывай вкладку, пока общаешься.";
-  $("voiceMuteBtn").classList.add("active");$("voiceMuteBtn").querySelector("small").textContent="Микрофон";$("voiceCameraModeLabel").textContent="Камера выключена";$("voiceMini").classList.remove("hidden");$("voiceMiniName").textContent=voiceRoomName;
+  $("voiceMuteBtn").classList.add("active");$("voiceMuteBtn").querySelector("small").textContent="Микрофон";$("voiceCameraModeLabel").textContent="Камера выключена";
   voiceStatus("В комнате");voiceRenderMembers([{uid:profile()?.uid,username:profile()?.username,photo_url:profile()?.photo_url},...(d.peers||[])]);
   clearInterval(voicePollTimer);voicePollTimer=setInterval(voicePoll,900);await voicePoll();await voiceLoadRooms();
  }catch(e){
@@ -2694,17 +2693,16 @@ async function voiceLeave(){
  voiceRoomId="";clearInterval(voicePollTimer);voicePollTimer=null;
  for(const uid of [...voicePeers.keys()])await voiceRemovePeer(uid);voiceOfferSent.clear();
  voiceLocalStream?.getTracks().forEach(t=>t.stop());voiceLocalStream=null;voiceCameraStream?.getTracks().forEach(t=>t.stop());voiceCameraStream=null;voiceCameraOn=false;voiceCameraFacing="user";voiceMuted=false;
- $("voiceActiveRoom").classList.add("hidden");document.querySelector(".voice-main-card")?.classList.remove("hidden");$("voiceMini").classList.add("hidden");voiceStatus("Не подключён");
+ $("voiceActiveRoom").classList.add("hidden");document.querySelector(".voice-main-card")?.classList.remove("hidden");voiceStatus("Не подключён");
  try{await post("/api/voice/leave",{room_id:id})}catch(e){console.warn(e)}
  await voiceLoadRooms();
 }
 if($("voiceLeaveBtn"))$("voiceLeaveBtn").onclick=voiceLeave;
 if($("voiceBackBtn"))$("voiceBackBtn").onclick=voiceLeave;
 if($("voiceCreateToggle"))$("voiceCreateToggle").onclick=()=> $("voiceCreatePanel").classList.toggle("hidden");
-if($("voiceMiniLeave"))$("voiceMiniLeave").onclick=voiceLeave;
 function voiceToggleMute(){
  if(!voiceLocalStream)return;voiceMuted=!voiceMuted;voiceLocalStream.getAudioTracks().forEach(t=>t.enabled=!voiceMuted);
- $("voiceMuteBtn").classList.toggle("active",!voiceMuted);$("voiceMuteBtn").querySelector("small").textContent=voiceMuted?"Выкл. микрофон":"Микрофон";$("voiceMuteBtn").querySelector("span").textContent=voiceMuted?"♩̸":"♩";$("voiceMiniMute").textContent=voiceMuted?"Включить":"Микрофон";
+ $("voiceMuteBtn").classList.toggle("active",!voiceMuted);$("voiceMuteBtn").querySelector("small").textContent=voiceMuted?"Выкл. микрофон":"Микрофон";$("voiceMuteBtn").querySelector("span").textContent=voiceMuted?"♩̸":"♩";
 }
 async function voiceRenegotiate(){for(const [peerUid,pc] of voicePeers){if(pc.signalingState!=="stable")continue;try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);await voiceSignal(peerUid,{type:"offer",description:pc.localDescription.toJSON()})}catch(e){console.warn("Voice renegotiate:",e)}}}
 async function voiceToggleCamera(){
@@ -2741,7 +2739,6 @@ if($("voiceMuteBtn"))$("voiceMuteBtn").onclick=voiceToggleMute;
 if($("voiceCameraBtn"))$("voiceCameraBtn").onclick=voiceToggleCamera;
 if($("voiceCameraFlipBtn"))$("voiceCameraFlipBtn").onclick=voiceFlipCamera;
 if($("voiceSoundBtn"))$("voiceSoundBtn").onclick=voiceToggleSound;
-if($("voiceMiniMute"))$("voiceMiniMute").onclick=voiceToggleMute;
 if($("voiceCopyCodeBtn"))$("voiceCopyCodeBtn").onclick=()=>{if(voiceRoomId){navigator.clipboard?.writeText(voiceRoomId).then(()=>toast("Код комнаты скопирован")).catch(()=>toast("Код комнаты: "+voiceRoomId))}};
 document.querySelectorAll("[data-chat-tab]").forEach(b=>{if(b.dataset.chatTab==="voice"){const old=b.onclick;b.onclick=()=>{old?.();voiceLoadRooms();voiceLoadDevices();clearInterval(voiceRoomRefreshTimer);voiceRoomRefreshTimer=setInterval(()=>{if(!voiceRoomId)voiceLoadRooms()},8000)}}});
 window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceLocalStream?.getTracks().forEach(t=>t.stop())});
