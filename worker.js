@@ -810,7 +810,7 @@ async function handle(request, env) {
     if(path==="/api/ranked/leaderboard"&&method==="GET"){
       const game=String(url.searchParams.get("game")||"standoff2"),mode=String(url.searchParams.get("mode")||"1v1");
       if(!["standoff2","brawlstars"].includes(game)||!["1v1","2v2"].includes(mode))return error("Некорректный рейтинг");
-      const leaderboard=await all(db,"SELECT u.uid,u.username,u.photo_url,COALESCE(r.elo,500) AS elo,COALESCE(r.wins,0) AS wins,COALESCE(r.losses,0) AS losses,COALESCE(r.games_played,0) AS games_played FROM users u LEFT JOIN ranked_ratings r ON r.uid=u.uid AND r.game=? AND r.mode=? WHERE u.is_banned=0 ORDER BY elo DESC,wins DESC,u.username ASC LIMIT 100",game,mode);
+      const leaderboard=await all(db,"SELECT u.uid,u.username,u.photo_url,r.elo,r.wins,r.losses,r.games_played FROM ranked_ratings r JOIN users u ON u.uid=r.uid WHERE r.game=? AND r.mode=? AND u.is_banned=0 ORDER BY r.elo DESC,r.wins DESC,u.username ASC LIMIT 100",game,mode);
       return response({ok:true,leaderboard});
     }
   }
