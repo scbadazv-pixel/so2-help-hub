@@ -2191,7 +2191,7 @@ document.querySelectorAll("[data-search-action]").forEach(b=>b.onclick=()=>{
 let activeTournamentGame="standoff2";
 function tournamentPublicExtras(t){
  let out="";
- if(t.rules)out+='<details class="tournament-rules"><summary>Правила турнира</summary><p>'+esc(t.rules).replace(/\\n/g,"<br>")+"</p></details>";
+ if(t.rules)out+='<details class="tournament-rules"><summary>Правила турнира</summary><p>'+esc(t.rules).split(String.fromCharCode(10)).join("<br>")+"</p></details>";
  if(t.winner1||t.winner2||t.winner3||t.winners_photo){out+='<div class="item"><h3>🏆 Итоги турнира</h3>';
  if(t.winner1)out+='<p>🥇 1-е место: <b>'+esc(t.winner1)+"</b></p>";
  if(t.winner2)out+='<p>🥈 2-е место: <b>'+esc(t.winner2)+"</b></p>";
