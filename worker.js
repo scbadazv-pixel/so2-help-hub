@@ -479,6 +479,25 @@ async function handle(request, env) {
     // Keep empty private rooms so their creator can join immediately.
   }
 
+  if (path === "/api/voice/config" && method === "GET") {
+    const iceServers = [
+      { urls: "stun:stun.cloudflare.com:3478" },
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" }
+    ];
+    const turnUrl = String(env.VOICE_TURN_URL || "").trim();
+    const turnSecret = String(env.VOICE_TURN_SECRET || "");
+    if (turnUrl && turnSecret) {
+      const expires = Math.floor(Date.now() / 1000) + 3600;
+      const username = expires + ":" + uid;
+      const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(turnSecret), {name:"HMAC",hash:"SHA-1"}, false, ["sign"]);
+      const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(username));
+      const credential = btoa(String.fromCharCode(...new Uint8Array(signature)));
+      iceServers.push({urls:turnUrl.split(",").map(x=>x.trim()).filter(Boolean),username,credential});
+    }
+    return response({ok:true,iceServers,turnConfigured:iceServers.length>3});
+  }
+
   if (path.startsWith("/api/voice/")) {
     await ensureVoiceTables();
     if (path === "/api/voice/rooms" && method === "GET") {
