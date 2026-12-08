@@ -2608,7 +2608,7 @@ if($("createTaskBtn"))$("createTaskBtn").onclick=async()=>{
 let voiceRoomId="",voiceRoomName="",voiceLocalStream=null,voiceCameraStream=null,voiceMuted=false,voiceCameraOn=false,voiceCameraFacing="user",voiceSoundOn=true,voicePollTimer=null,voiceRoomRefreshTimer=null,voicePollBusy=false;
 const voicePeers=new Map(),voicePendingIce=new Map(),voiceAudioElements=new Map(),voiceRemoteStreams=new Map();
 const voiceOfferSent=new Set();
-const voiceRtcConfig={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+const voiceRtcConfig={iceServers:[{urls:"stun:stun.cloudflare.com:3478"},{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}],iceCandidatePoolSize:10};
 function voiceStatus(message){const el=$("voiceConnectionStatus");if(el)el.textContent=message}
 async function voiceLoadDevices(){
  const select=$("voiceMicSelect");if(!select)return;
