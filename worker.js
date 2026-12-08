@@ -7,14 +7,10 @@ const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
 };
 const ALLOWED_ORIGINS = new Set([
-  "https://so2-help-hub.scbadazv.workers.dev",
-  "https://ghostplay-723db.web.app",
-  "https://ghostplay-723db.firebaseapp.com",
-  "http://localhost:8787",
-  "http://127.0.0.1:8787"
+  "https://so2-help-hub.scbadazv.workers.dev"
 ]);
 function corsHeaders(request) {
-  const origin = request?.headers?.get("Origin") || "";
+  const origin = request?.headers?.get("Origin") || "https://so2-help-hub.scbadazv.workers.dev";
   return {
     ...SECURITY_HEADERS,
     "Vary": "Origin",
