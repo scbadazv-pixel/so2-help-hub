@@ -1347,14 +1347,15 @@ function toast(msg){
 }
 function setText(id,value){if($(id))$(id).textContent=value??""}
 
-const apiReadCache=new Map(),apiReadPending=new Map();
+const apiReadCache=new Map(),apiReadPending=new Map();let apiReadCacheVersion=0;
 function cloneApiResult(value){return value&&typeof value==="object"?JSON.parse(JSON.stringify(value)):value}
 async function api(path,options={}){
  const method=String(options.method||"GET").toUpperCase();
  const isRead=method==="GET";
- if(!isRead)apiReadCache.clear();
+ if(!isRead){apiReadCacheVersion++;apiReadCache.clear();apiReadPending.clear();}
+ const cacheVersion=apiReadCacheVersion;
  const cacheKey=(currentUser?.uid||"guest")+"|"+path;
- const cacheable=isRead&&!/(heartbeat|notifications|messages|chat|voice|matches|match|status|stats|online|community\\/details)/i.test(path);
+ const cacheable=isRead&&!/(heartbeat|notifications|messages|chat|voice|matches|match|status|stats|online|community\/details)/i.test(path);
  if(cacheable){
   const cached=apiReadCache.get(cacheKey);
   if(cached&&cached.expires>Date.now())return cloneApiResult(cached.data);
@@ -1369,7 +1370,7 @@ async function api(path,options={}){
   const raw=await r.text();let data={};
   try{data=raw?JSON.parse(raw):{}}catch{data={error:raw}}
   if(!r.ok)throw new Error([data.error||"Ошибка сервера: "+r.status,data.details?String(data.details):""].filter(Boolean).join(" — "));
-  if(cacheable)apiReadCache.set(cacheKey,{data:cloneApiResult(data),expires:Date.now()+2200});
+  if(cacheable&&cacheVersion===apiReadCacheVersion)apiReadCache.set(cacheKey,{data:cloneApiResult(data),expires:Date.now()+2200});
   return data;
  })();
  if(isRead)apiReadPending.set(cacheKey,requestPromise);
@@ -1518,7 +1519,7 @@ async function handleAuthState(user){
  if(user&&handledAuthUid===user.uid)return;
  if(user)handledAuthUid=user.uid;else handledAuthUid=null;
  window.__ghostplayStage="состояние входа получено";
- if((currentUser?.uid||"")!==(user?.uid||"")){apiReadCache.clear();apiReadPending.clear();}
+ if((currentUser?.uid||"")!==(user?.uid||"")){apiReadCacheVersion++;apiReadCache.clear();apiReadPending.clear();}
  currentUser=user;
  if(!user){
   if(window.ghostplayNotificationTimer){clearInterval(window.ghostplayNotificationTimer);window.ghostplayNotificationTimer=null;}
