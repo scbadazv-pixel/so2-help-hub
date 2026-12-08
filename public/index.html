@@ -2575,8 +2575,9 @@ async function runDatabaseAudit(){
   const result=await api("/api/admin/database/audit");
   const tables=result.tables||[];
   const ok=tables.filter(t=>t.exists&&t.readable).length;
-  const missing=result.missing||[],unreadable=result.unreadable||[];
+  const missing=result.missing||[],unreadable=result.unreadable||[],writeTest=result.writeTest||{ok:false,error:"Тест записи не запускался"};
   box.innerHTML='<p><b>Проверено таблиц: '+tables.length+'</b> · Доступны для чтения: '+ok+'</p>'+
+   '<p><b>Проверка записи D1:</b> '+(writeTest.ok?'запись, чтение и удаление работают':'ошибка — '+esc(writeTest.error||"неизвестная ошибка"))+'</p>'+
    (missing.length?'<p class="muted">Отсутствуют: '+missing.map(esc).join(", ")+'</p>':'<p>Все проверяемые таблицы найдены.</p>')+
    (unreadable.length?'<p class="muted">Не удалось прочитать: '+unreadable.map(esc).join(", ")+'</p>':'')+
    '<div class="admin-db-audit-list">'+tables.map(t=>'<div class="item row space"><b>'+esc(t.name)+'</b><span class="pill">'+(!t.exists?'Нет таблицы':!t.readable?'Ошибка чтения':Number(t.rows)===0?'Пусто':'Записей: '+Number(t.rows))+'</span></div>').join("")+'</div>';
