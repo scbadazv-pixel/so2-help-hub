@@ -2485,13 +2485,17 @@ async function handle(request, env) {
         }catch(e){tables.push({name,exists:true,readable:false,rows:null});}
       }
       const probeId=crypto.randomUUID();
-      let writeTest={ok:false,insert:false,read:false,delete:false,error:null};
+      let writeTest={ok:false,insert:false,read:false,update:false,delete:false,error:null};
       try{
         await run(db,"INSERT INTO ghostplay_db_probe(id) VALUES(?)",probeId);
         writeTest.insert=true;
         const probe=await one(db,"SELECT id FROM ghostplay_db_probe WHERE id=?",probeId);
         writeTest.read=!!probe&&probe.id===probeId;
         if(!writeTest.read)throw new Error("Тестовая запись не прочитана");
+        await run(db,"UPDATE ghostplay_db_probe SET created_at='probe-updated' WHERE id=?",probeId);
+        const updated=await one(db,"SELECT created_at FROM ghostplay_db_probe WHERE id=?",probeId);
+        writeTest.update=updated?.created_at==="probe-updated";
+        if(!writeTest.update)throw new Error("Тестовое обновление не подтверждено");
         await run(db,"DELETE FROM ghostplay_db_probe WHERE id=?",probeId);
         writeTest.delete=true;
         writeTest.ok=true;
