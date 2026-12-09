@@ -1213,6 +1213,34 @@ img{max-width:100%;height:auto}
       <button class="btn" id="mediaSubmitContent">Отправить ссылку на контент</button>
       <div id="mediaSubmissions" class="empty">Публикаций пока нет</div>
      </div>
+     <div class="card">
+      <h2>Запрос администрации</h2>
+      <p class="muted">Предложи идею или запроси поддержку для своего сообщества.</p>
+      <label for="mediaAdminRequestType">О чём запрос</label>
+      <select id="mediaAdminRequestType">
+       <option value="Провести турнир">Провести турнир</option>
+       <option value="Сотрудничество, коллаборация">Сотрудничество, коллаборация</option>
+       <option value="Больше промокодов Premium Battle Pass">Больше промокодов Premium Battle Pass</option>
+       <option value="Промокод GC-коинов для подписчиков">Промокод GC-коинов для подписчиков</option>
+       <option value="Другое">Другое</option>
+      </select>
+      <label for="mediaAdminRequestDetails">Подробности</label>
+      <textarea id="mediaAdminRequestDetails" maxlength="2000" rows="5" placeholder="Подробно: идея, сроки, сколько промокодов, ваша аудитория"></textarea>
+      <button class="btn" id="mediaAdminRequestSend">Отправить запрос</button>
+      <div id="mediaAdminRequestStatus" class="muted small" aria-live="polite"></div>
+     </div>
+     <div class="card">
+      <h2>Честные правила</h2>
+      <ul class="media-fair-rules">
+       <li>В публикации должна быть реклама GhostPlay: упоминание проекта и персональная ссылка. Без ссылки публикация не засчитывается.</li>
+       <li>Размещайте только собственный контент. Одну и ту же ссылку нельзя отправлять повторно.</li>
+       <li>Не обещайте зрителям гарантированный заработок. GC-коины — внутренняя игровая награда GhostPlay.</li>
+       <li>Запрещены накрутки, фальшивые просмотры и приглашения с собственных дополнительных аккаунтов.</li>
+       <li>Награда за публикацию — от 0 до 500 GC-коинов по результатам проверки качества и охвата. Начисление не гарантируется.</li>
+       <li>Бонус за приглашение начисляется только после регистрации нового игрока и успешного ввода персонального кода приглашения по правилам GhostPlay.</li>
+      </ul>
+      <p class="muted small">Сотрудничество с GhostPlay не является трудовым договором и не гарантирует доход. Администрация проверяет каждую публикацию отдельно.</p>
+     </div>
     </div>
    </section>
 
@@ -2463,6 +2491,13 @@ if($("mediaApplyBtn"))$("mediaApplyBtn").onclick=async()=>{
 if($("battlepassRedeemBtn"))$("battlepassRedeemBtn").onclick=async()=>{try{await post("/api/media/redeem",{code:$("battlepassPremiumCode").value.trim()});$("battlepassPremiumCode").value="";toast("Премиум-пропуск активирован!");await loadBattlepass()}catch(e){toast(e.message)}};
 if($("copyMediaReferral"))$("copyMediaReferral").onclick=async()=>{try{await navigator.clipboard.writeText($("mediaReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать")}};
 if($("mediaSubmitContent"))$("mediaSubmitContent").onclick=async()=>{try{await post("/api/media/submissions",{content_url:$("mediaContentUrl").value.trim()});$("mediaContentUrl").value="";toast("Ссылка отправлена на проверку");await loadMedia()}catch(e){toast(e.message)}};
+if($("mediaAdminRequestSend"))$("mediaAdminRequestSend").onclick=async()=>{
+ const button=$("mediaAdminRequestSend"),details=$("mediaAdminRequestDetails").value.trim();
+ if(details.length<10){toast("Опиши запрос подробнее (минимум 10 символов)");return}
+ button.disabled=true;
+ try{await post("/api/media/requests",{topic:$("mediaAdminRequestType").value,details});$("mediaAdminRequestDetails").value="";$("mediaAdminRequestStatus").textContent="Запрос отправлен администрации.";toast("Запрос отправлен")}catch(e){toast(e.message)}finally{button.disabled=false}
+};
+
 
 document.addEventListener("click",e=>{const results=$("homePlayerResults");if(results&&!e.target.closest(".top-search-wrap"))results.classList.add("hidden");});
 if(homePlayerSearchInput)homePlayerSearchInput.addEventListener("focus",()=>{const results=$("homePlayerResults");if(results&&homePlayerSearchInput.value.trim().length>=2)results.classList.remove("hidden");});
@@ -3287,6 +3322,12 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
 .media-share-copy{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .media-share-copy textarea{display:block;box-sizing:border-box;max-width:100%;min-height:120px;margin:9px 0 10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);font:inherit;line-height:1.45;overflow-wrap:anywhere}
 .media-share-copy .btn{max-width:100%;white-space:normal;line-height:1.25}
+</style>
+
+<style id="gp-media-rules-style">
+.media-fair-rules{padding-left:22px;line-height:1.55;color:var(--muted)}
+.media-fair-rules li{margin:0 0 12px}
+#mediaAdminRequestDetails{width:100%;box-sizing:border-box;min-height:120px;resize:vertical}
 </style>
 
 </body>
