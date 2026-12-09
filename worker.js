@@ -1986,6 +1986,8 @@ async function handle(request, env) {
     const id=Number(url.searchParams.get("id"));
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player2_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
+    try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_partner_uid TEXT")}catch(e){}
+    try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_partner_uid TEXT")}catch(e){}
     const matches=await all(db,"SELECT m.*,u1.username AS player1_name,u1p.username AS player1_partner_name,u2.username AS player2_name,u2p.username AS player2_partner_name,uw.username AS winner_name FROM tournament_bracket_matches m LEFT JOIN users u1 ON u1.uid=m.player1_uid LEFT JOIN users u1p ON u1p.uid=m.player1_partner_uid LEFT JOIN users u2 ON u2.uid=m.player2_uid LEFT JOIN users u2p ON u2p.uid=m.player2_partner_uid LEFT JOIN users uw ON uw.uid=m.winner_uid WHERE m.tournament_id=? ORDER BY m.round_no,m.match_no",id);
     return response({ok:true,matches:matches.map(m=>({...m,round_label:"Раунд "+m.round_no}))});
   }
@@ -2473,6 +2475,41 @@ async function handle(request, env) {
       await run(db,"UPDATE ranked_reports SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='processing'",decision,String(data.reason||"").slice(0,500),uid,id);
       return response({ok:true,status:decision});
     }
+
+    if(path==="/api/admin/tournaments/match-result"&&method==="POST"){
+      await ensureTournamentGameColumn(db);
+      const data=await body(request),tournamentId=Number(data.tournament_id),matchId=Number(data.match_id),winnerUid=String(data.winner_uid||"");
+      if(!Number.isInteger(tournamentId)||tournamentId<1||!Number.isInteger(matchId)||matchId<1||!winnerUid)return error("Некорректные данные матча");
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player2_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
+      try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_partner_uid TEXT")}catch(e){}
+      try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_partner_uid TEXT")}catch(e){}
+      const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",tournamentId);
+      if(!tournament)return error("Турнир не найден",404);
+      if(tournament.status!=="bracket")return error("Турнирная сетка не активна");
+      const match=await one(db,"SELECT * FROM tournament_bracket_matches WHERE id=? AND tournament_id=?",matchId,tournamentId);
+      if(!match)return error("Матч не найден",404);
+      if(match.status==="completed")return String(match.winner_uid||"")===winnerUid?response({ok:true,already:true}):error("Результат матча уже сохранён");
+      if(!match.player1_uid||!match.player2_uid)return error("Матч ещё не готов: ожидаются оба участника");
+      const side=String(match.player1_uid)===winnerUid?"player1":String(match.player2_uid)===winnerUid?"player2":"";
+      if(!side)return error("Выбранный победитель не участвует в этом матче");
+      const partnerUid=match[side+"_partner_uid"]||null;
+      await run(db,"UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=?",winnerUid,matchId,tournamentId);
+      const nextRound=Number(match.round_no)+1,nextMatchNo=Math.ceil(Number(match.match_no)/2);
+      const next=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=?",tournamentId,nextRound,nextMatchNo);
+      if(next){
+        const slot=Number(match.match_no)%2===1?"player1":"player2";
+        const existing=next[slot+"_uid"];
+        if(existing&&String(existing)!==winnerUid)return error("Следующий матч уже содержит другого участника");
+        await run(db,"UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE id=?",winnerUid,partnerUid,next.id);
+        return response({ok:true,advanced:true,next_match:Number(next.match_no),next_round:Number(next.round_no)});
+      }
+      const winner=await one(db,"SELECT username FROM users WHERE uid=?",winnerUid);
+      const partner=partnerUid?await one(db,"SELECT username FROM users WHERE uid=?",partnerUid):null;
+      const champion=[winner?.username||"Победитель",partner?.username].filter(Boolean).join(" + ");
+      await run(db,"UPDATE tournaments SET status='finished',winner1=? WHERE id=?",champion,tournamentId);
+      return response({ok:true,advanced:false,finished:true,champion});
+    }
+
     if(path==="/api/admin/tournaments/delete"&&method==="POST"){
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
