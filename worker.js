@@ -86,7 +86,7 @@ async function notifyUser(db, env, uid, title, message) {
 async function notifyAllTelegram(db, env, title, message) {
   if (!env?.TELEGRAM_BOT_TOKEN) return;
   const links = await all(db, "SELECT DISTINCT chat_id FROM telegram_user_links WHERE chat_id IS NOT NULL AND chat_id != ''");
-  const text = "🔔 GhostPlay\n" + title + (message ? "\n\n" + message : "");
+  const text = title + (message ? "\n\n" + message : "");
   for (const link of links) {
     if (link?.chat_id) await sendTelegramMessage(env, link.chat_id, text);
   }
