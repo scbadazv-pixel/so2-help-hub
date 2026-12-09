@@ -2905,8 +2905,10 @@ async function handle(request, env) {
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
       const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
       if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      const submission=await one(db,"SELECT r.uid,t.title FROM tournament_results r LEFT JOIN tournaments t ON t.id=r.tournament_id WHERE r.id=?",id);
       const changed=await run(db,"UPDATE tournament_results SET status=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,admin_reason=? WHERE id=? AND status='pending'",decision,uid,String(data.reason||"").slice(0,500),id);
       if(!changed.meta?.changes)return error("Результат уже рассмотрен или не найден");
+      if(submission?.uid) await notifyUser(db,env,submission.uid,decision==="approved"?"Результат турнира принят":"Результат турнира отклонён","Твой результат для турнира «"+(submission.title||"Турнир")+"» "+(decision==="approved"?"принят.":"отклонён.")+(String(data.reason||"").trim()?" Причина: "+String(data.reason).slice(0,300):""));
       return response({ok:true,status:decision});
     }
     if(path==="/api/admin/wallet/withdrawals"&&method==="GET"){
