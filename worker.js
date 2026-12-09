@@ -957,6 +957,31 @@ async function handle(request, env) {
       }
       return response({ok:true,id:reportId,status:"pending"});
     }
+    if(path==="/api/ranked/no-show"&&method==="POST"){
+      const data=await body(request),game=String(data.game||""),matchId=Number(data.match_id),reason=String(data.reason||"").trim().slice(0,400),proof=String(data.proof_data||"");
+      if(!["standoff2","brawlstars"].includes(game)||!Number.isInteger(matchId)||matchId<1)return error("Некорректная игра или матч");
+      if(reason.length<5)return error("Укажи причину жалобы на неявку");
+      if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1800000)return error("Прикрепи скриншот чата или неявки (JPG, PNG или WebP до 1,3 МБ)");
+      const match=game==="standoff2"
+        ? await one(db,"SELECT id,mode,status,created_at FROM matches WHERE id=?",matchId)
+        : await one(db,"SELECT id,mode,status,created_at FROM brawl_matches WHERE id=?",matchId);
+      if(!match||!["waiting","void"].includes(match.status))return error("Жалобу на неявку можно отправить только по матчу, который не состоялся");
+      const createdAt=Date.parse(String(match.created_at||"").replace(" ","T")+"Z");
+      if(!Number.isFinite(createdAt)||Date.now()-createdAt<600000)return error("Сначала подожди 10 минут после создания матча");
+      const players=game==="standoff2"
+        ? await all(db,"SELECT uid,team FROM match_players WHERE match_id=? ORDER BY team,uid",matchId)
+        : await all(db,"SELECT uid,team FROM brawl_match_players WHERE match_id=? ORDER BY team,uid",matchId);
+      if(players.length!==(match.mode==="1v1"?2:4))return error("В матче не хватает участников для проверки");
+      const teams=[...new Set(players.map(p=>Number(p.team)))].map(team=>players.filter(p=>Number(p.team)===team).map(p=>String(p.uid)).sort());
+      if(teams.length!==2)return error("Не удалось определить команды матча");
+      const myTeam=teams.find(team=>team.includes(uid));
+      if(!myTeam)return error("Отправить жалобу может только участник матча",403);
+      const otherTeam=teams.find(team=>team!==myTeam);
+      const existing=await one(db,"SELECT id FROM ranked_reports WHERE match_id=? AND status IN ('pending','disputed','processing','approved') LIMIT 1",matchId);
+      if(existing)return error("По этому матчу уже есть результат или жалоба");
+      const report=await run(db,"INSERT INTO ranked_reports(game,mode,reporter_uid,team1_json,team2_json,score1,score2,winner_team,proof_data,status,admin_reason,match_id,disputed_by,disputed_at) VALUES(?,?,?,?,?,1,0,1,?,'disputed',?,?,?,CURRENT_TIMESTAMP)",game,match.mode,uid,JSON.stringify(myTeam),JSON.stringify(otherTeam),proof,"Жалоба на неявку: "+reason,matchId,uid);
+      return response({ok:true,id:report.meta?.last_row_id,status:"disputed",message:"Жалоба отправлена администратору. Elo не начисляется автоматически."});
+    }
     if(path==="/api/ranked/dispute"&&method==="POST"){
       const data=await body(request),id=Number(data.id),reason=String(data.reason||"").trim().slice(0,500);
       if(!Number.isInteger(id)||id<1||reason.length<5)return error("Укажи причину спора (не менее 5 символов)");
