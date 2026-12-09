@@ -616,7 +616,9 @@ async function handle(request, env) {
       ok: true,
       service: "GhostPlay",
       firebaseConfigured: !!env.FIREBASE_API_KEY,
-      telegramConfigured: !!env.TELEGRAM_CLIENT_SECRET,
+      telegramConfigured: !!env.TELEGRAM_BOT_TOKEN,
+      telegramBotConfigured: !!env.TELEGRAM_BOT_TOKEN,
+      telegramLoginConfigured: !!env.TELEGRAM_CLIENT_SECRET,
       databaseConfigured: !!env.DB,
       projectConfigured: !!env.FIREBASE_PROJECT_ID
     });
