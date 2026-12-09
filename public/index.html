@@ -1469,7 +1469,7 @@ async function api(path,options={}){
   const headers={...(options.headers||{})};
   if(currentUser&&currentUser.providerId!=="telegram")headers.Authorization="Bearer "+await currentUser.getIdToken();
   if(options.body!==undefined)headers["Content-Type"]="application/json";
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);let r;try{r=await fetch(path,{...options,credentials:"same-origin",signal:options.signal||controller.signal,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});}finally{clearTimeout(timeout);}
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);let r;try{r=await fetch(path,{...options,credentials:"same-origin",signal:options.signal||controller.signal,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});}catch(error){if(error?.name==="AbortError"||/fetch is aborted|aborted/i.test(String(error?.message||"")))throw new Error("Сервер отвечает слишком долго. Проверь соединение и нажми «Повторить».");throw error;}finally{clearTimeout(timeout);}
   const raw=await r.text();let data={};
   try{data=raw?JSON.parse(raw):{}}catch{data={error:raw}}
   if(!r.ok)throw new Error([data.error||"Ошибка сервера: "+r.status,data.details?String(data.details):""].filter(Boolean).join(" — "));
@@ -2862,8 +2862,9 @@ async function loadAdmin(){
   if(results[3].status==="rejected") $("adminNewsList").innerHTML="Не удалось загрузить новости: "+esc(results[3].reason?.message||"ошибка");
   const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC-коинов",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке",clans:"Всего кланов",withdrawnTotal:"Выведено денег, ₽"};
   $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
+  const adminExtraPromise=Promise.all([api("/api/admin/ranked/reports"),api("/api/admin/matches"),api("/api/admin/wallet/withdrawals"),api("/api/admin/media/applications"),api("/api/admin/media/partners"),api("/api/admin/media/submissions")]);
   await loadAdminTournamentManageList();
-  const ranked=await api("/api/admin/ranked/reports");
+  const [ranked,adminMatches,wd,ma,mp,ms]=await adminExtraPromise;
   $("adminRankedReports").innerHTML=(ranked.reports||[]).map(r=>{
    const game=r.game==="brawlstars"?"Brawl Stars":"Standoff 2",mode=r.mode==="2v2"?"2×2":"1×1";
    const team=players=>players.map(p=>esc(p.username||p.uid)+" <span class='muted small'>("+esc(p.uid)+")</span>").join("<br>");
@@ -2872,7 +2873,7 @@ async function loadAdmin(){
   document.querySelectorAll("[data-ranked-review]").forEach(b=>b.onclick=async()=>{const decision=b.dataset.rankedDecision,id=Number(b.dataset.rankedReview);const reason=decision==="rejected"?(prompt("Причина отклонения")||"Результат не подтверждён"):"";if(decision==="approved"&&!confirm("Подтвердить результат и начислить Elo всем участникам?"))return;try{await post("/api/admin/ranked/decision",{id,decision,reason});toast(decision==="approved"?"Результат одобрен, Elo начислено":"Результат отклонён");loadAdmin()}catch(e){toast(e.message)}});
 
 
-   const adminMatches=await api("/api/admin/matches");
+ 
    const matchStatusRu={waiting:"Ожидает игроков",completed:"Завершён",void:"Не состоялся",cancelled:"Отменён"};
    $("adminMatchesList").innerHTML=(adminMatches.matches||[]).map(m=>{
     const game=m.game==="brawlstars"?"Brawl Stars":"Standoff 2",mode=m.mode==="2v2"?"2×2":"1×1";
@@ -2880,21 +2881,21 @@ async function loadAdmin(){
     return '<div class="item"><div class="row space"><b>Матч №'+Number(m.id)+' · '+game+' · '+mode+'</b><span class="pill">'+(matchStatusRu[m.status]||"Неизвестен")+'</span></div><p class="muted small">Дата: '+esc(date(m.created_at))+'</p><p>'+players+'</p><button class="btn danger" data-admin-delete-match="1" data-match-game="'+m.game+'" data-match-id="'+Number(m.id)+'">Удалить матч</button></div>';
    }).join("")||"Матчей пока нет";
    document.querySelectorAll("[data-admin-delete-match]").forEach(b=>b.onclick=async()=>{const game=b.dataset.matchGame,id=Number(b.dataset.matchId);if(!confirm("Удалить матч №"+id+" из "+(game==="brawlstars"?"Brawl Stars":"Standoff 2")+"? Это действие нельзя отменить."))return;try{await post("/api/admin/matches/delete",{game,match_id:id});toast("Матч удалён из истории");loadAdmin()}catch(e){toast(e.message)}});
-   const wd=await api("/api/admin/wallet/withdrawals");
+ 
    const withdrawalStatus={pending:"Ожидает рассмотрения",approved:"Одобрено",rejected:"Отклонено"};
    $("adminWithdrawals").innerHTML=(wd.withdrawals||[]).map(x=>'<div class="item"><b>'+esc(x.username||"Игрок")+'</b><p class="muted small">UID: '+esc(x.uid)+' · Заявка №'+esc(x.id)+'</p><p><b>'+Number(x.amount).toLocaleString("ru-RU")+' GC-коинов</b> = '+(Number(x.amount)/20).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+' ₽</p><p>Способ: '+(x.method==="sbp"?"СБП":"Банковская карта РФ")+'</p><p>Реквизиты: <b>'+esc(x.details)+'</b></p><p class="muted small">Дата: '+esc(x.created_at||"—")+'</p><span class="pill">'+(withdrawalStatus[x.status]||esc(x.status))+'</span>'+(x.status==="pending"?'<div class="row"><button class="btn green" data-withdrawal-decision="'+x.id+'" data-withdrawal-status="approved">Одобрить</button><button class="btn danger" data-withdrawal-decision="'+x.id+'" data-withdrawal-status="rejected">Отклонить</button></div>':"")+(x.status==="rejected"?'<p class="muted small">GC-коины возвращены игроку</p>':"")+'</div>').join("")||"Заявок на вывод пока нет";
    document.querySelectorAll("[data-withdrawal-decision]").forEach(b=>b.onclick=async()=>{const decision=b.dataset.withdrawalStatus;const id=Number(b.dataset.withdrawalDecision);if(decision==="rejected"&&!confirm("Отклонить заявку и вернуть GC-коины игроку?"))return;if(decision==="approved"&&!confirm("Одобрить заявку на выплату?"))return;try{await post("/api/admin/wallet/withdrawals/decision",{id,decision});toast(decision==="approved"?"Заявка одобрена":"Заявка отклонена, GC-коины возвращены");loadAdmin()}catch(e){toast(e.message)}});
 
   window.adminUserData=u.users||[];
   renderAdminUsers();
-  const ma=await api("/api/admin/media/applications");
+
   $("adminMediaApplications").innerHTML=(ma.applications||[]).map(a=>`<div class="item"><b>${esc(a.username)}</b> <span class="pill">${esc(a.status)}</span><p>${esc(a.social_url)}</p><p>${esc(a.about)}</p>${a.status==="pending"?`<button class="btn green" data-media-approve="${a.id}">Одобрить</button> <button class="btn danger" data-media-reject="${a.id}">Отклонить</button>`:""}</div>`).join("")||"Заявок нет";
   document.querySelectorAll("[data-media-approve]").forEach(b=>b.onclick=async()=>{try{await post("/api/admin/media/decision",{id:Number(b.dataset.mediaApprove),decision:"approved"});toast("Партнёр одобрен, создано 10 Premium-кодов");loadAdmin()}catch(e){toast(e.message)}});
   document.querySelectorAll("[data-media-reject]").forEach(b=>b.onclick=async()=>{const reason=prompt("Причина отказа")||"Заявка отклонена";try{await post("/api/admin/media/decision",{id:Number(b.dataset.mediaReject),decision:"rejected",reason});toast("Заявка отклонена");loadAdmin()}catch(e){toast(e.message)}});
-  const mp=await api("/api/admin/media/partners");
+
   window.adminMediaPartnerData=mp.partners||[];
   renderAdminMediaPartners();
-  const ms=await api("/api/admin/media/submissions");
+
   const mediaStatus={pending:"На проверке",approved:"Одобрено",rejected:"Отклонено"};
   $("adminMediaSubmissions").innerHTML=(ms.submissions||[]).map(x=>`<div class="item"><b>${esc(x.username)}</b><p><a href="${esc(x.content_url)}" target="_blank" rel="noopener">${esc(x.content_url)}</a></p><span class="pill">${mediaStatus[x.status]||"Неизвестный статус"}</span>${x.status==="pending"?`<div class="row"><input type="number" min="0" max="500" value="50" id="mediaReward-${x.id}" placeholder="0–500 GC"><button class="btn green" data-media-review="${x.id}" data-media-decision="approved">Одобрить</button><button class="btn danger" data-media-review="${x.id}" data-media-decision="rejected">Отклонить</button></div>`:""}<button class="btn danger" type="button" data-media-delete="${x.id}">Удалить</button></div>`).join("")||"Публикаций пока нет";
   document.querySelectorAll("[data-media-delete]").forEach(b=>b.onclick=async()=>{if(!confirm("Удалить эту публикацию?"))return;try{await post("/api/admin/media/submissions/delete",{id:Number(b.dataset.mediaDelete)});toast("Публикация удалена");loadAdmin()}catch(e){toast(e.message)}});
