@@ -2616,6 +2616,25 @@ async function handle(request, env) {
     const referralLink=invite?.code?new URL("/?ref="+encodeURIComponent(invite.code),url.origin).toString():"";
     return response({ok:true,application,partner:!!partner,partnerInfo:{referral_code:invite?.code||""},codes,submissions,referrals,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings:{...earnings,content_total:0}});
   }
+  if(path==="/api/media/requests"&&method==="POST"){
+    const partner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
+    if(!partner)return error("Запрос доступен только медиа-партнёрам",403);
+    await run(db,`CREATE TABLE IF NOT EXISTS media_admin_requests(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      uid TEXT NOT NULL,
+      topic TEXT NOT NULL,
+      details TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      reviewed_at TEXT
+    )`);
+    const data=await body(request),topic=String(data.topic||"").trim().slice(0,120),details=String(data.details||"").trim().slice(0,2000);
+    const allowed=["Провести турнир","Сотрудничество, коллаборация","Больше промокодов Premium Battle Pass","Промокод GC-коинов для подписчиков","Другое"];
+    if(!allowed.includes(topic))return error("Выбери тему запроса");
+    if(details.length<10)return error("Опиши запрос подробнее (минимум 10 символов)");
+    await run(db,"INSERT INTO media_admin_requests(uid,topic,details) VALUES(?,?,?)",uid,topic,details);
+    return response({ok:true});
+  }
   if(path==="/api/media/submissions"&&method==="POST"){
     const partner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
     if(!partner)return error("Кабинет доступен только медиа-партнёрам",403);
@@ -2958,6 +2977,14 @@ async function handle(request, env) {
       return response({ok:true,status:decision,refunded:decision==="rejected"?item.amount:0});
     }
 
+    if(path==="/api/admin/media/requests"&&method==="GET"){
+      await run(db,`CREATE TABLE IF NOT EXISTS media_admin_requests(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,topic TEXT NOT NULL,details TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT
+      )`);
+      const requests=await all(db,"SELECT r.*,u.username FROM media_admin_requests r LEFT JOIN users u ON u.uid=r.uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 200");
+      return response({ok:true,requests});
+    }
     if(path==="/api/admin/media/applications"&&method==="GET"){
       const applications=await all(db,"SELECT a.*,u.username FROM media_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' ORDER BY a.id DESC LIMIT 200");
       return response({ok:true,applications});
