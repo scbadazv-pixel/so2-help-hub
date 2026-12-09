@@ -887,6 +887,16 @@ async function handle(request, env) {
         ? await one(db,"SELECT m.id FROM matches m JOIN match_players p ON p.match_id=m.id WHERE p.uid=? AND m.mode=? AND m.status='completed' ORDER BY m.id DESC LIMIT 1",uid,mode)
         : await one(db,"SELECT m.id FROM brawl_matches m JOIN brawl_match_players p ON p.match_id=m.id WHERE p.uid=? AND m.mode=? AND m.status='completed' ORDER BY m.id DESC LIMIT 1",uid,mode);
       if(!completedMatch)return error("Сначала найди соперника и отметь матч как завершённый. Результат можно отправить только после игры.");
+      const resolvePlayer=async value=>value?await one(db,"SELECT uid FROM users WHERE lower(username)=lower(?) AND is_banned=0",value):null;
+      const teammateRow=mode==="2v2"?await resolvePlayer(teammateInput):null;
+      const opponentRow=await resolvePlayer(opponentInput);
+      const opponent2Row=mode==="2v2"?await resolvePlayer(opponent2Input):null;
+      if(mode==="2v2"&&!teammateRow)return error("Напарник не найден по нику GhostPlay");
+      if(!opponentRow||(mode==="2v2"&&!opponent2Row))return error("Один или несколько соперников не найдены по никам GhostPlay");
+      const team1=mode==="1v1"?[uid]:[uid,teammateRow.uid];
+      const team2=mode==="1v1"?[opponentRow.uid]:[opponentRow.uid,opponent2Row.uid];
+      const allIds=[...team1,...team2];
+      if(new Set(allIds).size!==allIds.length)return error("Один игрок не может находиться в двух командах");
       const matchPlayers=game==="standoff2"
         ? await all(db,"SELECT uid,team FROM match_players WHERE match_id=? ORDER BY team,uid",completedMatch.id)
         : await all(db,"SELECT uid,team FROM brawl_match_players WHERE match_id=? ORDER BY team,uid",completedMatch.id);
@@ -900,16 +910,6 @@ async function handle(request, env) {
       if(matchPlayers.length!==(mode==="1v1"?2:4)||!teamsMatch){
         return error("Указанные игроки не совпадают с составом последнего завершённого матча. Проверь игровые ники и напарников.");
       }
-      const resolvePlayer=async value=>value?await one(db,"SELECT uid FROM users WHERE lower(username)=lower(?) AND is_banned=0",value):null;
-      const teammateRow=mode==="2v2"?await resolvePlayer(teammateInput):null;
-      const opponentRow=await resolvePlayer(opponentInput);
-      const opponent2Row=mode==="2v2"?await resolvePlayer(opponent2Input):null;
-      if(mode==="2v2"&&!teammateRow)return error("Напарник не найден по нику GhostPlay");
-      if(!opponentRow||(mode==="2v2"&&!opponent2Row))return error("Один или несколько соперников не найдены по никам GhostPlay");
-      const team1=mode==="1v1"?[uid]:[uid,teammateRow.uid];
-      const team2=mode==="1v1"?[opponentRow.uid]:[opponentRow.uid,opponent2Row.uid];
-      const allIds=[...team1,...team2];
-      if(new Set(allIds).size!==allIds.length)return error("Один игрок не может находиться в двух командах");
       const score1=Math.floor(Number(data.score1)),score2=Math.floor(Number(data.score2));
       if(!Number.isInteger(score1)||!Number.isInteger(score2)||score1<0||score2<0||score1===score2)return error("Укажи итоговый счёт, победитель не может быть ничьей");
       const proof=String(data.proof_data||"");
