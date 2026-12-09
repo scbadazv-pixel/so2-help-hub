@@ -2835,12 +2835,19 @@ async function handle(request, env) {
         const existing=next[slot+"_uid"];
         if(existing&&String(existing)!==winnerUid)return error("Следующий матч уже содержит другого участника");
         await run(db,"UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE id=?",winnerUid,partnerUid,next.id);
+        const winnerTeam=[winnerUid,partnerUid].filter(Boolean);
+        const loserTeam=[match[side==="player1"?"player2_uid":"player1_uid"],match[side==="player1"?"player2_partner_uid":"player1_partner_uid"]].filter(Boolean);
+        const roundLabel="раунд "+Number(next.round_no);
+        for(const playerUid of winnerTeam) await notifyUser(db,env,playerUid,"Ты прошёл в следующий раунд!","В турнире «"+(tournamentInfo?.title||("№"+tournamentId))+"» ты прошёл дальше. Следующий этап: "+roundLabel+".");
+        for(const playerUid of loserTeam) await notifyUser(db,env,playerUid,"Ты завершил выступление в турнире","В турнире «"+(tournamentInfo?.title||("№"+tournamentId))+"» соперник прошёл в следующий раунд. Спасибо за участие!");
         return response({ok:true,advanced:true,next_match:Number(next.match_no),next_round:Number(next.round_no)});
       }
       const winner=await one(db,"SELECT username FROM users WHERE uid=?",winnerUid);
       const partner=partnerUid?await one(db,"SELECT username FROM users WHERE uid=?",partnerUid):null;
       const champion=[winner?.username||"Победитель",partner?.username].filter(Boolean).join(" + ");
       await run(db,"UPDATE tournaments SET status='finished',winner1=? WHERE id=?",champion,tournamentId);
+      for(const playerUid of [winnerUid,partnerUid].filter(Boolean)) await notifyUser(db,env,playerUid,"Поздравляем с победой в турнире!","Ты стал победителем турнира «"+(tournamentInfo?.title||("№"+tournamentId))+"»! Поздравляем!");
+      for(const playerUid of matchPlayers.filter(playerUid=>playerUid!==winnerUid&&playerUid!==partnerUid)) await notifyUser(db,env,playerUid,"Турнир завершён","В турнире «"+(tournamentInfo?.title||("№"+tournamentId))+"» определён победитель: "+champion+".");
       return response({ok:true,advanced:false,finished:true,champion});
     }
 
