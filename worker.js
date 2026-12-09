@@ -935,6 +935,18 @@ async function handle(request, env) {
         try{r1=JSON.parse(r.team1_json||"[]");r2=JSON.parse(r.team2_json||"[]")}catch(e){return false;}
         return same(team1,r2)&&same(team2,r1)&&Number(r.score1)===score2&&Number(r.score2)===score1&&r.reporter_uid!==uid;
       });
+      const conflictingReport=pendingReports.find(r=>{
+        let r1=[],r2=[];
+        try{r1=JSON.parse(r.team1_json||"[]");r2=JSON.parse(r.team2_json||"[]")}catch(e){return false;}
+        return same(team1,r2)&&same(team2,r1)&&
+          !(Number(r.score1)===score2&&Number(r.score2)===score1)&&
+          r.reporter_uid!==uid;
+      });
+      if(conflictingReport){
+        const reason="Команды отправили разные результаты. Требуется ручная проверка администратора.";
+        await run(db,"UPDATE ranked_reports SET status='disputed',admin_reason=?,disputed_at=CURRENT_TIMESTAMP WHERE id IN (?,?) AND status='pending'",reason,reportId,conflictingReport.id);
+        return response({ok:true,id:reportId,status:"disputed",manual_review:true,message:"Результаты не совпали. Матч отправлен администратору; Elo не начисляется до решения."});
+      }
       if(opponentReport){
         await run(db,"CREATE TABLE IF NOT EXISTS ranked_auto_awards(pair_key TEXT PRIMARY KEY,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
         const pairKey=[reportId,Number(opponentReport.id)].sort((a,b)=>a-b).join(":");
