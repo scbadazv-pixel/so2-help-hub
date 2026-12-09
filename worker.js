@@ -106,8 +106,11 @@ async function verifyTelegramIdToken(idToken, expectedNonce) {
 }
 
 async function authenticate(request, env) {
+  const header = request.headers.get("Authorization") || "";
+  const match = header.match(/^Bearer\s+(.+)$/i);
+  const token = match ? match[1].trim() : "";
   const sessionToken = readCookie(request, TELEGRAM_SESSION_COOKIE);
-  if (sessionToken && env.DB) {
+  if (!token && sessionToken && env.DB) {
     try {
       await ensureTelegramTables(env.DB);
       const tokenHash = await sha256Base64Url(sessionToken);
@@ -118,10 +121,6 @@ async function authenticate(request, env) {
       }
     } catch (e) { console.error("Telegram session:", e); }
   }
-  const header = request.headers.get("Authorization") || "";
-  const match = header.match(/^Bearer\s+(.+)$/i);
-  const token = match ? match[1].trim() : "";
-
   if (!token) return { error: "Не найден действующий сеанс. Войди в GhostPlay снова." };
 
   if (!env.FIREBASE_API_KEY) {
