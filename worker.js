@@ -838,6 +838,8 @@ async function handle(request, env) {
       admin_reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       reviewed_at TEXT, reviewed_by TEXT
     )`);
+    // Безопасная миграция: привязываем отчёт к конкретному матчу, а не просто к последнему матчу игрока.
+    try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN match_id INTEGER"); } catch (e) { /* уже добавлено */ }
     if(path==="/api/ranked/report" && method==="POST"){
       const data=await body(request);
       const game=String(data.game||""), mode=String(data.mode||"");
@@ -851,6 +853,19 @@ async function handle(request, env) {
         ? await one(db,"SELECT m.id FROM matches m JOIN match_players p ON p.match_id=m.id WHERE p.uid=? AND m.mode=? AND m.status='completed' ORDER BY m.id DESC LIMIT 1",uid,mode)
         : await one(db,"SELECT m.id FROM brawl_matches m JOIN brawl_match_players p ON p.match_id=m.id WHERE p.uid=? AND m.mode=? AND m.status='completed' ORDER BY m.id DESC LIMIT 1",uid,mode);
       if(!completedMatch)return error("Сначала найди соперника и отметь матч как завершённый. Результат можно отправить только после игры.");
+      const matchPlayers=game==="standoff2"
+        ? await all(db,"SELECT uid,team FROM match_players WHERE match_id=? ORDER BY team,uid",completedMatch.id)
+        : await all(db,"SELECT uid,team FROM brawl_match_players WHERE match_id=? ORDER BY team,uid",completedMatch.id);
+      const actualTeams=[...new Set(matchPlayers.map(p=>Number(p.team)))].map(team=>matchPlayers.filter(p=>Number(p.team)===team).map(p=>String(p.uid)).sort());
+      const sortIds=values=>[...values].map(String).sort();
+      const sameIds=(a,b)=>JSON.stringify(sortIds(a))===JSON.stringify(sortIds(b));
+      const teamsMatch=actualTeams.length===2&&(
+        (sameIds(team1,actualTeams[0])&&sameIds(team2,actualTeams[1]))||
+        (sameIds(team1,actualTeams[1])&&sameIds(team2,actualTeams[0]))
+      );
+      if(matchPlayers.length!==(mode==="1v1"?2:4)||!teamsMatch){
+        return error("Указанные игроки не совпадают с составом последнего завершённого матча. Проверь игровые ники и напарников.");
+      }
       const resolvePlayer=async value=>value?await one(db,"SELECT uid FROM users WHERE lower(username)=lower(?) AND is_banned=0",value):null;
       const teammateRow=mode==="2v2"?await resolvePlayer(teammateInput):null;
       const opponentRow=await resolvePlayer(opponentInput);
@@ -875,7 +890,7 @@ async function handle(request, env) {
         return team1.some(playerId=>previous2.includes(playerId))||team2.some(playerId=>previous1.includes(playerId));
       });
       if(repeatedOpponent)return error("С этим соперником уже был рейтинговый матч за последние 24 часа. Повторно получить Elo можно завтра.");
-      const result=await run(db,"INSERT INTO ranked_reports(game,mode,reporter_uid,team1_json,team2_json,score1,score2,winner_team,proof_data) VALUES(?,?,?,?,?,?,?,?,?)",game,mode,uid,JSON.stringify(team1),JSON.stringify(team2),score1,score2,score1>score2?1:2,proof);
+      const result=await run(db,"INSERT INTO ranked_reports(game,mode,reporter_uid,team1_json,team2_json,score1,score2,winner_team,proof_data,match_id) VALUES(?,?,?,?,?,?,?,?,?,?)",game,mode,uid,JSON.stringify(team1),JSON.stringify(team2),score1,score2,score1>score2?1:2,proof,completedMatch.id);
       const reportId=Number(result.meta?.last_row_id||0);
       // Автоподтверждение: игроки с противоположных команд должны отправить одинаковый результат со своей стороны.
       const pendingReports=await all(db,"SELECT * FROM ranked_reports WHERE game=? AND mode=? AND status='pending' AND id<>? ORDER BY id DESC LIMIT 50",game,mode,reportId);
