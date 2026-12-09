@@ -82,6 +82,15 @@ async function notifyUser(db, env, uid, title, message) {
     if(link?.chat_id) await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\n"+title+(message?"\n\n"+message:""));
   }
 }
+
+async function notifyAllTelegram(db, env, title, message) {
+  if (!env?.TELEGRAM_BOT_TOKEN) return;
+  const links = await all(db, "SELECT DISTINCT chat_id FROM telegram_user_links WHERE chat_id IS NOT NULL AND chat_id != ''");
+  const text = "🔔 GhostPlay\\n" + title + (message ? "\\n\\n" + message : "");
+  for (const link of links) {
+    if (link?.chat_id) await sendTelegramMessage(env, link.chat_id, text);
+  }
+}
 function base64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -2413,8 +2422,11 @@ async function handle(request, env) {
     const bpDate = String(bpDateRow?.setting_value || "");
     let bpIsOpen = bpOpen?.setting_value !== "0";
     if (!bpIsOpen && bpDate && Number.isFinite(Date.parse(bpDate)) && Date.parse(bpDate) <= Date.now()) {
-      await run(db, "UPDATE ghostplay_settings SET setting_value='1' WHERE setting_key='battlepass_open'");
+      const opened = await run(db, "UPDATE ghostplay_settings SET setting_value='1' WHERE setting_key='battlepass_open' AND setting_value='0'");
       bpIsOpen = true;
+      if (opened.meta?.changes) {
+        await notifyAllTelegram(db, env, "Battle Pass открыт!", "Новый доступ к Battle Pass уже открыт. Заходи в GhostPlay, выполняй задания и продвигайся по уровням!");
+      }
     }
     if (!bpIsOpen) return response({ok:true,closed:true,opensAt:bpDate});
     await run(db, "CREATE TABLE IF NOT EXISTS battlepass_level_claims (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, level INTEGER NOT NULL, track TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(uid, level, track))");
@@ -3224,8 +3236,17 @@ async function handle(request, env) {
       const opensAt = String(data.opens_at || "").trim();
       if (opensAt && (!Number.isFinite(Date.parse(opensAt)) || opensAt.length > 40)) return error("Укажи корректную дату и время открытия");
       await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
+      const previous = await one(db, "SELECT setting_value FROM ghostplay_settings WHERE setting_key='battlepass_open'");
+      const wasOpen = previous?.setting_value !== "0";
       await run(db, "INSERT INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_open',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value", isOpen ? "1" : "0");
       await run(db, "INSERT INTO ghostplay_settings(setting_key,setting_value) VALUES('battlepass_opens_at',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value", opensAt);
+      if (wasOpen !== isOpen) {
+        if (isOpen) {
+          await notifyAllTelegram(db, env, "Battle Pass открыт!", "Battle Pass снова доступен! Заходи в GhostPlay, выполняй задания и продвигайся по уровням.");
+        } else {
+          await notifyAllTelegram(db, env, "Battle Pass закрыт", "Текущий Battle Pass закрыт. Выполнение заданий и отправка результатов временно недоступны.");
+        }
+      }
       return response({ok:true,isOpen,opensAt});
     }
 
