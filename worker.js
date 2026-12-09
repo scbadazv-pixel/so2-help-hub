@@ -1710,10 +1710,13 @@ async function handle(request, env) {
     if (membership.role !== "owner") return error("Изменять информацию клана может только лидер", 403);
     const data = await body(request);
     const description = String(data.description || "").trim().slice(0,1000);
-    const recruitment = data.recruitment_open ? 1 : 0;
+    const recruitment = data.recruitment_open === true || data.recruitment_open === 1 || data.recruitment_open === "1" || data.recruitment_open === "true" ? 1 : 0;
+    const columns = await all(db, "PRAGMA table_info(clans)");
+    if (!columns.some(column => column.name === "recruitment_open")) await run(db, "ALTER TABLE clans ADD COLUMN recruitment_open INTEGER NOT NULL DEFAULT 1");
+    if (!columns.some(column => column.name === "socials_json")) await run(db, "ALTER TABLE clans ADD COLUMN socials_json TEXT NOT NULL DEFAULT '[]'");
     const socials = Array.isArray(data.socials) ? data.socials.map(x=>String(x||"").trim()).filter(x=>/^https:\/\//i.test(x)).slice(0,5) : [];
     await run(db, "UPDATE clans SET description=?,recruitment_open=?,socials_json=? WHERE id=?", description,recruitment,JSON.stringify(socials),membership.clan_id);
-    return response({ok:true});
+    return response({ok:true,recruitment_open:recruitment});
   }
   if (path === "/api/clans/me" && method === "GET") {
     const clan = await one(db, `
