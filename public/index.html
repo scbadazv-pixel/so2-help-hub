@@ -1219,6 +1219,7 @@ img{max-width:100%;height:auto}
     <div class="settings-grid">
      <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon">🎨</span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">👤</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">🔐</span><span><b>Аккаунт и вход</b><small>Почта и привязка Telegram</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">🎙️</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">ℹ️</span><span><b>О приложении</b><small>Помощь, документы и ссылки</small></span><span class="settings-arrow">›</span></button>
     </div>
@@ -1242,7 +1243,11 @@ img{max-width:100%;height:auto}
     <div class="settings-panel card hidden" id="settingsPanel-account">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Аккаунт и вход</h2><p class="muted">Данные для входа и связи</p></div></div>
      <label>Почта аккаунта</label><input id="settingsAccountEmail" type="email" disabled>
-     <div class="settings-coming">🔐 Вход в GhostPlay доступен через Google или электронную почту. Для email можно восстановить пароль на экране входа.</div>
+     <h3 style="margin-top:22px">Уведомления в Telegram</h3>
+     <div class="settings-coming" id="telegramLinkStatus" style="margin-bottom:12px">Проверяем подключение Telegram…</div>
+     <button class="btn" type="button" id="telegramLinkBtn">Привязать Telegram</button>
+     <button class="btn secondary hidden" type="button" id="telegramUnlinkBtn" style="margin-top:9px">Отключить Telegram</button>
+     <p class="muted small" id="telegramLinkHelp" style="margin-top:12px">Привяжи Telegram к этому аккаунту Google, чтобы получать уведомления GhostPlay, даже когда сайт закрыт. Ссылка действует 10 минут.</p>
     </div>
     <div class="settings-panel card hidden" id="settingsPanel-voice">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Войс</h2><p class="muted">Настройки микрофона</p></div></div>
@@ -2671,12 +2676,28 @@ function openProfileSettings(){showPage("profile");$("profileSettingsArea").clas
 if($("profileTopSettingsBtn"))$("profileTopSettingsBtn").onclick=openProfileSettings;
 if($("openSearchBtn"))$("openSearchBtn").onclick=()=>{showPage("search");$("globalSearchInput")?.focus()};
 if($("settingsMenuBack"))$("settingsMenuBack").onclick=()=>{$("profileSettingsArea").classList.add("hidden");$("settings-overview")?.classList.remove("hidden");$("profilePageTitle").textContent="Профиль";closeSettingsPanels()};
+async function loadTelegramLinkStatus(){
+ const status=$("telegramLinkStatus"),linkBtn=$("telegramLinkBtn"),unlinkBtn=$("telegramUnlinkBtn");if(!status||!linkBtn||!unlinkBtn)return;
+ status.textContent="Проверяем подключение Telegram…";
+ try{const d=await api("/api/telegram/link/status");if(d.linked){status.textContent="✅ Telegram подключён"+(d.username?" · @"+d.username:"")+". Уведомления GhostPlay будут приходить сюда.";linkBtn.textContent="Перепривязать Telegram";unlinkBtn.classList.remove("hidden")}else{status.textContent="Telegram пока не подключён.";linkBtn.textContent="Привязать Telegram";unlinkBtn.classList.add("hidden")}}
+ catch(e){status.textContent="Не удалось проверить Telegram: "+e.message}
+}
+async function startTelegramLink(){
+ const button=$("telegramLinkBtn"),help=$("telegramLinkHelp");if(!button)return;button.disabled=true;button.textContent="Создаём ссылку…";
+ try{const d=await post("/api/telegram/link/start",{});if(!d.url)throw new Error("Сервер не вернул ссылку Telegram");if(help)help.textContent="Ссылка действует 10 минут. Открой Telegram и нажми Start, чтобы завершить привязку.";window.location.href=d.url}
+ catch(e){toast(e.message);button.disabled=false;button.textContent="Привязать Telegram"}
+}
+async function unlinkTelegram(){
+ if(!confirm("Отключить Telegram от аккаунта GhostPlay?"))return;const button=$("telegramUnlinkBtn");if(button)button.disabled=true;
+ try{await post("/api/telegram/link/unlink",{});toast("Telegram отключён");await loadTelegramLinkStatus()}catch(e){toast(e.message)}finally{if(button)button.disabled=false}
+}
 function openSettingsPanel(name){
  $("settingsMenuBack")?.classList.add("hidden");
  document.querySelector(".settings-logout")?.classList.add("hidden");
  document.querySelectorAll(".settings-panel").forEach(p=>p.classList.add("hidden"));
  document.querySelectorAll(".settings-tile").forEach(b=>b.classList.toggle("hidden",true));
  const panel=$("settingsPanel-"+name);if(panel)panel.classList.remove("hidden");
+ if(name==="account")loadTelegramLinkStatus();
 }
 function closeSettingsPanels(){
  $("settingsMenuBack")?.classList.remove("hidden");
@@ -2686,6 +2707,8 @@ function closeSettingsPanels(){
 }
 document.querySelectorAll("[data-settings-tab]").forEach(b=>b.addEventListener("click",()=>openSettingsPanel(b.dataset.settingsTab)));
 document.querySelectorAll("[data-settings-back]").forEach(b=>b.addEventListener("click",closeSettingsPanels));
+if($("telegramLinkBtn"))$("telegramLinkBtn").onclick=startTelegramLink;
+if($("telegramUnlinkBtn"))$("telegramUnlinkBtn").onclick=unlinkTelegram;
 
 function applyAppearance(){
  const theme="dark";
