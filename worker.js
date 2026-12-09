@@ -46,14 +46,83 @@ async function body(request) {
   }
 }
 
+
+const TELEGRAM_CLIENT_ID = "9039349500";
+const TELEGRAM_ISSUER = "https://oauth.telegram.org";
+const TELEGRAM_REDIRECT_PATH = "/auth/telegram/callback";
+const TELEGRAM_SESSION_COOKIE = "gp_telegram_session";
+
+async function ensureTelegramTables(db) {
+  await run(db, "CREATE TABLE IF NOT EXISTS telegram_auth_states (state TEXT PRIMARY KEY, verifier TEXT NOT NULL, nonce TEXT NOT NULL, mode TEXT NOT NULL, referral_code TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL)");
+  await run(db, "CREATE TABLE IF NOT EXISTS auth_sessions (token_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, provider TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_auth_sessions_uid ON auth_sessions(uid)");
+}
+function base64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function randomToken(size = 32) {
+  const bytes = new Uint8Array(size);
+  crypto.getRandomValues(bytes);
+  return base64Url(bytes);
+}
+async function sha256Base64Url(value) {
+  return base64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
+}
+function readCookie(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  for (const part of raw.split(";")) {
+    const index = part.indexOf("=");
+    if (index >= 0 && part.slice(0, index).trim() === name) return decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return "";
+}
+function redirectTo(url, cookie = "") {
+  const headers = new Headers(SECURITY_HEADERS);
+  headers.set("Location", url);
+  if (cookie) headers.append("Set-Cookie", cookie);
+  return new Response(null, { status: 302, headers });
+}
+async function verifyTelegramIdToken(idToken, expectedNonce) {
+  const parts = String(idToken || "").split(".");
+  if (parts.length !== 3) throw new Error("Telegram не вернул корректный ID-токен.");
+  const decode = value => JSON.parse(atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4)));
+  const header = decode(parts[0]), claims = decode(parts[1]);
+  if (header.alg !== "RS256" || !header.kid) throw new Error("Неподдерживаемая подпись Telegram.");
+  const jwksResponse = await fetch(TELEGRAM_ISSUER + "/.well-known/jwks.json");
+  if (!jwksResponse.ok) throw new Error("Не удалось получить ключи проверки Telegram.");
+  const jwks = await jwksResponse.json();
+  const jwk = (jwks.keys || []).find(key => key.kid === header.kid && key.kty === "RSA");
+  if (!jwk) throw new Error("Ключ подписи Telegram не найден.");
+  const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[2].length % 4) % 4)), c => c.charCodeAt(0));
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", publicKey, signature, new TextEncoder().encode(parts[0] + "." + parts[1]));
+  if (!valid) throw new Error("Подпись Telegram недействительна.");
+  const now = Math.floor(Date.now() / 1000);
+  if (claims.iss !== TELEGRAM_ISSUER || claims.aud !== TELEGRAM_CLIENT_ID || !claims.sub || !claims.exp || claims.exp <= now || (claims.nbf && claims.nbf > now)) throw new Error("Срок или параметры Telegram-токена не прошли проверку.");
+  if (claims.nonce !== expectedNonce) throw new Error("Проверка безопасности Telegram не пройдена (nonce).");
+  return claims;
+}
+
 async function authenticate(request, env) {
+  const sessionToken = readCookie(request, TELEGRAM_SESSION_COOKIE);
+  if (sessionToken && env.DB) {
+    try {
+      await ensureTelegramTables(env.DB);
+      const tokenHash = await sha256Base64Url(sessionToken);
+      const session = await one(env.DB, "SELECT uid, expires_at FROM auth_sessions WHERE token_hash = ? AND provider = 'telegram'", tokenHash);
+      if (session && Number(session.expires_at) > Math.floor(Date.now() / 1000)) {
+        const user = await one(env.DB, "SELECT uid, email, username, photo_url FROM users WHERE uid = ?", session.uid);
+        if (user) return { identity: { uid: user.uid, email: user.email || "", name: user.username || "", photo: user.photo_url || "" }, provider: "telegram" };
+      }
+    } catch (e) { console.error("Telegram session:", e); }
+  }
   const header = request.headers.get("Authorization") || "";
   const match = header.match(/^Bearer\s+(.+)$/i);
   const token = match ? match[1].trim() : "";
 
-  if (!token) {
-    return { error: "Firebase: сайт не передал токен авторизации." };
-  }
+  if (!token) return { error: "Не найден действующий сеанс. Войди в GhostPlay снова." };
 
   if (!env.FIREBASE_API_KEY) {
     return { error: "Firebase: FIREBASE_API_KEY не настроен в Cloudflare." };
@@ -389,6 +458,95 @@ async function handle(request, env) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const method = request.method;
 
+  if (path === "/auth/telegram/start" && method === "GET") {
+    if (!env.TELEGRAM_CLIENT_SECRET) return error("Telegram Client Secret не настроен в Cloudflare.", 503);
+    await ensureTelegramTables(env.DB);
+    const mode = url.searchParams.get("mode") === "register" ? "register" : "login";
+    const referral = String(url.searchParams.get("ref") || "").replace(/[^A-Z0-9]/gi, "").slice(0, 32);
+    const state = randomToken(32), nonce = randomToken(24), verifier = randomToken(48);
+    const challenge = await sha256Base64Url(verifier);
+    await run(env.DB, "DELETE FROM telegram_auth_states WHERE expires_at < ?", Math.floor(Date.now() / 1000));
+    await run(env.DB, "INSERT INTO telegram_auth_states(state,verifier,nonce,mode,referral_code,expires_at) VALUES(?,?,?,?,?,?)", state, verifier, nonce, mode, referral, Math.floor(Date.now() / 1000) + 600);
+    const callback = url.origin + TELEGRAM_REDIRECT_PATH;
+    const authUrl = new URL(TELEGRAM_ISSUER + "/auth");
+    authUrl.searchParams.set("client_id", TELEGRAM_CLIENT_ID);
+    authUrl.searchParams.set("redirect_uri", callback);
+    authUrl.searchParams.set("response_type", "code");
+    authUrl.searchParams.set("scope", "openid profile");
+    authUrl.searchParams.set("state", state);
+    authUrl.searchParams.set("nonce", nonce);
+    authUrl.searchParams.set("code_challenge", challenge);
+    authUrl.searchParams.set("code_challenge_method", "S256");
+    return redirectTo(authUrl.toString());
+  }
+
+  if (path === TELEGRAM_REDIRECT_PATH && method === "GET") {
+    const failUrl = new URL("/", url.origin);
+    try {
+      if (url.searchParams.get("error")) throw new Error("Вход через Telegram отменён или не выполнен.");
+      const code = url.searchParams.get("code") || "", state = url.searchParams.get("state") || "";
+      if (!code || !state) throw new Error("Telegram не вернул код авторизации.");
+      await ensureTelegramTables(env.DB);
+      const saved = await one(env.DB, "SELECT * FROM telegram_auth_states WHERE state = ? AND expires_at > ?", state, Math.floor(Date.now() / 1000));
+      await run(env.DB, "DELETE FROM telegram_auth_states WHERE state = ?", state);
+      if (!saved) throw new Error("Ссылка авторизации устарела. Попробуй ещё раз.");
+      if (!env.TELEGRAM_CLIENT_SECRET) throw new Error("На сервере не настроен Telegram Client Secret.");
+      const callback = url.origin + TELEGRAM_REDIRECT_PATH;
+      const tokenResponse = await fetch(TELEGRAM_ISSUER + "/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded", "Authorization": "Basic " + btoa(TELEGRAM_CLIENT_ID + ":" + env.TELEGRAM_CLIENT_SECRET) },
+        body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: callback, client_id: TELEGRAM_CLIENT_ID, code_verifier: saved.verifier })
+      });
+      const tokenData = await tokenResponse.json();
+      if (!tokenResponse.ok || !tokenData.id_token) throw new Error("Telegram не подтвердил авторизацию. Проверь Client Secret и Redirect URI.");
+      const claims = await verifyTelegramIdToken(tokenData.id_token, saved.nonce);
+      const identity = {
+        uid: "telegram:" + String(claims.sub), email: "",
+        name: String(claims.name || claims.preferred_username || ("Игрок " + String(claims.sub).slice(-5))).trim().slice(0, 80),
+        photo: String(claims.picture || "").slice(0, 1000)
+      };
+      const existing = await one(env.DB, "SELECT uid FROM users WHERE uid = ?", identity.uid);
+      if (saved.mode === "login" && !existing) throw new Error("Аккаунт Telegram ещё не зарегистрирован. Выбери «Регистрация».");
+      if (saved.mode === "register" && existing) throw new Error("Этот Telegram уже зарегистрирован. Выбери «Вход».");
+      if (!existing) {
+        const duplicate = await one(env.DB, "SELECT uid FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) LIMIT 1", identity.name);
+        if (duplicate) throw new Error("Ник из Telegram уже занят. Измени имя пользователя в Telegram и повтори регистрацию.");
+        await ensureInitialEloMigration(env.DB);
+        await ensureUser(env.DB, identity);
+      }
+      const user = await one(env.DB, "SELECT is_banned, ban_reason FROM users WHERE uid = ?", identity.uid);
+      if (user?.is_banned) throw new Error("Аккаунт GhostPlay заблокирован. Причина: " + (String(user.ban_reason || "").trim() || "Причина не указана администрацией"));
+      const sessionToken = randomToken(48), tokenHash = await sha256Base64Url(sessionToken);
+      const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
+      await run(env.DB, "INSERT INTO auth_sessions(token_hash,uid,provider,expires_at) VALUES(?,?,'telegram',?)", tokenHash, identity.uid, expiresAt);
+      const cookie = TELEGRAM_SESSION_COOKIE + "=" + encodeURIComponent(sessionToken) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=" + (60 * 60 * 24 * 30);
+      if (saved.referral_code) failUrl.searchParams.set("ref", saved.referral_code);
+      return redirectTo(failUrl.toString(), cookie);
+    } catch (e) {
+      failUrl.searchParams.set("telegram_error", String(e?.message || "Не удалось войти через Telegram").slice(0, 240));
+      return redirectTo(failUrl.toString());
+    }
+  }
+
+  if (path === "/api/auth/session" && method === "GET") {
+    const checked = await authenticate(request, env);
+    if (checked.error) return response({ ok: true, authenticated: false });
+    const user = await one(env.DB, "SELECT uid, username, photo_url FROM users WHERE uid = ?", checked.identity.uid);
+    return response({ ok: true, authenticated: !!user, user: user ? { uid: user.uid, username: user.username, photo_url: user.photo_url, provider: checked.provider || "firebase" } : null });
+  }
+
+  if (path === "/api/auth/logout" && method === "POST") {
+    const sessionToken = readCookie(request, TELEGRAM_SESSION_COOKIE);
+    if (sessionToken) {
+      await ensureTelegramTables(env.DB);
+      await run(env.DB, "DELETE FROM auth_sessions WHERE token_hash = ?", await sha256Base64Url(sessionToken));
+    }
+    const result = response({ ok: true });
+    result.headers.append("Set-Cookie", TELEGRAM_SESSION_COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0");
+    return result;
+  }
+
+
   // Сначала отдаём статические страницы сайта: для загрузки HTML/CSS/JS
   // не требуется доступ к D1. Проверка базы нужна только API-маршрутам.
   if (!path.startsWith("/api/")) {
@@ -415,6 +573,7 @@ async function handle(request, env) {
       ok: true,
       service: "GhostPlay",
       firebaseConfigured: !!env.FIREBASE_API_KEY,
+      telegramConfigured: !!env.TELEGRAM_CLIENT_SECRET,
       databaseConfigured: !!env.DB,
       projectConfigured: !!env.FIREBASE_PROJECT_ID
     });
@@ -432,7 +591,7 @@ async function handle(request, env) {
     const checked = await authenticate(request, env);
     if (checked.error) return error(checked.error, 401);
     const registered = await one(env.DB, "SELECT uid FROM users WHERE uid = ?", checked.identity.uid);
-    return response({ ok: true, registered: !!registered });
+    return response({ ok: true, registered: !!registered, provider: checked.provider || "firebase" });
   }
 
   const auth = await requireUser(request, env);
