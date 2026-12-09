@@ -892,7 +892,7 @@ img{max-width:100%;height:auto}
 
 <div id="siteSplash" class="site-splash"><div class="logo"><span>GHOST</span><span>PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
 
-<section id="loginScreen" class="hidden"><div class="login-card"><div class="logo"><span>GHOST</span><span>PLAY</span></div><h2 id="authTitle">Вход</h2><div class="auth-switch"><button id="showLogin" class="active">Вход</button><button id="showRegister">Регистрация</button></div><p id="referralHint" class="hidden" style="font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 6px;text-align:left">Сначала введи код приглашения ниже, если он у тебя есть, и только потом нажми «Зарегистрироваться через Google». Если кода нет — оставь поле пустым.</p><input id="authReferralCode" class="hidden" placeholder="Код приглашения (если есть)" autocomplete="off"><button class="btn secondary" id="loginBtn" style="width:100%">G Войти через Google</button><p id="loginError" style="color:#f87171"></p></div></section>
+<section id="loginScreen" class="hidden"><div class="login-card"><div class="logo"><span>GHOST</span><span>PLAY</span></div><h2 id="authTitle">Вход</h2><div class="auth-switch"><button id="showLogin" class="active">Вход</button><button id="showRegister">Регистрация</button></div><p id="referralHint" class="hidden" style="font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 6px;text-align:left">Сначала введи код приглашения ниже, если он у тебя есть, и только потом нажми «Зарегистрироваться через Google». Если кода нет — оставь поле пустым.</p><input id="authReferralCode" class="hidden" placeholder="Код приглашения (если есть)" autocomplete="off"><button class="btn secondary" id="loginBtn" style="width:100%">G Войти через Google</button><div class="auth-email-box" style="margin-top:14px;display:grid;gap:8px"><input id="authEmail" type="email" autocomplete="email" placeholder="Электронная почта"><input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Пароль (не менее 6 символов)"><button class="btn" id="emailAuthBtn" type="button">Войти по email</button><p class="muted small" style="margin:0">Во вкладке «Регистрация» эта кнопка создаст новый аккаунт.</p></div><p id="loginError" style="color:#f87171"></p></div></section>
 
 <div id="app" class="hidden">
  <header class="topbar">
@@ -1604,7 +1604,7 @@ if($("backFromPlayer"))$("backFromPlayer").onclick=returnFromDetail;
 if($("backFromPublicClan"))$("backFromPublicClan").onclick=returnFromDetail;
 
 let authMode="login";
-function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("referralHint").classList.toggle("hidden",!registering);$("authReferralCode").classList.toggle("hidden",!registering);$("authReferralCode").placeholder="Код приглашения (если есть)";$("loginBtn").textContent=registering?"G Зарегистрироваться через Google":"G Войти через Google";$("loginError").textContent="";}
+function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("referralHint").classList.toggle("hidden",!registering);$("authReferralCode").classList.toggle("hidden",!registering);$("authReferralCode").placeholder="Код приглашения (если есть)";$("loginBtn").textContent=registering?"G Зарегистрироваться через Google":"G Войти через Google";$("emailAuthBtn").textContent=registering?"Зарегистрироваться по email":"Войти по email";$("authPassword").autocomplete=registering?"new-password":"current-password";$("loginError").textContent="";}
 setAuthMode("login");
 if($("showLogin"))$("showLogin").onclick=()=>setAuthMode("login");if($("showRegister"))$("showRegister").onclick=()=>setAuthMode("register");
 let authDecisionPending=false,queuedAuthState,handledAuthUid=null;
@@ -1641,6 +1641,41 @@ if($("loginBtn"))$("loginBtn").onclick=async()=>{
  }catch(e){
   authDecisionPending=false;queuedAuthState=undefined;
   $("loginError").textContent=e.message||"Не удалось выполнить вход";
+ }
+};
+if($("emailAuthBtn"))$("emailAuthBtn").onclick=async()=>{
+ $("loginError").textContent="";
+ const email=$("authEmail").value.trim().toLowerCase(),password=$("authPassword").value;
+ const attemptMode=authMode;
+ if(!email||!/^\S+@\S+\.\S+$/.test(email)){ $("loginError").textContent="Введи корректную электронную почту.";return; }
+ if(password.length<6){ $("loginError").textContent="Пароль должен содержать не менее 6 символов.";return; }
+ authDecisionPending=true;queuedAuthState=undefined;
+ try{
+  let result;
+  if(attemptMode==="register")result=await createUserWithEmailAndPassword(auth,email,password);
+  else result=await signInWithEmailAndPassword(auth,email,password);
+  const idToken=await result.user.getIdToken();
+  const statusResponse=await fetch("/api/auth/status",{headers:{Authorization:"Bearer "+idToken}});
+  const status=await statusResponse.json();
+  if(!statusResponse.ok)throw new Error(status.error||"Не удалось проверить регистрацию");
+  if(attemptMode==="login"&&!status.registered){
+   authDecisionPending=false;queuedAuthState=undefined;await signOut(auth);setAuthMode("register");
+   $("loginError").textContent="Аккаунт ещё не зарегистрирован. Перейдите во вкладку «Регистрация».";
+   return;
+  }
+  if(attemptMode==="register"&&status.registered){
+   authDecisionPending=false;queuedAuthState=undefined;await signOut(auth);setAuthMode("login");
+   $("loginError").textContent="Этот аккаунт уже зарегистрирован. Перейдите во вкладку «Вход».";
+   return;
+  }
+  if(attemptMode==="register")window.ghostplayRegistrationApproved=true;
+  authDecisionPending=false;
+  const pendingUser=queuedAuthState||auth.currentUser;queuedAuthState=undefined;
+  if(pendingUser)handleAuthState(pendingUser);
+ }catch(e){
+  authDecisionPending=false;queuedAuthState=undefined;
+  const code=String(e?.code||"");
+  $("loginError").textContent=code.includes("operation-not-allowed")?"В Firebase Console включи Authentication → Sign-in method → Email/Password, затем повтори попытку.":code.includes("email-already-in-use")?"Эта почта уже зарегистрирована. Перейди во вкладку «Вход».":code.includes("wrong-password")||code.includes("invalid-credential")?"Неверная почта или пароль.":(e.message||"Не удалось выполнить вход");
  }
 };
 if($("logoutBtn"))$("logoutBtn").onclick=async()=>{try{await signOut(auth);$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-home")?.classList.add("active");}catch(e){toast("Не удалось выйти: "+e.message)}};
