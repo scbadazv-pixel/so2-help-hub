@@ -1185,6 +1185,12 @@ img{max-width:100%;height:auto}
       <button class="btn secondary" data-page="wallet">Открыть кошелёк GC-коинов</button>
       <h3>Ссылка GhostPlay</h3><div class="row"><input id="mediaReferralLink" readonly style="flex:1"><button class="btn secondary" id="copyMediaReferral">Копировать</button></div>
       <p class="muted">Награда начисляется только если новый игрок введёт твой код приглашения при регистрации через Google. Тогда он получит 20 GC-коинов, и ты получишь 20 GC-коинов. Одна только ссылка без ввода кода награду не даёт.</p>
+      <div class="media-share-copy">
+       <h3>Готовый текст для публикации</h3>
+       <p class="muted">Скопируй и размести в описании ролика, посте или комментариях.</p>
+       <textarea id="mediaShareText" rows="5" readonly style="width:100%;resize:vertical" aria-label="Текст приглашения GhostPlay"></textarea>
+       <button class="btn secondary block" id="copyMediaShareText" type="button">Скопировать текст приглашения</button>
+      </div>
      </div>
      <div class="card media-assets-card">
       <h2>Материалы GhostPlay</h2>
@@ -2438,6 +2444,8 @@ setText("mediaBalance",Number(d.balance||0)+" GC");setText("mediaReferralCount",
    setText("mediaMonthEarned",Number(d.earnings?.month_total||0)+" GC");setText("mediaContentEarned",Number(d.earnings?.content_total||0)+" GC");setText("mediaReferralEarned",Number(d.earnings?.referral_total||0)+" GC");
    if($("mediaAvatar"))$("mediaAvatar").src=profile().photo_url||currentUser?.photoURL||"";
    $("mediaReferralLink").value=d.referralLink||"";
+   if($("mediaShareText"))$("mediaShareText").value="Играю в GhostPlay — турниры по Standoff 2 и Brawl Stars, рейтинговые матчи, кланы, общение и Battle Pass! Присоединяйся к игровому сообществу: "+(d.referralLink||location.origin)+"\\n\\nПри регистрации через Google введи мой пригласительный код — тогда ты получишь 20 GC-коинов, и мне тоже начислят 20 GC-коинов.";
+   if($("copyMediaShareText"))$("copyMediaShareText").onclick=async()=>{try{await navigator.clipboard.writeText($("mediaShareText").value);toast("Текст приглашения скопирован")}catch{toast("Не удалось скопировать текст")}};
    renderMediaAssets(d.referralLink||"");
    const used=(d.codes||[]).filter(c=>c.used).length;setText("mediaCodesUsed",used+" / 10");
    $("mediaCodes").innerHTML=`<div class="media-code-list">${(d.codes||[]).map(c=>`<div class="item media-code-item"><code>${esc(c.code)}</code><span class="pill">${c.used?"Использован":"Свободен"}</span><button class="btn secondary" data-copy-code="${esc(c.code)}">Копировать</button></div>`).join("")}</div>`;
@@ -3273,6 +3281,12 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
 .media-asset-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;min-width:0}
 .media-asset-actions .btn{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;max-width:100%;padding:10px 6px;font-size:clamp(11px,3vw,14px);line-height:1.2;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
 @media(max-width:650px){.media-assets-grid{grid-template-columns:minmax(0,1fr);gap:20px}.media-asset-preview{max-width:100%}.media-asset-preview .gp-ad-banner{width:100%}.media-asset-actions .btn{font-size:13px;padding:10px 4px}}
+</style>
+
+<style id="gp-media-share-style">
+.media-share-copy{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.media-share-copy textarea{display:block;box-sizing:border-box;max-width:100%;min-height:120px;margin:9px 0 10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);font:inherit;line-height:1.45;overflow-wrap:anywhere}
+.media-share-copy .btn{max-width:100%;white-space:normal;line-height:1.25}
 </style>
 
 </body>
