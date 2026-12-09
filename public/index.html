@@ -1186,6 +1186,18 @@ img{max-width:100%;height:auto}
       <h3>Ссылка GhostPlay</h3><div class="row"><input id="mediaReferralLink" readonly style="flex:1"><button class="btn secondary" id="copyMediaReferral">Копировать</button></div>
       <p class="muted">Награда начисляется только если новый игрок введёт твой код приглашения при регистрации через Google. Тогда он получит 20 GC-коинов, и ты получишь 20 GC-коинов. Одна только ссылка без ввода кода награду не даёт.</p>
      </div>
+     <div class="card media-assets-card">
+      <h2>Материалы GhostPlay</h2>
+      <p class="muted">Готовые баннеры для TikTok, Reels, Shorts, YouTube и фотографий. В каждый баннер добавлена твоя персональная ссылка.</p>
+      <div id="mediaAssetsGrid" class="media-assets-grid">
+       <div class="media-asset-preview"><div class="gp-ad-banner gp-ad-horizontal"><span class="gp-ad-mark">GHOST<span>PLAY</span></span><b>ИГРАЙ. СОЗДАВАЙ. ПОБЕЖДАЙ.</b><small>ПРИСОЕДИНЯЙСЯ К GHOSTPLAY</small></div><b>Горизонтальный · 16:9</b><div class="row"><button class="btn secondary" data-media-download="horizontal">PNG</button><button class="btn secondary" data-media-animated="horizontal">Анимация</button></div></div>
+       <div class="media-asset-preview"><div class="gp-ad-banner gp-ad-vertical"><span class="gp-ad-mark">GHOST<span>PLAY</span></span><b>ТВОЯ ИГРА. ТВОЁ СООБЩЕСТВО.</b><small>ЗАЛЕТАЙ В GHOSTPLAY</small></div><b>Вертикальный · 9:16</b><div class="row"><button class="btn secondary" data-media-download="vertical">PNG</button><button class="btn secondary" data-media-animated="vertical">Анимация</button></div></div>
+       <div class="media-asset-preview"><div class="gp-ad-banner gp-ad-square"><span class="gp-ad-mark">GHOST<span>PLAY</span></span><b>НАЙДИ СВОИХ</b><small>GHOSTPLAY · GAMING COMMUNITY</small></div><b>Квадратный · 1:1</b><div class="row"><button class="btn secondary" data-media-download="square">PNG</button><button class="btn secondary" data-media-animated="square">Анимация</button></div></div>
+      </div>
+      <p class="muted small">PNG подходит для фото и обложек. Анимированный SVG — для площадок и редакторов, которые поддерживают анимированные SVG. Все варианты ведут по твоей ссылке.</p>
+      <div class="row"><button class="btn secondary" id="copyMediaPromoLink">Скопировать ссылку для баннеров</button></div>
+      <div id="mediaAssetsHint" class="muted small" style="margin-top:8px"></div>
+     </div>
      <div class="card">
       <h2>Промокоды Premium Battle Pass</h2><p class="muted">10 персональных одноразовых кодов для подписчиков. Каждый код можно использовать один раз — он откроет премиум-пропуск одному игроку.</p>
       <div id="mediaCodes"></div>
@@ -2395,6 +2407,25 @@ if($("submitWalletWithdraw"))$("submitWalletWithdraw").onclick=async()=>{
  try{await post("/api/wallet/withdraw",{amount,method,details});toast("Заявка на вывод отправлена");$("walletWithdrawModal").classList.add("hidden");$("withdrawCoins").value="";$("withdrawDetails").value="";updateWithdrawPreview();await loadWallet();}
  catch(e){toast(e.message);}finally{button.disabled=false;}
 };
+function mediaAdSvg(format,href,animated=false){
+ const sizes={horizontal:[1200,675],vertical:[720,1280],square:[900,900]},[w,h]=sizes[format]||sizes.horizontal;
+ const safe=String(href||location.origin).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+ const title=format==="vertical"?"ТВОЯ ИГРА. ТВОЁ СООБЩЕСТВО.":format==="square"?"НАЙДИ СВОИХ":"ИГРАЙ. СОЗДАВАЙ. ПОБЕЖДАЙ.";
+ const font=format==="vertical"?64:format==="square"?76:66,sub=format==="vertical"?"ЗАЛЕТАЙ В GHOSTPLAY":"ПРИСОЕДИНЯЙСЯ К GHOSTPLAY";
+ const motion=animated?'<animateTransform attributeName="transform" type="translate" values="0 0;0 -12;0 0" dur="2.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".82;1;.82" dur="2.8s" repeatCount="indefinite"/>':"";
+ return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#090b12"/><stop offset=".58" stop-color="#21163d"/><stop offset="1" stop-color="#45227b"/></linearGradient><radialGradient id="glow"><stop stop-color="#a78bfa" stop-opacity=".8"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient></defs><a href="'+safe+'" xlink:href="'+safe+'"><rect width="100%" height="100%" rx="34" fill="url(#bg)"/><circle cx="'+(w*.82)+'" cy="'+(h*.18)+'" r="'+(Math.min(w,h)*.42)+'" fill="url(#glow)"/><path d="M0 '+(h*.82)+' Q '+(w*.5)+' '+(h*.55)+' '+w+' '+(h*.78)+' L'+w+' '+h+' L0 '+h+'Z" fill="#8b5cf6" opacity=".14"/><g transform="translate(0 0)">'+motion+'<text x="'+(w/2)+'" y="'+(h*.32)+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+(font*.72)+'" font-weight="900" letter-spacing="5" fill="#fff">GHOST<tspan fill="#a78bfa">PLAY</tspan></text><text x="'+(w/2)+'" y="'+(h*.55)+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+font+'" font-weight="900" fill="#fff">'+title+'</text><rect x="'+(w*.18)+'" y="'+(h*.65)+'" width="'+(w*.64)+'" height="'+(h*.105)+'" rx="'+(h*.05)+'" fill="#8b5cf6"/><text x="'+(w/2)+'" y="'+(h*.72)+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="'+(font*.34)+'" font-weight="800" letter-spacing="2" fill="#fff">'+sub+'</text></g></a></svg>';
+}
+function mediaDownloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+async function mediaDownloadPng(format){
+ const hint=$("mediaAssetsHint");try{hint.textContent="Готовим PNG…";const svg=mediaAdSvg(format,mediaPromoHref,false),blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{try{const canvas=document.createElement("canvas");canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;canvas.getContext("2d").drawImage(img,0,0);canvas.toBlob(png=>{if(png)mediaDownloadBlob(png,"ghostplay-"+format+".png");hint.textContent="PNG готов"},"image/png")}finally{URL.revokeObjectURL(url)}};img.onerror=()=>{URL.revokeObjectURL(url);hint.textContent="Не удалось создать PNG"};img.src=url}catch(e){hint.textContent="Не удалось создать PNG"}}
+let mediaPromoHref="";
+function renderMediaAssets(href){
+ mediaPromoHref=String(href||location.origin);
+ document.querySelectorAll("[data-media-download]").forEach(b=>b.onclick=()=>mediaDownloadPng(b.dataset.mediaDownload));
+ document.querySelectorAll("[data-media-animated]").forEach(b=>b.onclick=()=>{mediaDownloadBlob(new Blob([mediaAdSvg(b.dataset.mediaAnimated,mediaPromoHref,true)],{type:"image/svg+xml;charset=utf-8"}),"ghostplay-"+b.dataset.mediaAnimated+"-animated.svg");$("mediaAssetsHint").textContent="Анимированный SVG сохранён. Поддержка зависит от редактора или платформы."});
+ if($("copyMediaPromoLink"))$("copyMediaPromoLink").onclick=async()=>{try{await navigator.clipboard.writeText(mediaPromoHref);toast("Персональная ссылка скопирована")}catch{toast("Не удалось скопировать ссылку")}};
+}
+
 async function loadMedia(){
  try{
   const d=await api("/api/media/me"),a=d.application;
@@ -2408,6 +2439,7 @@ setText("mediaBalance",Number(d.balance||0)+" GC");setText("mediaReferralCount",
    setText("mediaMonthEarned",Number(d.earnings?.month_total||0)+" GC");setText("mediaContentEarned",Number(d.earnings?.content_total||0)+" GC");setText("mediaReferralEarned",Number(d.earnings?.referral_total||0)+" GC");
    if($("mediaAvatar"))$("mediaAvatar").src=profile().photo_url||currentUser?.photoURL||"";
    $("mediaReferralLink").value=d.referralLink||"";
+   renderMediaAssets(d.referralLink||"");
    const used=(d.codes||[]).filter(c=>c.used).length;setText("mediaCodesUsed",used+" / 10");
    $("mediaCodes").innerHTML=`<div class="media-code-list">${(d.codes||[]).map(c=>`<div class="item media-code-item"><code>${esc(c.code)}</code><span class="pill">${c.used?"Использован":"Свободен"}</span><button class="btn secondary" data-copy-code="${esc(c.code)}">Копировать</button></div>`).join("")}</div>`;
    document.querySelectorAll("[data-copy-code]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyCode);toast("Код скопирован")}catch{toast("Не удалось скопировать")}});
@@ -3231,6 +3263,18 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
 .gp-bracket-match-divider{height:4px}
 @media(max-width:750px){.gp-bracket{gap:14px}.gp-bracket-round{width:220px;flex-basis:220px}.gp-bracket-round-grid{grid-template-rows:repeat(var(--gp-bracket-rows),36px)}.gp-bracket-match{min-height:68px}}
 </style>
+<style id="gp-media-assets-style">
+.media-assets-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.media-asset-preview{min-width:0;display:flex;flex-direction:column;gap:9px}
+.gp-ad-banner{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:12px;border:1px solid #6f50aa;border-radius:13px;background:radial-gradient(circle at 82% 18%,#7545b9 0,transparent 42%),linear-gradient(145deg,#090b12,#21163d 62%,#45227b);color:#fff;aspect-ratio:16/9}
+.gp-ad-banner:after{content:"";position:absolute;inset:65% -10% -30%;background:#8b5cf6;opacity:.16;transform:rotate(-8deg);z-index:-1}
+.gp-ad-mark{font-size:clamp(12px,2vw,24px);font-weight:1000;letter-spacing:2px;color:#fff}.gp-ad-mark span{color:#a78bfa}
+.gp-ad-banner b{font-size:clamp(9px,1.3vw,16px);line-height:1.15}.gp-ad-banner small{font-size:clamp(7px,.9vw,11px);letter-spacing:1px;color:#d9ccff}
+.gp-ad-vertical{aspect-ratio:9/16}.gp-ad-vertical .gp-ad-mark{font-size:clamp(12px,2vw,24px)}.gp-ad-vertical b{max-width:95%;font-size:clamp(10px,1.4vw,17px)}
+.gp-ad-square{aspect-ratio:1}.media-asset-preview>.row{gap:6px}.media-asset-preview .btn{flex:1;padding:8px 5px;font-size:12px}
+@media(max-width:650px){.media-assets-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.media-asset-preview:last-child{grid-column:1/-1;max-width:60%;width:100%;justify-self:center}}
+</style>
+
 </body>
 </html>
 
