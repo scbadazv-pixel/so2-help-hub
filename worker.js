@@ -1300,6 +1300,7 @@ async function handle(request, env) {
       if(matchId){
         for(let i=0;i<chosen.length;i++) await run(db,"INSERT OR IGNORE INTO match_players(match_id,uid,team) VALUES(?,?,?)",matchId,chosen[i].uid,mode==="1v1"?(i+1): (i<2?1:2));
         for(const p of chosen) await run(db,"DELETE FROM match_queue WHERE uid=?",p.uid);
+        for(const p of chosen) await notifyUser(db,env,p.uid,"Соперники найдены!","Матч Standoff 2 "+mode+" создан. Открой раздел «Играть», чтобы продолжить.");
       }
     }
     const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
@@ -1444,6 +1445,7 @@ async function handle(request, env) {
           for(let i=0;i<chosen.length;i++)await run(db,"INSERT OR IGNORE INTO brawl_match_players(match_id,uid,team) VALUES(?,?,?)",matchId,chosen[i].uid,mode==="1v1"?(i+1):(i<2?1:2));
           await run(db,"INSERT OR IGNORE INTO ranked_match_external_details(game,match_id,uid) VALUES('brawlstars',?,?)",matchId,chosen[0].uid);
           for(const p of chosen)await run(db,"DELETE FROM brawl_match_queue WHERE uid=?",p.uid);
+          for(const p of chosen) await notifyUser(db,env,p.uid,"Соперники найдены!","Матч Brawl Stars "+mode+" создан. Открой раздел «Играть», чтобы продолжить.");
         }
       }
       const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? AND m.status IN ('waiting','completed') ORDER BY m.id DESC LIMIT 1",uid);
@@ -2395,6 +2397,8 @@ async function handle(request, env) {
     const count=await one(db,"SELECT COUNT(*) AS total FROM tournament_players WHERE tournament_id=?",id);
     if(Number(tournament.max_players)>0&&Number(count?.total||0)>=Number(tournament.max_players))return error("Все места на турнир уже заняты");
     await run(db,"INSERT OR IGNORE INTO tournament_players (tournament_id, uid) VALUES (?, ?)",id,uid);
+    const tournamentInfo=await one(db,"SELECT title,game FROM tournaments WHERE id=?",id);
+    await notifyUser(db,env,uid,"Регистрация на турнир подтверждена","Ты зарегистрирован на турнир «"+(tournamentInfo?.title||("№"+id))+"» ("+(tournamentInfo?.game==="brawlstars"?"Brawl Stars":"Standoff 2")+"). Следи за обновлениями в GhostPlay.");
     return response({ ok: true });
   }
 
@@ -2820,6 +2824,10 @@ async function handle(request, env) {
       if(!side)return error("Выбранный победитель не участвует в этом матче");
       const partnerUid=match[side+"_partner_uid"]||null;
       await run(db,"UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=?",winnerUid,matchId,tournamentId);
+      const tournamentInfo=await one(db,"SELECT title FROM tournaments WHERE id=?",tournamentId);
+      const matchPlayers=[match.player1_uid,match.player1_partner_uid,match.player2_uid,match.player2_partner_uid].filter(Boolean);
+      const winnerName=(await one(db,"SELECT username FROM users WHERE uid=?",winnerUid))?.username||"Победитель";
+      for(const playerUid of matchPlayers) await notifyUser(db,env,playerUid,"Результат матча турнира","В турнире «"+(tournamentInfo?.title||("№"+tournamentId))+"» завершён матч. Победитель: "+winnerName+".");
       const nextRound=Number(match.round_no)+1,nextMatchNo=Math.ceil(Number(match.match_no)/2);
       const next=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=?",tournamentId,nextRound,nextMatchNo);
       if(next){
@@ -2883,6 +2891,9 @@ async function handle(request, env) {
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
       const changed=await run(db,"UPDATE tournaments SET status='finished' WHERE id=? AND status='open'",id);
       if(!changed.meta?.changes)return error("Турнир не найден или уже завершён");
+      const tournamentInfo=await one(db,"SELECT title FROM tournaments WHERE id=?",id);
+      const participants=await all(db,"SELECT uid FROM tournament_players WHERE tournament_id=?",id);
+      for(const participant of participants) await notifyUser(db,env,participant.uid,"Турнир завершён","Турнир «"+(tournamentInfo?.title||("№"+id))+"» завершён. Результаты доступны в GhostPlay.");
       return response({ok:true,status:"finished"});
     }
     if(path==="/api/admin/tournaments/results"&&method==="GET"){
