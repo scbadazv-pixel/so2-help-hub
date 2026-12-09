@@ -892,7 +892,7 @@ img{max-width:100%;height:auto}
 
 <div id="siteSplash" class="site-splash"><div class="logo"><span>GHOST</span><span>PLAY</span></div><div class="site-splash-spinner"></div><p>Загружаем игровой мир…</p></div>
 
-<section id="loginScreen" class="hidden"><div class="login-card"><div class="logo"><span>GHOST</span><span>PLAY</span></div><h2 id="authTitle">Вход</h2><div class="auth-switch"><button id="showLogin" class="active">Вход</button><button id="showRegister">Регистрация</button></div><p id="authIntro" class="muted" style="font-size:13px;line-height:1.5;margin:12px 0">Входи и создавай аккаунт GhostPlay одним нажатием через Google.</p><p id="referralHint" class="hidden" style="font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 6px;text-align:left">Если у тебя есть код приглашения, введи его перед регистрацией через Google. Это необязательно.</p><input id="authReferralCode" class="hidden" placeholder="Код приглашения (если есть)" autocomplete="off"><button class="btn" id="loginBtn" style="width:100%;min-height:50px">G Войти через Google</button><p id="loginError" style="color:#f87171"></p></div></section>
+<section id="loginScreen" class="hidden"><div class="login-card"><div class="logo"><span>GHOST</span><span>PLAY</span></div><h2 id="authTitle">Вход</h2><div class="auth-switch"><button id="showLogin" class="active">Вход</button><button id="showRegister">Регистрация</button></div><p id="authIntro" class="muted" style="font-size:13px;line-height:1.5;margin:12px 0">Входи и создавай аккаунт GhostPlay одним нажатием через Google.</p><p id="referralHint" class="hidden" style="font-size:13px;line-height:1.45;color:var(--muted);margin:12px 0 6px;text-align:left">Если у тебя есть код приглашения, введи его перед регистрацией через Google. Это необязательно.</p><input id="authReferralCode" class="hidden" placeholder="Код приглашения (если есть)" autocomplete="off"><button class="btn" id="loginBtn" style="width:100%;min-height:50px">G Войти через Google</button><button class="btn secondary" id="telegramLoginBtn" type="button" style="width:100%;min-height:50px;margin-top:10px">✈️ Войти через Telegram</button><p id="loginError" style="color:#f87171"></p></div></section>
 
 <div id="app" class="hidden">
  <header class="topbar">
@@ -1406,7 +1406,7 @@ window.__ghostplayStage="инициализация Firebase Auth";
 const auth=getAuth(appFirebase);
 window.__ghostplayStage="Firebase Auth создан, ожидаем проверку входа";
 const provider=new GoogleAuthProvider();
- const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral&&$("authReferralCode"))$("authReferralCode").value=queryReferral;
+ const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral){if($("authReferralCode"))$("authReferralCode").value=queryReferral;sessionStorage.setItem("gp_ref",queryReferral.toUpperCase());}const telegramError=new URLSearchParams(location.search).get("telegram_error");if(telegramError){setTimeout(()=>{if($("loginError"))$("loginError").textContent=telegramError;},0);}
 provider.setCustomParameters({prompt:"select_account"});
 
 let currentUser=null,me=null,activeChatUid="",activePublicClanId=0;
@@ -1462,9 +1462,9 @@ async function api(path,options={}){
  if(isRead&&apiReadPending.has(cacheKey))return cloneApiResult(await apiReadPending.get(cacheKey));
  const requestPromise=(async()=>{
   const headers={...(options.headers||{})};
-  if(currentUser)headers.Authorization="Bearer "+await currentUser.getIdToken();
+  if(currentUser&&currentUser.providerId!=="telegram")headers.Authorization="Bearer "+await currentUser.getIdToken();
   if(options.body!==undefined)headers["Content-Type"]="application/json";
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);let r;try{r=await fetch(path,{...options,signal:options.signal||controller.signal,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});}finally{clearTimeout(timeout);}
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),20000);let r;try{r=await fetch(path,{...options,credentials:"same-origin",signal:options.signal||controller.signal,headers,body:options.body===undefined?undefined:JSON.stringify(options.body)});}finally{clearTimeout(timeout);}
   const raw=await r.text();let data={};
   try{data=raw?JSON.parse(raw):{}}catch{data={error:raw}}
   if(!r.ok)throw new Error([data.error||"Ошибка сервера: "+r.status,data.details?String(data.details):""].filter(Boolean).join(" — "));
@@ -1606,6 +1606,7 @@ if($("backFromPublicClan"))$("backFromPublicClan").onclick=returnFromDetail;
 let authMode="login";
 function setAuthMode(mode){authMode=mode;const registering=mode==="register";$("authTitle").textContent=registering?"Регистрация":"Вход";$("showLogin").classList.toggle("active",!registering);$("showRegister").classList.toggle("active",registering);$("authIntro").textContent=registering?"Создай аккаунт GhostPlay через Google — почта и пароль не нужны.":"Войди в GhostPlay через Google одним нажатием."; $("referralHint").classList.toggle("hidden",!registering);$("authReferralCode").classList.toggle("hidden",!registering);$("loginBtn").textContent=registering?"G Зарегистрироваться через Google":"G Войти через Google";$("loginError").textContent="";$("loginError").style.color="#f87171";}
 setAuthMode("login");
+if($("telegramLoginBtn"))$("telegramLoginBtn").onclick=()=>{const ref=authMode==="register"?$("authReferralCode")?.value.trim().toUpperCase()||"":"";const target=new URL("/auth/telegram/start",location.origin);target.searchParams.set("mode",authMode);if(ref)target.searchParams.set("ref",ref);location.href=target.toString();};
 if($("showLogin"))$("showLogin").onclick=()=>setAuthMode("login");if($("showRegister"))$("showRegister").onclick=()=>setAuthMode("register");
 let authDecisionPending=false,queuedAuthState,handledAuthUid=null;
 if($("loginBtn"))$("loginBtn").onclick=async()=>{
@@ -1696,7 +1697,7 @@ if($("resetEmailPasswordBtn"))$("resetEmailPasswordBtn").onclick=async()=>{
   $("loginError").textContent=code.includes("operation-not-allowed")?"В Firebase Console включи Authentication → Sign-in method → Email/Password.":code.includes("user-not-found")?"Аккаунт с такой почтой не найден.":(e.message||"Не удалось отправить письмо для сброса пароля.");
  }
 };
-if($("logoutBtn"))$("logoutBtn").onclick=async()=>{try{await signOut(auth);$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-home")?.classList.add("active");}catch(e){toast("Не удалось выйти: "+e.message)}};
+if($("logoutBtn"))$("logoutBtn").onclick=async()=>{try{if(currentUser?.providerId==="telegram"){await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});handledAuthUid=null;await handleAuthState(null);}else await signOut(auth);$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));$("page-home")?.classList.add("active");}catch(e){toast("Не удалось выйти: "+e.message)}};
 
 async function handleAuthState(user){
  if(user&&handledAuthUid===user.uid)return;
@@ -1714,8 +1715,8 @@ async function handleAuthState(user){
  }
  $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
  try{
-  const authToken=await user.getIdToken();
-  const authCheckResponse=await fetch("/api/auth/status",{headers:{Authorization:"Bearer "+authToken}});
+  const authHeaders=user.providerId==="telegram"?{}:{Authorization:"Bearer "+await user.getIdToken()};
+  const authCheckResponse=await fetch("/api/auth/status",{headers:authHeaders,credentials:"same-origin"});
   const authCheck=await authCheckResponse.json();
   if(!authCheckResponse.ok)throw new Error(authCheck.error||"Не удалось проверить аккаунт");
   if(!authCheck.registered&&!window.ghostplayRegistrationApproved){
@@ -1775,7 +1776,13 @@ async function handleAuthState(user){
 }
 onAuthStateChanged(auth,user=>{
  if(authDecisionPending){queuedAuthState=user;return;}
- handleAuthState(user);
+ if(user){handleAuthState(user);return;}
+ fetch("/api/auth/session",{credentials:"same-origin"}).then(r=>r.json()).then(data=>{
+  if(data?.authenticated&&data.user?.uid){
+   const telegramUser={uid:data.user.uid,email:"",displayName:data.user.username||"Игрок",photoURL:data.user.photo_url||"",providerId:"telegram",getIdToken:async()=>""};
+   handleAuthState(telegramUser);
+  }else handleAuthState(null);
+ }).catch(()=>handleAuthState(null));
 });
 
 async function loadHome(){
