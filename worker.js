@@ -1134,6 +1134,7 @@ async function handle(request, env) {
     await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
     const data=await body(request),matchId=Number(data.match_id),gameId=String(data.game_id||"").trim().slice(0,80);
     if(!Number.isInteger(matchId)||matchId<1||!gameId)return error("Укажи свой игровой ID Standoff 2");
+    if(!/^[A-Za-z0-9_-]{3,80}$/.test(gameId))return error("Игровой ID должен содержать от 3 до 80 латинских букв, цифр, дефисов или подчёркиваний");
     const member=await one(db,"SELECT uid FROM match_players WHERE match_id=? AND uid=?",matchId,uid);
     if(!member)return error("Ты не участник этого матча",403);
     await run(db,"INSERT INTO ranked_match_external_details(game,match_id,uid,game_id) VALUES('standoff2',?,?,?) ON CONFLICT(game,match_id,uid) DO UPDATE SET game_id=excluded.game_id,updated_at=CURRENT_TIMESTAMP",matchId,uid,gameId);
