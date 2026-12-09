@@ -57,6 +57,31 @@ async function ensureTelegramTables(db) {
   await run(db, "CREATE TABLE IF NOT EXISTS auth_sessions (token_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, provider TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_auth_sessions_uid ON auth_sessions(uid)");
 }
+async function ensureTelegramLinkTables(db) {
+  await run(db, "CREATE TABLE IF NOT EXISTS telegram_link_codes (code_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_telegram_link_codes_expiry ON telegram_link_codes(expires_at)");
+  await run(db, "CREATE TABLE IF NOT EXISTS telegram_user_links (uid TEXT PRIMARY KEY, chat_id TEXT NOT NULL UNIQUE, username TEXT NOT NULL DEFAULT '', linked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+}
+async function telegramWebhookSecret(token) { return sha256Base64Url(String(token || "") + "|ghostplay-webhook-v1"); }
+async function telegramCall(token, method, payload) {
+  const result = await fetch("https://api.telegram.org/bot" + token + "/" + method, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload || {})});
+  const data = await result.json().catch(() => ({}));
+  if (!result.ok || !data.ok) throw new Error(data.description || "Telegram Bot API: " + result.status);
+  return data.result;
+}
+async function sendTelegramMessage(env, chatId, text) {
+  if (!env?.TELEGRAM_BOT_TOKEN || !chatId) return false;
+  try { await telegramCall(env.TELEGRAM_BOT_TOKEN,"sendMessage",{chat_id:String(chatId),text:String(text||"").slice(0,3900),disable_web_page_preview:true}); return true; }
+  catch(e) { console.error("Telegram sendMessage:",e); return false; }
+}
+async function notifyUser(db, env, uid, title, message) {
+  await ensureNotificationsTable(db);
+  await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",uid,title,message);
+  if(env?.TELEGRAM_BOT_TOKEN){
+    const link=await one(db,"SELECT chat_id FROM telegram_user_links WHERE uid=?",uid).catch(()=>null);
+    if(link?.chat_id) await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\n"+title+(message?"\n\n"+message:""));
+  }
+}
 function base64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -409,7 +434,7 @@ async function stats(db) {
   };
 }
 
-async function addCoins(db, uid, amount, description, type = "credit") {
+async function addCoins(db, uid, amount, description, type = "credit", env = null) {
   amount = Math.floor(Number(amount));
 
   if (!Number.isInteger(amount) || amount <= 0) {
@@ -426,14 +451,7 @@ async function addCoins(db, uid, amount, description, type = "credit") {
       VALUES (?, ?, ?, ?)
     `).bind(uid, amount, type, description)
   ]);
-  await ensureNotificationsTable(db);
-  await run(
-    db,
-    "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
-    uid,
-    "Начислены GC-коины",
-    "На баланс поступило " + amount + " GC-коинов. " + String(description || "").trim()
-  );
+  await notifyUser(db,env,uid,"Начислены GC-коины","На баланс поступило "+amount+" GC-коинов. "+String(description||"").trim());
 }
 
 async function ensureNewsEngagement(db) {
@@ -527,6 +545,32 @@ async function handle(request, env) {
     }
   }
 
+  if (path === "/api/telegram/webhook" && method === "POST") {
+    if(!env.TELEGRAM_BOT_TOKEN)return error("Telegram Bot Token не настроен.",503);
+    if(request.headers.get("X-Telegram-Bot-Api-Secret-Token")!==await telegramWebhookSecret(env.TELEGRAM_BOT_TOKEN))return error("Webhook signature invalid",403);
+    await ensureTelegramLinkTables(env.DB);
+    const update=await body(request),message=update?.message,chatId=message?.chat?.id,command=String(message?.text||"").trim();
+    if(chatId&&command.startsWith("/start")){
+      const match=command.match(/^\/start(?:@\w+)?\s+link_([A-Za-z0-9_-]{20,50})$/);
+      if(!match)await sendTelegramMessage(env,chatId,"Привет! Чтобы привязать Telegram к своему аккаунту, открой GhostPlay → Профиль → Настройки → Аккаунт и вход → Привязать Telegram.");
+      else{
+        const code=match[1],hash=await sha256Base64Url(code),now=Math.floor(Date.now()/1000);
+        const saved=await one(env.DB,"SELECT uid FROM telegram_link_codes WHERE code_hash=? AND expires_at>?",hash,now);
+        if(!saved)await sendTelegramMessage(env,chatId,"Ссылка привязки устарела или уже использована. Создай новую в настройках GhostPlay.");
+        else{
+          const occupied=await one(env.DB,"SELECT uid FROM telegram_user_links WHERE chat_id=? AND uid<>?",String(chatId),saved.uid);
+          if(occupied)await sendTelegramMessage(env,chatId,"Этот Telegram уже привязан к другому аккаунту GhostPlay. Сначала отвяжи его от того аккаунта.");
+          else{
+            await run(env.DB,"DELETE FROM telegram_link_codes WHERE code_hash=?",hash);
+            await run(env.DB,"INSERT INTO telegram_user_links(uid,chat_id,username,linked_at) VALUES(?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET chat_id=excluded.chat_id,username=excluded.username,linked_at=CURRENT_TIMESTAMP",saved.uid,String(chatId),String(message.from?.username||""));
+            await sendTelegramMessage(env,chatId,"✅ Telegram успешно привязан к твоему аккаунту GhostPlay! Теперь уведомления сайта будут приходить сюда.");
+          }
+        }
+      }
+    }
+    return response({ok:true});
+  }
+
   if (path === "/api/auth/session" && method === "GET") {
     const checked = await authenticate(request, env);
     if (checked.error) return response({ ok: true, authenticated: false });
@@ -601,6 +645,27 @@ async function handle(request, env) {
   const uid = auth.identity.uid;
   const user = auth.user;
 
+  if(path==="/api/telegram/link/status"&&method==="GET"){
+    await ensureTelegramLinkTables(db);
+    const linked=await one(db,"SELECT username,linked_at FROM telegram_user_links WHERE uid=?",uid);
+    return response({ok:true,linked:!!linked,username:linked?.username||"",linked_at:linked?.linked_at||null});
+  }
+  if(path==="/api/telegram/link/start"&&method==="POST"){
+    if(!env.TELEGRAM_BOT_TOKEN)return error("Добавь TELEGRAM_BOT_TOKEN в Cloudflare Worker → Settings → Variables and Secrets.",503);
+    await ensureTelegramLinkTables(db);
+    const code=randomToken(24),hash=await sha256Base64Url(code),expires=Math.floor(Date.now()/1000)+600;
+    await run(db,"DELETE FROM telegram_link_codes WHERE expires_at<?",Math.floor(Date.now()/1000));
+    await run(db,"INSERT INTO telegram_link_codes(code_hash,uid,expires_at) VALUES(?,?,?)",hash,uid,expires);
+    const secret=await telegramWebhookSecret(env.TELEGRAM_BOT_TOKEN);
+    const wh=await fetch("https://api.telegram.org/bot"+env.TELEGRAM_BOT_TOKEN+"/setWebhook",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:url.origin+"/api/telegram/webhook",secret_token:secret,allowed_updates:["message"]})});
+    const whData=await wh.json().catch(()=>({}));
+    if(!wh.ok||!whData.ok)return error("Не удалось настроить Telegram webhook: "+(whData.description||wh.status),502);
+    return response({ok:true,url:"https://t.me/ghostplay_ru_bot?start=link_"+code,expires_in:600});
+  }
+  if(path==="/api/telegram/link/unlink"&&method==="POST"){
+    await ensureTelegramLinkTables(db);await run(db,"DELETE FROM telegram_user_links WHERE uid=?",uid);await run(db,"DELETE FROM telegram_link_codes WHERE uid=?",uid);
+    return response({ok:true});
+  }
 
   // VOICE ROOMS: D1 signalling для WebRTC-комнат до 8 игроков.
   async function ensureVoiceTables() {
@@ -664,11 +729,7 @@ async function handle(request, env) {
         roomId,uid,user.username||"Игрок",user.photo_url||"");
       const peers=await all(db,"SELECT uid,username,photo_url FROM voice_members WHERE room_id=? AND uid<>? ORDER BY username",roomId,uid);
       if(!already){
-        await ensureNotificationsTable(db);
-        for(const peer of peers){
-          await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
-            peer.uid,"Новый участник в войсе",(user.username||"Игрок")+" подключился к комнате «"+room.name+"».");
-        }
+        for(const peer of peers) await notifyUser(db,env,peer.uid,"Новый участник в войсе",(user.username||"Игрок")+" подключился к комнате «"+room.name+"».");
       }
       return response({ok:true,room,peers});
     }
@@ -679,11 +740,7 @@ async function handle(request, env) {
       await run(db,"DELETE FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
       await run(db,"DELETE FROM voice_signals WHERE room_id=? AND (from_uid=? OR to_uid=?)",roomId,uid,uid);
       if(remaining.length){
-        await ensureNotificationsTable(db);
-        for(const peer of remaining){
-          await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
-            peer.uid,"Участник вышел из войса",(user.username||"Игрок")+" покинул комнату «"+(leavingRoom?.name||"войс")+"».");
-        }
+        for(const peer of remaining) await notifyUser(db,env,peer.uid,"Участник вышел из войса",(user.username||"Игрок")+" покинул комнату «"+(leavingRoom?.name||"войс")+"».");
       }
       // Голосовые комнаты сохраняются после выхода всех участников, как обычные чаты.
       return response({ok:true});
@@ -1869,11 +1926,7 @@ async function handle(request, env) {
       uid
     );
     if (!result.meta?.changes) return error("Заявка не найдена или уже обработана", 404);
-    await ensureNotificationsTable(db);
-    await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
-      senderUID,
-      action === "accept" ? "Заявка в друзья одобрена" : "Заявка в друзья отклонена",
-      (user.username||"Игрок") + (action === "accept" ? " принял твою заявку в друзья." : " отклонил твою заявку в друзья."));
+    await notifyUser(db,env,senderUID,action==="accept"?"Заявка в друзья одобрена":"Заявка в друзья отклонена",(user.username||"Игрок")+(action==="accept"?" принял твою заявку в друзья.":" отклонил твою заявку в друзья."));
     return response({ ok: true, status: action === "accept" ? "accepted" : "rejected" });
   }
 
@@ -1903,9 +1956,7 @@ async function handle(request, env) {
       friendUID
     );
     if (inserted.meta?.changes) {
-      await ensureNotificationsTable(db);
-      await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
-        friendUID,"Новая заявка в друзья",(user.username||"Игрок")+" хочет добавить тебя в друзья.");
+      await notifyUser(db,env,friendUID,"Новая заявка в друзья",(user.username||"Игрок")+" хочет добавить тебя в друзья.");
     }
 
     return response({ ok: true });
@@ -1969,8 +2020,7 @@ async function handle(request, env) {
       receiver,
       content
     );
-    await ensureNotificationsTable(db);
-    await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",receiver,"Новое личное сообщение","Тебе написал "+(user.username||"игрок"));
+    await notifyUser(db,env,receiver,"Новое личное сообщение","Тебе написал "+(user.username||"игрок"));
 
     return response({ ok: true });
   }
@@ -2591,8 +2641,8 @@ async function handle(request, env) {
     }else{
       await run(db,"INSERT OR IGNORE INTO media_referrals(partner_uid,referred_uid) VALUES(?,?)",inviterUid,uid);
     }
-    await addCoins(db,inviterUid,20,"Бонус за приглашённого игрока");
-    await addCoins(db,uid,20,"Бонус за регистрацию по приглашению");
+    await addCoins(db,inviterUid,20,"Бонус за приглашённого игрока","credit",env);
+    await addCoins(db,uid,20,"Бонус за регистрацию по приглашению","credit",env);
     return response({ok:true,reward:20});
   }
   if(path==="/api/media/apply"&&method==="POST"){
@@ -2870,14 +2920,7 @@ async function handle(request, env) {
       if(decision==="approved"){
         await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,0,?,?)",item.uid,"info","Вывод одобрен: "+rubles+" ₽ ("+coinLabel+")");
       }
-      await ensureNotificationsTable(db);
-      await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",
-        item.uid,
-        decision==="approved"?"Вывод средств одобрен":"Заявка на вывод отклонена",
-        decision==="approved"
-          ?"Твоя заявка №"+id+" одобрена. Сумма: "+rubles+" ₽ ("+coinLabel+")."
-          :"Твоя заявка №"+id+" отклонена. "+coinLabel+" возвращены на баланс."
-      );
+      await notifyUser(db,env,item.uid,decision==="approved"?"Вывод средств одобрен":"Заявка на вывод отклонена",decision==="approved"?"Твоя заявка №"+id+" одобрена. Сумма: "+rubles+" ₽ ("+coinLabel+").":"Твоя заявка №"+id+" отклонена. "+coinLabel+" возвращены на баланс.");
       return response({ok:true,status:decision,refunded:decision==="rejected"?item.amount:0});
     }
 
@@ -2927,7 +2970,7 @@ async function handle(request, env) {
       if(!item||item.status!=="pending")return error("Публикация уже проверена");
       const reason=String(data.reason||"").slice(0,500);
       await run(db,"UPDATE media_submissions SET status=?,reward=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",decision,decision==="approved"?reward:0,decision==="rejected"?reason:null,id);
-      if(decision==="approved"&&reward>0)await addCoins(db,item.uid,reward,"Награда GHOSTPLAY MEDIA за публикацию");
+      if(decision==="approved"&&reward>0)await addCoins(db,item.uid,reward,"Награда GHOSTPLAY MEDIA за публикацию","credit",env);
       return response({ok:true});
     }
 
@@ -3259,7 +3302,9 @@ async function handle(request, env) {
           db,
           submission.uid,
           submission.reward,
-          "Награда за задание Battle Pass"
+          "Награда за задание Battle Pass",
+          "credit",
+          env
         );
       }
 
@@ -3269,7 +3314,7 @@ async function handle(request, env) {
         ? "Твоё выполнение задания «" + (taskInfo?.title || "Battle Pass") + "» принято. Начислено: " + Number(submission.reward || 0) + " GC-коинов."
         : "Твоё выполнение задания «" + (taskInfo?.title || "Battle Pass") + "» отклонено." + (reason.trim() ? " Причина: " + reason.trim() : " Проверь требования задания.");
 
-      await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, notificationTitle, notificationBody);
+      await notifyUser(db,env,submission.uid,notificationTitle,notificationBody);
 
       // Автоматически выдаём награды за контрольные отметки 10, 20 и 30 уровней.
       if (decision === "approved") {
@@ -3284,8 +3329,8 @@ async function handle(request, env) {
           const inserted = await run(db, "INSERT OR IGNORE INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)", submission.uid, milestone, track);
           if (!inserted.meta?.changes) continue;
           const amount = milestoneRewards[milestone];
-          await addCoins(db, submission.uid, amount, "Награда Battle Pass: " + milestone + " уровень (" + (track==="premium"?"Premium":"Бесплатный") + ")");
-          await run(db, "INSERT INTO notifications(uid,title,body) VALUES(?,?,?)", submission.uid, "Новая награда Battle Pass!", "Ты достиг " + milestone + " уровня " + (track==="premium"?"Premium":"бесплатного") + " пропуска! На баланс начислено " + amount + " GC-коинов.");
+          await addCoins(db, submission.uid, amount, "Награда Battle Pass: " + milestone + " уровень (" + (track==="premium"?"Premium":"Бесплатный") + ")", "credit", env);
+          await notifyUser(db,env,submission.uid,"Новая награда Battle Pass!","Ты достиг " + milestone + " уровня " + (track==="premium"?"Premium":"бесплатного") + " пропуска! На баланс начислено " + amount + " GC-коинов.");
         }
       }
 
