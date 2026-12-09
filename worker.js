@@ -3092,7 +3092,9 @@ async function handle(request, env) {
         db,
         target,
         amount,
-        String(data.description || "Начисление администратором")
+        String(data.description || "Начисление администратором"),
+        "credit",
+        env
       );
 
       return response({ ok: true });
