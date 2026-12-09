@@ -840,6 +840,40 @@ async function handle(request, env) {
     )`);
     // Безопасная миграция: привязываем отчёт к конкретному матчу, а не просто к последнему матчу игрока.
     try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN match_id INTEGER"); } catch (e) { /* уже добавлено */ }
+    try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_by TEXT"); } catch (e) { /* уже добавлено */ }
+    try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_at TEXT"); } catch (e) { /* уже добавлено */ }
+
+    // Один отчёт без возражений автоматически подтверждается через 15 минут.
+    // Если есть второй несовпадающий отчёт по тому же матчу, оба уходят судье.
+    const expiredReports=await all(db,"SELECT * FROM ranked_reports WHERE status='pending' AND created_at<=datetime('now','-15 minutes') ORDER BY id ASC LIMIT 20");
+    for(const expired of expiredReports){
+      const conflict=expired.match_id?await one(db,"SELECT id FROM ranked_reports WHERE match_id=? AND id<>? AND status IN ('pending','disputed') LIMIT 1",expired.match_id,expired.id):null;
+      if(conflict){
+        await run(db,"UPDATE ranked_reports SET status='disputed',admin_reason='Отчёты участников не совпали. Требуется проверка администратора.',disputed_at=COALESCE(disputed_at,CURRENT_TIMESTAMP) WHERE id=? AND status='pending'",expired.id);
+        await run(db,"UPDATE ranked_reports SET status='disputed',admin_reason='Отчёты участников не совпали. Требуется проверка администратора.',disputed_at=COALESCE(disputed_at,CURRENT_TIMESTAMP) WHERE id=? AND status='pending'",conflict.id);
+        continue;
+      }
+      const claim=await run(db,"UPDATE ranked_reports SET status='processing' WHERE id=? AND status='pending' AND created_at<=datetime('now','-15 minutes')",expired.id);
+      if(!claim.meta?.changes)continue;
+      try{
+        const team1=JSON.parse(expired.team1_json||"[]"),team2=JSON.parse(expired.team2_json||"[]");
+        if(!team1.length||!team2.length)throw new Error("Пустой состав отчёта");
+        const ids=[...team1,...team2];
+        for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,expired.game,expired.mode);
+        const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",expired.game,expired.mode,...ids);
+        const avg1=team1.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team1.length;
+        const avg2=team2.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team2.length;
+        const expected1=1/(1+Math.pow(10,(avg2-avg1)/400)),expected2=1-expected1;
+        const actual1=Number(expired.winner_team)===1?1:0,actual2=1-actual1;
+        const delta1=Math.round(32*(actual1-expected1)),delta2=Math.round(32*(actual2-expected2));
+        for(const playerId of team1)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta1,actual1,1-actual1,playerId,expired.game,expired.mode);
+        for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,expired.game,expired.mode);
+        await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Автоматически подтверждено: в течение 15 минут никто не оспорил результат.',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id=? AND status='processing'",expired.id);
+      }catch(e){
+        await run(db,"UPDATE ranked_reports SET status='pending' WHERE id=? AND status='processing'",expired.id);
+        throw e;
+      }
+    }
     if(path==="/api/ranked/report" && method==="POST"){
       const data=await body(request);
       const game=String(data.game||""), mode=String(data.mode||"");
@@ -893,7 +927,7 @@ async function handle(request, env) {
       const result=await run(db,"INSERT INTO ranked_reports(game,mode,reporter_uid,team1_json,team2_json,score1,score2,winner_team,proof_data,match_id) VALUES(?,?,?,?,?,?,?,?,?,?)",game,mode,uid,JSON.stringify(team1),JSON.stringify(team2),score1,score2,score1>score2?1:2,proof,completedMatch.id);
       const reportId=Number(result.meta?.last_row_id||0);
       // Автоподтверждение: игроки с противоположных команд должны отправить одинаковый результат со своей стороны.
-      const pendingReports=await all(db,"SELECT * FROM ranked_reports WHERE game=? AND mode=? AND status='pending' AND id<>? ORDER BY id DESC LIMIT 50",game,mode,reportId);
+      const pendingReports=await all(db,"SELECT * FROM ranked_reports WHERE game=? AND mode=? AND match_id=? AND status='pending' AND id<>? ORDER BY id DESC LIMIT 50",game,mode,completedMatch.id,reportId);
       const sorted=(values)=>[...values].map(String).sort();
       const same=(a,b)=>JSON.stringify(sorted(a))===JSON.stringify(sorted(b));
       const opponentReport=pendingReports.find(r=>{
@@ -922,6 +956,31 @@ async function handle(request, env) {
         if(current?.status==="approved")return response({ok:true,id:reportId,status:"approved",auto_approved:true,message:"Обе команды подтвердили одинаковый счёт. Elo начислен автоматически."});
       }
       return response({ok:true,id:reportId,status:"pending"});
+    }
+    if(path==="/api/ranked/dispute"&&method==="POST"){
+      const data=await body(request),id=Number(data.id),reason=String(data.reason||"").trim().slice(0,500);
+      if(!Number.isInteger(id)||id<1||reason.length<5)return error("Укажи причину спора (не менее 5 символов)");
+      const report=await one(db,"SELECT id,team1_json,team2_json,status FROM ranked_reports WHERE id=?",id);
+      if(!report)return error("Результат не найден",404);
+      let participants=[];try{participants=[...JSON.parse(report.team1_json||"[]"),...JSON.parse(report.team2_json||"[]")]}catch(e){}
+      if(!participants.includes(uid))return error("Оспорить результат может только участник матча",403);
+      if(report.status!=="pending")return error("Этот результат уже нельзя оспорить");
+      const changed=await run(db,"UPDATE ranked_reports SET status='disputed',admin_reason=?,disputed_by=?,disputed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",reason,uid,id);
+      if(!changed.meta?.changes)return error("Результат уже изменился. Обнови страницу.");
+      return response({ok:true,status:"disputed"});
+    }
+    if(path==="/api/ranked/pending-for-me"&&method==="GET"){
+      const game=String(url.searchParams.get("game")||"standoff2"),mode=String(url.searchParams.get("mode")||"1v1");
+      if(!["standoff2","brawlstars"].includes(game)||!["1v1","2v2"].includes(mode))return error("Некорректная игра или режим");
+      const rows=await all(db,"SELECT id,game,mode,reporter_uid,team1_json,team2_json,score1,score2,status,admin_reason,created_at,disputed_at FROM ranked_reports WHERE game=? AND mode=? AND status IN ('pending','disputed') ORDER BY id DESC LIMIT 50",game,mode);
+      const visible=[];
+      for(const row of rows){
+        let team1=[],team2=[];try{team1=JSON.parse(row.team1_json||"[]");team2=JSON.parse(row.team2_json||"[]")}catch(e){}
+        if(!team1.includes(uid)&&!team2.includes(uid))continue;
+        const ids=[...team1,...team2],players=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+ids.map(()=>"?").join(",")+")",...ids);
+        visible.push({...row,team1:team1.map(id=>players.find(p=>p.uid===id)?.username||"Игрок"),team2:team2.map(id=>players.find(p=>p.uid===id)?.username||"Игрок"),mine:row.reporter_uid===uid});
+      }
+      return response({ok:true,reports:visible});
     }
     if(path==="/api/ranked/my-reports"&&method==="GET"){
       const game=String(url.searchParams.get("game")||"standoff2"),mode=String(url.searchParams.get("mode")||"1v1");
@@ -2455,7 +2514,7 @@ async function handle(request, env) {
     }
     if(path==="/api/admin/ranked/reports"&&method==="GET"){
       await run(db,"CREATE TABLE IF NOT EXISTS ranked_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, game TEXT NOT NULL, mode TEXT NOT NULL, reporter_uid TEXT NOT NULL, team1_json TEXT NOT NULL, team2_json TEXT NOT NULL, score1 INTEGER NOT NULL, score2 INTEGER NOT NULL, winner_team INTEGER NOT NULL, proof_data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT, reviewed_by TEXT)");
-      const reports=await all(db,"SELECT r.*,u.username AS reporter_name FROM ranked_reports r LEFT JOIN users u ON u.uid=r.reporter_uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 30");
+      const reports=await all(db,"SELECT r.*,u.username AS reporter_name FROM ranked_reports r LEFT JOIN users u ON u.uid=r.reporter_uid WHERE r.status IN ('pending','disputed') ORDER BY CASE r.status WHEN 'disputed' THEN 0 ELSE 1 END,r.id DESC LIMIT 30");
       const enriched=[];
       for(const r of reports){
         const ids=[...JSON.parse(r.team1_json),...JSON.parse(r.team2_json)];
@@ -2470,8 +2529,8 @@ async function handle(request, env) {
       const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
       if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
       const report=await one(db,"SELECT * FROM ranked_reports WHERE id=?",id);
-      if(!report||report.status!=="pending")return error("Этот результат уже рассмотрен или не найден");
-      const claim=await run(db,"UPDATE ranked_reports SET status='processing' WHERE id=? AND status='pending'",id);
+      if(!report||!["pending","disputed"].includes(report.status))return error("Этот результат уже рассмотрен или не найден");
+      const claim=await run(db,"UPDATE ranked_reports SET status='processing' WHERE id=? AND status IN ('pending','disputed')",id);
       if(!claim.meta?.changes)return error("Этот результат уже рассматривается");
       const team1=JSON.parse(report.team1_json),team2=JSON.parse(report.team2_json);
       if(decision==="approved"){
