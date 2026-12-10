@@ -2441,9 +2441,17 @@ async function handle(request, env) {
     const teams=[];for(let i=0;i<players.length;i+=teamSize)teams.push(players.slice(i,i+teamSize));
     const size=2**Math.ceil(Math.log2(teams.length)),rounds=Math.log2(size);
     const bracketRows=[];
-    let slot=0;
-    for(let m=0;m<size/2;m++){
-      const team1=teams[slot++],team2=teams[slot++];
+    const firstRoundCount=size/2;
+    const firstRoundTeams=Array.from({length:firstRoundCount},()=>({player1:null,player2:null}));
+    // Сначала даём каждой паре сетки по одной команде, затем заполняем вторые слоты.
+    // Так при 3, 5, 6 и других неполных составах не появляется матч BYE против BYE.
+    for(let t=0;t<teams.length;t++){
+      const matchIndex=t<firstRoundCount?t:t-firstRoundCount;
+      const side=t<firstRoundCount?"player1":"player2";
+      firstRoundTeams[matchIndex][side]=teams[t];
+    }
+    for(let m=0;m<firstRoundCount;m++){
+      const team1=firstRoundTeams[m].player1,team2=firstRoundTeams[m].player2;
       const p1=team1?.[0]?.uid||null,p1p=team1?.[1]?.uid||null,p2=team2?.[0]?.uid||null,p2p=team2?.[1]?.uid||null;
       const winner=p1&&!p2?p1:null,status=p1&&!p2?"bye":"waiting";
       bracketRows.push({round_no:1,match_no:m+1,player1_uid:p1,player1_partner_uid:p1p,player2_uid:p2,player2_partner_uid:p2p,winner_uid:winner,status});
