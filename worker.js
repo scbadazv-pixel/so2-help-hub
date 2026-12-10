@@ -3063,8 +3063,14 @@ async function handle(request, env) {
       const side=String(match.player1_uid)===winnerUid?"player1":String(match.player2_uid)===winnerUid?"player2":"";
       if(!side)return error("Выбранный победитель не участвует в этом матче");
       const partnerUid=match[side+"_partner_uid"]||null;
-      const playerCount=Number((await one(db,"SELECT COUNT(*) AS count FROM tournament_players WHERE tournament_id=?",tournamentId))?.count||0);
       const teamSize=tournament.mode==="2v2"?2:1;
+      if(!["1v1","2v2"].includes(tournament.mode))return error("Неизвестный формат турнира. Результат не сохранён.",409);
+      const matchPlayers=[match.player1_uid,match.player1_partner_uid,match.player2_uid,match.player2_partner_uid].filter(Boolean).map(String);
+      if(matchPlayers.length!==teamSize*2||new Set(matchPlayers).size!==matchPlayers.length)return error("Состав матча повреждён: участники или напарники повторяются либо отсутствуют.",409);
+      for(const playerUid of matchPlayers){
+        if(!await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid=?",tournamentId,playerUid))return error("В матче найден игрок, не зарегистрированный на этот турнир. Результат не сохранён.",409);
+      }
+      const playerCount=Number((await one(db,"SELECT COUNT(*) AS count FROM tournament_players WHERE tournament_id=?",tournamentId))?.count||0);
       if(playerCount<teamSize*2||playerCount%teamSize!==0)return error("Количество участников не позволяет проверить структуру сетки",409);
       const teamCount=playerCount/teamSize;
       const expectedRounds=Math.ceil(Math.log2(teamCount));
@@ -3077,16 +3083,17 @@ async function handle(request, env) {
       if(roundNo===expectedRounds&&(matchNo!==1||next))return error("Обнаружена ошибка в финальном раунде. Турнир не будет завершён.",409);
       const slot=matchNo%2===1?"player1":"player2";
       if(next){
-        const existing=next[slot+"_uid"];
-        if(existing&&String(existing)!==winnerUid)return error("Следующий матч уже содержит другого участника",409);
+        const existingUid=next[slot+"_uid"]||null;
+        const existingPartner=next[slot+"_partner_uid"]||null;
+        if((existingUid===null)!==(existingPartner===null))return error("Слот следующего раунда повреждён: основной игрок и напарник не совпадают по заполнению.",409);
+        if(existingUid&&(String(existingUid)!==winnerUid||String(existingPartner||"")!==String(partnerUid||"")))return error("Следующий матч уже содержит другого игрока или напарника",409);
       }
-      const matchPlayers=[match.player1_uid,match.player1_partner_uid,match.player2_uid,match.player2_partner_uid].filter(Boolean);
       const winnerName=(await one(db,"SELECT username FROM users WHERE uid=?",winnerUid))?.username||"Победитель";
       const statements=[
         next
-          ? db.prepare("UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=? AND status!='completed' AND EXISTS(SELECT 1 FROM tournament_bracket_matches n WHERE n.id=? AND (n."+slot+"_uid IS NULL OR n."+slot+"_uid=?))").bind(winnerUid,matchId,tournamentId,next.id,winnerUid)
-          : db.prepare("UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=? AND status!='completed'").bind(winnerUid,matchId,tournamentId),
-        ...(next?[db.prepare("UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE id=? AND changes()>0 AND ("+slot+"_uid IS NULL OR "+slot+"_uid=?)").bind(winnerUid,partnerUid,next.id,winnerUid)]:[
+          ? db.prepare("UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=? AND status!='completed' AND EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='bracket') AND EXISTS(SELECT 1 FROM tournament_bracket_matches n WHERE n.id=? AND ((n."+slot+"_uid IS NULL AND n."+slot+"_partner_uid IS NULL) OR (n."+slot+"_uid=? AND n."+slot+"_partner_uid IS ?)))").bind(winnerUid,matchId,tournamentId,tournamentId,next.id,winnerUid,partnerUid)
+          : db.prepare("UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=? AND status!='completed' AND EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='bracket')").bind(winnerUid,matchId,tournamentId,tournamentId),
+        ...(next?[db.prepare("UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE id=? AND changes()>0 AND (("+slot+"_uid IS NULL AND "+slot+"_partner_uid IS NULL) OR ("+slot+"_uid=? AND "+slot+"_partner_uid IS ?))").bind(winnerUid,partnerUid,next.id,winnerUid,partnerUid)]:[
           db.prepare("UPDATE tournaments SET status='finished',winner1=? WHERE id=? AND status='bracket' AND changes()>0").bind([winnerName,(partnerUid?(await one(db,"SELECT username FROM users WHERE uid=?",partnerUid))?.username:null)].filter(Boolean).join(" + "),tournamentId)
         ])
       ];
