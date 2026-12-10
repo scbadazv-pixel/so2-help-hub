@@ -384,6 +384,22 @@ async function ensureGroupChatTable(db) {
     SELECT id,room,uid,content,created_at FROM group_chat_messages`);
 }
 
+async function enforceChatRateLimit(db, uid, chatType, content) {
+  await run(db, "CREATE TABLE IF NOT EXISTS chat_send_events (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, chat_type TEXT NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_chat_send_events_uid_time ON chat_send_events(uid,created_at)");
+  const normalized = String(content || "").toLowerCase().replace(/\\s+/g, " ").trim().slice(0, 2000);
+  const contentHash = await sha256Base64Url(normalized);
+  const duplicate = await one(db, "SELECT id FROM chat_send_events WHERE uid=? AND content_hash=? AND created_at>=datetime('now','-10 seconds') LIMIT 1", uid, contentHash);
+  if (duplicate) return "Не отправляй одинаковые сообщения подряд. Подожди несколько секунд.";
+  const inserted = await run(db, "INSERT INTO chat_send_events(uid,chat_type,content_hash) VALUES(?,?,?)", uid, chatType, contentHash);
+  const eventId = Number(inserted.meta?.last_row_id || 0);
+  const shortCount = await one(db, "SELECT COUNT(*) AS n FROM chat_send_events WHERE uid=? AND created_at>=datetime('now','-10 seconds')", uid);
+  if (Number(shortCount?.n || 0) > 5) { if (eventId) await run(db, "DELETE FROM chat_send_events WHERE id=?", eventId); return "Слишком много сообщений. Подожди 10 секунд."; }
+  const longCount = await one(db, "SELECT COUNT(*) AS n FROM chat_send_events WHERE uid=? AND created_at>=datetime('now','-5 minutes')", uid);
+  if (Number(longCount?.n || 0) > 40) { if (eventId) await run(db, "DELETE FROM chat_send_events WHERE id=?", eventId); return "Лимит сообщений за 5 минут исчерпан. Попробуй позже."; }
+  await run(db, "DELETE FROM chat_send_events WHERE created_at<datetime('now','-1 day')");
+  return "";
+}
 async function ensureChatExtras(db) {
   await run(db, `CREATE TABLE IF NOT EXISTS chat_message_meta (
     chat_type TEXT NOT NULL, message_id INTEGER NOT NULL,
@@ -1797,6 +1813,8 @@ async function handle(request, env) {
     if (!membership) return error("Ты не состоишь в клане", 403);
     const data = await body(request), content = String(data.content || "").trim();
     if (!content || content.length > 1000) return error("Сообщение должно быть от 1 до 1000 символов");
+    const chatLimit = await enforceChatRateLimit(db, uid, "clan", content);
+    if (chatLimit) return error(chatLimit, 429);
     const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM clan_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.clan_id=?",replyId,membership.clan_id):null;
     if(replyId&&!original)return error("Сообщение для ответа не найдено",404);
     const result=await run(db, "INSERT INTO clan_chat_messages(clan_id,uid,content) VALUES(?,?,?)", membership.clan_id, uid, content);
@@ -2063,6 +2081,8 @@ async function handle(request, env) {
     if (!content || content.length > 2000) {
       return error("Некорректное сообщение");
     }
+    const chatLimit = await enforceChatRateLimit(db, uid, "direct", content);
+    if (chatLimit) return error(chatLimit, 429);
 
     const target = await one(
       db,
@@ -2179,6 +2199,8 @@ async function handle(request, env) {
     const member=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);
     if(!member) return error("Ты не состоишь в этой беседе",403);
     if(!content||content.length>1000) return error("Сообщение должно быть от 1 до 1000 символов");
+    const chatLimit = await enforceChatRateLimit(db, uid, "custom", content);
+    if (chatLimit) return error(chatLimit, 429);
     const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM custom_chat_messages m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.chat_id=?",replyId,id):null;
     if(replyId&&!original)return error("Сообщение для ответа не найдено",404);
     const result=await run(db,"INSERT INTO custom_chat_messages(chat_id,uid,content) VALUES(?,?,?)",id,uid,content);
@@ -2200,7 +2222,7 @@ async function handle(request, env) {
   }
   // ТРИ ОБЩИХ ЧАТА
   if(path==="/api/group-chats"&&method==="GET"){await ensureGroupChatTable(db);const room=String(url.searchParams.get("room")||"general");if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);return response({ok:true,messages:await decorateChatMessages(db,"group",messages.reverse(),uid)});}
-  if(path==="/api/group-chats"&&method==="POST"){await ensureGroupChatTable(db);const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room):null;if(replyId&&!original)return error("Сообщение для ответа не найдено",404);const result=await run(db,"INSERT INTO group_chat_messages_v2(room,uid,content) VALUES(?,?,?)",room,uid,content);const messageId=Number(result.meta?.last_row_id||0);if(original)await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});return response({ok:true});}
+  if(path==="/api/group-chats"&&method==="POST"){await ensureGroupChatTable(db);const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");const chatLimit=await enforceChatRateLimit(db,uid,"group",content);if(chatLimit)return error(chatLimit,429);const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room):null;if(replyId&&!original)return error("Сообщение для ответа не найдено",404);const result=await run(db,"INSERT INTO group_chat_messages_v2(room,uid,content) VALUES(?,?,?)",room,uid,content);const messageId=Number(result.meta?.last_row_id||0);if(original)await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});return response({ok:true});}
 
   if(path==="/api/chat/reaction"&&method==="POST"){
     await ensureChatExtras(db);
@@ -2240,6 +2262,8 @@ async function handle(request, env) {
     if (!content || content.length > 1000) {
       return error("Некорректное сообщение");
     }
+    const chatLimit = await enforceChatRateLimit(db, uid, "community", content);
+    if (chatLimit) return error(chatLimit, 429);
 
     await run(
       db,
