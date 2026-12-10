@@ -387,7 +387,7 @@ async function ensureGroupChatTable(db) {
 async function enforceChatRateLimit(db, uid, chatType, content) {
   await run(db, "CREATE TABLE IF NOT EXISTS chat_send_events (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, chat_type TEXT NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_chat_send_events_uid_time ON chat_send_events(uid,created_at)");
-  const normalized = String(content || "").toLowerCase().replace(/\\s+/g, " ").trim().slice(0, 2000);
+  const normalized = String(content || "").toLowerCase().replace(/\s+/g, " ").trim().slice(0, 2000);
   const contentHash = await sha256Base64Url(normalized);
   const duplicate = await one(db, "SELECT id FROM chat_send_events WHERE uid=? AND content_hash=? AND created_at>=datetime('now','-10 seconds') LIMIT 1", uid, contentHash);
   if (duplicate) return "Не отправляй одинаковые сообщения подряд. Подожди несколько секунд.";
