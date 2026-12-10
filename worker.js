@@ -2482,9 +2482,15 @@ async function handle(request, env) {
     if(!await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid=?",tournamentId,uid))return error("Ты не зарегистрирован на этот турнир",403);
     if(!score)return error("Укажи итоговый счёт");
     if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1800000)return error("Прикрепи скриншот JPG, PNG или WebP размером до 1,3 МБ");
-    const existing=await one(db,"SELECT id FROM tournament_results WHERE tournament_id=? AND uid=? AND status='pending'",tournamentId,uid);
-    if(existing)return error("Твой результат уже ожидает проверки");
-    const result=await run(db,"INSERT INTO tournament_results(tournament_id,uid,score,details,proof_data) VALUES(?,?,?,?,?)",tournamentId,uid,score,details,proof);
+    // Одна активная или одобренная заявка на результат для участника в каждом турнире.
+    // После отклонения новую заявку отправить можно.
+    try {
+      await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_tournament_results_active_unique ON tournament_results(tournament_id,uid) WHERE status IN ('pending','approved')");
+    } catch (e) { /* При старых дублях проверка ниже блокирует повторную отправку. */ }
+    const existing=await one(db,"SELECT id,status FROM tournament_results WHERE tournament_id=? AND uid=? AND status IN ('pending','approved') ORDER BY id DESC LIMIT 1",tournamentId,uid);
+    if(existing)return error(existing.status==="approved"?"Твой результат для этого турнира уже принят":"Твой результат уже ожидает проверки");
+    const result=await run(db,"INSERT INTO tournament_results(tournament_id,uid,score,details,proof_data) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM tournament_results WHERE tournament_id=? AND uid=? AND status IN ('pending','approved'))",tournamentId,uid,score,details,proof,tournamentId,uid);
+    if(!result.meta?.changes)return error("Результат уже отправлен или принят",409);
     return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
   }
 
