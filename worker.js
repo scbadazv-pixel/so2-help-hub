@@ -653,6 +653,22 @@ async function handle(request, env) {
     });
   }
 
+  // Публичная форма поддержки доступна до входа/регистрации.
+  if (path === "/api/support" && method === "POST") {
+    const data = await body(request);
+    if (String(data.website || "").trim()) return response({ok:true});
+    const topic = String(data.topic || "Ошибка на сайте").trim().slice(0,100);
+    const message = String(data.message || "").trim().slice(0,2000);
+    const contact = String(data.contact || "").trim().slice(0,120);
+    const sender = String(data.name || "").trim().slice(0,80) || "Гость";
+    if (message.length < 10) return error("Опиши проблему подробнее (минимум 10 символов).");
+    await run(env.DB, "CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const recent = await one(env.DB, "SELECT COUNT(*) AS count FROM support_requests WHERE created_at >= datetime('now','-10 minutes') AND contact = ?", contact || "—");
+    if (recent && Number(recent.count) >= 3) return error("Слишком много обращений. Попробуй позже.", 429);
+    await run(env.DB, "INSERT INTO support_requests(name,contact,topic,message) VALUES(?,?,?,?)", sender, contact, topic, message);
+    return response({ok:true});
+  }
+
   // Проверка регистрации отделена от входа: этот маршрут не создаёт профиль.
   if (path === "/api/auth/status" && method === "GET") {
     const checked = await authenticate(request, env);
@@ -3080,6 +3096,20 @@ async function handle(request, env) {
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный материал");
       await run(db,"DELETE FROM media_materials WHERE id=?",id);
+      return response({ok:true});
+    }
+
+    if (path === "/api/admin/support" && method === "GET") {
+      if (!isAdmin(uid, env)) return error("Недостаточно прав", 403);
+      await run(db, "CREATE TABLE IF NOT EXISTS support_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, contact TEXT NOT NULL DEFAULT '', topic TEXT NOT NULL, message TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const requests = await all(db, "SELECT * FROM support_requests ORDER BY CASE WHEN status='open' THEN 0 ELSE 1 END, id DESC LIMIT 200");
+      return response({ok:true,requests});
+    }
+    if (path === "/api/admin/support/resolve" && method === "POST") {
+      if (!isAdmin(uid, env)) return error("Недостаточно прав", 403);
+      const data = await body(request), id = Number(data.id);
+      if (!Number.isInteger(id) || id < 1) return error("Некорректное обращение");
+      await run(db, "UPDATE support_requests SET status='resolved' WHERE id=?", id);
       return response({ok:true});
     }
 
