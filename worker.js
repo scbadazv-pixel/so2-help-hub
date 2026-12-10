@@ -2461,7 +2461,7 @@ async function handle(request, env) {
       for(const bye of firstRound){
         const nextMatchNo=Math.ceil(Number(bye.match_no)/2);
         const slot=Number(bye.match_no)%2===1?"player1":"player2";
-        await run(db,"UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE tournament_id=? AND round_no=2 AND match_no=? AND "+slot+"_uid IS NULL",bye.winner_uid,slot==="player1"?bye.player1_partner_uid:bye.player2_partner_uid,id,nextMatchNo);
+        await run(db,"UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE tournament_id=? AND round_no=2 AND match_no=? AND "+slot+"_uid IS NULL",bye.winner_uid,bye.player1_partner_uid,id,nextMatchNo);
       }
     }
     return response({ok:true,players:players.length,matches:size/2,rounds});
