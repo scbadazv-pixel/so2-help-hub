@@ -2488,23 +2488,40 @@ async function handle(request, env) {
     await ensureTournamentGameColumn(db);
     const data = await body(request);
     const id = Number(data.id || data.tournament_id);
+    if (!Number.isInteger(id) || id < 1) return error("Некорректный турнир");
 
-    const tournament = await one(
-      db,
-      "SELECT id, status, max_players FROM tournaments WHERE id = ?",
-      id
-    );
-
-    if (!tournament) return error("Турнир не найден");
+    const tournament = await one(db,"SELECT id,status,max_players FROM tournaments WHERE id=?",id);
+    if (!tournament) return error("Турнир не найден",404);
     if (tournament.status !== "open") return error("Регистрация закрыта");
     const already=await one(db,"SELECT id FROM tournament_players WHERE tournament_id=? AND uid=?",id,uid);
     if(already)return error("Ты уже зарегистрирован");
-    const count=await one(db,"SELECT COUNT(*) AS total FROM tournament_players WHERE tournament_id=?",id);
-    if(Number(tournament.max_players)>0&&Number(count?.total||0)>=Number(tournament.max_players))return error("Все места на турнир уже заняты");
-    await run(db,"INSERT OR IGNORE INTO tournament_players (tournament_id, uid) VALUES (?, ?)",id,uid);
+
+    // Атомарная регистрация: проверка лимита мест и вставка выполняются одним SQL-запросом.
+    // Это не позволяет двум одновременным запросам занять последнее место.
+    try {
+      await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_tournament_players_unique ON tournament_players(tournament_id,uid)");
+    } catch (e) { /* старые дубликаты не должны блокировать регистрацию; INSERT ниже также проверяет участника */ }
+    const joined=await run(db,`
+      INSERT OR IGNORE INTO tournament_players(tournament_id,uid)
+      SELECT ?,?
+      WHERE EXISTS(
+        SELECT 1 FROM tournaments t
+        WHERE t.id=? AND t.status='open'
+          AND (COALESCE(t.max_players,0)<=0 OR
+            (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id=t.id)<t.max_players)
+      )
+      AND NOT EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id=? AND p.uid=?)
+    `,id,uid,id,id,uid);
+    if(!joined.meta?.changes){
+      const latest=await one(db,"SELECT status,max_players FROM tournaments WHERE id=?",id);
+      if(!latest)return error("Турнир не найден",404);
+      if(latest.status!=="open")return error("Регистрация закрыта");
+      if(await one(db,"SELECT id FROM tournament_players WHERE tournament_id=? AND uid=?",id,uid))return error("Ты уже зарегистрирован");
+      return error("Все места на турнир уже заняты");
+    }
     const tournamentInfo=await one(db,"SELECT title,game FROM tournaments WHERE id=?",id);
     await notifyUser(db,env,uid,"Регистрация на турнир подтверждена","Ты зарегистрирован на турнир «"+(tournamentInfo?.title||("№"+id))+"» ("+(tournamentInfo?.game==="brawlstars"?"Brawl Stars":"Standoff 2")+"). Следи за обновлениями в GhostPlay.");
-    return response({ ok: true });
+    return response({ok:true});
   }
 
   // BATTLE PASS
