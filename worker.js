@@ -2025,6 +2025,20 @@ async function handle(request, env) {
     const blockedPair=await one(db,"SELECT uid FROM user_blocks WHERE (uid=? AND blocked_uid=?) OR (uid=? AND blocked_uid=?) LIMIT 1",uid,friendUID,friendUID,uid);
     if(blockedPair)return error("Нельзя отправить заявку: один из игроков заблокировал другого",403);
 
+    const existingRequest = await one(db,
+      "SELECT uid,friend_uid,status FROM friends WHERE ((uid=? AND friend_uid=?) OR (uid=? AND friend_uid=?)) AND status IN ('pending','accepted') LIMIT 1",
+      uid, friendUID, friendUID, uid
+    );
+    if (existingRequest) {
+      return error(existingRequest.status === "accepted" ? "Вы уже друзья" : "Заявка между вами уже существует", 409);
+    }
+    const pendingCount = await one(db,
+      "SELECT COUNT(*) AS total FROM friends WHERE uid=? AND status='pending'",
+      uid
+    );
+    if (Number(pendingCount?.total || 0) >= 50) {
+      return error("Слишком много необработанных заявок. Отмени старые заявки и попробуй снова.", 429);
+    }
     const inserted = await run(
       db,
       "INSERT OR IGNORE INTO friends (uid, friend_uid, status) VALUES (?, ?, 'pending')",
