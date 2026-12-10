@@ -2990,6 +2990,21 @@ async function handle(request, env) {
       const requests=await all(db,"SELECT r.*,u.username FROM media_admin_requests r LEFT JOIN users u ON u.uid=r.uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 200");
       return response({ok:true,requests});
     }
+    if(path==="/api/admin/media/requests/decision"&&method==="POST"){
+      const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
+      if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      const item=await one(db,"SELECT * FROM media_admin_requests WHERE id=? AND status='pending'",id);
+      if(!item)return error("Запрос уже обработан или не найден");
+      const reason=String(data.reason||"").trim().slice(0,500);
+      await run(db,"UPDATE media_admin_requests SET status=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",decision,id);
+      const title=decision==="approved"?"Запрос администрации одобрен":"Запрос администрации отклонён";
+      const message=decision==="approved"
+        ?"Твой запрос «"+item.topic+"» одобрен. Все данные можешь посмотреть в личных сообщениях."
+        :"Твой запрос «"+item.topic+"» отклонён."+(reason?" Причина: "+reason:"");
+      await run(db,"INSERT INTO messages(sender_uid,receiver_uid,content) VALUES(?,?,?)",uid,item.uid,message);
+      await notifyUser(db,env,item.uid,title,"Тебе отправлено личное сообщение по запросу «"+item.topic+"».");
+      return response({ok:true,status:decision});
+    }
     if(path==="/api/admin/media/applications"&&method==="GET"){
       const applications=await all(db,"SELECT a.*,u.username FROM media_applications a JOIN users u ON u.uid=a.uid WHERE a.status='pending' ORDER BY a.id DESC LIMIT 200");
       return response({ok:true,applications});
