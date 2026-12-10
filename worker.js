@@ -2983,23 +2983,33 @@ async function handle(request, env) {
       const side=String(match.player1_uid)===winnerUid?"player1":String(match.player2_uid)===winnerUid?"player2":"";
       if(!side)return error("Выбранный победитель не участвует в этом матче");
       const partnerUid=match[side+"_partner_uid"]||null;
-      const resultWrite = await run(db,"UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=? AND status!='completed'",winnerUid,matchId,tournamentId);
-      if(!resultWrite.meta?.changes){
-        const latest=await one(db,"SELECT winner_uid FROM tournament_bracket_matches WHERE id=? AND tournament_id=?",matchId,tournamentId);
-        if(String(latest?.winner_uid||"")===winnerUid)return response({ok:true,already:true});
-        return error("Результат матча уже сохранён другим запросом",409);
-      }
-      const tournamentInfo=await one(db,"SELECT title FROM tournaments WHERE id=?",tournamentId);
-      const matchPlayers=[match.player1_uid,match.player1_partner_uid,match.player2_uid,match.player2_partner_uid].filter(Boolean);
-      const winnerName=(await one(db,"SELECT username FROM users WHERE uid=?",winnerUid))?.username||"Победитель";
-      for(const playerUid of matchPlayers) await notifyUser(db,env,playerUid,"Результат матча турнира","В турнире «"+(tournamentInfo?.title||("№"+tournamentId))+"» завершён матч. Победитель: "+winnerName+".");
       const nextRound=Number(match.round_no)+1,nextMatchNo=Math.ceil(Number(match.match_no)/2);
       const next=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=?",tournamentId,nextRound,nextMatchNo);
+      const slot=Number(match.match_no)%2===1?"player1":"player2";
       if(next){
-        const slot=Number(match.match_no)%2===1?"player1":"player2";
         const existing=next[slot+"_uid"];
-        if(existing&&String(existing)!==winnerUid)return error("Следующий матч уже содержит другого участника");
-        await run(db,"UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE id=?",winnerUid,partnerUid,next.id);
+        if(existing&&String(existing)!==winnerUid)return error("Следующий матч уже содержит другого участника",409);
+      }
+      const matchPlayers=[match.player1_uid,match.player1_partner_uid,match.player2_uid,match.player2_partner_uid].filter(Boolean);
+      const winnerName=(await one(db,"SELECT username FROM users WHERE uid=?",winnerUid))?.username||"Победитель";
+      const statements=[
+        next
+          ? db.prepare("UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=? AND status!='completed' AND EXISTS(SELECT 1 FROM tournament_bracket_matches n WHERE n.id=? AND (n."+slot+"_uid IS NULL OR n."+slot+"_uid=?))").bind(winnerUid,matchId,tournamentId,next.id,winnerUid)
+          : db.prepare("UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=? AND status!='completed'").bind(winnerUid,matchId,tournamentId),
+        ...(next?[db.prepare("UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE id=? AND changes()>0 AND ("+slot+"_uid IS NULL OR "+slot+"_uid=?)").bind(winnerUid,partnerUid,next.id,winnerUid)]:[
+          db.prepare("UPDATE tournaments SET status='finished',winner1=? WHERE id=? AND status='bracket' AND changes()>0").bind([winnerName,(partnerUid?(await one(db,"SELECT username FROM users WHERE uid=?",partnerUid))?.username:null)].filter(Boolean).join(" + "),tournamentId)
+        ])
+      ];
+      const resultBatch=await db.batch(statements);
+      if(!resultBatch?.[0]?.meta?.changes){
+        const latest=await one(db,"SELECT winner_uid,status FROM tournament_bracket_matches WHERE id=? AND tournament_id=?",matchId,tournamentId);
+        if(latest?.status==="completed"&&String(latest.winner_uid||"")===winnerUid)return response({ok:true,already:true});
+        return error("Не удалось сохранить результат: матч или следующий раунд уже изменился",409);
+      }
+      if(next&&!resultBatch?.[1]?.meta?.changes)return error("Результат сохранён, но следующий раунд не обновлён. Обратись к администратору.",500);
+      const tournamentInfo=await one(db,"SELECT title FROM tournaments WHERE id=?",tournamentId);
+      for(const playerUid of matchPlayers) await notifyUser(db,env,playerUid,"Результат матча турнира","В турнире «"+(tournamentInfo?.title||("№"+tournamentId))+"» завершён матч. Победитель: "+winnerName+".");
+      if(next){
         const winnerTeam=[winnerUid,partnerUid].filter(Boolean);
         const loserTeam=[match[side==="player1"?"player2_uid":"player1_uid"],match[side==="player1"?"player2_partner_uid":"player1_partner_uid"]].filter(Boolean);
         const roundLabel="раунд "+Number(next.round_no);
@@ -3007,10 +3017,8 @@ async function handle(request, env) {
         for(const playerUid of loserTeam) await notifyUser(db,env,playerUid,"Ты завершил выступление в турнире","В турнире «"+(tournamentInfo?.title||("№"+tournamentId))+"» соперник прошёл в следующий раунд. Спасибо за участие!");
         return response({ok:true,advanced:true,next_match:Number(next.match_no),next_round:Number(next.round_no)});
       }
-      const winner=await one(db,"SELECT username FROM users WHERE uid=?",winnerUid);
       const partner=partnerUid?await one(db,"SELECT username FROM users WHERE uid=?",partnerUid):null;
-      const champion=[winner?.username||"Победитель",partner?.username].filter(Boolean).join(" + ");
-      await run(db,"UPDATE tournaments SET status='finished',winner1=? WHERE id=?",champion,tournamentId);
+      const champion=[winnerName,partner?.username].filter(Boolean).join(" + ");
       for(const playerUid of [winnerUid,partnerUid].filter(Boolean)) await notifyUser(db,env,playerUid,"Поздравляем с победой в турнире!","Ты стал победителем турнира «"+(tournamentInfo?.title||("№"+tournamentId))+"»! Поздравляем!");
       for(const playerUid of matchPlayers.filter(playerUid=>playerUid!==winnerUid&&playerUid!==partnerUid)) await notifyUser(db,env,playerUid,"Турнир завершён","В турнире «"+(tournamentInfo?.title||("№"+tournamentId))+"» определён победитель: "+champion+".");
       return response({ok:true,advanced:false,finished:true,champion});
