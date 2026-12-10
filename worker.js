@@ -63,6 +63,9 @@ async function ensureTelegramLinkTables(db) {
   await run(db, "CREATE TABLE IF NOT EXISTS telegram_link_codes (code_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_telegram_link_codes_expiry ON telegram_link_codes(expires_at)");
   await run(db, "CREATE TABLE IF NOT EXISTS telegram_user_links (uid TEXT PRIMARY KEY, chat_id TEXT NOT NULL UNIQUE, username TEXT NOT NULL DEFAULT '', linked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  try { await run(db, "ALTER TABLE telegram_user_links ADD COLUMN telegram_id TEXT"); } catch (_) {}
+  await run(db, "UPDATE telegram_user_links SET telegram_id = chat_id WHERE telegram_id IS NULL OR telegram_id = ''");
+  await run(db, "CREATE UNIQUE INDEX IF NOT EXISTS idx_telegram_user_links_telegram_id ON telegram_user_links(telegram_id)");
 }
 async function telegramWebhookSecret(token) { return sha256Base64Url(String(token || "") + "|ghostplay-webhook-v1"); }
 async function telegramCall(token, method, payload) {
@@ -533,7 +536,7 @@ async function handle(request, env) {
       // If this Telegram account is already linked to a Google GhostPlay profile,
       // authenticate as that existing profile instead of looking for telegram:<sub>.
       await ensureTelegramLinkTables(env.DB);
-      const linkedAccount = await one(env.DB, "SELECT uid FROM telegram_user_links WHERE chat_id = ?", telegramSub).catch(() => null);
+      const linkedAccount = await one(env.DB, "SELECT uid FROM telegram_user_links WHERE telegram_id = ? OR chat_id = ? LIMIT 1", telegramSub, telegramSub).catch(() => null);
       const identity = {
         uid: linkedAccount?.uid || ("telegram:" + telegramSub), email: "",
         name: String(claims.name || claims.preferred_username || ("Игрок " + telegramSub.slice(-5))).trim().slice(0, 80),
@@ -566,7 +569,7 @@ async function handle(request, env) {
     if(!env.TELEGRAM_BOT_TOKEN)return error("Telegram Bot Token не настроен.",503);
     if(request.headers.get("X-Telegram-Bot-Api-Secret-Token")!==await telegramWebhookSecret(env.TELEGRAM_BOT_TOKEN))return error("Webhook signature invalid",403);
     await ensureTelegramLinkTables(env.DB);
-    const update=await body(request),message=update?.message,chatId=message?.chat?.id,command=String(message?.text||"").trim();
+    const update=await body(request),message=update?.message,chatId=message?.chat?.id,telegramId=message?.from?.id,command=String(message?.text||"").trim();
     if(chatId&&command.startsWith("/start")){
       const match=command.match(/^\/start(?:@\w+)?\s+link_([A-Za-z0-9_-]{20,50})$/);
       if(!match)await sendTelegramMessage(env,chatId,"Привет! Чтобы привязать Telegram к своему аккаунту, открой GhostPlay → Профиль → Настройки → Аккаунт и вход → Привязать Telegram.");
@@ -575,11 +578,11 @@ async function handle(request, env) {
         const saved=await one(env.DB,"SELECT uid FROM telegram_link_codes WHERE code_hash=? AND expires_at>?",hash,now);
         if(!saved)await sendTelegramMessage(env,chatId,"Ссылка привязки устарела или уже использована. Создай новую в настройках GhostPlay.");
         else{
-          const occupied=await one(env.DB,"SELECT uid FROM telegram_user_links WHERE chat_id=? AND uid<>?",String(chatId),saved.uid);
+          const occupied=await one(env.DB,"SELECT uid FROM telegram_user_links WHERE (telegram_id=? OR chat_id=?) AND uid<>?",String(telegramId||chatId),String(chatId),saved.uid);
           if(occupied)await sendTelegramMessage(env,chatId,"Этот Telegram уже привязан к другому аккаунту GhostPlay. Сначала отвяжи его от того аккаунта.");
           else{
             await run(env.DB,"DELETE FROM telegram_link_codes WHERE code_hash=?",hash);
-            await run(env.DB,"INSERT INTO telegram_user_links(uid,chat_id,username,linked_at) VALUES(?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET chat_id=excluded.chat_id,username=excluded.username,linked_at=CURRENT_TIMESTAMP",saved.uid,String(chatId),String(message.from?.username||""));
+            await run(env.DB,"INSERT INTO telegram_user_links(uid,chat_id,username,telegram_id,linked_at) VALUES(?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET chat_id=excluded.chat_id,telegram_id=excluded.telegram_id,username=excluded.username,linked_at=CURRENT_TIMESTAMP",saved.uid,String(chatId),String(message.from?.username||""),String(telegramId||chatId));
             await sendTelegramMessage(env,chatId,"✅ Telegram успешно привязан к твоему аккаунту GhostPlay! Теперь уведомления сайта будут приходить сюда.");
           }
         }
