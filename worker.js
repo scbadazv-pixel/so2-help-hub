@@ -1099,6 +1099,8 @@ async function handle(request, env) {
     try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_at TEXT"); } catch (e) { /* уже добавлено */ }
 
     // Один отчёт без возражений автоматически подтверждается через 15 минут.
+    // Один рейтинговый матч может начислить Elo только один раз — независимо от числа отчётов.
+    await run(db, "CREATE TABLE IF NOT EXISTS ranked_match_awards (game TEXT NOT NULL, match_id INTEGER NOT NULL, report_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(game,match_id))");
     // Если есть второй несовпадающий отчёт по тому же матчу, оба уходят судье.
     const expiredReports=await all(db,"SELECT * FROM ranked_reports WHERE status='pending' AND created_at<=datetime('now','-15 minutes') ORDER BY id ASC LIMIT 20");
     for(const expired of expiredReports){
@@ -1113,6 +1115,8 @@ async function handle(request, env) {
       try{
         const team1=JSON.parse(expired.team1_json||"[]"),team2=JSON.parse(expired.team2_json||"[]");
         if(!team1.length||!team2.length)throw new Error("Пустой состав отчёта");
+        const award=expired.match_id?await run(db,"INSERT OR IGNORE INTO ranked_match_awards(game,match_id,report_id) VALUES(?,?,?)",expired.game,expired.match_id,expired.id):{meta:{changes:0}};
+        if(!award.meta?.changes){await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Elo за этот матч уже был начислен ранее.',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id=? AND status='processing'",expired.id);continue;}
         const ids=[...team1,...team2];
         for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,expired.game,expired.mode);
         const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",expired.game,expired.mode,...ids);
@@ -1207,6 +1211,8 @@ async function handle(request, env) {
         const pairKey=[reportId,Number(opponentReport.id)].sort((a,b)=>a-b).join(":");
         const awardClaim=await run(db,"INSERT OR IGNORE INTO ranked_auto_awards(pair_key) VALUES(?)",pairKey);
         if(awardClaim.meta?.changes){
+          const matchAward=await run(db,"INSERT OR IGNORE INTO ranked_match_awards(game,match_id,report_id) VALUES(?,?,?)",game,completedMatch.id,reportId);
+          if(!matchAward.meta?.changes){await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Elo за этот матч уже был начислен ранее.',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id IN (?,?) AND status='pending'",reportId,opponentReport.id);return response({ok:true,id:reportId,status:"approved",already_awarded:true,message:"За этот матч Elo уже начислялся."});}
           const ids=[...team1,...team2];
           for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,game,mode);
           const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",game,mode,...ids);
@@ -2853,6 +2859,9 @@ async function handle(request, env) {
       if(!claim.meta?.changes)return error("Этот результат уже рассматривается");
       const team1=JSON.parse(report.team1_json),team2=JSON.parse(report.team2_json);
       if(decision==="approved"){
+        if(!Number.isInteger(Number(report.match_id))||Number(report.match_id)<1){await run(db,"UPDATE ranked_reports SET status='pending' WHERE id=? AND status='processing'",id);return error("Нельзя начислить Elo: отчёт не привязан к матчу",409);}
+        const award=await run(db,"INSERT OR IGNORE INTO ranked_match_awards(game,match_id,report_id) VALUES(?,?,?)",report.game,report.match_id,id);
+        if(!award.meta?.changes){await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Elo за этот матч уже был начислен ранее.',reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='processing'",uid,id);return response({ok:true,status:"approved",already_awarded:true,message:"За этот матч Elo уже начислялся. Повторное начисление заблокировано."});}
         const ids=[...team1,...team2];
         for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,report.game,report.mode);
         const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",report.game,report.mode,...ids);
