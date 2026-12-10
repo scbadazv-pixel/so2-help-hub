@@ -1446,7 +1446,7 @@ window.__ghostplayStage="инициализация Firebase Auth";
 const auth=getAuth(appFirebase);
 window.__ghostplayStage="Firebase Auth создан, ожидаем проверку входа";
 const provider=new GoogleAuthProvider();
- const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral){if($("authReferralCode"))$("authReferralCode").value=queryReferral;sessionStorage.setItem("gp_ref",queryReferral.toUpperCase());}const telegramError=new URLSearchParams(location.search).get("telegram_error");if(telegramError){setTimeout(()=>{if($("loginError"))$("loginError").textContent=telegramError;},0);}
+ const queryReferral=new URLSearchParams(location.search).get("ref");if(queryReferral){if($("authReferralCode"))$("authReferralCode").value=queryReferral;sessionStorage.setItem("gp_ref",queryReferral.toUpperCase());}const telegramError=new URLSearchParams(location.search).get("telegram_error");if(telegramError){setTimeout(()=>{if($("loginError"))$("loginError").textContent=telegramError;const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("telegram_error");history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);},0);}
 provider.setCustomParameters({prompt:"select_account"});
 
 let currentUser=null,me=null,activeChatUid="",activePublicClanId=0;
