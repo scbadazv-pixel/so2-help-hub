@@ -1630,8 +1630,20 @@ async function loadAdminBracketResults(){
    const winnerSide=String(m.winner_uid||"")===String(m.player1_uid||"")?"player1":"player2";
    const winnerName=done?(winnerSide==="player1"?one:two):"";
    const ready=!!m.player1_uid&&!!m.player2_uid;
-   return '<div class="item" style="margin-top:10px"><b>'+esc(tournamentRoundTitle(Number(m.round_no),totalRounds))+' · Матч '+esc(m.match_no)+'</b><p>'+esc(one)+' — '+esc(two)+'</p>'+(done?'<span class="muted small">Победитель: '+esc(winnerName)+'</span>':ready?'<div class="row wrap"><button class="btn secondary" data-bracket-winner="'+esc(m.player1_uid)+'" data-match-id="'+esc(m.id)+'">Победил: '+esc(one)+'</button><button class="btn secondary" data-bracket-winner="'+esc(m.player2_uid)+'" data-match-id="'+esc(m.id)+'">Победил: '+esc(two)+'</button></div>':'<span class="muted small">Ожидает предыдущий матч</span>')+'</div>';
+   return '<div class="item" style="margin-top:10px"><b>'+esc(tournamentRoundTitle(Number(m.round_no),totalRounds))+' · Матч '+esc(m.match_no)+'</b><p>'+esc(one)+' — '+esc(two)+'</p>'+(done?'<span class="muted small">Победитель: '+esc(winnerName)+'</span><div class="row wrap"><button class="btn secondary" data-bracket-undo="'+esc(m.id)+'">Отменить результат</button></div>':ready?'<div class="row wrap"><button class="btn secondary" data-bracket-winner="'+esc(m.player1_uid)+'" data-match-id="'+esc(m.id)+'">Победил: '+esc(one)+'</button><button class="btn secondary" data-bracket-winner="'+esc(m.player2_uid)+'" data-match-id="'+esc(m.id)+'">Победил: '+esc(two)+'</button></div>':'<span class="muted small">Ожидает предыдущий матч</span>')+'</div>';
   }).join("");
+  box.querySelectorAll("[data-bracket-undo]").forEach(btn=>btn.onclick=async()=>{
+   const matchId=Number(btn.dataset.bracketUndo);
+   if(!confirm("Отменить результат этого матча? Победитель будет убран из следующего раунда. Если дальше уже сыграны матчи, сервер не позволит отмену."))return;
+   btn.disabled=true;
+   try{
+    const result=await post("/api/admin/tournaments/match-result/undo",{tournament_id:id,match_id:matchId});
+    toast(result.final?"Результат финала отменён. Турнир снова открыт для завершения сетки.":"Результат отменён. Матч ожидает повторного подтверждения.");
+    await loadAdminBracketResults();
+    renderTournamentList("tournamentsList",activeTournamentGame);
+    renderTournamentList("brawlTournamentsList","brawlstars");
+   }catch(e){toast(e.message);btn.disabled=false}
+  });
   box.querySelectorAll("[data-bracket-winner]").forEach(btn=>btn.onclick=async()=>{
    const winner=btn.dataset.bracketWinner,matchId=Number(btn.dataset.matchId),label=btn.textContent;
    if(!confirm("Подтвердить результат: "+label+"? Победитель перейдёт в следующий раунд."))return;
