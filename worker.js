@@ -3028,14 +3028,13 @@ async function handle(request, env) {
         ];
       }else{
         if(tournament.status!=="finished")return error("Финальный матч не соответствует статусу турнира. Нужна ручная проверка.",409);
-        if(tournament.winner2||tournament.winner3)return error("В турнире уже указаны дополнительные призовые места. Сначала проверь итоги вручную.",409);
         const winnerName=(await one(db,"SELECT username FROM users WHERE uid=?",winnerUid))?.username||"Победитель";
         const partnerName=partnerUid?(await one(db,"SELECT username FROM users WHERE uid=?",partnerUid))?.username:null;
         const expectedChampion=[winnerName,partnerName].filter(Boolean).join(" + ");
         if(String(tournament.winner1||"")!==expectedChampion)return error("Имя чемпиона в итогах не совпадает с результатом матча. Нужна ручная проверка.",409);
         statements=[
           db.prepare("UPDATE tournament_bracket_matches SET winner_uid=NULL,status='waiting' WHERE id=? AND tournament_id=? AND status='completed' AND winner_uid=? AND EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='finished' AND t.winner1=?) AND NOT EXISTS(SELECT 1 FROM tournament_bracket_matches later WHERE later.tournament_id=? AND later.round_no>? AND later.status='completed')").bind(matchId,tournamentId,winnerUid,tournamentId,expectedChampion,tournamentId,roundNo),
-          db.prepare("UPDATE tournaments SET status='bracket',winner1=NULL WHERE id=? AND status='finished' AND winner1=? AND changes()>0").bind(tournamentId,expectedChampion)
+          db.prepare("UPDATE tournaments SET status='bracket',winner1=NULL,winner2=NULL,winner3=NULL WHERE id=? AND status='finished' AND winner1=? AND changes()>0").bind(tournamentId,expectedChampion)
         ];
       }
       const undone=await db.batch(statements);
