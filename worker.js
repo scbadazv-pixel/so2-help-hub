@@ -2481,7 +2481,7 @@ async function handle(request, env) {
     if(tournament.status!=="finished")return error("Отправить результат можно только после завершения турнира");
     if(!await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid=?",tournamentId,uid))return error("Ты не зарегистрирован на этот турнир",403);
     if(!score)return error("Укажи итоговый счёт");
-    if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1800000)return error("Прикрепи скриншот JPG, PNG или WebP размером до 1,3 МБ");
+    if(!validateRankedProof(proof))return error("Скриншот должен быть настоящим файлом JPG, PNG или WebP размером до 1,3 МБ");
     // Одна активная или одобренная заявка на результат для участника в каждом турнире.
     // После отклонения новую заявку отправить можно.
     try {
