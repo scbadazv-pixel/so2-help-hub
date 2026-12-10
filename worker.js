@@ -2962,7 +2962,12 @@ async function handle(request, env) {
       const side=String(match.player1_uid)===winnerUid?"player1":String(match.player2_uid)===winnerUid?"player2":"";
       if(!side)return error("Выбранный победитель не участвует в этом матче");
       const partnerUid=match[side+"_partner_uid"]||null;
-      await run(db,"UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=?",winnerUid,matchId,tournamentId);
+      const resultWrite = await run(db,"UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND tournament_id=? AND status!='completed'",winnerUid,matchId,tournamentId);
+      if(!resultWrite.meta?.changes){
+        const latest=await one(db,"SELECT winner_uid FROM tournament_bracket_matches WHERE id=? AND tournament_id=?",matchId,tournamentId);
+        if(String(latest?.winner_uid||"")===winnerUid)return response({ok:true,already:true});
+        return error("Результат матча уже сохранён другим запросом",409);
+      }
       const tournamentInfo=await one(db,"SELECT title FROM tournaments WHERE id=?",tournamentId);
       const matchPlayers=[match.player1_uid,match.player1_partner_uid,match.player2_uid,match.player2_partner_uid].filter(Boolean);
       const winnerName=(await one(db,"SELECT username FROM users WHERE uid=?",winnerUid))?.username||"Победитель";
