@@ -1907,9 +1907,9 @@ async function handle(request, env) {
   if (path === "/api/friends" && method === "GET") {
     await ensureUserBlocks(db);
     const friends=await all(db,`
-      SELECT f.uid,f.friend_uid,f.status,f.created_at,u.username,u.photo_url,u.elo FROM friends f JOIN users u ON u.uid=f.friend_uid WHERE f.uid=?
+      SELECT f.uid,f.friend_uid,f.status,f.created_at,0 AS is_incoming,u.username,u.photo_url,u.elo FROM friends f JOIN users u ON u.uid=f.friend_uid WHERE f.uid=?
       UNION ALL
-      SELECT f.uid,f.friend_uid,f.status,f.created_at,u.username,u.photo_url,u.elo FROM friends f JOIN users u ON u.uid=f.uid WHERE f.friend_uid=?
+      SELECT f.uid,f.friend_uid,f.status,f.created_at,1 AS is_incoming,u.username,u.photo_url,u.elo FROM friends f JOIN users u ON u.uid=f.uid WHERE f.friend_uid=?
     `,uid,uid);
     const blockedUsers=await all(db,"SELECT b.blocked_uid AS uid,u.username,u.photo_url FROM user_blocks b JOIN users u ON u.uid=b.blocked_uid WHERE b.uid=? ORDER BY b.created_at DESC",uid);
     return response({ok:true,friends,blockedUsers});
