@@ -707,6 +707,15 @@ async function handle(request, env) {
 
   if (auth.response) return auth.response;
 
+  // CSRF-защита: браузерные изменения данных разрешены только с доверенных Origin.
+  // Это особенно важно для Telegram-сессий, которые авторизуются HttpOnly-cookie.
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const origin = request.headers.get("Origin") || "";
+    if (!ALLOWED_ORIGINS.has(origin)) {
+      return error("Запрос отклонён: недоверенный источник.", 403);
+    }
+  }
+
   const db = env.DB;
   const uid = auth.identity.uid;
   const user = auth.user;
