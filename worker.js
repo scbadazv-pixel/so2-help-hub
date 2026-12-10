@@ -3452,25 +3452,6 @@ async function handle(request, env) {
 export default {
   async fetch(request, env) {
     try {
-      const url = new URL(request.url);
-      const isApi =
-        url.pathname === "/api" ||
-        url.pathname.startsWith("/api/");
-
-      if (
-        !isApi &&
-        (request.method === "GET" || request.method === "HEAD")
-      ) {
-        if (!env.ASSETS) {
-          return response({
-            ok: false,
-            error: "Не настроены статические файлы ASSETS. Проверь assets.directory и assets.binding в wrangler.jsonc."
-          }, 500);
-        }
-
-        return await env.ASSETS.fetch(request);
-      }
-
       return await handle(request, env);
     } catch (e) {
       console.error("GhostPlay:", e);
