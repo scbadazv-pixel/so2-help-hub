@@ -3033,14 +3033,19 @@ async function handle(request, env) {
     if(path==="/api/admin/tournaments/delete"&&method==="POST"){
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
-      const tournament=await one(db,"SELECT id FROM tournaments WHERE id=?",id);
+      const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",id);
       if(!tournament)return error("Турнир не найден",404);
-      await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player1_partner_uid TEXT,player2_uid TEXT,player2_partner_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
-      await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
-      await run(db,"DELETE FROM tournament_results WHERE tournament_id=?",id);
-      await run(db,"DELETE FROM tournament_bracket_matches WHERE tournament_id=?",id);
-      await run(db,"DELETE FROM tournament_players WHERE tournament_id=?",id);
-      await run(db,"DELETE FROM tournaments WHERE id=?",id);
+      const activity=await one(db,"SELECT (SELECT COUNT(*) FROM tournament_players WHERE tournament_id=?) AS players,(SELECT COUNT(*) FROM tournament_results WHERE tournament_id=?) AS results,(SELECT COUNT(*) FROM tournament_bracket_matches WHERE tournament_id=?) AS matches",id,id,id);
+      if(tournament.status!=="open"||Number(activity?.players||0)>0||Number(activity?.results||0)>0||Number(activity?.matches||0)>0){
+        return error("Нельзя удалить турнир с участниками, сеткой или результатами. История сохранена.",409);
+      }
+      const deletion=await db.batch([
+        db.prepare("DELETE FROM tournament_results WHERE tournament_id=?").bind(id),
+        db.prepare("DELETE FROM tournament_bracket_matches WHERE tournament_id=?").bind(id),
+        db.prepare("DELETE FROM tournament_players WHERE tournament_id=?").bind(id),
+        db.prepare("DELETE FROM tournaments WHERE id=? AND status='open'").bind(id)
+      ]);
+      if(!deletion?.[3]?.meta?.changes)return error("Турнир изменился или уже удалён. Обнови страницу.",409);
       return response({ok:true,deleted:true});
     }
     if(path==="/api/admin/tournaments"&&method==="POST"){
