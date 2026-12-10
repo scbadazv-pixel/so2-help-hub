@@ -2766,17 +2766,25 @@ async function handle(request, env) {
       return response({ok:true,already_claimed:true});
     }
 
-    const claim=await run(db,"INSERT OR IGNORE INTO referral_claims(uid,inviter_uid,code) VALUES(?,?,?)",uid,inviterUid,code);
-    if(!claim.meta?.changes)return response({ok:true,already_claimed:true});
-
-    if(invite){
-      await run(db,"INSERT OR IGNORE INTO invite_uses(invited_uid,invite_id) VALUES(?,?)",uid,invite.id);
-    }else{
-      await run(db,"INSERT OR IGNORE INTO media_referrals(partner_uid,referred_uid) VALUES(?,?)",inviterUid,uid);
+    // Claim, связь приглашения, оба начисления и история — одна D1-транзакция.
+    // Каждый следующий шаг выполняется только если предыдущий успешно изменил строку.
+    const referralBatch=await db.batch([
+      db.prepare("INSERT OR IGNORE INTO referral_claims(uid,inviter_uid,code) VALUES(?,?,?)").bind(uid,inviterUid,code),
+      invite
+        ? db.prepare("INSERT OR IGNORE INTO invite_uses(invited_uid,invite_id) SELECT ?,? WHERE changes()>0").bind(uid,invite.id)
+        : db.prepare("INSERT OR IGNORE INTO media_referrals(partner_uid,referred_uid) SELECT ?,? WHERE changes()>0").bind(inviterUid,uid),
+      db.prepare("UPDATE users SET coins=coins+20 WHERE uid=? AND changes()>0").bind(inviterUid),
+      db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,20,'credit','Бонус за приглашённого игрока' WHERE changes()>0").bind(inviterUid),
+      db.prepare("UPDATE users SET coins=coins+20 WHERE uid=? AND changes()>0").bind(uid),
+      db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,20,'credit','Бонус за регистрацию по приглашению' WHERE changes()>0").bind(uid)
+    ]);
+    if(!referralBatch?.[0]?.meta?.changes)return response({ok:true,already_claimed:true});
+    if(referralBatch[2]?.meta?.changes && referralBatch[4]?.meta?.changes){
+      await notifyUser(db,env,inviterUid,"Начислены GC-коины","На баланс поступило 20 GC-коинов. Бонус за приглашённого игрока.");
+      await notifyUser(db,env,uid,"Начислены GC-коины","На баланс поступило 20 GC-коинов. Бонус за регистрацию по приглашению.");
+      return response({ok:true,reward:20});
     }
-    await addCoins(db,inviterUid,20,"Бонус за приглашённого игрока","credit",env);
-    await addCoins(db,uid,20,"Бонус за регистрацию по приглашению","credit",env);
-    return response({ok:true,reward:20});
+    return error("Не удалось начислить реферальный бонус. Обратись в поддержку.",500);
   }
   if(path==="/api/media/apply"&&method==="POST"){
     const data=await body(request),social=String(data.social_url||"").trim().slice(0,500),about=String(data.about||"").trim().slice(0,1500);
@@ -3539,11 +3547,17 @@ async function handle(request, env) {
         await ensureNotificationsTable(db);
         for (const milestone of [10,20,30]) {
           if (reachedXp < milestone * 10) continue;
-          const inserted = await run(db, "INSERT OR IGNORE INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)", submission.uid, milestone, track);
-          if (!inserted.meta?.changes) continue;
           const amount = milestoneRewards[milestone];
-          await addCoins(db, submission.uid, amount, "Награда Battle Pass: " + milestone + " уровень (" + (track==="premium"?"Premium":"Бесплатный") + ")", "credit", env);
-          await notifyUser(db,env,submission.uid,"Новая награда Battle Pass!","Ты достиг " + milestone + " уровня " + (track==="premium"?"Premium":"бесплатного") + " пропуска! На баланс начислено " + amount + " GC-коинов.");
+          const description = "Награда Battle Pass: " + milestone + " уровень (" + (track==="premium"?"Premium":"Бесплатный") + ")";
+          const milestoneBatch = await db.batch([
+            db.prepare("INSERT OR IGNORE INTO battlepass_level_claims(uid,level,track) VALUES(?,?,?)").bind(submission.uid,milestone,track),
+            db.prepare("UPDATE users SET coins=coins+? WHERE uid=? AND changes()>0").bind(amount,submission.uid),
+            db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,?,'credit',? WHERE changes()>0").bind(submission.uid,amount,description)
+          ]);
+          if (!milestoneBatch?.[0]?.meta?.changes) continue;
+          if (milestoneBatch[1]?.meta?.changes) {
+            await notifyUser(db,env,submission.uid,"Новая награда Battle Pass!","Ты достиг " + milestone + " уровня " + (track==="premium"?"Premium":"бесплатного") + " пропуска! На баланс начислено " + amount + " GC-коинов.");
+          }
         }
       }
 
