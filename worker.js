@@ -2434,6 +2434,11 @@ async function handle(request, env) {
     const teamSize=tournament.mode==="2v2"?2:1;
     if(players.length<teamSize*2)return error(tournament.mode==="2v2"?"Для сетки 2 на 2 нужно минимум 4 игрока":"Для сетки нужно минимум 2 игрока");
     if(players.length%teamSize!==0)return error("Количество игроков не подходит для выбранного формата");
+
+    // Захватываем формирование сетки атомарно: параллельный запрос не сможет пересобрать сетку.
+    const bracketClaim=await run(db,"UPDATE tournaments SET status='bracket' WHERE id=? AND status='open'",id);
+    if(!bracketClaim.meta?.changes)return error("Сетка уже формируется или регистрация закрыта",409);
+
     for(let i=players.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[players[i],players[j]]=[players[j],players[i]];}
     const teams=[];for(let i=0;i<players.length;i+=teamSize)teams.push(players.slice(i,i+teamSize));
     const size=2**Math.ceil(Math.log2(teams.length)),rounds=Math.log2(size);
@@ -2449,7 +2454,6 @@ async function handle(request, env) {
       const count=size/Math.pow(2,round);
       for(let m=0;m<count;m++)await run(db,"INSERT INTO tournament_bracket_matches(tournament_id,round_no,match_no) VALUES(?,?,?)",id,round,m+1);
     }
-    await run(db,"UPDATE tournaments SET status='bracket' WHERE id=?",id);
     return response({ok:true,players:players.length,matches:size/2,rounds});
   }
 
