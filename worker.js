@@ -3012,8 +3012,11 @@ async function handle(request, env) {
       const later=await one(db,"SELECT COUNT(*) AS count FROM tournament_bracket_matches WHERE tournament_id=? AND round_no>? AND status='completed'",tournamentId,roundNo);
       if(Number(later?.count||0)>0)return error("Нельзя отменить результат: в следующих раундах уже есть завершённые матчи. Сначала нужно исправить последующие результаты.",409);
       const next=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=?",tournamentId,roundNo+1,Math.ceil(matchNo/2));
+      const roundInfo=await one(db,"SELECT MAX(round_no) AS max_round FROM tournament_bracket_matches WHERE tournament_id=?",tournamentId);
       const slot=matchNo%2===1?"player1":"player2";
-      const isFinal=!next;
+      const isFinal=roundNo===Number(roundInfo?.max_round||0)&&matchNo===1;
+      if(isFinal&&next)return error("Структура финальной сетки некорректна. Нужна ручная проверка.",409);
+      if(!isFinal&&!next)return error("Следующий матч сетки не найден. Безопасная отмена невозможна.",409);
       let statements=[];
       if(!isFinal){
         if(tournament.status!=="bracket")return error("Турнир уже завершён или изменён. Отмена невозможна.",409);
