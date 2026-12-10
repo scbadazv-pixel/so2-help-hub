@@ -3107,20 +3107,18 @@ async function handle(request, env) {
     if(path==="/api/admin/tournaments/delete"&&method==="POST"){
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
-      const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",id);
+      const tournament=await one(db,"SELECT id,title FROM tournaments WHERE id=?",id);
       if(!tournament)return error("Турнир не найден",404);
-      const activity=await one(db,"SELECT (SELECT COUNT(*) FROM tournament_players WHERE tournament_id=?) AS players,(SELECT COUNT(*) FROM tournament_results WHERE tournament_id=?) AS results,(SELECT COUNT(*) FROM tournament_bracket_matches WHERE tournament_id=?) AS matches",id,id,id);
-      if(tournament.status!=="open"||Number(activity?.players||0)>0||Number(activity?.results||0)>0||Number(activity?.matches||0)>0){
-        return error("Нельзя удалить турнир с участниками, сеткой или результатами. История сохранена.",409);
-      }
+      // Администратор подтвердил удаление в интерфейсе. Удаляем все связанные данные
+      // одним batch, чтобы не оставить осиротевшие регистрации, результаты или матчи.
       const deletion=await db.batch([
         db.prepare("DELETE FROM tournament_results WHERE tournament_id=?").bind(id),
         db.prepare("DELETE FROM tournament_bracket_matches WHERE tournament_id=?").bind(id),
         db.prepare("DELETE FROM tournament_players WHERE tournament_id=?").bind(id),
-        db.prepare("DELETE FROM tournaments WHERE id=? AND status='open'").bind(id)
+        db.prepare("DELETE FROM tournaments WHERE id=?").bind(id)
       ]);
-      if(!deletion?.[3]?.meta?.changes)return error("Турнир изменился или уже удалён. Обнови страницу.",409);
-      return response({ok:true,deleted:true});
+      if(!deletion?.[3]?.meta?.changes)return error("Турнир уже удалён или изменился. Обнови список.",409);
+      return response({ok:true,deleted:true,title:tournament.title||""});
     }
     if(path==="/api/admin/tournaments"&&method==="POST"){
       await ensureTournamentGameColumn(db);
