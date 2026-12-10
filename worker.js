@@ -1003,7 +1003,7 @@ async function handle(request, env) {
   if (path === "/api/wallet/withdraw" && method === "POST") {
     await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, amount INTEGER NOT NULL, method TEXT NOT NULL, details TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const data=await body(request),amount=Number(data.amount),method=String(data.method||""),details=String(data.details||"").trim();
-    if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0)return error("Вывод доступен от 500 до 10 000 GC-коинов, сумма должна быть кратна 10");
+    if(!Number.isInteger(amount)||amount<500||amount>10000)return error("Вывод доступен от 500 до 10 000 GC-коинов");
     if(!["sbp","card"].includes(method))return error("Выбери способ получения");
     if(details.length<8||details.length>80)return error("Проверь реквизиты для получения");
     if(method==="sbp"&&!/^[+\d()\s-]{10,25}$/.test(details))return error("Укажи правильный номер телефона для СБП");
