@@ -2460,11 +2460,11 @@ async function handle(request, env) {
       db.prepare(`UPDATE tournament_bracket_matches AS target
         SET player1_uid=(SELECT source.winner_uid FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=(target.match_no*2)-1),
             player1_partner_uid=(SELECT source.player1_partner_uid FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=(target.match_no*2)-1)
-        WHERE target.tournament_id=? AND target.round_no=2 AND EXISTS(SELECT 1 FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=(target.match_no*2)-1 AND source.status='bye' AND source.winner_uid IS NOT NULL) AND changes()>0`).bind(id),
+        WHERE target.tournament_id=? AND target.round_no=2 AND EXISTS(SELECT 1 FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=(target.match_no*2)-1 AND source.status='bye' AND source.winner_uid IS NOT NULL) AND target.player1_uid IS NULL`).bind(id),
       db.prepare(`UPDATE tournament_bracket_matches AS target
         SET player2_uid=(SELECT source.winner_uid FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2),
             player2_partner_uid=(SELECT source.player1_partner_uid FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2)
-        WHERE target.tournament_id=? AND target.round_no=2 AND EXISTS(SELECT 1 FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2 AND source.status='bye' AND source.winner_uid IS NOT NULL) AND changes()>0`).bind(id)
+        WHERE target.tournament_id=? AND target.round_no=2 AND EXISTS(SELECT 1 FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2 AND source.status='bye' AND source.winner_uid IS NOT NULL) AND target.player2_uid IS NULL`).bind(id)
     ];
     const bracketBatch=await db.batch(statements);
     if(!bracketBatch?.[0]?.meta?.changes)return error("Сетка уже формируется или регистрация закрыта",409);
