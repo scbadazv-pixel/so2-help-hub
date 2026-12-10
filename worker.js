@@ -3145,8 +3145,18 @@ async function handle(request, env) {
       const item=await one(db,"SELECT * FROM media_submissions WHERE id=?",id);
       if(!item||item.status!=="pending")return error("Публикация уже проверена");
       const reason=String(data.reason||"").slice(0,500);
-      await run(db,"UPDATE media_submissions SET status=?,reward=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",decision,decision==="approved"?reward:0,decision==="rejected"?reason:null,id);
-      if(decision==="approved"&&reward>0)await addCoins(db,item.uid,reward,"Награда GHOSTPLAY MEDIA за публикацию","credit",env);
+      // Условное обновление и начисление в одной D1-транзакции:
+      // только первый запрос, изменивший pending -> approved, получает право начислить награду.
+      const reviewBatch=await db.batch([
+        db.prepare("UPDATE media_submissions SET status=?,reward=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'")
+          .bind(decision,decision==="approved"?reward:0,decision==="rejected"?reason:null,id),
+        db.prepare("UPDATE users SET coins=coins+? WHERE uid=? AND ?='approved' AND changes()>0")
+          .bind(reward,item.uid,decision),
+        db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,?,'credit',? WHERE changes()>0 AND ?='approved' AND ?>0")
+          .bind(item.uid,reward,"Награда GHOSTPLAY MEDIA за публикацию",decision,reward)
+      ]);
+      if(!reviewBatch?.[0]?.meta?.changes)return error("Публикация уже проверена");
+      if(decision==="approved"&&reward>0)await notifyUser(db,env,item.uid,"Начислена награда GHOSTPLAY MEDIA","За публикацию начислено "+reward+" GC-коинов.");
       return response({ok:true});
     }
 
