@@ -1624,7 +1624,7 @@ async function loadAdminBracketResults(){
   if(!box)return;
   if(!matches.length){box.innerHTML='<div class="empty">Сетка не найдена. Сначала сформируй её.</div>';return}
   const totalRounds=Math.max(...matches.map(m=>Number(m.round_no)||1));
-  box.innerHTML=matches.map(m=>{
+  box.innerHTML=renderTournamentBracket(matches,"")+'<h4 style="margin-top:16px">Управление результатами</h4>'+matches.map(m=>{
    const team=side=>[m[side+"_name"],m[side+"_partner_name"]].filter(Boolean).join(" + ")||"Ожидает участника";
    const one=team("player1"),two=team("player2"),done=m.status==="completed";
    const winnerSide=String(m.winner_uid||"")===String(m.player1_uid||"")?"player1":"player2";
