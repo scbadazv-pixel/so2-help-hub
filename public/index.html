@@ -2189,7 +2189,7 @@ async function loadFriends(){
   const d=await api("/api/friends");
   const friendCount=(d.friends||[]).filter(f=>f.status==="accepted").length;setText("profileFriendsCount",friendCount);setText("profileFriendsSmall",friendCount);setText("profileReferralCount",friendCount);
   $("friendsList").innerHTML=(d.friends||[]).map(f=>{
-   const incoming=f.friend_uid===profile().uid,name=f.username||"Игрок",target=incoming?f.uid:f.friend_uid;
+   const incoming=Number(f.is_incoming)===1,name=f.username||"Игрок",target=incoming?f.uid:f.friend_uid;
    const status=f.status==="accepted"?"В друзьях":f.status==="pending"?(incoming?"Входящая заявка":"Ожидает ответа"):f.status==="rejected"?"Отклонена":"Заявка";
    const actions=f.status==="pending"&&incoming?`<button class="btn" data-friend-respond="accept" data-friend-uid="${esc(target)}">Принять</button><button class="btn secondary" data-friend-respond="reject" data-friend-uid="${esc(target)}">Отклонить</button>`:"";
    const manage=f.status==="accepted"?`<button class="btn secondary" data-friend-remove="${esc(target)}">Удалить из друзей</button><button class="btn secondary" data-block-player="${esc(target)}">Заблокировать</button>`:"";
