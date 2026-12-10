@@ -1634,7 +1634,7 @@ async function loadAdminBracketResults(){
   }).join("");
   box.querySelectorAll("[data-bracket-undo]").forEach(btn=>btn.onclick=async()=>{
    const matchId=Number(btn.dataset.bracketUndo);
-   if(!confirm("Отменить результат этого матча? Победитель будет убран из следующего раунда. Если дальше уже сыграны матчи, сервер не позволит отмену."))return;
+   if(!confirm("Вы уверены, что хотите отменить результат этого матча? Победитель будет удалён из сетки, а финал снова станет доступен для выбора. После отмены вы сможете выбрать другого победителя и повторно сохранить итоги турнира."))return;
    btn.disabled=true;
    try{
     const result=await post("/api/admin/tournaments/match-result/undo",{tournament_id:id,match_id:matchId});
