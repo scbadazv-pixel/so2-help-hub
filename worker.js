@@ -1112,40 +1112,24 @@ async function handle(request, env) {
     try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_by TEXT"); } catch (e) { /* уже добавлено */ }
     try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_at TEXT"); } catch (e) { /* уже добавлено */ }
 
-    // Один отчёт без возражений автоматически подтверждается через 15 минут.
-    // Один рейтинговый матч может начислить Elo только один раз — независимо от числа отчётов.
-    await run(db, "CREATE TABLE IF NOT EXISTS ranked_match_awards (game TEXT NOT NULL, match_id INTEGER NOT NULL, report_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(game,match_id))");
-    try { await run(db, "CREATE UNIQUE INDEX IF NOT EXISTS idx_ranked_active_report_per_player_match ON ranked_reports(game,match_id,reporter_uid) WHERE status IN ('pending','disputed','processing')"); } catch (e) { /* старые дубликаты не должны останавливать рейтинговые API */ }
-    // Если есть второй несовпадающий отчёт по тому же матчу, оба уходят судье.
-    const expiredReports=await all(db,"SELECT * FROM ranked_reports WHERE status='pending' AND created_at<=datetime('now','-15 minutes') ORDER BY id ASC LIMIT 20");
-    for(const expired of expiredReports){
-      const conflict=expired.match_id?await one(db,"SELECT id FROM ranked_reports WHERE match_id=? AND id<>? AND status IN ('pending','disputed') LIMIT 1",expired.match_id,expired.id):null;
-      if(conflict){
-        await run(db,"UPDATE ranked_reports SET status='disputed',admin_reason='Отчёты участников не совпали. Требуется проверка администратора.',disputed_at=COALESCE(disputed_at,CURRENT_TIMESTAMP) WHERE id=? AND status='pending'",expired.id);
-        await run(db,"UPDATE ranked_reports SET status='disputed',admin_reason='Отчёты участников не совпали. Требуется проверка администратора.',disputed_at=COALESCE(disputed_at,CURRENT_TIMESTAMP) WHERE id=? AND status='pending'",conflict.id);
-        continue;
-      }
-      const claim=await run(db,"UPDATE ranked_reports SET status='processing' WHERE id=? AND status='pending' AND created_at<=datetime('now','-15 minutes')",expired.id);
-      if(!claim.meta?.changes)continue;
-      try{
-        const team1=JSON.parse(expired.team1_json||"[]"),team2=JSON.parse(expired.team2_json||"[]");
-        if(!team1.length||!team2.length)throw new Error("Пустой состав отчёта");
-        const award=expired.match_id?await run(db,"INSERT OR IGNORE INTO ranked_match_awards(game,match_id,report_id) VALUES(?,?,?)",expired.game,expired.match_id,expired.id):{meta:{changes:0}};
-        if(!award.meta?.changes){await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Elo за этот матч уже был начислен ранее.',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id=? AND status='processing'",expired.id);continue;}
-        const ids=[...team1,...team2];
-        for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,expired.game,expired.mode);
-        const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",expired.game,expired.mode,...ids);
-        const avg1=team1.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team1.length;
-        const avg2=team2.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team2.length;
-        const expected1=1/(1+Math.pow(10,(avg2-avg1)/400)),expected2=1-expected1;
-        const actual1=Number(expired.winner_team)===1?1:0,actual2=1-actual1;
-        const delta1=Math.round(32*(actual1-expected1)),delta2=Math.round(32*(actual2-expected2));
-        for(const playerId of team1)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta1,actual1,1-actual1,playerId,expired.game,expired.mode);
-        for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,expired.game,expired.mode);
-        await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Автоматически подтверждено: в течение 15 минут никто не оспорил результат.',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id=? AND status='processing'",expired.id);
-      }catch(e){
-        await run(db,"UPDATE ranked_reports SET status='pending' WHERE id=? AND status='processing'",expired.id);
-        throw e;
+    // Один отчёт без подтверждения соперника НЕ начисляет Elo автоматически.
+    // Оставляем его в очереди администратора; несовпадающие отчёты помечаем спорными.
+    const staleReports=await all(db,"SELECT * FROM ranked_reports WHERE status='pending' AND created_at<=datetime('now','-15 minutes') ORDER BY id ASC LIMIT 50");
+    for(const report of staleReports){
+      if(!report.match_id) continue;
+      const others=await all(db,"SELECT * FROM ranked_reports WHERE match_id=? AND game=? AND id<>? AND status IN ('pending','disputed')",report.match_id,report.game,report.id);
+      for(const other of others){
+        let a1=[],a2=[],b1=[],b2=[];
+        try{a1=JSON.parse(report.team1_json||"[]");a2=JSON.parse(report.team2_json||"[]");b1=JSON.parse(other.team1_json||"[]");b2=JSON.parse(other.team2_json||"[]");}catch(e){continue;}
+        const sortIds=values=>JSON.stringify([...values].map(String).sort());
+        const reversed=sortIds(a1)===sortIds(b2)&&sortIds(a2)===sortIds(b1);
+        if(!reversed) continue;
+        const scoresAgree=Number(report.score1)===Number(other.score2)&&Number(report.score2)===Number(other.score1);
+        if(!scoresAgree){
+          const reason="Отчёты участников не совпали. Требуется проверка администратора.";
+          await run(db,"UPDATE ranked_reports SET status='disputed',admin_reason=?,disputed_at=COALESCE(disputed_at,CURRENT_TIMESTAMP) WHERE id IN (?,?) AND status='pending'",reason,report.id,other.id);
+        }
+        break;
       }
     }
     if(path==="/api/ranked/report" && method==="POST"){
