@@ -1111,6 +1111,8 @@ async function handle(request, env) {
     try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN match_id INTEGER"); } catch (e) { /* уже добавлено */ }
     try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_by TEXT"); } catch (e) { /* уже добавлено */ }
     try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_at TEXT"); } catch (e) { /* уже добавлено */ }
+    await run(db, "CREATE TABLE IF NOT EXISTS ranked_match_awards (game TEXT NOT NULL, match_id INTEGER NOT NULL, report_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(game,match_id))");
+    try { await run(db, "CREATE UNIQUE INDEX IF NOT EXISTS idx_ranked_active_report_per_player_match ON ranked_reports(game,match_id,reporter_uid) WHERE status IN ('pending','disputed','processing')"); } catch (e) { /* старые дубликаты не должны останавливать рейтинговые API */ }
 
     // Один отчёт без подтверждения соперника НЕ начисляет Elo автоматически.
     // Оставляем его в очереди администратора; несовпадающие отчёты помечаем спорными.
