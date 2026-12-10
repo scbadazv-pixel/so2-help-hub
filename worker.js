@@ -3053,7 +3053,7 @@ async function handle(request, env) {
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player2_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
       try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_partner_uid TEXT")}catch(e){}
       try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_partner_uid TEXT")}catch(e){}
-      const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",tournamentId);
+      const tournament=await one(db,"SELECT id,status,mode FROM tournaments WHERE id=?",tournamentId);
       if(!tournament)return error("Турнир не найден",404);
       if(tournament.status!=="bracket")return error("Турнирная сетка не активна");
       const match=await one(db,"SELECT * FROM tournament_bracket_matches WHERE id=? AND tournament_id=?",matchId,tournamentId);
