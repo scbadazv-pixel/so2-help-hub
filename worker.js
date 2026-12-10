@@ -397,7 +397,7 @@ async function enforceChatRateLimit(db, uid, chatType, content) {
   if (Number(shortCount?.n || 0) > 5) { if (eventId) await run(db, "DELETE FROM chat_send_events WHERE id=?", eventId); return "Слишком много сообщений. Подожди 10 секунд."; }
   const longCount = await one(db, "SELECT COUNT(*) AS n FROM chat_send_events WHERE uid=? AND created_at>=datetime('now','-5 minutes')", uid);
   if (Number(longCount?.n || 0) > 40) { if (eventId) await run(db, "DELETE FROM chat_send_events WHERE id=?", eventId); return "Лимит сообщений за 5 минут исчерпан. Попробуй позже."; }
-  await run(db, "DELETE FROM chat_send_events WHERE created_at<datetime('now','-1 day')");
+  await run(db, "DELETE FROM chat_send_events WHERE uid=? AND created_at<datetime('now','-1 day')", uid);
   return "";
 }
 async function ensureChatExtras(db) {
