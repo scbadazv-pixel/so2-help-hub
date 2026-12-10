@@ -1332,8 +1332,8 @@ async function handle(request, env) {
     if (!["1v1", "2v2"].includes(mode)) return error("Неизвестный режим");
     const active = await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? AND m.status='waiting' ORDER BY m.id DESC LIMIT 1",uid);
     if(active) return response({ok:true,status:"matched",mode,match:active});
-    await run(db,"ALTER TABLE match_queue ADD COLUMN claim_token TEXT");
-    await run(db,"INSERT INTO match_queue(uid,mode) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,created_at=CURRENT_TIMESTAMP,claim_token=NULL",uid,mode);
+    try{await run(db,"ALTER TABLE match_queue ADD COLUMN claim_token TEXT");}catch(e){}
+    await run(db,"INSERT INTO match_queue(uid,mode) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,created_at=CURRENT_TIMESTAMP WHERE match_queue.claim_token IS NULL",uid,mode);
     await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
     const needed=mode==="1v1"?2:4,claimToken=crypto.randomUUID();
     const chosen=await all(db,"UPDATE match_queue SET claim_token=? WHERE uid IN (SELECT uid FROM match_queue WHERE mode=? AND claim_token IS NULL ORDER BY created_at ASC,uid ASC LIMIT ?) AND claim_token IS NULL RETURNING uid",claimToken,mode,needed);
@@ -1479,8 +1479,8 @@ async function handle(request, env) {
       if(!["1v1","2v2"].includes(mode))return error("Неизвестный режим");
       const active=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? AND m.status='waiting' ORDER BY m.id DESC LIMIT 1",uid);
       if(active)return response({ok:true,status:"matched",mode,match:active});
-      await run(db,"ALTER TABLE brawl_match_queue ADD COLUMN claim_token TEXT");
-      await run(db,"INSERT INTO brawl_match_queue(uid,mode) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,created_at=CURRENT_TIMESTAMP,claim_token=NULL",uid,mode);
+      try{await run(db,"ALTER TABLE brawl_match_queue ADD COLUMN claim_token TEXT");}catch(e){}
+      await run(db,"INSERT INTO brawl_match_queue(uid,mode) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,created_at=CURRENT_TIMESTAMP WHERE brawl_match_queue.claim_token IS NULL",uid,mode);
       await run(db,`CREATE TABLE IF NOT EXISTS ranked_match_external_details (game TEXT NOT NULL,match_id INTEGER NOT NULL,uid TEXT NOT NULL,game_id TEXT,room_id TEXT,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(game,match_id,uid))`);
       const needed=mode==="1v1"?2:4,claimToken=crypto.randomUUID();
       const chosen=await all(db,"UPDATE brawl_match_queue SET claim_token=? WHERE uid IN (SELECT uid FROM brawl_match_queue WHERE mode=? AND claim_token IS NULL ORDER BY created_at ASC,uid ASC LIMIT ?) AND claim_token IS NULL RETURNING uid",claimToken,mode,needed);
