@@ -3498,25 +3498,27 @@ async function handle(request, env) {
         return error("Заявка уже обработана");
       }
 
-      const updated = await run(db, `
-        UPDATE battlepass_submissions
-        SET status = ?, admin_reason = ?
-        WHERE id = ? AND status = 'pending'
-      `, decision, reason, id);
+      // Решение и награда фиксируются атомарно: нельзя получить одобренный статус
+      // без начисления GC или начислить награду повторным запросом.
+      const taskReviewBatch = await db.batch([
+        db.prepare(`
+          UPDATE battlepass_submissions
+          SET status = ?, admin_reason = ?
+          WHERE id = ? AND status = 'pending'
+        `).bind(decision, reason, id),
+        db.prepare(`
+          UPDATE users SET coins = coins + ?
+          WHERE uid = ? AND ? = 'approved' AND changes() > 0
+        `).bind(submission.reward, submission.uid, decision),
+        db.prepare(`
+          INSERT INTO transactions(uid, amount, type, description)
+          SELECT ?, ?, 'credit', ?
+          WHERE changes() > 0 AND ? = 'approved' AND ? > 0
+        `).bind(submission.uid, submission.reward, "Награда за задание Battle Pass", decision, submission.reward)
+      ]);
 
-      if (!updated.meta?.changes) {
+      if (!taskReviewBatch?.[0]?.meta?.changes) {
         return error("Заявка уже обработана");
-      }
-
-      if (decision === "approved" && submission.reward > 0) {
-        await addCoins(
-          db,
-          submission.uid,
-          submission.reward,
-          "Награда за задание Battle Pass",
-          "credit",
-          env
-        );
       }
 
       const taskInfo = await one(db, "SELECT title FROM battlepass_tasks WHERE id = ?", submission.task_id);
