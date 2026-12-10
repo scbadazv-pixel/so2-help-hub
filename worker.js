@@ -2851,6 +2851,7 @@ async function handle(request, env) {
     if(path==="/api/admin/ranked/decision"&&method==="POST"){
       await run(db,"CREATE TABLE IF NOT EXISTS ranked_ratings (uid TEXT NOT NULL,game TEXT NOT NULL,mode TEXT NOT NULL,elo INTEGER NOT NULL DEFAULT 500,wins INTEGER NOT NULL DEFAULT 0,losses INTEGER NOT NULL DEFAULT 0,games_played INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(uid,game,mode))");
       await run(db,"CREATE TABLE IF NOT EXISTS ranked_reports (id INTEGER PRIMARY KEY AUTOINCREMENT,game TEXT NOT NULL,mode TEXT NOT NULL,reporter_uid TEXT NOT NULL,team1_json TEXT NOT NULL,team2_json TEXT NOT NULL,score1 INTEGER NOT NULL,score2 INTEGER NOT NULL,winner_team INTEGER NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',admin_reason TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT)");
+      await run(db,"CREATE TABLE IF NOT EXISTS ranked_match_awards (game TEXT NOT NULL, match_id INTEGER NOT NULL, report_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(game,match_id))");
       const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
       if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
       const report=await one(db,"SELECT * FROM ranked_reports WHERE id=?",id);
