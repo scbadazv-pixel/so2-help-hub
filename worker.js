@@ -532,11 +532,13 @@ async function handle(request, env) {
       if (!tokenResponse.ok || !tokenData.id_token) throw new Error("Telegram не подтвердил авторизацию. Проверь Client Secret и Redirect URI.");
       const claims = await verifyTelegramIdToken(tokenData.id_token, saved.nonce);
       const telegramSub = String(claims.sub);
-      // Telegram bot linking and Telegram OIDC login use the same Telegram user ID.
-      // If this Telegram account is already linked to a Google GhostPlay profile,
-      // authenticate as that existing profile instead of looking for telegram:<sub>.
+      // Telegram OIDC "sub" is not the Bot API user ID. The numeric "id"
+      // claim (requested by the profile scope) is the same ID as message.from.id.
+      const telegramId = String(claims.id || "");
+      if (!/^\\d+$/.test(telegramId)) throw new Error("Telegram не вернул числовой ID профиля. Повтори вход через Telegram.");
+      // Match the Bot API ID saved when the user linked Telegram to their Google profile.
       await ensureTelegramLinkTables(env.DB);
-      const linkedAccount = await one(env.DB, "SELECT uid FROM telegram_user_links WHERE telegram_id = ? OR chat_id = ? LIMIT 1", telegramSub, telegramSub).catch(() => null);
+      const linkedAccount = await one(env.DB, "SELECT uid FROM telegram_user_links WHERE telegram_id = ? OR chat_id = ? LIMIT 1", telegramId, telegramId).catch(() => null);
       const identity = {
         uid: linkedAccount?.uid || ("telegram:" + telegramSub), email: "",
         name: String(claims.name || claims.preferred_username || ("Игрок " + telegramSub.slice(-5))).trim().slice(0, 80),
