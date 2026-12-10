@@ -2454,6 +2454,16 @@ async function handle(request, env) {
       const count=size/Math.pow(2,round);
       for(let m=0;m<count;m++)await run(db,"INSERT INTO tournament_bracket_matches(tournament_id,round_no,match_no) VALUES(?,?,?)",id,round,m+1);
     }
+    // Автоматически переносим победителей матчей с BYE в нужный слот второго раунда.
+    // Это не назначает победителя сыгранного матча: только фиксирует проход без соперника.
+    if(rounds>=2){
+      const firstRound=await all(db,"SELECT match_no,player1_uid,player1_partner_uid,player2_uid,player2_partner_uid,winner_uid,status FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=1 AND status='bye' AND winner_uid IS NOT NULL",id);
+      for(const bye of firstRound){
+        const nextMatchNo=Math.ceil(Number(bye.match_no)/2);
+        const slot=Number(bye.match_no)%2===1?"player1":"player2";
+        await run(db,"UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_partner_uid=? WHERE tournament_id=? AND round_no=2 AND match_no=? AND "+slot+"_uid IS NULL",bye.winner_uid,slot==="player1"?bye.player1_partner_uid:bye.player2_partner_uid,id,nextMatchNo);
+      }
+    }
     return response({ok:true,players:players.length,matches:size/2,rounds});
   }
 
