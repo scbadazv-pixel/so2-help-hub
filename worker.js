@@ -2498,7 +2498,7 @@ async function handle(request, env) {
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
     const data=await body(request),tournamentId=Number(data.tournament_id),score=String(data.score||"").trim().slice(0,100),details=String(data.details||"").trim().slice(0,500),proof=String(data.proof_data||"");
     if(!Number.isInteger(tournamentId)||tournamentId<1)return error("Турнир не найден");
-    const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",tournamentId);
+    const tournament=await one(db,"SELECT id,status,mode FROM tournaments WHERE id=?",tournamentId);
     if(!tournament)return error("Турнир не найден",404);
     if(tournament.status!=="finished")return error("Отправить результат можно только после завершения турнира");
     if(!await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid=?",tournamentId,uid))return error("Ты не зарегистрирован на этот турнир",403);
@@ -3063,9 +3063,19 @@ async function handle(request, env) {
       const side=String(match.player1_uid)===winnerUid?"player1":String(match.player2_uid)===winnerUid?"player2":"";
       if(!side)return error("Выбранный победитель не участвует в этом матче");
       const partnerUid=match[side+"_partner_uid"]||null;
-      const nextRound=Number(match.round_no)+1,nextMatchNo=Math.ceil(Number(match.match_no)/2);
+      const playerCount=Number((await one(db,"SELECT COUNT(*) AS count FROM tournament_players WHERE tournament_id=?",tournamentId))?.count||0);
+      const teamSize=tournament.mode==="2v2"?2:1;
+      if(playerCount<teamSize*2||playerCount%teamSize!==0)return error("Количество участников не позволяет проверить структуру сетки",409);
+      const teamCount=playerCount/teamSize;
+      const expectedRounds=Math.ceil(Math.log2(teamCount));
+      const roundNo=Number(match.round_no),matchNo=Number(match.match_no);
+      const expectedMatches=2**(expectedRounds-roundNo);
+      if(!Number.isInteger(roundNo)||!Number.isInteger(matchNo)||roundNo<1||roundNo>expectedRounds||matchNo<1||matchNo>expectedMatches)return error("Структура турнирной сетки повреждена. Результат не сохранён.",409);
+      const nextRound=roundNo+1,nextMatchNo=Math.ceil(matchNo/2);
       const next=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=?",tournamentId,nextRound,nextMatchNo);
-      const slot=Number(match.match_no)%2===1?"player1":"player2";
+      if(roundNo<expectedRounds&&!next)return error("В сетке отсутствует обязательный матч следующего раунда. Турнир не будет завершён.",409);
+      if(roundNo===expectedRounds&&(matchNo!==1||next))return error("Обнаружена ошибка в финальном раунде. Турнир не будет завершён.",409);
+      const slot=matchNo%2===1?"player1":"player2";
       if(next){
         const existing=next[slot+"_uid"];
         if(existing&&String(existing)!==winnerUid)return error("Следующий матч уже содержит другого участника",409);
