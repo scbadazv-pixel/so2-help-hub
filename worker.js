@@ -334,6 +334,20 @@ async function ensureTournamentGameColumn(db) {
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN winners_photo TEXT"); } catch (e) {}
 }
 
+
+function validateRankedProof(value) {
+  const match=String(value||"").match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!match) return false;
+  try {
+    const bytes=Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0));
+    if(!bytes.length||bytes.length>1.3*1024*1024) return false;
+    const type=match[1];
+    if(type==="jpeg") return bytes.length>=3&&bytes[0]===0xFF&&bytes[1]===0xD8&&bytes[2]===0xFF;
+    if(type==="png") return bytes.length>=8&&bytes[0]===0x89&&bytes[1]===0x50&&bytes[2]===0x4E&&bytes[3]===0x47&&bytes[4]===0x0D&&bytes[5]===0x0A&&bytes[6]===0x1A&&bytes[7]===0x0A;
+    return bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==="RIFF"&&String.fromCharCode(...bytes.slice(8,12))==="WEBP";
+  } catch (_) { return false; }
+}
+
 async function ensureUserBlocks(db) {
   await run(db, `CREATE TABLE IF NOT EXISTS user_blocks (
     uid TEXT NOT NULL,
@@ -1101,6 +1115,7 @@ async function handle(request, env) {
     // Один отчёт без возражений автоматически подтверждается через 15 минут.
     // Один рейтинговый матч может начислить Elo только один раз — независимо от числа отчётов.
     await run(db, "CREATE TABLE IF NOT EXISTS ranked_match_awards (game TEXT NOT NULL, match_id INTEGER NOT NULL, report_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(game,match_id))");
+    try { await run(db, "CREATE UNIQUE INDEX IF NOT EXISTS idx_ranked_active_report_per_player_match ON ranked_reports(game,match_id,reporter_uid) WHERE status IN ('pending','disputed','processing')"); } catch (e) { /* старые дубликаты не должны останавливать рейтинговые API */ }
     // Если есть второй несовпадающий отчёт по тому же матчу, оба уходят судье.
     const expiredReports=await all(db,"SELECT * FROM ranked_reports WHERE status='pending' AND created_at<=datetime('now','-15 minutes') ORDER BY id ASC LIMIT 20");
     for(const expired of expiredReports){
@@ -1172,7 +1187,11 @@ async function handle(request, env) {
       const score1=Math.floor(Number(data.score1)),score2=Math.floor(Number(data.score2));
       if(!Number.isInteger(score1)||!Number.isInteger(score2)||score1<0||score2<0||score1===score2)return error("Укажи итоговый счёт, победитель не может быть ничьей");
       const proof=String(data.proof_data||"");
-      if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1800000)return error("Прикрепи скриншот JPG, PNG или WebP размером до 1,3 МБ");
+      if(proof.length>1800000||!validateRankedProof(proof))return error("Скриншот повреждён или не соответствует формату JPG, PNG или WebP. Максимальный размер — 1,3 МБ.");
+      const alreadyAwarded=await one(db,"SELECT match_id FROM ranked_match_awards WHERE game=? AND match_id=?",game,completedMatch.id);
+      if(alreadyAwarded)return error("За этот матч Elo уже начислено. Повторная отправка результата заблокирована.",409);
+      const existingMatchReport=await one(db,"SELECT id,status FROM ranked_reports WHERE game=? AND match_id=? AND reporter_uid=? AND status IN ('pending','disputed','processing') LIMIT 1",game,completedMatch.id,uid);
+      if(existingMatchReport)return error("Ты уже отправлял результат этого матча. Повторная отправка заблокирована.",409);
       const pending=await one(db,"SELECT id FROM ranked_reports WHERE reporter_uid=? AND status='pending' AND game=? AND mode=?",uid,game,mode);
       if(pending)return error("У тебя уже есть результат этого режима на проверке");
       // Анти-фарм: одни и те же соперники не могут приносить Elo чаще одного раза за 24 часа.
