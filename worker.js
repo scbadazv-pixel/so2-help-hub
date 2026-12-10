@@ -535,7 +535,7 @@ async function handle(request, env) {
       // Telegram OIDC "sub" is not the Bot API user ID. The numeric "id"
       // claim (requested by the profile scope) is the same ID as message.from.id.
       const telegramId = String(claims.id || "");
-      if (!/^\\d+$/.test(telegramId)) throw new Error("Telegram не вернул числовой ID профиля. Повтори вход через Telegram.");
+      if (!/^[0-9]+$/.test(telegramId)) throw new Error("Telegram не вернул числовой ID профиля. Повтори вход через Telegram.");
       // Match the Bot API ID saved when the user linked Telegram to their Google profile.
       await ensureTelegramLinkTables(env.DB);
       const linkedAccount = await one(env.DB, "SELECT uid FROM telegram_user_links WHERE telegram_id = ? OR chat_id = ? LIMIT 1", telegramId, telegramId).catch(() => null);
