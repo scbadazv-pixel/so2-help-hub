@@ -3151,11 +3151,23 @@ async function handle(request, env) {
       await ensureTournamentGameColumn(db);
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
-      const tournament=await one(db,"SELECT id FROM tournaments WHERE id=?",id);
+      const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",id);
       if(!tournament)return error("Турнир не найден",404);
       const winner1=String(data.winner1||"").trim().slice(0,120),winner2=String(data.winner2||"").trim().slice(0,120),winner3=String(data.winner3||"").trim().slice(0,120),photo=String(data.photo_data||"");
       if(!winner1&&!winner2&&!winner3&&!photo)return error("Укажи победителей или добавь фото");
       if(photo&&(!photo.startsWith("data:image/")||!photo.includes(";base64,")||photo.length>850000))return error("Некорректное фото или слишком большой файл");
+      const bracketInfo=await one(db,"SELECT COUNT(*) AS count,MAX(round_no) AS max_round FROM tournament_bracket_matches WHERE tournament_id=?",id);
+      if(Number(bracketInfo?.count||0)>0){
+        const finalMatch=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=1",id,Number(bracketInfo.max_round||0));
+        if(!finalMatch||finalMatch.status!=="completed"||!finalMatch.winner_uid)return error("Нельзя сохранить итоги: финальный матч сетки ещё не завершён.",409);
+        const winnerSide=String(finalMatch.player1_uid)===String(finalMatch.winner_uid)?"player1":String(finalMatch.player2_uid)===String(finalMatch.winner_uid)?"player2":"";
+        if(!winnerSide)return error("В финальном матче обнаружен некорректный победитель. Проверь сетку.",409);
+        const championUid=String(finalMatch.winner_uid),partnerUid=finalMatch[winnerSide+"_partner_uid"]||null;
+        const championName=(await one(db,"SELECT username FROM users WHERE uid=?",championUid))?.username||"Победитель";
+        const partnerName=partnerUid?(await one(db,"SELECT username FROM users WHERE uid=?",partnerUid))?.username:null;
+        const expectedChampion=[championName,partnerName].filter(Boolean).join(" + ");
+        if(winner1!==expectedChampion)return error("Первое место должно совпадать с победителем финального матча: "+expectedChampion,409);
+      }
       await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status=? WHERE id=?",winner1,winner2,winner3,photo,photo,"finished",id);
       return response({ok:true,status:"finished"});
     }
