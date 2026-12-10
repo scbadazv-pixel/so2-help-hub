@@ -3327,34 +3327,21 @@ async function handle(request, env) {
         data.description || "Списание администратором"
       ).slice(0, 250);
 
-      const update = await run(
-        db,
-        "UPDATE users SET coins = coins - ? WHERE uid = ? AND coins >= ?",
-        amount,
-        target,
-        amount
-      );
+      // Списание баланса и история — одна D1-транзакция.
+      const debitBatch = await db.batch([
+        db.prepare("UPDATE users SET coins = coins - ? WHERE uid = ? AND coins >= ?")
+          .bind(amount, target, amount),
+        db.prepare(`
+          INSERT INTO transactions (uid, amount, type, description)
+          SELECT ?, ?, 'debit', ? WHERE changes() > 0
+        `).bind(target, -amount, description)
+      ]);
 
-      if (!update.meta?.changes) {
-        const targetUser = await one(
-          db,
-          "SELECT coins FROM users WHERE uid = ?",
-          target
-        );
-
+      if (!debitBatch?.[0]?.meta?.changes) {
+        const targetUser = await one(db, "SELECT coins FROM users WHERE uid = ?", target);
         if (!targetUser) return error("Игрок не найден");
-
         return error("Недостаточно GC-коинов на балансе игрока");
       }
-
-      await run(
-        db,
-        `INSERT INTO transactions (uid, amount, type, description)
-         VALUES (?, ?, 'debit', ?)`,
-        target,
-        -amount,
-        description
-      );
 
       return response({
         ok: true,
