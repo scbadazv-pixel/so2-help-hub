@@ -2450,7 +2450,7 @@ $("withdrawCoins").addEventListener("input",updateWithdrawPreview);
 if($("withdrawMethod"))$("withdrawMethod").onchange=()=>{const sbp=$("withdrawMethod").value==="sbp";setText("withdrawDetailsLabel",sbp?"Номер телефона для СБП":"Номер банковской карты РФ");$("withdrawDetails").placeholder=sbp?"+7 900 000-00-00":"0000 0000 0000 0000";$("withdrawDetails").value="";};
 if($("submitWalletWithdraw"))$("submitWalletWithdraw").onclick=async()=>{
  const amount=Number($("withdrawCoins").value),method=$("withdrawMethod").value,details=$("withdrawDetails").value.trim(),button=$("submitWalletWithdraw");
- if(!Number.isInteger(amount)||amount<500||amount>10000||amount%10!==0){toast("Укажи от 500 до 10 000 GC-коинов, кратно 10");return;}
+ if(!Number.isInteger(amount)||amount<500||amount>10000){toast("Укажи от 500 до 10 000 GC-коинов");return;}
  if(!details){toast("Укажи реквизиты для получения");return;}
  button.disabled=true;
  try{await post("/api/wallet/withdraw",{amount,method,details});toast("Заявка на вывод отправлена");$("walletWithdrawModal").classList.add("hidden");$("withdrawCoins").value="";$("withdrawDetails").value="";updateWithdrawPreview();await loadWallet();}
