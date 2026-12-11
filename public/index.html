@@ -2125,7 +2125,7 @@ async function loadClans(){
    $("myClan").className="";
    $("myClan").innerHTML=`<div class="card">
     <div class="clan-cover"><div class="clan-cover-info"><h2>${esc(clan.name||"GHOST PLAY")}</h2><div class="clan-tag">[${esc(clan.tag||"GP")}]</div><p>${esc(clan.description||"")}</p></div><label class="clan-photo-picker" title="Выбрать фото клана"><img class="clan-cover-photo" src="${esc(clan.image_url||"")}" alt="Фото клана" loading="eager"><input type="file" id="clanPhotoFile" accept="image/*" aria-label="Выбрать фото клана"></label></div>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0"><button class="btn secondary" id="openClanPublic">Паблик клана</button></div><div class="row" style="flex-wrap:wrap;gap:8px;margin:0 0 16px"><button class="btn danger" id="leaveClanBtn">Покинуть клан</button>${clan.role==="owner"?'<button class="btn danger" id="dissolveClanBtn">Распустить клан</button>':""}</div>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin:12px 0"><button class="btn secondary" id="openClanPublic">Паблик клана</button>${clan.role==="owner"?`<button class="btn secondary" id="toggleClanRecruitment">${Number(clan.recruitment_open)===1?"Закрыть набор":"Открыть набор"}</button>`:`<span class="pill">${Number(clan.recruitment_open)===1?"Набор открыт":"Набор закрыт"}</span>`}</div><div class="row" style="flex-wrap:wrap;gap:8px;margin:0 0 16px"><button class="btn danger" id="leaveClanBtn">Покинуть клан</button>${clan.role==="owner"?'<button class="btn danger" id="dissolveClanBtn">Распустить клан</button>':""}</div>
     
     <div class="clan-metrics"><div class="clan-metric"><strong>${esc(st.members??members.length)}/10</strong><span>Участники</span></div><div class="clan-metric"><strong>${Math.round(Number(st.avg_elo||0))}</strong><span>Средний ELO</span></div><div class="clan-metric"><strong>${esc(st.wins??0)}</strong><span>Победы участников</span></div><div class="clan-metric"><strong>${esc(st.matches??0)}</strong><span>Матчи участников</span></div></div>
     <div class="card"><h2>Состав • ${members.length}/10</h2>${members.map(p=>`<div class="clan-member"><img src="${esc(p.photo_url||"")}" alt=""><div style="flex:1"><b>${esc(p.username)}</b><div class="muted small">${p.role==="owner"?"Лидер":"Участник"} • ELO ${esc(p.elo??500)}</div></div>${clan.role==="owner"&&p.role!=="owner"?`<button type="button" class="btn danger smallbtn" data-kick-standoff="${esc(p.uid)}">Кикнуть</button>`:""}</div>`).join("")}</div>
@@ -2138,6 +2138,18 @@ async function loadClans(){
     try{await post("/api/clans/leave",{});toast("Ты покинул клан");await loadClans();showClanTab("mine")}catch(e){toast(e.message)}
    };
    if($("openClanPublic"))$("openClanPublic").onclick=()=>openPublicClan(clan.id);
+   const toggleClanRecruitment=$("toggleClanRecruitment");
+   if(toggleClanRecruitment)toggleClanRecruitment.onclick=async()=>{
+    toggleClanRecruitment.disabled=true;
+    try{
+     const nextOpen=Number(clan.recruitment_open)!==1;
+     const socials=(()=>{try{return JSON.parse(clan.socials_json||"[]")}catch{return []}})();
+     const result=await post("/api/clans/update",{description:clan.description||"",recruitment_open:nextOpen,socials});
+     if(!result||result.ok!==true)throw new Error("Не удалось изменить набор клана");
+     toast(nextOpen?"Набор в клан открыт":"Набор в клан закрыт");
+     await loadClans();
+    }catch(err){toast(err.message||"Ошибка изменения набора");toggleClanRecruitment.disabled=false}
+   };
    if(clan.role==="owner"){
     const requestCard=document.createElement("div");requestCard.className="card";requestCard.innerHTML="<h3>Заявки на вступление</h3><p class='muted small'>Загрузка...</p>";$("myClan").querySelector(".card").append(requestCard);
     api("/api/clans/requests").then(data=>{const rows=data.requests||[];requestCard.innerHTML="<h3>Заявки на вступление ("+rows.length+")</h3>"+(rows.map(q=>"<div class='item row space'><b>"+esc(q.username||"Игрок")+"</b><span><button class='btn smallbtn' data-accept='"+q.id+"'>Принять</button> <button class='btn secondary smallbtn' data-decline='"+q.id+"'>Отклонить</button></span></div>").join("")||"<p class='muted'>Заявок пока нет</p>");requestCard.querySelectorAll("[data-accept],[data-decline]").forEach(button=>button.onclick=async()=>{try{await post(button.hasAttribute("data-accept")?"/api/clans/requests/approve":"/api/clans/requests/reject",{request_id:Number(button.dataset.accept||button.dataset.decline)});toast("Заявка обработана");await loadClans()}catch(e){toast(e.message)}})}).catch(e=>{requestCard.textContent=e.message});
@@ -3063,7 +3075,7 @@ async function loadAdmin(){
  }
 }
 function renderAdminBattlepassSubmissions(items){
- $("adminSubmissions").innerHTML=(items||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p><span class="pill">${x.status==="pending"?"Ожидает проверки":x.status==="approved"?"Одобрено":"Отклонено"}</span>${x.proof_url?(x.proof_url.startsWith("data:image/")?`<img src="${x.proof_url}" alt="Доказательство" style="display:block;max-width:100%;max-height:320px;border-radius:12px;margin:8px 0">`:x.proof_url.startsWith("data:video/")?`<video src="${x.proof_url}" controls playsinline style="display:block;width:100%;max-height:320px;border-radius:12px;margin:8px 0"></video>`:`<p><a href="${esc(x.proof_url)}" target="_blank" rel="noopener">Открыть старое доказательство</a></p>`):""}${x.status==="pending"?`<button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button>`:x.admin_reason?`<p class="muted">Комментарий: ${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Нет заданий на проверке";
+ $("adminSubmissions").innerHTML=(items||[]).map(x=>`<div class="item"><b>${esc(x.username||x.uid)}</b><p>${esc(x.title||"Задание")}</p><span class="pill">${x.status==="pending"?"Ожидает проверки":x.status==="approved"?"Одобрено":"Отклонено"}</span>${x.proof_url?(x.proof_url.startsWith("data:image/")?`<img src="${esc(x.proof_url)}" alt="Доказательство" style="display:block;max-width:100%;max-height:320px;border-radius:12px;margin:8px 0">`:x.proof_url.startsWith("data:video/")?`<video src="${x.proof_url}" controls playsinline style="display:block;width:100%;max-height:320px;border-radius:12px;margin:8px 0"></video>`:`<p><a href="${esc(x.proof_url)}" target="_blank" rel="noopener">Открыть старое доказательство</a></p>`):""}${x.status==="pending"?`<button class="btn green" data-review="${esc(x.id)}" data-decision="approved">Одобрить</button> <button class="btn danger" data-review="${esc(x.id)}" data-decision="rejected">Отклонить</button>`:x.admin_reason?`<p class="muted">Комментарий: ${esc(x.admin_reason)}</p>`:""}</div>`).join("")||"Нет заданий на проверке";
  document.querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{
   const decision=b.dataset.decision;
   const reason=decision==="rejected"?(prompt("Укажи причину отклонения задания:")||"Задание не соответствует требованиям"):"";
