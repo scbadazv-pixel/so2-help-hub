@@ -3358,7 +3358,8 @@ async function handle(request, env) {
       const item=await one(db,"SELECT * FROM media_admin_requests WHERE id=? AND status='pending'",id);
       if(!item)return error("Запрос уже обработан или не найден");
       const reason=String(data.reason||"").trim().slice(0,500);
-      await run(db,"UPDATE media_admin_requests SET status=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",decision,id);
+      const reviewed=await run(db,"UPDATE media_admin_requests SET status=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",decision,id);
+      if(!reviewed.meta?.changes)return error("Запрос уже обработан",409);
       const title=decision==="approved"?"Запрос администрации одобрен":"Запрос администрации отклонён";
       const message=decision==="approved"
         ?"Твой запрос «"+item.topic+"» одобрен. Все данные можешь посмотреть в личных сообщениях."
