@@ -3161,7 +3161,7 @@ async function handle(request, env) {
       if(!title)return error("Введи название турнира");
       if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
       if(!["1v1","2v2"].includes(mode))return error("Выбери формат 1 на 1 или 2 на 2");
-      if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>256||(mode==="2v2"&&maxPlayers%2!==0))return error("Укажи корректное количество игроков; для 2 на 2 нужно чётное число");
+      if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>256||(mode==="2v2"&&(maxPlayers<4||maxPlayers%2!==0)))return error("Укажи корректное количество игроков; для 2 на 2 нужно минимум 4 игрока и чётное число");
       if(cover && (!validateRankedProof(cover)||cover.length>850000))return error("Фото турнира должно быть настоящим JPG, PNG или WebP и не превышать допустимый размер");
       const result=await run(db,"INSERT INTO tournaments (title,description,rules,status,game,cover_data,mode,max_players) VALUES (?,?,?,?,?,?,?,?)",title,description,rules,"open",game,cover,mode,maxPlayers);
       return response({ok:true,id:result.meta?.last_row_id||null,game,mode,max_players:maxPlayers});
@@ -3183,11 +3183,20 @@ async function handle(request, env) {
         const winnerSide=String(finalMatch.player1_uid)===String(finalMatch.winner_uid)?"player1":String(finalMatch.player2_uid)===String(finalMatch.winner_uid)?"player2":"";
         if(!winnerSide)return error("В финальном матче обнаружен некорректный победитель. Проверь сетку.",409);
         const championUid=String(finalMatch.winner_uid),partnerUid=finalMatch[winnerSide+"_partner_uid"]||null;
+        const runnerUpSide=winnerSide==="player1"?"player2":"player1";
+        const runnerUpUid=finalMatch[runnerUpSide+"_uid"]||null,runnerUpPartnerUid=finalMatch[runnerUpSide+"_partner_uid"]||null;
         bracketWinnerUid=championUid;
-        const championName=(await one(db,"SELECT username FROM users WHERE uid=?",championUid))?.username||"Победитель";
-        const partnerName=partnerUid?(await one(db,"SELECT username FROM users WHERE uid=?",partnerUid))?.username:null;
-        const expectedChampion=[championName,partnerName].filter(Boolean).join(" + ");
+        const getTeamLabel=async (playerUid,partnerPlayerUid)=>{
+          if(!playerUid)return "";
+          const names=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+(partnerPlayerUid?"?,?":"?")+")",...(partnerPlayerUid?[playerUid,partnerPlayerUid]:[playerUid]));
+          return [playerUid,partnerPlayerUid].filter(Boolean).map(player=>names.find(x=>x.uid===player)?.username||"Игрок").join(" + ");
+        };
+        const expectedChampion=await getTeamLabel(championUid,partnerUid);
         if(winner1!==expectedChampion)return error("Первое место должно совпадать с победителем финального матча: "+expectedChampion,409);
+        if(winner2){
+          const expectedRunnerUp=await getTeamLabel(runnerUpUid,runnerUpPartnerUid);
+          if(!expectedRunnerUp||winner2!==expectedRunnerUp)return error("Второе место должно совпадать со вторым участником финала: "+expectedRunnerUp,409);
+        }
       }
       const saved=Number(bracketInfo?.count||0)>0
         ? await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status='finished' WHERE id=? AND status IN ('bracket','finished') AND EXISTS(SELECT 1 FROM tournament_bracket_matches f WHERE f.tournament_id=tournaments.id AND f.round_no=(SELECT MAX(round_no) FROM tournament_bracket_matches WHERE tournament_id=tournaments.id) AND f.match_no=1 AND f.status='completed' AND f.winner_uid=? AND (f.player1_uid=? OR f.player2_uid=?))",winner1,winner2,winner3,photo,photo,id,bracketWinnerUid,bracketWinnerUid,bracketWinnerUid)
