@@ -3,8 +3,9 @@ const SECURITY_HEADERS = {
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
-  "Content-Security-Policy": "default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
-  "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; frame-src https://*.firebaseapp.com https://accounts.google.com https://oauth.telegram.org; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Cross-Origin-Opener-Policy": "same-origin-allow-popups"
 };
 const ALLOWED_ORIGINS = new Set([
   "https://so2-help-hub.scbadazv.workers.dev",
@@ -412,6 +413,18 @@ async function ensureGroupChatTable(db) {
     SELECT id,room,uid,content,created_at FROM group_chat_messages`);
 }
 
+async function enforceIpRateLimit(db, request, scope, limit, windowSeconds) {
+  const ip = String(request.headers.get("CF-Connecting-IP") || "unknown").slice(0, 64);
+  const key = await sha256Base64Url(scope + ":" + ip);
+  await run(db, "CREATE TABLE IF NOT EXISTS api_rate_events (id INTEGER PRIMARY KEY AUTOINCREMENT, scope TEXT NOT NULL, ip_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_api_rate_events_scope_ip_time ON api_rate_events(scope,ip_hash,created_at)");
+  await run(db, "INSERT INTO api_rate_events(scope,ip_hash) VALUES(?,?)", scope, key);
+  const recent = await one(db, "SELECT COUNT(*) AS count FROM api_rate_events WHERE scope=? AND ip_hash=? AND created_at >= datetime('now', '-' || ? || ' seconds')", scope, key, Math.max(1, Number(windowSeconds) || 60));
+  if (Number(recent?.count || 0) > limit) return "Слишком много запросов. Подожди немного и попробуй снова.";
+  await run(db, "DELETE FROM api_rate_events WHERE created_at < datetime('now','-1 day')");
+  return "";
+}
+
 async function enforceChatRateLimit(db, uid, chatType, content) {
   await run(db, "CREATE TABLE IF NOT EXISTS chat_send_events (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, chat_type TEXT NOT NULL, content_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_chat_send_events_uid_time ON chat_send_events(uid,created_at)");
@@ -735,6 +748,8 @@ async function handle(request, env) {
   if (path === "/api/support" && method === "POST") {
     const data = await body(request);
     if (String(data.website || "").trim()) return response({ok:true});
+    const ipLimit = await enforceIpRateLimit(env.DB, request, "support", 5, 600);
+    if (ipLimit) return error(ipLimit, 429);
     const topic = String(data.topic || "Ошибка на сайте").trim().slice(0,100);
     const message = String(data.message || "").trim().slice(0,2000);
     const contact = String(data.contact || "").trim().slice(0,120);
@@ -773,6 +788,8 @@ async function handle(request, env) {
   const user = auth.user;
 
   if (path === "/api/ideas" && method === "POST") {
+    const ipLimit = await enforceIpRateLimit(db, request, "ideas", 10, 600);
+    if (ipLimit) return error(ipLimit, 429);
     await run(db, "CREATE TABLE IF NOT EXISTS idea_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const data = await body(request);
     const title = String(data.title || "").trim().slice(0, 100);
@@ -1946,6 +1963,8 @@ async function handle(request, env) {
     const membership = await one(db, "SELECT clan_id,role FROM clan_members WHERE uid=?", uid);
     if (!membership) return error("Ты не состоишь в клане", 403);
     if (membership.role !== "owner") return error("Изменять информацию клана может только лидер", 403);
+    const ipLimit = await enforceIpRateLimit(db, request, "clan-settings", 20, 600);
+    if (ipLimit) return error(ipLimit, 429);
     const data = await body(request);
     const description = String(data.description || "").trim().slice(0,1000);
     const recruitment = data.recruitment_open === true || data.recruitment_open === 1 || data.recruitment_open === "1" || data.recruitment_open === "true" ? 1 : 0;
