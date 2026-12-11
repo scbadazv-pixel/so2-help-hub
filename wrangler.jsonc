@@ -18,8 +18,5 @@
   ],
   "vars": {
     "FIREBASE_PROJECT_ID": "ghostplay-723db"
-  },
-  "secrets": {
-    "required": ["ADMIN_UIDS"]
   }
 }
