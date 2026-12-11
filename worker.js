@@ -2169,9 +2169,10 @@ async function handle(request, env) {
     if(!chat) return error("Ссылка-приглашение недействительна или сброшена",404);
     const existing=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",chat.id,uid);
     if(existing) return response({ok:true,id:chat.id,already_joined:true});
-    const count=await one(db,"SELECT COUNT(*) AS n FROM custom_chat_members WHERE chat_id=?",chat.id);
-    if(Number(count?.n||0)>=25) return error("В беседе уже 25 участников");
-    await run(db,"INSERT INTO custom_chat_members(chat_id,uid,role) VALUES(?,?,'member')",chat.id,uid);
+    const joined=await run(db,`INSERT INTO custom_chat_members(chat_id,uid,role)
+      SELECT ?,?,'member' WHERE (SELECT COUNT(*) FROM custom_chat_members WHERE chat_id=?) < 25
+      ON CONFLICT(chat_id,uid) DO NOTHING`,chat.id,uid,chat.id);
+    if(!joined.meta?.changes) return error("В беседе уже 25 участников или ты уже состоишь в ней",409);
     return response({ok:true,id:chat.id});
   }
   if (path === "/api/custom-chats/info" && method === "GET") {
@@ -2191,9 +2192,10 @@ async function handle(request, env) {
     if(!target) return error("Игрок не найден");
     const existing=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,targetUid);
     if(existing) return error("Игрок уже в беседе");
-    const count=await one(db,"SELECT COUNT(*) AS n FROM custom_chat_members WHERE chat_id=?",id);
-    if(Number(count?.n||0)>=25) return error("В беседе уже 25 участников");
-    await run(db,"INSERT INTO custom_chat_members(chat_id,uid,role) VALUES(?,?,'member')",id,targetUid);
+    const added=await run(db,`INSERT INTO custom_chat_members(chat_id,uid,role)
+      SELECT ?,?,'member' WHERE (SELECT COUNT(*) FROM custom_chat_members WHERE chat_id=?) < 25
+      ON CONFLICT(chat_id,uid) DO NOTHING`,id,targetUid,id);
+    if(!added.meta?.changes) return error("В беседе уже 25 участников или игрок уже состоит в ней",409);
     return response({ok:true});
   }
   if (path === "/api/custom-chats/reset-link" && method === "POST") {
