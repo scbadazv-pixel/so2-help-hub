@@ -84,7 +84,7 @@ async function notifyUser(db, env, uid, title, message) {
   await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",uid,title,message);
   if(env?.TELEGRAM_BOT_TOKEN){
     const link=await one(db,"SELECT chat_id FROM telegram_user_links WHERE uid=?",uid).catch(()=>null);
-    if(link?.chat_id) await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\n"+title+(message?"\n\n"+message:""));
+    if(link?.chat_id) await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\n"+title+(message?"\n\n"+message:"")).catch(()=>null);
   }
 }
 
@@ -93,7 +93,7 @@ async function notifyAllTelegram(db, env, title, message) {
   const links = await all(db, "SELECT DISTINCT chat_id FROM telegram_user_links WHERE chat_id IS NOT NULL AND chat_id != ''");
   const text = title + (message ? "\n\n" + message : "");
   for (const link of links) {
-    if (link?.chat_id) await sendTelegramMessage(env, link.chat_id, text);
+    if (link?.chat_id) await sendTelegramMessage(env, link.chat_id, text).catch(()=>null);
   }
 }
 function base64Url(bytes) {
@@ -3515,7 +3515,7 @@ async function handle(request, env) {
       if(!decisionBatch?.[0]?.meta?.changes)return error("Запрос уже обработан",409);
       if(decisionBatch?.[1]?.meta?.changes) {
         const link=env?.TELEGRAM_BOT_TOKEN?await one(db,"SELECT chat_id FROM telegram_user_links WHERE uid=?",item.uid).catch(()=>null):null;
-        if(link?.chat_id)await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\\n"+title+"\\n\\nТебе отправлено личное сообщение по запросу «"+item.topic+"».");
+        if(link?.chat_id)await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\\n"+title+"\\n\\nТебе отправлено личное сообщение по запросу «"+item.topic+"».").catch(()=>null);
       }
       return response({ok:true,status:decision});
     }
