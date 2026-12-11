@@ -156,7 +156,7 @@ async function authenticate(request, env) {
       const session = await one(env.DB, "SELECT uid, expires_at FROM auth_sessions WHERE token_hash = ? AND provider = 'telegram'", tokenHash);
       if (session && Number(session.expires_at) > Math.floor(Date.now() / 1000)) {
         const user = await one(env.DB, "SELECT uid, email, username, photo_url FROM users WHERE uid = ?", session.uid);
-        if (user) return { identity: { uid: user.uid, email: user.email || "", name: user.username || "", photo: user.photo_url || "" }, provider: "telegram" };
+        if (user) return { identity: { uid: user.uid, email: user.email || "", name: user.username || "", photo: user.photo_url || "" }, provider: "telegram", firebaseProviders: [] };
       }
     } catch (e) { console.error("Telegram session:", e); }
   }
@@ -211,7 +211,11 @@ async function authenticate(request, env) {
       email: firebaseUser.email || "",
       name: firebaseUser.displayName || "",
       photo: firebaseUser.photoUrl || ""
-    }
+    },
+    provider: "firebase",
+    firebaseProviders: Array.isArray(firebaseUser.providerUserInfo)
+      ? firebaseUser.providerUserInfo.map(item => String(item.providerId || ""))
+      : []
   };
 }
 
@@ -291,7 +295,12 @@ async function requireUser(request, env) {
     };
   }
 
-  return { identity, user };
+  return {
+    identity,
+    user,
+    provider: result.provider || "firebase",
+    firebaseProviders: result.firebaseProviders || []
+  };
 }
 
 async function requireAdmin(request, env) {
@@ -2826,6 +2835,7 @@ async function handle(request, env) {
     return response({ok:true});
   }
   if(path==="/api/referrals/claim"&&method==="POST"){
+    if(auth.provider!=="firebase"||!auth.firebaseProviders.includes("google.com"))return error("Реферальный бонус доступен только аккаунтам, зарегистрированным через Google.",403);
     const data=await body(request),code=String(data.code||"").trim().toUpperCase();
     if(!code)return error("Реферальный код не указан");
     const invite=await one(db,"SELECT id,uid FROM invites WHERE code=?",code);
