@@ -3869,15 +3869,30 @@ async function handle(request, env) {
 
 export default {
   async fetch(request, env) {
+    let result;
     try {
-      return await handle(request, env);
+      result = await handle(request, env);
     } catch (e) {
       console.error("GhostPlay:", e);
-
-      return response({
+      result = response({
         ok: false,
         error: "Внутренняя ошибка сервера"
       }, 500);
     }
+
+    // Apply CORS for the actual request origin to every response, including
+    // errors and redirects. Some route-level error helpers do not receive
+    // the Request and otherwise fall back to the primary domain.
+    const headers = new Headers(result.headers);
+    headers.delete("Access-Control-Allow-Origin");
+    for (const [name, value] of Object.entries(corsHeaders(request))) {
+      headers.set(name, value);
+    }
+
+    return new Response(result.body, {
+      status: result.status,
+      statusText: result.statusText,
+      headers
+    });
   }
 };
