@@ -1820,8 +1820,19 @@ async function handle(request, env) {
       if(!membership)return error("Ты не состоишь в клане Brawl Stars");
       if(membership.role==="owner"){
         const successor=await one(db,"SELECT uid FROM brawl_clan_members WHERE clan_id=? AND uid<>? ORDER BY joined_at,uid LIMIT 1",membership.clan_id,uid);
-        if(successor)await run(db,"UPDATE brawl_clan_members SET role='owner' WHERE clan_id=? AND uid=?",membership.clan_id,successor.uid);
-        else {await run(db,"DELETE FROM brawl_clan_members WHERE clan_id=?",membership.clan_id);await run(db,"DELETE FROM brawl_clans WHERE id=?",membership.clan_id);}
+        if(successor){
+          const transfer=await db.batch([
+            db.prepare("UPDATE brawl_clan_members SET role='owner' WHERE clan_id=? AND uid=? AND role='member' AND EXISTS(SELECT 1 FROM brawl_clan_members WHERE clan_id=? AND uid=? AND role='owner')").bind(membership.clan_id,successor.uid,membership.clan_id,uid),
+            db.prepare("DELETE FROM brawl_clan_members WHERE clan_id=? AND uid=? AND role='owner' AND EXISTS(SELECT 1 FROM brawl_clan_members WHERE clan_id=? AND uid=? AND role='owner')").bind(membership.clan_id,uid,membership.clan_id,successor.uid)
+          ]);
+          if(!Number(transfer?.[1]?.meta?.changes||0))return error("Не удалось передать лидерство. Обнови страницу и попробуй снова.",409);
+        } else {
+          await db.batch([
+            db.prepare("DELETE FROM brawl_clan_members WHERE clan_id=?").bind(membership.clan_id),
+            db.prepare("DELETE FROM brawl_clans WHERE id=?").bind(membership.clan_id)
+          ]);
+        }
+        return response({ok:true});
       }
       await run(db,"DELETE FROM brawl_clan_members WHERE clan_id=? AND uid=?",membership.clan_id,uid);
       return response({ok:true});
@@ -1829,8 +1840,10 @@ async function handle(request, env) {
     if(path==="/api/brawl/clans/dissolve"&&method==="POST"){
       const membership=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
       if(!membership||membership.role!=="owner")return error("Распустить клан может только лидер",403);
-      await run(db,"DELETE FROM brawl_clan_members WHERE clan_id=?",membership.clan_id);
-      await run(db,"DELETE FROM brawl_clans WHERE id=?",membership.clan_id);
+      await db.batch([
+        db.prepare("DELETE FROM brawl_clan_members WHERE clan_id=?").bind(membership.clan_id),
+        db.prepare("DELETE FROM brawl_clans WHERE id=?").bind(membership.clan_id)
+      ]);
       return response({ok:true});
     }
     return error("Неизвестный запрос кланов Brawl Stars",404);
@@ -2020,8 +2033,11 @@ async function handle(request, env) {
     if (membership.role === "owner") {
       const successor = await one(db, "SELECT uid FROM clan_members WHERE clan_id=? AND uid<>? ORDER BY joined_at ASC, uid ASC LIMIT 1", membership.clan_id, uid);
       if (successor) {
-        await run(db, "UPDATE clan_members SET role='owner' WHERE clan_id=? AND uid=?", membership.clan_id, successor.uid);
-        await run(db, "UPDATE clan_members SET role='member' WHERE clan_id=? AND uid=?", membership.clan_id, uid);
+        const transfer=await db.batch([
+          db.prepare("UPDATE clan_members SET role='owner' WHERE clan_id=? AND uid=? AND role='member' AND EXISTS(SELECT 1 FROM clan_members WHERE clan_id=? AND uid=? AND role='owner')").bind(membership.clan_id,successor.uid,membership.clan_id,uid),
+          db.prepare("UPDATE clan_members SET role='member' WHERE clan_id=? AND uid=? AND role='owner' AND EXISTS(SELECT 1 FROM clan_members WHERE clan_id=? AND uid=? AND role='owner')").bind(membership.clan_id,uid,membership.clan_id,successor.uid)
+        ]);
+        if(!Number(transfer?.[1]?.meta?.changes||0))return error("Не удалось передать лидерство. Обнови страницу и попробуй снова.",409);
       } else {
         await db.batch([
           db.prepare("DELETE FROM feed_reactions WHERE post_type='clan' AND post_id IN (SELECT id FROM clan_posts WHERE clan_id=?)").bind(membership.clan_id),
