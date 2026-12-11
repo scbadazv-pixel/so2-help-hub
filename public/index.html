@@ -1154,8 +1154,8 @@ img{max-width:100%;height:auto}
    <div class="wallet-modal hidden" id="walletWithdrawModal" role="dialog" aria-modal="true" aria-labelledby="walletWithdrawTitle">
     <div class="wallet-modal-sheet">
      <div class="row space"><h2 id="walletWithdrawTitle">₽ Вывод в рубли</h2><button class="wallet-modal-close" id="closeWalletWithdraw" type="button" aria-label="Закрыть">×</button></div>
-     <p class="muted small">От 500 до 10 000 GC-коинов за заявку. Лимит — 10 000 GC-коинов в месяц. Сумма должна быть кратна 10.</p>
-     <label for="withdrawCoins">Сколько GC-коинов</label><input id="withdrawCoins" type="number" inputmode="numeric" min="500" max="10000" step="10" placeholder="Например, 500">
+     <p class="muted small">От 500 до 10 000 GC-коинов за заявку. Лимит — 10 000 GC-коинов в месяц. Можно указать любое целое число в этом диапазоне.</p>
+     <label for="withdrawCoins">Сколько GC-коинов</label><input id="withdrawCoins" type="number" inputmode="numeric" min="500" max="10000" step="1" placeholder="Например, 500">
      <div class="wallet-payout-preview">К получению <strong id="withdrawRubles">0 ₽</strong></div>
      <label>Как получить</label>
      <select id="withdrawMethod"><option value="sbp">СБП (по номеру телефона)</option><option value="card">Банковская карта РФ</option></select>
