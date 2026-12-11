@@ -531,6 +531,30 @@ async function ensureNewsEngagement(db) {
   await run(db, "CREATE INDEX IF NOT EXISTS idx_news_reactions_news ON news_reactions(news_id)");
 }
 
+async function ensureMediaPartnerCodes(db, partnerUid) {
+  // Idempotently top up each active partner to exactly ten codes.
+  // The conditional INSERTs run in one D1 batch, so concurrent retries
+  // cannot over-issue codes when the batch transaction is serialized.
+  await run(db,`CREATE TABLE IF NOT EXISTS media_codes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    partner_uid TEXT NOT NULL,
+    code TEXT NOT NULL UNIQUE,
+    used INTEGER NOT NULL DEFAULT 0,
+    used_by TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    used_at TEXT
+  )`);
+  await run(db,"CREATE INDEX IF NOT EXISTS idx_media_codes_partner ON media_codes(partner_uid)");
+  const statements=[];
+  for(let i=0;i<10;i++){
+    const code="GPM-"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();
+    statements.push(db.prepare(`INSERT INTO media_codes(partner_uid,code)
+      SELECT ?,? WHERE (SELECT COUNT(*) FROM media_codes WHERE partner_uid=?) < 10`)
+      .bind(partnerUid,code,partnerUid));
+  }
+  await db.batch(statements);
+}
+
 async function handle(request, env) {
   if (request.method === "OPTIONS") {
     return new Response(null, {
@@ -2885,6 +2909,7 @@ async function handle(request, env) {
       }
     }
     let partner=await one(db,"SELECT * FROM media_partners WHERE uid=? AND active=1",uid);
+    if(partner)await ensureMediaPartnerCodes(db,uid);
     if(partner && !partner.referral_code){
       const code="GP"+crypto.randomUUID().replace(/-/g,"").slice(0,8).toUpperCase();
       await run(db,"UPDATE media_partners SET referral_code=? WHERE uid=? AND (referral_code IS NULL OR referral_code='')",code,uid);
@@ -3474,10 +3499,7 @@ async function handle(request, env) {
           .bind(a.uid,id,a.social_url,decision)
       ]);
       if(!applicationBatch?.[0]?.meta?.changes)return error("Заявка уже обработана",409);
-      if(decision==="approved"){
-        const issued=await one(db,"SELECT COUNT(*) AS count FROM media_codes WHERE partner_uid=?",a.uid);
-        for(let i=Number(issued?.count||0);i<10;i++){const code="GPM-"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();await run(db,"INSERT INTO media_codes(partner_uid,code) VALUES(?,?)",a.uid,code);}
-      }
+      if(decision==="approved")await ensureMediaPartnerCodes(db,a.uid);
       return response({ok:true});
     }
     if(path==="/api/admin/media/partners"&&method==="GET"){
@@ -3486,6 +3508,7 @@ async function handle(request, env) {
        (SELECT COUNT(*) FROM media_codes c WHERE c.partner_uid=p.uid AND c.used=1) used_codes,
        (SELECT COUNT(*) FROM media_referrals r WHERE r.partner_uid=p.uid) referrals
        FROM media_partners p JOIN users u ON u.uid=p.uid ORDER BY p.id DESC`);
+      for(const partner of partners){if(Number(partner.active)===1)await ensureMediaPartnerCodes(db,partner.uid);}
       return response({ok:true,partners});
     }
     if(path==="/api/admin/media/submissions"&&method==="GET"){
