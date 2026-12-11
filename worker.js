@@ -3655,11 +3655,21 @@ async function handle(request, env) {
       const description = String(data.description || "").trim();
       const track = data.track === "premium" ? "premium" : "free";
       const reward = track === "premium" ? 10 : 5;
+      const dailyLimit = track === "premium" ? 1 : 2;
       if (!title) return error("Укажи название задания");
+      // Enforce the agreed daily track limits in the INSERT itself, so
+      // simultaneous admin submissions cannot exceed 2 free / 1 premium task.
       const result = await run(db, `
         INSERT INTO battlepass_tasks (title, description, reward, active, track)
-        VALUES (?, ?, ?, 1, ?)
-      `, title, description, reward, track);
+        SELECT ?, ?, ?, 1, ?
+        WHERE (SELECT COUNT(*) FROM battlepass_tasks
+          WHERE track=? AND datetime(created_at)>datetime('now','-24 hours')) < ?
+      `, title, description, reward, track, track, dailyLimit);
+      if (!result.meta?.changes) {
+        return error(track === "premium"
+          ? "Лимит премиум-заданий на последние 24 часа уже достигнут (1)."
+          : "Лимит бесплатных заданий на последние 24 часа уже достигнут (2).", 409);
+      }
 
       return response({
         ok: true,
