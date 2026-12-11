@@ -2993,6 +2993,7 @@ async function handle(request, env) {
     if (admin.response) return admin.response;
 
     if(path==="/api/admin/database/audit"&&method==="GET"){
+      await ensureGlobalClanMembershipGuards(db);
       const requiredTables=[
         "ghostplay_db_probe","users","matches","match_players","match_queue","brawl_player_stats","brawl_matches","brawl_match_players","brawl_match_queue",
         "clans","clan_members","clan_join_requests","clan_chat_messages","brawl_clans","brawl_clan_members","brawl_clan_requests",
