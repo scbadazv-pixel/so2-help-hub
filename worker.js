@@ -1656,13 +1656,30 @@ async function handle(request, env) {
       const data=await body(request),name=String(data.name||"").trim().slice(0,32),tag=String(data.tag||"").trim().replace(/^\[|\]$/g,"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6),description=String(data.description||"").trim().slice(0,500);
       if(name.length<3)return error("Название клана должно быть от 3 до 32 символов");
       if(tag.length<2)return error("Тег клана должен содержать от 2 до 6 латинских букв или цифр");
-      const existing=await one(db,"SELECT clan_id FROM brawl_clan_members WHERE uid=?",uid);
-      if(existing)return error("Ты уже состоишь в клане Brawl Stars");
       const duplicate=await one(db,"SELECT id FROM brawl_clans WHERE lower(name)=lower(?) OR tag=? UNION ALL SELECT id FROM clans WHERE lower(name)=lower(?) OR tag=? LIMIT 1",name,tag,name,tag);
       if(duplicate)return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars");
-      const created=await run(db,"INSERT INTO brawl_clans(name,tag,description,owner_uid) VALUES(?,?,?,?)",name,tag,description,uid);
+      // Создание клана и назначение владельца — одна атомарная операция.
+      // Условный INSERT не позволяет одному игроку создать два клана параллельно.
+      let created;
+      try{
+        const results=await db.batch([
+          db.prepare(`INSERT INTO brawl_clans(name,tag,description,owner_uid)
+            SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=?)`).bind(name,tag,description,uid,uid),
+          db.prepare(`INSERT INTO brawl_clan_members(clan_id,uid,role)
+            SELECT last_insert_rowid(),?,'owner' WHERE changes()=1`).bind(uid)
+        ]);
+        created=results?.[0];
+        const memberCreated=Number(results?.[1]?.meta?.changes||0);
+        if(!Number(created?.meta?.changes||0)||!memberCreated){
+          if(await one(db,"SELECT clan_id FROM brawl_clan_members WHERE uid=?",uid))return error("Ты уже состоишь в клане Brawl Stars",409);
+          return error("Не удалось создать клан. Попробуй ещё раз",409);
+        }
+      }catch(e){
+        const message=String(e?.message||"");
+        if(/unique|constraint/i.test(message))return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars",409);
+        throw e;
+      }
       const id=Number(created.meta?.last_row_id||0);
-      await run(db,"INSERT INTO brawl_clan_members(clan_id,uid,role) VALUES(?,?,'owner')",id,uid);
       return response({ok:true,id});
     }
     if(path==="/api/brawl/clans/update"&&method==="POST"){
