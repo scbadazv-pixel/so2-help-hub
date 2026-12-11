@@ -231,7 +231,11 @@ async function ensureUser(db, identity) {
 
   await db.prepare(`
     INSERT INTO users (uid, email, username, photo_url, elo, last_seen)
-    VALUES (?, ?, ?, ?, 500, CURRENT_TIMESTAMP)
+    SELECT ?, ?, ?, ?, 500, CURRENT_TIMESTAMP
+    WHERE NOT EXISTS (
+      SELECT 1 FROM users
+      WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) AND uid <> ?
+    )
     ON CONFLICT(uid) DO UPDATE SET
       elo = COALESCE(users.elo, 500),
       email = excluded.email,
@@ -241,12 +245,7 @@ async function ensureUser(db, identity) {
         ELSE users.photo_url
       END,
       last_seen = CURRENT_TIMESTAMP
-  `).bind(
-    identity.uid,
-    identity.email,
-    username,
-    identity.photo
-  ).run();
+  `).bind(identity.uid,identity.email,username,identity.photo,username,identity.uid).run();
 
   return db.prepare(
     "SELECT * FROM users WHERE uid = ?"
@@ -282,7 +281,7 @@ async function requireUser(request, env) {
   const user = await ensureUser(env.DB, identity);
 
   if (!user) {
-    return { response: error("Не удалось создать профиль пользователя", 500) };
+    return { response: error("Этот ник уже занят. Выбери другой ник при регистрации.", 409) };
   }
 
   if (user.is_banned) {
@@ -966,10 +965,22 @@ async function handle(request, env) {
       return error(e?.message || "Проверь ссылки профиля");
     }
     const socialLinksJson = JSON.stringify(socialLinks);
+    let profileUpdate;
     if (avatar !== null) {
-      await run(db, "UPDATE users SET username = ?, photo_url = ?, bio = ?, telegram_url = ?, social_links = ? WHERE uid = ?", username, avatar || null, bio, telegram, socialLinksJson, uid);
+      profileUpdate = await run(db, `UPDATE users SET username = ?, photo_url = ?, bio = ?, telegram_url = ?, social_links = ?
+        WHERE uid = ? AND NOT EXISTS (SELECT 1 FROM users other
+          WHERE LOWER(TRIM(other.username)) = LOWER(TRIM(?)) AND other.uid <> ?)`,
+        username, avatar || null, bio, telegram, socialLinksJson, uid, username, uid);
     } else {
-      await run(db, "UPDATE users SET username = ?, bio = ?, telegram_url = ?, social_links = ? WHERE uid = ?", username, bio, telegram, socialLinksJson, uid);
+      profileUpdate = await run(db, `UPDATE users SET username = ?, bio = ?, telegram_url = ?, social_links = ?
+        WHERE uid = ? AND NOT EXISTS (SELECT 1 FROM users other
+          WHERE LOWER(TRIM(other.username)) = LOWER(TRIM(?)) AND other.uid <> ?)`,
+        username, bio, telegram, socialLinksJson, uid, username, uid);
+    }
+    if (!profileUpdate.meta?.changes) {
+      const current = await one(db, "SELECT uid FROM users WHERE uid = ?", uid);
+      if (!current) return error("Профиль не найден", 404);
+      return error("Этот ник уже занят. Выбери другой.", 409);
     }
 
     const updated = await one(
