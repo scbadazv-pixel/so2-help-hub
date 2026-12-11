@@ -1778,7 +1778,7 @@ async function handleAuthState(user){
   if(window.__ghostplayStarted)window.__ghostplayStarted();
   return;
  }
- $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
+ // Не показываем приложение и мобильную навигацию, пока сервер не подтвердил регистрацию.
  try{
   const authHeaders=user.providerId==="telegram"?{}:{Authorization:"Bearer "+await user.getIdToken()};
   const authCheckResponse=await fetch("/api/auth/status",{headers:authHeaders,credentials:"same-origin"});
@@ -1790,7 +1790,9 @@ async function handleAuthState(user){
    return;
   }
   window.ghostplayRegistrationApproved=false;
- me=await api("/api/me");updateIdentity();$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
+ me=await api("/api/me");
+  $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
+  updateIdentity();$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
   const referralCode=sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
   showPage("home");
