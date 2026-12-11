@@ -771,6 +771,19 @@ async function handle(request, env) {
   const db = env.DB;
   const uid = auth.identity.uid;
   const user = auth.user;
+
+  if (path === "/api/ideas" && method === "POST") {
+    await run(db, "CREATE TABLE IF NOT EXISTS idea_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const data = await body(request);
+    const title = String(data.title || "").trim().slice(0, 100);
+    const description = String(data.description || "").trim().slice(0, 1500);
+    if (title.length < 3) return error("Напиши название идеи (минимум 3 символа).");
+    if (description.length < 10) return error("Добавь описание идеи (минимум 10 символов).");
+    const recent = await one(db, "SELECT COUNT(*) AS count FROM idea_suggestions WHERE uid=? AND created_at >= datetime('now','-1 day')", uid);
+    if (Number(recent?.count || 0) >= 5) return error("Можно отправить не больше 5 идей за сутки.", 429);
+    const saved = await run(db, "INSERT INTO idea_suggestions(uid,title,description) VALUES(?,?,?)", uid, title, description);
+    return response({ok:true,id:saved.meta?.last_row_id || null});
+  }
   if (path.startsWith('/api/clans') || path.startsWith('/api/brawl/clans')) {
     await ensureGlobalClanMembershipGuards(db);
   }
@@ -3601,6 +3614,24 @@ async function handle(request, env) {
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный материал");
       await run(db,"DELETE FROM media_materials WHERE id=?",id);
+      return response({ok:true});
+    }
+
+    if (path === "/api/admin/ideas" && method === "GET") {
+      if (!isAdmin(uid, env)) return error("Недостаточно прав", 403);
+      await run(db, "CREATE TABLE IF NOT EXISTS idea_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const ideas = await all(db, "SELECT i.*, u.username, u.photo_url FROM idea_suggestions i LEFT JOIN users u ON u.uid=i.uid ORDER BY CASE i.status WHEN 'pending' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'added' THEN 2 ELSE 3 END, i.id DESC LIMIT 300");
+      return response({ok:true,ideas});
+    }
+    if (path === "/api/admin/ideas/review" && method === "POST") {
+      if (!isAdmin(uid, env)) return error("Недостаточно прав", 403);
+      await run(db, "CREATE TABLE IF NOT EXISTS idea_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const data = await body(request), id = Number(data.id), status = String(data.status || "");
+      if (!Number.isInteger(id) || id < 1) return error("Некорректная идея");
+      if (!["in_progress","added","rejected"].includes(status)) return error("Некорректный статус идеи");
+      const note = String(data.admin_note || "").trim().slice(0, 500);
+      const result = await run(db, "UPDATE idea_suggestions SET status=?, admin_note=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", status, note, id);
+      if (!result.meta?.changes) return error("Идея не найдена", 404);
       return response({ok:true});
     }
 
