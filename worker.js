@@ -1925,10 +1925,18 @@ async function handle(request, env) {
     const data=await body(request),req=await one(db,"SELECT id,uid FROM clan_join_requests WHERE id=? AND clan_id=?",Number(data.request_id),m.clan_id);
     if(!req)return error("Заявка не найдена");
     if(path.endsWith("/approve")){
-      const n=await one(db,"SELECT COUNT(*) AS total FROM clan_members WHERE clan_id=?",m.clan_id);
-      if(Number(n?.total||0)>=10)return error("В клане нет свободных мест");
-      if(await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",req.uid))return error("Игрок уже состоит в другом клане");
-      await run(db,"INSERT INTO clan_members(clan_id,uid) VALUES(?,?)",m.clan_id,req.uid);
+      // Membership, one-clan rule and ten-player capacity are checked in the
+      // same write statement, so two simultaneous approvals cannot overfill
+      // a clan or place one player into two clans.
+      const approved=await run(db,`INSERT INTO clan_members(clan_id,uid)
+        SELECT ?,? WHERE
+          (SELECT COUNT(*) FROM clan_members WHERE clan_id=?) < 10
+          AND NOT EXISTS(SELECT 1 FROM clan_members WHERE uid=?)
+        ON CONFLICT(clan_id,uid) DO NOTHING`,m.clan_id,req.uid,m.clan_id,req.uid);
+      if(!approved.meta?.changes){
+        if(await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",req.uid))return error("Игрок уже состоит в другом клане",409);
+        return error("В клане нет свободных мест или заявка уже обработана",409);
+      }
     }
     await run(db,"DELETE FROM clan_join_requests WHERE id=?",req.id);
     return response({ok:true});
