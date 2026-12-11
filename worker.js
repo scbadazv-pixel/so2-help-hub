@@ -369,6 +369,9 @@ async function ensureNotificationsTable(db) {
   )`);
   await run(db, "CREATE INDEX IF NOT EXISTS idx_notifications_uid_id ON notifications(uid,id)");
 }
+async function ensureMediaSubmissionTitle(db) {
+  try { await run(db, "ALTER TABLE media_submissions ADD COLUMN title TEXT NOT NULL DEFAULT ''"); } catch (_) {}
+}
 
 async function ensureGroupChatTable(db) {
   // D1 schema used by the original chat table has an outdated CHECK for room names.
@@ -2750,6 +2753,7 @@ async function handle(request, env) {
 
   // GHOSTPLAY MEDIA
   if(path==="/api/media/me"&&method==="GET"){
+    await ensureMediaSubmissionTitle(db);
     const application=await one(db,"SELECT * FROM media_applications WHERE uid=? ORDER BY id DESC LIMIT 1",uid);
     let invite=await one(db,"SELECT code FROM invites WHERE uid=? ORDER BY created_at LIMIT 1",uid);
     if(!invite){
@@ -2793,11 +2797,13 @@ async function handle(request, env) {
     return response({ok:true});
   }
   if(path==="/api/media/submissions"&&method==="POST"){
+    await ensureMediaSubmissionTitle(db);
     const partner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
     if(!partner)return error("Кабинет доступен только медиа-партнёрам",403);
-    const data=await body(request),link=String(data.content_url||"").trim().slice(0,1000);
+    const data=await body(request),title=String(data.title||"").trim().slice(0,120),link=String(data.content_url||"").trim().slice(0,1000);
+    if(title.length<2)return error("Укажи название ролика или публикации");
     if(!/^https:\/\//i.test(link))return error("Отправь действующую ссылку https://");
-    await run(db,"INSERT INTO media_submissions(uid,content_url) VALUES(?,?)",uid,link);
+    await run(db,"INSERT INTO media_submissions(uid,title,content_url) VALUES(?,?,?)",uid,title,link);
     return response({ok:true});
   }
   if(path==="/api/referrals/claim"&&method==="POST"){
@@ -3307,6 +3313,7 @@ async function handle(request, env) {
       return response({ok:true,partners});
     }
     if(path==="/api/admin/media/submissions"&&method==="GET"){
+      await ensureMediaSubmissionTitle(db);
       const submissions=await all(db,"SELECT s.*,u.username FROM media_submissions s JOIN users u ON u.uid=s.uid ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END,s.id DESC LIMIT 200");
       return response({ok:true,submissions});
     }
