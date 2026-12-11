@@ -1696,6 +1696,7 @@ async function handle(request, env) {
         }
       }catch(e){
         const message=String(e?.message||"");
+        if(message.includes("player_already_in_a_clan"))return error("Ты уже состоишь в клане. Сначала покинь его.",409);
         if(/unique|constraint/i.test(message))return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars",409);
         throw e;
       }
@@ -1730,15 +1731,21 @@ async function handle(request, env) {
       if(path.endsWith("/approve")){
         // Одним INSERT проверяем заявку, права лидера, отсутствие другого клана
         // и лимит 30 участников. UNIQUE(uid) остаётся последней защитой.
-        const approved=await run(db,`INSERT INTO brawl_clan_members(clan_id,uid)
-          SELECT ?,? WHERE
-            EXISTS(SELECT 1 FROM brawl_clan_requests WHERE id=? AND clan_id=? AND uid=?)
-            AND EXISTS(SELECT 1 FROM brawl_clan_members WHERE clan_id=? AND uid=? AND role='owner')
-            AND (SELECT COUNT(*) FROM brawl_clan_members WHERE clan_id=?) < 30
-            AND NOT EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=?)
-            AND NOT EXISTS(SELECT 1 FROM clan_members WHERE uid=?)
-          ON CONFLICT(uid) DO NOTHING`,
-          m.clan_id,req.uid,req.id,m.clan_id,req.uid,m.clan_id,uid,m.clan_id,req.uid,req.uid);
+        let approved;
+        try {
+          approved=await run(db,`INSERT INTO brawl_clan_members(clan_id,uid)
+            SELECT ?,? WHERE
+              EXISTS(SELECT 1 FROM brawl_clan_requests WHERE id=? AND clan_id=? AND uid=?)
+              AND EXISTS(SELECT 1 FROM brawl_clan_members WHERE clan_id=? AND uid=? AND role='owner')
+              AND (SELECT COUNT(*) FROM brawl_clan_members WHERE clan_id=?) < 30
+              AND NOT EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=?)
+              AND NOT EXISTS(SELECT 1 FROM clan_members WHERE uid=?)
+            ON CONFLICT(uid) DO NOTHING`,
+            m.clan_id,req.uid,req.id,m.clan_id,req.uid,m.clan_id,uid,m.clan_id,req.uid,req.uid);
+        } catch(e) {
+          if(String(e?.message||"").includes("player_already_in_a_clan"))return error("Игрок уже состоит в клане другой игры",409);
+          throw e;
+        }
         if(!approved.meta?.changes){
           if(await one(db,"SELECT uid FROM brawl_clan_members WHERE uid=? UNION ALL SELECT uid FROM clan_members WHERE uid=? LIMIT 1",req.uid,req.uid))return error("Игрок уже состоит в клане другой игры",409);
           const count=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",m.clan_id);
@@ -1848,7 +1855,9 @@ async function handle(request, env) {
         return error("Не удалось создать клан. Попробуй ещё раз",409);
       }
     }catch(e){
-      if(/unique|constraint/i.test(String(e?.message||"")))return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars",409);
+      const message=String(e?.message||"");
+      if(message.includes("player_already_in_a_clan"))return error("Ты уже состоишь в клане. Сначала покинь его.",409);
+      if(/unique|constraint/i.test(message))return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars",409);
       throw e;
     }
     const clanID=Number(result.meta?.last_row_id||0);
@@ -2000,12 +2009,18 @@ async function handle(request, env) {
       // Membership, one-clan rule and ten-player capacity are checked in the
       // same write statement, so two simultaneous approvals cannot overfill
       // a clan or place one player into two clans.
-      const approved=await run(db,`INSERT INTO clan_members(clan_id,uid)
-        SELECT ?,? WHERE
-          (SELECT COUNT(*) FROM clan_members WHERE clan_id=?) < 10
-          AND NOT EXISTS(SELECT 1 FROM clan_members WHERE uid=?)
-          AND NOT EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=?)
-        ON CONFLICT(clan_id,uid) DO NOTHING`,m.clan_id,req.uid,m.clan_id,req.uid,req.uid);
+      let approved;
+      try {
+        approved=await run(db,`INSERT INTO clan_members(clan_id,uid)
+          SELECT ?,? WHERE
+            (SELECT COUNT(*) FROM clan_members WHERE clan_id=?) < 10
+            AND NOT EXISTS(SELECT 1 FROM clan_members WHERE uid=?)
+            AND NOT EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=?)
+          ON CONFLICT(clan_id,uid) DO NOTHING`,m.clan_id,req.uid,m.clan_id,req.uid,req.uid);
+      } catch(e) {
+        if(String(e?.message||"").includes("player_already_in_a_clan"))return error("Игрок уже состоит в клане другой игры",409);
+        throw e;
+      }
       if(!approved.meta?.changes){
         if(await one(db,"SELECT clan_id FROM clan_members WHERE uid=? UNION ALL SELECT clan_id FROM brawl_clan_members WHERE uid=? LIMIT 1",req.uid,req.uid))return error("Игрок уже состоит в клане другой игры",409);
         return error("В клане нет свободных мест или заявка уже обработана",409);
