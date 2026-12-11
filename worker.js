@@ -782,7 +782,10 @@ async function handle(request, env) {
     if (path === "/api/voice/rooms" && method === "GET") {
       const rooms = await all(db, `SELECT r.id,r.name,r.owner_uid,r.created_at,COALESCE(r.is_public,0) AS is_public,
         (SELECT COUNT(*) FROM voice_members m WHERE m.room_id=r.id) AS members
-        FROM voice_rooms r ORDER BY COALESCE(r.is_public,0) DESC, r.created_at DESC LIMIT 100`);
+        FROM voice_rooms r
+        WHERE COALESCE(r.is_public,0)=1 OR r.owner_uid=?
+          OR EXISTS(SELECT 1 FROM voice_members mine WHERE mine.room_id=r.id AND mine.uid=?)
+        ORDER BY COALESCE(r.is_public,0) DESC, r.created_at DESC LIMIT 100`,uid,uid);
       return response({ok:true,rooms});
     }
     if (path === "/api/voice/rooms" && method === "POST") {
@@ -794,14 +797,18 @@ async function handle(request, env) {
     }
     if (path === "/api/voice/join" && method === "POST") {
       const data=await body(request), roomId=String(data.room_id||"").trim().toUpperCase();
-      const room=await one(db,"SELECT id,name FROM voice_rooms WHERE id=?",roomId);
+      const room=await one(db,"SELECT id,name,owner_uid,COALESCE(is_public,0) AS is_public FROM voice_rooms WHERE id=?",roomId);
       if(!room)return error("Голосовая комната не найдена",404);
-      const current=await one(db,"SELECT COUNT(*) AS n FROM voice_members WHERE room_id=?",roomId);
       const already=await one(db,"SELECT uid FROM voice_members WHERE room_id=? AND uid=?",roomId,uid);
-      await run(db,`INSERT INTO voice_members(room_id,uid,username,photo_url,last_seen)
-        VALUES(?,?,?,?,CURRENT_TIMESTAMP)
+      // Private room IDs are invitation codes: they are never exposed in the public room list.
+      // Enforce the eight-person limit in the INSERT itself to prevent concurrent overbooking.
+      const joined=await run(db,`INSERT INTO voice_members(room_id,uid,username,photo_url,last_seen)
+        SELECT ?,?,?,?,CURRENT_TIMESTAMP
+        WHERE (SELECT COUNT(*) FROM voice_members WHERE room_id=?) < 8
+           OR EXISTS(SELECT 1 FROM voice_members WHERE room_id=? AND uid=?)
         ON CONFLICT(room_id,uid) DO UPDATE SET username=excluded.username,photo_url=excluded.photo_url,last_seen=CURRENT_TIMESTAMP`,
-        roomId,uid,user.username||"Игрок",user.photo_url||"");
+        roomId,uid,user.username||"Игрок",user.photo_url||"",roomId,roomId,uid);
+      if(!joined.meta?.changes)return error("В голосовой комнате уже 8 участников",409);
       const peers=await all(db,"SELECT uid,username,photo_url FROM voice_members WHERE room_id=? AND uid<>? ORDER BY username",roomId,uid);
       if(!already){
         for(const peer of peers) await notifyUser(db,env,peer.uid,"Новый участник в войсе",(user.username||"Игрок")+" подключился к комнате «"+room.name+"».");
@@ -2162,9 +2169,10 @@ async function handle(request, env) {
     if(!chat) return error("Ссылка-приглашение недействительна или сброшена",404);
     const existing=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",chat.id,uid);
     if(existing) return response({ok:true,id:chat.id,already_joined:true});
-    const count=await one(db,"SELECT COUNT(*) AS n FROM custom_chat_members WHERE chat_id=?",chat.id);
-    if(Number(count?.n||0)>=25) return error("В беседе уже 25 участников");
-    await run(db,"INSERT INTO custom_chat_members(chat_id,uid,role) VALUES(?,?,'member')",chat.id,uid);
+    const joined=await run(db,`INSERT INTO custom_chat_members(chat_id,uid,role)
+      SELECT ?,?,'member' WHERE (SELECT COUNT(*) FROM custom_chat_members WHERE chat_id=?) < 25
+      ON CONFLICT(chat_id,uid) DO NOTHING`,chat.id,uid,chat.id);
+    if(!joined.meta?.changes) return error("В беседе уже 25 участников или ты уже состоишь в ней",409);
     return response({ok:true,id:chat.id});
   }
   if (path === "/api/custom-chats/info" && method === "GET") {
@@ -2184,9 +2192,10 @@ async function handle(request, env) {
     if(!target) return error("Игрок не найден");
     const existing=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,targetUid);
     if(existing) return error("Игрок уже в беседе");
-    const count=await one(db,"SELECT COUNT(*) AS n FROM custom_chat_members WHERE chat_id=?",id);
-    if(Number(count?.n||0)>=25) return error("В беседе уже 25 участников");
-    await run(db,"INSERT INTO custom_chat_members(chat_id,uid,role) VALUES(?,?,'member')",id,targetUid);
+    const added=await run(db,`INSERT INTO custom_chat_members(chat_id,uid,role)
+      SELECT ?,?,'member' WHERE (SELECT COUNT(*) FROM custom_chat_members WHERE chat_id=?) < 25
+      ON CONFLICT(chat_id,uid) DO NOTHING`,id,targetUid,id);
+    if(!added.meta?.changes) return error("В беседе уже 25 участников или игрок уже состоит в ней",409);
     return response({ok:true});
   }
   if (path === "/api/custom-chats/reset-link" && method === "POST") {
@@ -2655,12 +2664,15 @@ async function handle(request, env) {
 
     const task = await one(
       db,
-      "SELECT id FROM battlepass_tasks WHERE id = ? AND active = 1 AND datetime(created_at) > datetime('now', '-24 hours')",
+      "SELECT id,COALESCE(track,'free') AS track FROM battlepass_tasks WHERE id = ? AND active = 1 AND datetime(created_at) > datetime('now', '-24 hours')",
       taskID
     );
 
     if (!task) {
       return error("Задание не найдено");
+    }
+    if (task.track === "premium" && !user.is_premium) {
+      return error("Это задание доступно только с Premium",403);
     }
 
     const existing = await one(
