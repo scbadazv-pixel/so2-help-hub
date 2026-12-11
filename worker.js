@@ -3468,14 +3468,23 @@ async function handle(request, env) {
       const item=await one(db,"SELECT * FROM media_admin_requests WHERE id=? AND status='pending'",id);
       if(!item)return error("Запрос уже обработан или не найден");
       const reason=String(data.reason||"").trim().slice(0,500);
-      const reviewed=await run(db,"UPDATE media_admin_requests SET status=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",decision,id);
-      if(!reviewed.meta?.changes)return error("Запрос уже обработан",409);
       const title=decision==="approved"?"Запрос администрации одобрен":"Запрос администрации отклонён";
       const message=decision==="approved"
         ?"Твой запрос «"+item.topic+"» одобрен. Все данные можешь посмотреть в личных сообщениях."
         :"Твой запрос «"+item.topic+"» отклонён."+(reason?" Причина: "+reason:"");
-      await run(db,"INSERT INTO messages(sender_uid,receiver_uid,content) VALUES(?,?,?)",uid,item.uid,message);
-      await notifyUser(db,env,item.uid,title,"Тебе отправлено личное сообщение по запросу «"+item.topic+"».");
+      // Не закрываем запрос, если личное сообщение не удалось записать:
+      // статус и сообщение фиксируются одной транзакцией D1.
+      await ensureNotificationsTable(db);
+      const decisionBatch=await db.batch([
+        db.prepare("UPDATE media_admin_requests SET status=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(decision,id),
+        db.prepare("INSERT INTO messages(sender_uid,receiver_uid,content) SELECT ?,?,? WHERE changes()>0").bind(uid,item.uid,message),
+        db.prepare("INSERT INTO notifications(uid,title,body) SELECT ?,?,? WHERE changes()>0").bind(item.uid,title,"Тебе отправлено личное сообщение по запросу «"+item.topic+"».")
+      ]);
+      if(!decisionBatch?.[0]?.meta?.changes)return error("Запрос уже обработан",409);
+      if(decisionBatch?.[1]?.meta?.changes) {
+        const link=env?.TELEGRAM_BOT_TOKEN?await one(db,"SELECT chat_id FROM telegram_user_links WHERE uid=?",item.uid).catch(()=>null):null;
+        if(link?.chat_id)await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\\n"+title+"\\n\\nТебе отправлено личное сообщение по запросу «"+item.topic+"».");
+      }
       return response({ok:true,status:decision});
     }
     if(path==="/api/admin/media/applications"&&method==="GET"){
