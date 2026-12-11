@@ -1813,28 +1813,25 @@ async function handle(request, env) {
     await run(db,"CREATE TABLE IF NOT EXISTS brawl_clans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,tag TEXT NOT NULL UNIQUE,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,image_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
     const duplicate=await one(db,"SELECT id FROM clans WHERE lower(name)=lower(?) OR tag=? UNION ALL SELECT id FROM brawl_clans WHERE lower(name)=lower(?) OR tag=? LIMIT 1",name,tag,name,tag);
     if(duplicate)return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars");
-    const existing = await one(db, "SELECT clan_id FROM clan_members WHERE uid = ?", uid);
-    if (existing) return error("Ты уже состоишь в клане. Сначала покинь его.");
-
-    const result = await run(
-      db,
-      "INSERT INTO clans (name, tag, description, owner_uid) VALUES (?, ?, ?, ?)",
-      name,
-      tag,
-      description,
-      uid
-    );
-
-    const clanID = result.meta.last_row_id;
-
-    await run(
-      db,
-      "INSERT INTO clan_members (clan_id, uid, role) VALUES (?, ?, 'owner')",
-      clanID,
-      uid
-    );
-
-    return response({ ok: true, id: clanID });
+    let result;
+    try{
+      const batch=await db.batch([
+        db.prepare(`INSERT INTO clans (name,tag,description,owner_uid)
+          SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM clan_members WHERE uid=?)`).bind(name,tag,description,uid,uid),
+        db.prepare(`INSERT INTO clan_members (clan_id,uid,role)
+          SELECT last_insert_rowid(),?,'owner' WHERE changes()=1`).bind(uid)
+      ]);
+      result=batch?.[0];
+      if(!Number(result?.meta?.changes||0)||!Number(batch?.[1]?.meta?.changes||0)){
+        if(await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",uid))return error("Ты уже состоишь в клане. Сначала покинь его.",409);
+        return error("Не удалось создать клан. Попробуй ещё раз",409);
+      }
+    }catch(e){
+      if(/unique|constraint/i.test(String(e?.message||"")))return error("Клан с таким названием или тегом уже существует в Standoff 2 или Brawl Stars",409);
+      throw e;
+    }
+    const clanID=Number(result.meta?.last_row_id||0);
+    return response({ok:true,id:clanID});
   }
 
   if(path==="/api/clans/photo"&&method==="POST"){const data=await body(request),image=String(data.image_data||"");if(image.length>300000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))return error("Фото не подходит или слишком большое");const clan=await one(db,"SELECT c.id,cm.role FROM clans c JOIN clan_members cm ON cm.clan_id=c.id WHERE cm.uid=?",uid);if(!clan)return error("Сначала вступи в клан");await run(db,"UPDATE clans SET image_url=? WHERE id=?",image,clan.id);return response({ok:true});}
@@ -3877,8 +3874,7 @@ export default {
 
       return response({
         ok: false,
-        error: "Внутренняя ошибка сервера",
-        details: String(e?.message || e)
+        error: "Внутренняя ошибка сервера"
       }, 500);
     }
   }
