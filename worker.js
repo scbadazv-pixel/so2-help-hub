@@ -39,9 +39,9 @@ function error(message, status = 400) {
 async function body(request) {
   try {
     const declared = Number(request.headers.get("Content-Length") || 0);
-    if (declared > 5 * 1024 * 1024) return {};
+    if (declared > 8 * 1024 * 1024) return {};
     const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > 5 * 1024 * 1024) return {};
+    if (new TextEncoder().encode(raw).byteLength > 8 * 1024 * 1024) return {};
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
