@@ -3042,7 +3042,14 @@ async function handle(request, env) {
         writeTest.error=String(e?.message||e);
         try{await run(db,"DELETE FROM ghostplay_db_probe WHERE id=?",probeId);writeTest.delete=true}catch{}
       }
-      return response({ok:true,checked_at:new Date().toISOString(),tables,missing:tables.filter(x=>!x.exists).map(x=>x.name),unreadable:tables.filter(x=>!x.readable).map(x=>x.name),writeTest});
+      const clanMembershipConflicts=await all(db,`SELECT uid,GROUP_CONCAT(game||':'||clan_id,', ') AS memberships,COUNT(*) AS membership_count
+        FROM (
+          SELECT uid,clan_id,'standoff2' AS game FROM clan_members
+          UNION ALL
+          SELECT uid,clan_id,'brawlstars' AS game FROM brawl_clan_members
+        )
+        GROUP BY uid HAVING COUNT(*)>1 ORDER BY uid LIMIT 100`);
+      return response({ok:true,checked_at:new Date().toISOString(),tables,missing:tables.filter(x=>!x.exists).map(x=>x.name),unreadable:tables.filter(x=>!x.readable).map(x=>x.name),writeTest,clanMembershipConflicts});
     }
 
 
