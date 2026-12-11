@@ -1690,8 +1690,25 @@ async function handle(request, env) {
     if((path==="/api/brawl/clans/requests/approve"||path==="/api/brawl/clans/requests/reject")&&method==="POST"){
       const m=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);if(!m||m.role!=="owner")return error("Только лидер может обрабатывать заявки",403);
       const data=await body(request),req=await one(db,"SELECT id,uid FROM brawl_clan_requests WHERE id=? AND clan_id=?",Number(data.request_id),m.clan_id);if(!req)return error("Заявка не найдена");
-      if(path.endsWith("/approve")){const n=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",m.clan_id);if(Number(n?.n||0)>=30)return error("В клане уже 30 участников");if(await one(db,"SELECT uid FROM brawl_clan_members WHERE uid=?",req.uid))return error("Игрок уже состоит в другом клане");await run(db,"INSERT INTO brawl_clan_members(clan_id,uid) VALUES(?,?)",m.clan_id,req.uid);}
-      await run(db,"DELETE FROM brawl_clan_requests WHERE id=?",req.id);return response({ok:true});
+      if(path.endsWith("/approve")){
+        // Одним INSERT проверяем заявку, права лидера, отсутствие другого клана
+        // и лимит 30 участников. UNIQUE(uid) остаётся последней защитой.
+        const approved=await run(db,`INSERT INTO brawl_clan_members(clan_id,uid)
+          SELECT ?,? WHERE
+            EXISTS(SELECT 1 FROM brawl_clan_requests WHERE id=? AND clan_id=? AND uid=?)
+            AND EXISTS(SELECT 1 FROM brawl_clan_members WHERE clan_id=? AND uid=? AND role='owner')
+            AND (SELECT COUNT(*) FROM brawl_clan_members WHERE clan_id=?) < 30
+            AND NOT EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=?)
+          ON CONFLICT(uid) DO NOTHING`,
+          m.clan_id,req.uid,req.id,m.clan_id,req.uid,m.clan_id,uid,m.clan_id,req.uid);
+        if(!approved.meta?.changes){
+          if(await one(db,"SELECT uid FROM brawl_clan_members WHERE uid=?",req.uid))return error("Игрок уже состоит в другом клане",409);
+          const count=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",m.clan_id);
+          if(Number(count?.n||0)>=30)return error("В клане уже 30 участников",409);
+          return error("Заявка уже обработана или больше недоступна",409);
+        }
+      }
+      await run(db,"DELETE FROM brawl_clan_requests WHERE id=? AND clan_id=?",req.id,m.clan_id);return response({ok:true});
     }
     if(path==="/api/brawl/clans/kick"&&method==="POST"){
       const leader=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);
