@@ -1312,8 +1312,9 @@ async function handle(request, env) {
             THEN 'Результат автоматически подтверждён совпадающими отчётами обеих команд'
             ELSE 'Elo за этот матч уже был начислен ранее.' END,
             reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system'
-            WHERE id IN (?,?) AND status='pending'`)
-            .bind(game,completedMatch.id,reportId,reportId,opponentReport.id)
+            WHERE id IN (?,?) AND status='pending'
+              AND EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=?)`)
+            .bind(game,completedMatch.id,reportId,reportId,opponentReport.id,game,completedMatch.id)
         ];
         const autoAwardBatch=await db.batch(autoAwardStatements);
         const finalReport=await one(db,"SELECT status FROM ranked_reports WHERE id=?",reportId);
