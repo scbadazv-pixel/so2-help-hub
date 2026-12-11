@@ -1273,8 +1273,8 @@ img{max-width:100%;height:auto}
      <div class="card hidden" id="profileTabStats"><h3>Статистика</h3><div class="grid"><div class="stat">Рейтинг<strong id="profileEloStats">500</strong></div><div class="stat">Победы<strong id="profileWins">0</strong></div><div class="stat">Поражения<strong id="profileLosses">0</strong></div></div></div>
     </div>
     <div id="profileSettingsArea" class="hidden">
-    <div id="profileSupportArea" class="card hidden">
-     <div class="row space"><div><p class="settings-kicker">GHOSTPLAY HELP</p><h2 style="margin:0">🛟 Поддержка</h2></div><button class="btn secondary" id="profileSupportBack" type="button">← Назад</button></div>
+    <div id="settingsPanel-support" class="settings-panel card hidden">
+     <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back type="button">← Назад</button><div><h2>🛟 Поддержка</h2><p class="muted">Свяжись с администрацией GhostPlay</p></div></div>
      <p class="muted">Опиши проблему или задай вопрос. Обращение попадёт в очередь администрации GhostPlay.</p>
      <form id="profileSupportForm">
       <label for="profileSupportTopic">Тема обращения</label>
@@ -1293,6 +1293,7 @@ img{max-width:100%;height:auto}
      <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">👤</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">🔐</span><span><b>Аккаунт и вход</b><small>Почта и привязка Telegram</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">🎙️</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="support"><span class="settings-icon">🛟</span><span><b>Поддержка</b><small>Задать вопрос или сообщить о проблеме</small></span><span class="settings-arrow">›</span></button>
      <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">ℹ️</span><span><b>О приложении</b><small>Помощь, документы и ссылки</small></span><span class="settings-arrow">›</span></button>
     </div>
     <div class="settings-panel card" id="settingsPanel-appearance">
@@ -1692,8 +1693,7 @@ async function loadAdminBracketResults(){
     toast(result.finished?"Турнир завершён! Чемпион: "+result.champion:"Победитель перешёл в следующий раунд");
     await loadAdminBracketResults();
     renderTournamentList("tournamentsList",activeTournamentGame);
-if($("profileSupportOpen"))$("profileSupportOpen").onclick=()=>{$("settings-overview")?.classList.add("hidden");$("profileSettingsArea")?.classList.add("hidden");$("profileSupportArea")?.classList.remove("hidden");$("profilePageTitle").textContent="Поддержка";$("profileSupportContact").value=profile()?.email||""};
-if($("profileSupportBack"))$("profileSupportBack").onclick=()=>{$("profileSupportArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");$("profilePageTitle").textContent="Профиль"};
+if($("profileSupportOpen"))$("profileSupportOpen").onclick=()=>{showPage("profile");$("settings-overview")?.classList.add("hidden");$("profileSettingsArea")?.classList.remove("hidden");$("profilePageTitle").textContent="Настройки";openSettingsPanel("support");$("profileSupportContact").value=profile()?.email||""};
 if($("profileSupportForm"))$("profileSupportForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("profileSupportSend"),status=$("profileSupportStatus");button.disabled=true;status.textContent="Отправляем…";try{await post("/api/support",{name:profile()?.username||"Игрок GhostPlay",contact:$("profileSupportContact").value,topic:$("profileSupportTopic").value,message:$("profileSupportMessage").value});$("profileSupportMessage").value="";status.textContent="Обращение отправлено! Администрация увидит его в админ-панели GhostPlay.";toast("Обращение отправлено в поддержку")}catch(err){status.textContent=err.message;toast(err.message)}finally{button.disabled=false}});
     renderTournamentList("brawlTournamentsList","brawlstars");
    }catch(e){toast(e.message)}
