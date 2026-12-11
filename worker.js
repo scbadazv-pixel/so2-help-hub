@@ -2835,7 +2835,7 @@ async function handle(request, env) {
     return response({ok:true});
   }
   if(path==="/api/referrals/claim"&&method==="POST"){
-    if(auth.provider!=="firebase"||!auth.firebaseProviders.includes("google.com"))return error("Реферальный бонус доступен только аккаунтам, зарегистрированным через Google.",403);
+    if(auth.provider!=="firebase"||!auth.firebaseProviders.includes("google.com"))return error("Для получения реферальных бонусов необходимо войти через Google. Авторизация только через Telegram не поддерживается для начисления бонусов.",403);
     const data=await body(request),code=String(data.code||"").trim().toUpperCase();
     if(!code)return error("Реферальный код не указан");
     const invite=await one(db,"SELECT id,uid FROM invites WHERE code=?",code);
