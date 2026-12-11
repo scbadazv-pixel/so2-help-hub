@@ -369,6 +369,9 @@ async function ensureNotificationsTable(db) {
   )`);
   await run(db, "CREATE INDEX IF NOT EXISTS idx_notifications_uid_id ON notifications(uid,id)");
 }
+async function ensureMediaSubmissionTitle(db) {
+  try { await run(db, "ALTER TABLE media_submissions ADD COLUMN title TEXT NOT NULL DEFAULT ''"); } catch (_) {}
+}
 
 async function ensureGroupChatTable(db) {
   // D1 schema used by the original chat table has an outdated CHECK for room names.
@@ -2750,6 +2753,7 @@ async function handle(request, env) {
 
   // GHOSTPLAY MEDIA
   if(path==="/api/media/me"&&method==="GET"){
+    await ensureMediaSubmissionTitle(db);
     const application=await one(db,"SELECT * FROM media_applications WHERE uid=? ORDER BY id DESC LIMIT 1",uid);
     let invite=await one(db,"SELECT code FROM invites WHERE uid=? ORDER BY created_at LIMIT 1",uid);
     if(!invite){
@@ -2766,7 +2770,7 @@ async function handle(request, env) {
       partner=await one(db,"SELECT * FROM media_partners WHERE uid=? AND active=1",uid);
     }
     const codes=partner?await all(db,"SELECT code, used, used_at FROM media_codes WHERE partner_uid=? ORDER BY id",uid):[];
-    const submissions=partner?await all(db,"SELECT id,content_url,status,reward,admin_reason,created_at,reviewed_at FROM media_submissions WHERE uid=? ORDER BY id DESC LIMIT 100",uid):[];
+    const submissions=partner?await all(db,"SELECT id,title,content_url,status,reward,admin_reason,created_at,reviewed_at FROM media_submissions WHERE uid=? ORDER BY id DESC LIMIT 100",uid):[];
     const referralCount=await one(db,"SELECT (SELECT COUNT(*) FROM invite_uses iu JOIN invites i ON i.id=iu.invite_id WHERE i.uid=?)+(SELECT COUNT(*) FROM media_referrals WHERE partner_uid=?) AS count",uid,uid);
     const referrals=await all(db,"SELECT u.uid AS referred_uid,u.username,iu.created_at FROM invite_uses iu JOIN invites i ON i.id=iu.invite_id JOIN users u ON u.uid=iu.invited_uid WHERE i.uid=? UNION ALL SELECT u.uid AS referred_uid,u.username,mr.rowid AS created_at FROM media_referrals mr JOIN users u ON u.uid=mr.referred_uid WHERE mr.partner_uid=? ORDER BY created_at DESC",uid,uid);
     const earnings=await one(db,"SELECT COALESCE(SUM(CASE WHEN description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS referral_total,COALESCE(SUM(CASE WHEN created_at>=date('now','start of month') AND description='Бонус за приглашённого игрока' THEN amount ELSE 0 END),0) AS month_total FROM transactions WHERE uid=? AND amount>0",uid);
@@ -2793,11 +2797,13 @@ async function handle(request, env) {
     return response({ok:true});
   }
   if(path==="/api/media/submissions"&&method==="POST"){
+    await ensureMediaSubmissionTitle(db);
     const partner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
     if(!partner)return error("Кабинет доступен только медиа-партнёрам",403);
-    const data=await body(request),link=String(data.content_url||"").trim().slice(0,1000);
+    const data=await body(request),title=String(data.title||"").trim().slice(0,120),link=String(data.content_url||"").trim().slice(0,1000);
+    if(title.length<2)return error("Укажи название ролика или публикации");
     if(!/^https:\/\//i.test(link))return error("Отправь действующую ссылку https://");
-    await run(db,"INSERT INTO media_submissions(uid,content_url) VALUES(?,?)",uid,link);
+    await run(db,"INSERT INTO media_submissions(uid,title,content_url) VALUES(?,?,?)",uid,title,link);
     return response({ok:true});
   }
   if(path==="/api/referrals/claim"&&method==="POST"){
@@ -3307,6 +3313,7 @@ async function handle(request, env) {
       return response({ok:true,partners});
     }
     if(path==="/api/admin/media/submissions"&&method==="GET"){
+      await ensureMediaSubmissionTitle(db);
       const submissions=await all(db,"SELECT s.*,u.username FROM media_submissions s JOIN users u ON u.uid=s.uid ORDER BY CASE s.status WHEN 'pending' THEN 0 ELSE 1 END,s.id DESC LIMIT 200");
       return response({ok:true,submissions});
     }
