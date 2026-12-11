@@ -2994,21 +2994,42 @@ async function handle(request, env) {
       const team1=JSON.parse(report.team1_json),team2=JSON.parse(report.team2_json);
       if(decision==="approved"){
         if(!Number.isInteger(Number(report.match_id))||Number(report.match_id)<1){await run(db,"UPDATE ranked_reports SET status='pending' WHERE id=? AND status='processing'",id);return error("Нельзя начислить Elo: отчёт не привязан к матчу",409);}
-        const award=await run(db,"INSERT OR IGNORE INTO ranked_match_awards(game,match_id,report_id) VALUES(?,?,?)",report.game,report.match_id,id);
-        if(!award.meta?.changes){await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Elo за этот матч уже был начислен ранее.',reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='processing'",uid,id);return response({ok:true,status:"approved",already_awarded:true,message:"За этот матч Elo уже начислялся. Повторное начисление заблокировано."});}
-        const ids=[...team1,...team2];
-        for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,report.game,report.mode);
+        const ids=[...new Set([...team1,...team2])];
+        if(!team1.length||!team2.length||ids.length!==team1.length+team2.length){
+          await run(db,"UPDATE ranked_reports SET status='pending' WHERE id=? AND status='processing'",id);
+          return error("Состав команд в отчёте некорректен. Elo не начислен.",409);
+        }
         const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",report.game,report.mode,...ids);
-        const avg1=team1.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team1.length;
-        const avg2=team2.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team2.length;
+        const avg1=team1.reduce((sum,playerId)=>sum+Number(ratings.find(x=>x.uid===playerId)?.elo||500),0)/team1.length;
+        const avg2=team2.reduce((sum,playerId)=>sum+Number(ratings.find(x=>x.uid===playerId)?.elo||500),0)/team2.length;
         const expected1=1/(1+Math.pow(10,(avg2-avg1)/400));
         const expected2=1-expected1;
         const actual1=report.winner_team===1?1:0,actual2=1-actual1;
         const delta1=Math.round(32*(actual1-expected1)),delta2=Math.round(32*(actual2-expected2));
-        for(const playerId of team1)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta1,actual1,1-actual1,playerId,report.game,report.mode);
-        for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,report.game,report.mode);
+        // Claiming the match, updating every player's rating, and approving the report
+        // are one D1 batch. A failure cannot leave a partial Elo award behind.
+        const awardStatements=[
+          db.prepare("INSERT OR IGNORE INTO ranked_match_awards(game,match_id,report_id) VALUES(?,?,?)").bind(report.game,report.match_id,id),
+          ...ids.map(playerId=>db.prepare(`INSERT OR IGNORE INTO ranked_ratings(uid,game,mode)
+            SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=? AND report_id=?)`).bind(playerId,report.game,report.mode,report.game,report.match_id,id)),
+          ...team1.map(playerId=>db.prepare(`UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1
+            WHERE uid=? AND game=? AND mode=? AND EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=? AND report_id=?)`).bind(delta1,actual1,1-actual1,playerId,report.game,report.mode,report.game,report.match_id,id)),
+          ...team2.map(playerId=>db.prepare(`UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1
+            WHERE uid=? AND game=? AND mode=? AND EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=? AND report_id=?)`).bind(delta2,actual2,1-actual2,playerId,report.game,report.mode,report.game,report.match_id,id)),
+          db.prepare(`UPDATE ranked_reports SET status='approved',admin_reason=CASE
+            WHEN EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=? AND report_id=?)
+            THEN ? ELSE 'Elo за этот матч уже был начислен ранее.' END,
+            reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='processing'`).bind(report.game,report.match_id,id,String(data.reason||"").slice(0,500),uid,id)
+        ];
+        const awardBatch=await db.batch(awardStatements);
+        const award=awardBatch?.[0];
+        if(!award?.meta?.changes)return response({ok:true,status:"approved",already_awarded:true,message:"За этот матч Elo уже начислялся. Повторное начисление заблокировано."});
+        return response({ok:true,status:"approved"});
       }
-      await run(db,"UPDATE ranked_reports SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='processing'",decision,String(data.reason||"").slice(0,500),uid,id);
+      if(decision==="rejected"){
+        const rejected=await run(db,"UPDATE ranked_reports SET status='rejected',admin_reason=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='processing'",String(data.reason||"").slice(0,500),uid,id);
+        if(!rejected.meta?.changes)return error("Отчёт уже обработан",409);
+      }
       return response({ok:true,status:decision});
     }
 
