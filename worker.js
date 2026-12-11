@@ -1990,9 +1990,12 @@ async function handle(request, env) {
     if (!Number.isInteger(id) || id < 1) return error("Некорректная публикация");
     const found=await one(db,"SELECT id FROM clan_posts WHERE id=? AND clan_id=?",id,membership.clan_id);
     if (!found) return error("Публикация не найдена", 404);
-    await run(db,"DELETE FROM feed_reactions WHERE post_type='clan' AND post_id=?",id);
-    await run(db,"DELETE FROM feed_comments WHERE post_type='clan' AND post_id=?",id);
-    const result = await run(db, "DELETE FROM clan_posts WHERE id=? AND clan_id=?", id, membership.clan_id);
+    const deleted=await db.batch([
+      db.prepare("DELETE FROM feed_reactions WHERE post_type='clan' AND post_id=? AND EXISTS(SELECT 1 FROM clan_posts WHERE id=? AND clan_id=?)").bind(id,id,membership.clan_id),
+      db.prepare("DELETE FROM feed_comments WHERE post_type='clan' AND post_id=? AND EXISTS(SELECT 1 FROM clan_posts WHERE id=? AND clan_id=?)").bind(id,id,membership.clan_id),
+      db.prepare("DELETE FROM clan_posts WHERE id=? AND clan_id=?").bind(id,membership.clan_id)
+    ]);
+    if(!Number(deleted?.[2]?.meta?.changes||0))return error("Публикация не найдена или уже удалена",404);
     return response({ok:true});
   }
 
@@ -2000,10 +2003,14 @@ async function handle(request, env) {
     const membership = await one(db, "SELECT clan_id,role FROM clan_members WHERE uid=?", uid);
     if (!membership) return error("Ты не состоишь в клане", 403);
     if (membership.role !== "owner") return error("Распустить клан может только лидер", 403);
-    await run(db, "DELETE FROM clan_posts WHERE clan_id=?", membership.clan_id);
-    await run(db, "DELETE FROM clan_chat_messages WHERE clan_id=?", membership.clan_id);
-    await run(db, "DELETE FROM clan_members WHERE clan_id=?", membership.clan_id);
-    await run(db, "DELETE FROM clans WHERE id=?", membership.clan_id);
+    await db.batch([
+      db.prepare("DELETE FROM feed_reactions WHERE post_type='clan' AND post_id IN (SELECT id FROM clan_posts WHERE clan_id=?)").bind(membership.clan_id),
+      db.prepare("DELETE FROM feed_comments WHERE post_type='clan' AND post_id IN (SELECT id FROM clan_posts WHERE clan_id=?)").bind(membership.clan_id),
+      db.prepare("DELETE FROM clan_posts WHERE clan_id=?").bind(membership.clan_id),
+      db.prepare("DELETE FROM clan_chat_messages WHERE clan_id=?").bind(membership.clan_id),
+      db.prepare("DELETE FROM clan_members WHERE clan_id=?").bind(membership.clan_id),
+      db.prepare("DELETE FROM clans WHERE id=?").bind(membership.clan_id)
+    ]);
     return response({ok:true});
   }
 
@@ -2016,10 +2023,14 @@ async function handle(request, env) {
         await run(db, "UPDATE clan_members SET role='owner' WHERE clan_id=? AND uid=?", membership.clan_id, successor.uid);
         await run(db, "UPDATE clan_members SET role='member' WHERE clan_id=? AND uid=?", membership.clan_id, uid);
       } else {
-        await run(db, "DELETE FROM clan_posts WHERE clan_id=?", membership.clan_id);
-        await run(db, "DELETE FROM clan_chat_messages WHERE clan_id=?", membership.clan_id);
-        await run(db, "DELETE FROM clan_members WHERE clan_id=?", membership.clan_id);
-        await run(db, "DELETE FROM clans WHERE id=?", membership.clan_id);
+        await db.batch([
+          db.prepare("DELETE FROM feed_reactions WHERE post_type='clan' AND post_id IN (SELECT id FROM clan_posts WHERE clan_id=?)").bind(membership.clan_id),
+          db.prepare("DELETE FROM feed_comments WHERE post_type='clan' AND post_id IN (SELECT id FROM clan_posts WHERE clan_id=?)").bind(membership.clan_id),
+          db.prepare("DELETE FROM clan_posts WHERE clan_id=?").bind(membership.clan_id),
+          db.prepare("DELETE FROM clan_chat_messages WHERE clan_id=?").bind(membership.clan_id),
+          db.prepare("DELETE FROM clan_members WHERE clan_id=?").bind(membership.clan_id),
+          db.prepare("DELETE FROM clans WHERE id=?").bind(membership.clan_id)
+        ]);
         return response({ok:true,dissolved:true});
       }
     }
@@ -2541,9 +2552,12 @@ async function handle(request, env) {
     if (!Number.isInteger(id) || id < 1) return error("Некорректная публикация");
     const ownPost = await one(db, "SELECT id FROM feed WHERE id=? AND uid=?", id, uid);
     if (!ownPost) return error("Публикация не найдена или принадлежит другому игроку", 404);
-    await run(db, "DELETE FROM feed_comments WHERE post_type='user' AND post_id=?", id);
-    await run(db, "DELETE FROM feed_reactions WHERE post_type='user' AND post_id=?", id);
-    await run(db, "DELETE FROM feed WHERE id=? AND uid=?", id, uid);
+    const deleted=await db.batch([
+      db.prepare("DELETE FROM feed_comments WHERE post_type='user' AND post_id=? AND EXISTS(SELECT 1 FROM feed WHERE id=? AND uid=?)").bind(id,id,uid),
+      db.prepare("DELETE FROM feed_reactions WHERE post_type='user' AND post_id=? AND EXISTS(SELECT 1 FROM feed WHERE id=? AND uid=?)").bind(id,id,uid),
+      db.prepare("DELETE FROM feed WHERE id=? AND uid=?").bind(id,uid)
+    ]);
+    if(!Number(deleted?.[2]?.meta?.changes||0))return error("Публикация не найдена или уже удалена",404);
     return response({ok:true,deleted:true});
   }
 
