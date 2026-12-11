@@ -220,12 +220,15 @@ async function authenticate(request, env) {
   };
 }
 
+function adminUidList(env) {
+  return String(env?.ADMIN_UIDS || "")
+    .split(/[,;\\n\\r]+/)
+    .map(value => value.trim().replace(/^["']|["']$/g, ""))
+    .filter(Boolean);
+}
+
 function isAdmin(uid, env) {
-  return String(env.ADMIN_UIDS || "")
-    .split(",")
-    .map(x => x.trim())
-    .filter(Boolean)
-    .includes(uid);
+  return adminUidList(env).includes(String(uid || "").trim());
 }
 
 async function ensureUser(db, identity) {
@@ -973,7 +976,9 @@ async function handle(request, env) {
       ok: true,
       user: publicUser(user),
       isAdmin: isAdmin(uid, env),
-      is_admin: isAdmin(uid, env)
+      is_admin: isAdmin(uid, env),
+      adminConfigPresent: adminUidList(env).length > 0,
+      adminUidConfiguredCount: adminUidList(env).length
     });
   }
 
