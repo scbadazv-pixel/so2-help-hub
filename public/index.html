@@ -955,6 +955,18 @@ img{max-width:100%;height:auto}
      </div>
      <div class="home-section-title"><h2>Новости GhostPlay</h2><button class="btn secondary" data-page="news">Все новости →</button></div>
      <div class="card"><div id="homeNewsList" class="empty">Пока нет новостей.</div></div>
+     <div class="home-section-title"><h2>💡 Предложить идею</h2></div>
+     <div class="card">
+      <p class="muted">Есть идея, как сделать GhostPlay лучше? Отправь её нам — я лично посмотрю каждое предложение.</p>
+      <form id="ideaSuggestionForm">
+       <label for="ideaSuggestionTitle">Название идеи</label>
+       <input id="ideaSuggestionTitle" maxlength="100" placeholder="Например: добавить голосования за карты" required>
+       <label for="ideaSuggestionDescription">Расскажи подробнее</label>
+       <textarea id="ideaSuggestionDescription" maxlength="1500" rows="4" placeholder="Что именно нужно добавить и как это должно работать?" required></textarea>
+       <button class="btn" id="ideaSuggestionSubmit" type="submit">Отправить идею</button>
+       <p class="muted small" id="ideaSuggestionStatus" aria-live="polite">Можно отправить до 5 идей в сутки. Все предложения сначала проверяются владельцем.</p>
+      </form>
+     </div>
     </section>
 
    <div class="wallet-modal hidden" id="communityStatsModal" role="dialog" aria-modal="true" aria-labelledby="communityStatsTitle">
@@ -1312,6 +1324,11 @@ img{max-width:100%;height:auto}
     <h1>Панель администратора</h1>
     <div class="card"><h2>Статистика</h2><div id="adminOverview" class="grid"></div></div>
     <div class="card"><h2>🛟 Обращения в поддержку</h2><p class="muted small">Сообщения от гостей, которые ещё не вошли или не зарегистрировались.</p><div id="adminSupportRequests">Загрузка обращений…</div></div>
+    <div class="card">
+     <h2>💡 Идеи игроков</h2>
+     <p class="muted small">Просматривай предложения сообщества и решай, что добавить в GhostPlay.</p>
+     <div id="adminIdeaSuggestions" class="empty">Загрузка идей…</div>
+    </div>
     <div class="card">
      <h2>Проверка базы данных</h2>
      <p class="muted small">Проверяет наличие основных таблиц GhostPlay и возможность чтения записей из Cloudflare D1.</p>
@@ -2942,6 +2959,20 @@ async function loadAdminTournamentManageList(){
   });
  }catch(e){box.innerHTML='<div class="empty">Не удалось загрузить список турниров: '+esc(e.message)+'</div>'}
 }
+async function submitIdeaSuggestion(event){
+ event.preventDefault();
+ const form=$("ideaSuggestionForm"),button=$("ideaSuggestionSubmit"),status=$("ideaSuggestionStatus");
+ if(!form||!button)return;
+ button.disabled=true;status.textContent="Отправляем идею…";
+ try{
+  await post("/api/ideas",{title:$("ideaSuggestionTitle").value,description:$("ideaSuggestionDescription").value});
+  form.reset();status.textContent="Идея отправлена! Спасибо — владелец рассмотрит её.";
+  toast("Идея отправлена на рассмотрение");
+ }catch(e){status.textContent=e.message||"Не удалось отправить идею.";toast(status.textContent)}
+ finally{button.disabled=false}
+}
+$("ideaSuggestionForm")?.addEventListener("submit",submitIdeaSuggestion);
+
 async function loadAdmin(){
  if(!me?.isAdmin)return;
  try{
@@ -2955,10 +2986,27 @@ async function loadAdmin(){
   const labels={registered:"Всего игроков",users:"Всего игроков",online:"Игроков онлайн",matches:"Матчей",totalCoins:"Всего GC-коинов",pending:"Заявок на вывод",pendingBattlepass:"Заданий Battle Pass на проверке",clans:"Всего кланов",withdrawnTotal:"Выведено денег, ₽"};
   $("adminOverview").innerHTML=Object.entries(o).filter(([k,v])=>typeof v==="number"&&labels[k]).map(([k,v])=>`<div class="stat">${labels[k]}<strong>${esc(v)}</strong></div>`).join("");
   const supportPromise=api("/api/admin/support").catch(()=>({requests:[]}));
+  const ideasPromise=api("/api/admin/ideas").catch(()=>({ideas:[]}));
   const adminExtraPromise=Promise.all([api("/api/admin/ranked/reports"),api("/api/admin/matches"),api("/api/admin/wallet/withdrawals"),api("/api/admin/media/applications"),api("/api/admin/media/partners"),api("/api/admin/media/submissions"),api("/api/admin/media/requests")]);
   await loadAdminTournamentManageList();
   const [ranked,adminMatches,wd,ma,mp,ms,mr]=await adminExtraPromise;
   const support=await supportPromise;
+  const ideas=await ideasPromise;
+  const ideasBox=$("adminIdeaSuggestions");
+  if(ideasBox){
+   ideasBox.innerHTML=(ideas.ideas||[]).map(x=>{
+    const status=x.status==="pending"?"На рассмотрении":x.status==="in_progress"?"В работе":x.status==="added"?"Добавлено на сайт":"Отклонено";
+    const controls=x.status==="pending"||x.status==="in_progress"
+      ? '<div class="row wrap"><button class="btn secondary" data-idea-status="in_progress" data-idea-id="'+Number(x.id)+'">Взять в работу</button><button class="btn green" data-idea-status="added" data-idea-id="'+Number(x.id)+'">Добавлено</button><button class="btn danger" data-idea-status="rejected" data-idea-id="'+Number(x.id)+'">Отклонить</button></div>'
+      : "";
+    return '<div class="item"><div class="row space"><b>#'+Number(x.id)+' · '+esc(x.title)+'</b><span class="pill">'+status+'</span></div><p class="muted small">'+esc(x.username||"Игрок")+' · '+esc(x.created_at||"")+'</p><p style="white-space:pre-wrap">'+esc(x.description)+'</p>'+(x.admin_note?'<p class="muted small">Комментарий: '+esc(x.admin_note)+'</p>':"")+controls+'</div>';
+   }).join("")||"Пока никто не предложил идеи.";
+   ideasBox.querySelectorAll("[data-idea-status]").forEach(btn=>btn.onclick=async()=>{
+    btn.disabled=true;
+    try{await post("/api/admin/ideas/review",{id:Number(btn.dataset.ideaId),status:btn.dataset.ideaStatus});toast("Статус идеи обновлён");await loadAdmin()}
+    catch(e){btn.disabled=false;toast(e.message)}
+   });
+  }
   const supportBox=$("adminSupportRequests");
   if(supportBox){supportBox.innerHTML=(support.requests||[]).map(q=>'<div class="item"><div class="row space"><b>#'+Number(q.id)+' · '+esc(q.topic)+'</b><span class="pill">'+(q.status==='resolved'?'Решено':'Новое')+'</span></div><p class="muted small">'+esc(q.name||'Гость')+' · '+esc(q.created_at||'')+'</p>'+(q.contact?'<p class="muted small">Контакт: '+esc(q.contact)+'</p>':'')+'<p style="white-space:pre-wrap">'+esc(q.message)+'</p>'+(q.status==='open'?'<button class="btn green" data-support-resolve="'+Number(q.id)+'">Отметить решённым</button>':'')+'</div>').join('')||'Новых обращений пока нет';supportBox.querySelectorAll('[data-support-resolve]').forEach(btn=>btn.onclick=async()=>{btn.disabled=true;try{await post('/api/admin/support/resolve',{id:Number(btn.dataset.supportResolve)});toast('Обращение отмечено решённым');await loadAdmin()}catch(err){btn.disabled=false;toast(err.message)}});}
   $("adminRankedReports").innerHTML=(ranked.reports||[]).map(r=>{
