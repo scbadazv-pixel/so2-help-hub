@@ -1809,7 +1809,13 @@ async function handleAuthState(user){
   window.ghostplayRegistrationApproved=false;
  me=await api("/api/me");
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
-  updateIdentity();$("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
+  updateIdentity();
+  if(!me?.isAdmin){
+   toast(me?.adminConfigPresent
+    ? "GhostPlay: Worker видит ADMIN_UIDS, но UID вошедшего аккаунта не совпадает."
+    : "GhostPlay: Worker не видит секрет ADMIN_UIDS в Production.");
+  }
+  $("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
   const referralCode=sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
   showPage("home");
