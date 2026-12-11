@@ -2863,7 +2863,13 @@ async function handle(request, env) {
     const data=await body(request),title=String(data.title||"").trim().slice(0,120),link=String(data.content_url||"").trim().slice(0,1000);
     if(title.length<2)return error("Укажи название ролика или публикации");
     if(!/^https:\/\//i.test(link))return error("Отправь действующую ссылку https://");
-    await run(db,"INSERT INTO media_submissions(uid,title,content_url) VALUES(?,?,?)",uid,title,link);
+    const inserted=await run(db, `INSERT INTO media_submissions(uid,title,content_url)
+      SELECT ?,?,?
+      WHERE NOT EXISTS (
+        SELECT 1 FROM media_submissions
+        WHERE uid=? AND LOWER(TRIM(content_url))=LOWER(TRIM(?))
+      )`, uid,title,link,uid,link);
+    if(!inserted.meta?.changes)return error("Эта ссылка уже отправлялась. Укажи ссылку на другую публикацию.",409);
     return response({ok:true});
   }
   if(path==="/api/referrals/claim"&&method==="POST"){
