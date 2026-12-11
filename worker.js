@@ -3279,6 +3279,8 @@ async function handle(request, env) {
     }
 
     if(path==="/api/admin/tournaments/delete"&&method==="POST"){
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player1_partner_uid TEXT,player2_uid TEXT,player2_partner_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
       const tournament=await one(db,"SELECT id,title FROM tournaments WHERE id=?",id);
@@ -3312,6 +3314,7 @@ async function handle(request, env) {
       return response({ok:true,id:result.meta?.last_row_id||null,game,mode,max_players:maxPlayers});
     }
     if(path==="/api/admin/tournaments/winners"&&method==="POST"){
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player1_partner_uid TEXT,player2_uid TEXT,player2_partner_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
       await ensureTournamentGameColumn(db);
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
