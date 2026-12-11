@@ -3346,9 +3346,18 @@ async function handle(request, env) {
       const a=await one(db,"SELECT * FROM media_applications WHERE id=?",id);
       if(!a||a.status!=="pending")return error("Заявка уже обработана");
       const reason=String(data.reason||"").slice(0,500);
-      await run(db,"UPDATE media_applications SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",decision,decision==="rejected"?reason:null,id);
+      // Claim the pending application and activate the partner in one batch.
+      // Concurrent admin clicks cannot process the same application twice.
+      const applicationBatch=await db.batch([
+        db.prepare("UPDATE media_applications SET status=?,admin_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'")
+          .bind(decision,decision==="rejected"?reason:null,id),
+        db.prepare(`INSERT INTO media_partners(uid,application_id,social_url)
+          SELECT ?,?,? WHERE changes()>0 AND ?='approved'
+          ON CONFLICT(uid) DO UPDATE SET active=1,social_url=excluded.social_url`)
+          .bind(a.uid,id,a.social_url,decision)
+      ]);
+      if(!applicationBatch?.[0]?.meta?.changes)return error("Заявка уже обработана",409);
       if(decision==="approved"){
-        await run(db,"INSERT INTO media_partners(uid,application_id,social_url) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET active=1,social_url=excluded.social_url",a.uid,id,a.social_url);
         const issued=await one(db,"SELECT COUNT(*) AS count FROM media_codes WHERE partner_uid=?",a.uid);
         for(let i=Number(issued?.count||0);i<10;i++){const code="GPM-"+crypto.randomUUID().replace(/-/g,"").slice(0,12).toUpperCase();await run(db,"INSERT INTO media_codes(partner_uid,code) VALUES(?,?)",a.uid,code);}
       }
