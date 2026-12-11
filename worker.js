@@ -1285,24 +1285,47 @@ async function handle(request, env) {
       if(opponentReport){
         await run(db,"CREATE TABLE IF NOT EXISTS ranked_auto_awards(pair_key TEXT PRIMARY KEY,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
         const pairKey=[reportId,Number(opponentReport.id)].sort((a,b)=>a-b).join(":");
-        const awardClaim=await run(db,"INSERT OR IGNORE INTO ranked_auto_awards(pair_key) VALUES(?)",pairKey);
-        if(awardClaim.meta?.changes){
-          const matchAward=await run(db,"INSERT OR IGNORE INTO ranked_match_awards(game,match_id,report_id) VALUES(?,?,?)",game,completedMatch.id,reportId);
-          if(!matchAward.meta?.changes){await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Elo за этот матч уже был начислен ранее.',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id IN (?,?) AND status='pending'",reportId,opponentReport.id);return response({ok:true,id:reportId,status:"approved",already_awarded:true,message:"За этот матч Elo уже начислялся."});}
-          const ids=[...team1,...team2];
-          for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,game,mode);
-          const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",game,mode,...ids);
-          const avg1=team1.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team1.length;
-          const avg2=team2.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team2.length;
-          const expected1=1/(1+Math.pow(10,(avg2-avg1)/400)),expected2=1-expected1;
-          const actual1=score1>score2?1:0,actual2=1-actual1;
-          const delta1=Math.round(32*(actual1-expected1)),delta2=Math.round(32*(actual2-expected2));
-          for(const playerId of team1)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta1,actual1,1-actual1,playerId,game,mode);
-          for(const playerId of team2)await run(db,"UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1 WHERE uid=? AND game=? AND mode=?",delta2,actual2,1-actual2,playerId,game,mode);
-          await run(db,"UPDATE ranked_reports SET status='approved',admin_reason='Результат автоматически подтверждён совпадающими отчётами обеих команд',reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system' WHERE id IN (?,?) AND status='pending'",reportId,opponentReport.id);
+        const ids=[...team1,...team2];
+        for(const playerId of ids)await run(db,"INSERT OR IGNORE INTO ranked_ratings(uid,game,mode) VALUES(?,?,?)",playerId,game,mode);
+        const ratings=await all(db,"SELECT uid,elo FROM ranked_ratings WHERE game=? AND mode=? AND uid IN ("+ids.map(()=>"?").join(",")+")",game,mode,...ids);
+        const avg1=team1.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team1.length;
+        const avg2=team2.reduce((sum,id)=>sum+Number(ratings.find(x=>x.uid===id)?.elo||500),0)/team2.length;
+        const expected1=1/(1+Math.pow(10,(avg2-avg1)/400)),expected2=1-expected1;
+        const actual1=score1>score2?1:0,actual2=1-actual1;
+        const delta1=Math.round(32*(actual1-expected1)),delta2=Math.round(32*(actual2-expected2));
+        // Claim pair, claim match, update all ratings and close both reports atomically.
+        const autoAwardStatements=[
+          db.prepare("INSERT OR IGNORE INTO ranked_auto_awards(pair_key) VALUES(?)").bind(pairKey),
+          db.prepare(`INSERT OR IGNORE INTO ranked_match_awards(game,match_id,report_id)
+            SELECT ?,?,? WHERE changes()>0`).bind(game,completedMatch.id,reportId),
+          ...ids.map(playerId=>db.prepare(`INSERT OR IGNORE INTO ranked_ratings(uid,game,mode)
+            SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=? AND report_id=?)`)
+            .bind(playerId,game,mode,game,completedMatch.id,reportId)),
+          ...team1.map(playerId=>db.prepare(`UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1
+            WHERE uid=? AND game=? AND mode=? AND EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=? AND report_id=?)`)
+            .bind(delta1,actual1,1-actual1,playerId,game,mode,game,completedMatch.id,reportId)),
+          ...team2.map(playerId=>db.prepare(`UPDATE ranked_ratings SET elo=MAX(0,elo+?),wins=wins+?,losses=losses+?,games_played=games_played+1
+            WHERE uid=? AND game=? AND mode=? AND EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=? AND report_id=?)`)
+            .bind(delta2,actual2,1-actual2,playerId,game,mode,game,completedMatch.id,reportId)),
+          db.prepare(`UPDATE ranked_reports SET status='approved',admin_reason=CASE
+            WHEN EXISTS(SELECT 1 FROM ranked_match_awards WHERE game=? AND match_id=? AND report_id=?)
+            THEN 'Результат автоматически подтверждён совпадающими отчётами обеих команд'
+            ELSE 'Elo за этот матч уже был начислен ранее.' END,
+            reviewed_at=CURRENT_TIMESTAMP,reviewed_by='system'
+            WHERE id IN (?,?) AND status='pending'`)
+            .bind(game,completedMatch.id,reportId,reportId,opponentReport.id)
+        ];
+        const autoAwardBatch=await db.batch(autoAwardStatements);
+        const finalReport=await one(db,"SELECT status FROM ranked_reports WHERE id=?",reportId);
+        if(finalReport?.status==="approved"){
+          const matchWasAwarded=await one(db,"SELECT report_id FROM ranked_match_awards WHERE game=? AND match_id=?",game,completedMatch.id);
+          if(Number(matchWasAwarded?.report_id)===reportId){
+            for(const playerId of ids)await notifyUser(db,env,playerId,"Рейтинговый матч подтверждён","Обе команды подтвердили результат. Elo начислен.");
+            return response({ok:true,id:reportId,status:"approved",auto_approved:true,message:"Обе команды подтвердили одинаковый счёт. Elo начислен автоматически."});
+          }
+          return response({ok:true,id:reportId,status:"approved",already_awarded:true,message:"За этот матч Elo уже начислялся. Повторное начисление заблокировано."});
         }
-        const current=await one(db,"SELECT status FROM ranked_reports WHERE id=?",reportId);
-        if(current?.status==="approved")return response({ok:true,id:reportId,status:"approved",auto_approved:true,message:"Обе команды подтвердили одинаковый счёт. Elo начислен автоматически."});
+        if(!autoAwardBatch?.[0]?.meta?.changes)return response({ok:true,id:reportId,status:"pending"});
       }
       return response({ok:true,id:reportId,status:"pending"});
     }
