@@ -267,6 +267,23 @@ async function ensureInitialEloMigration(db) {
   await run(db, "INSERT OR IGNORE INTO app_migrations(migration_key) VALUES(?)", "initial_elo_500");
 }
 
+async function ensureGlobalClanMembershipGuards(db) {
+  // D1 serializes writes; these BEFORE INSERT triggers make the cross-game
+  // one-clan rule atomic even when two create/join/approval requests race.
+  await run(db,`CREATE TABLE IF NOT EXISTS brawl_clans(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,tag TEXT NOT NULL UNIQUE,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,image_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+  await run(db,`CREATE TABLE IF NOT EXISTS brawl_clan_members(clan_id INTEGER NOT NULL,uid TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member',joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(clan_id,uid),UNIQUE(uid),FOREIGN KEY(clan_id) REFERENCES brawl_clans(id) ON DELETE CASCADE)`);
+  await run(db,`CREATE TRIGGER IF NOT EXISTS trg_clan_members_global_uid
+    BEFORE INSERT ON clan_members
+    WHEN EXISTS(SELECT 1 FROM clan_members WHERE uid=NEW.uid)
+      OR EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=NEW.uid)
+    BEGIN SELECT RAISE(ABORT,'player_already_in_a_clan'); END`);
+  await run(db,`CREATE TRIGGER IF NOT EXISTS trg_brawl_clan_members_global_uid
+    BEFORE INSERT ON brawl_clan_members
+    WHEN EXISTS(SELECT 1 FROM clan_members WHERE uid=NEW.uid)
+      OR EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=NEW.uid)
+    BEGIN SELECT RAISE(ABORT,'player_already_in_a_clan'); END`);
+}
+
 async function requireUser(request, env) {
   const result = await authenticate(request, env);
 
@@ -730,6 +747,9 @@ async function handle(request, env) {
   const db = env.DB;
   const uid = auth.identity.uid;
   const user = auth.user;
+  if (path.startsWith('/api/clans') || path.startsWith('/api/brawl/clans')) {
+    await ensureGlobalClanMembershipGuards(db);
+  }
 
   if(path==="/api/telegram/link/status"&&method==="GET"){
     await ensureTelegramLinkTables(db);
