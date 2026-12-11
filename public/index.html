@@ -1207,6 +1207,7 @@ img{max-width:100%;height:auto}
      </div>
      <div class="card">
       <h2>Мои публикации</h2><p class="muted">Опубликуй ролик или пост о GhostPlay и отправь ссылку. Администратор проверит и начислит от 0 до 500 GC-коинов.</p>
+      <input id="mediaContentTitle" type="text" maxlength="120" placeholder="Название ролика или публикации">
       <input id="mediaContentUrl" type="url" placeholder="Ссылка на TikTok / YouTube / пост">
       <button class="btn" id="mediaSubmitContent">Отправить ссылку на контент</button>
       <div id="mediaSubmissions" class="empty">Публикаций пока нет</div>
@@ -2493,7 +2494,7 @@ setText("mediaBalance",Number(d.balance||0)+" GC");setText("mediaReferralCount",
    const used=(d.codes||[]).filter(c=>c.used).length;setText("mediaCodesUsed",used+" / 10");
    $("mediaCodes").innerHTML=`<div class="media-code-list">${(d.codes||[]).map(c=>`<div class="item media-code-item"><code>${esc(c.code)}</code><span class="pill">${c.used?"Использован":"Свободен"}</span><button class="btn secondary" data-copy-code="${esc(c.code)}">Копировать</button></div>`).join("")}</div>`;
    document.querySelectorAll("[data-copy-code]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyCode);toast("Код скопирован")}catch{toast("Не удалось скопировать")}});
-   $("mediaSubmissions").innerHTML=(d.submissions||[]).map(x=>`<div class="item"><b>${esc(x.content_url)}</b><p><span class="pill">${x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}</span> ${x.status==="approved"?"· +"+esc(x.reward)+" GC-коинов":""}</p>${x.admin_reason?"<p>"+esc(x.admin_reason)+"</p>":""}<span class="muted small">${date(x.created_at)}</span></div>`).join("")||"Публикаций пока нет";
+   $("mediaSubmissions").innerHTML=(d.submissions||[]).map(x=>`<div class="item"><b>${esc(x.title||"Публикация")}</b><p><a href="${esc(x.content_url)}" target="_blank" rel="noopener noreferrer">${esc(x.content_url)}</a></p><p><span class="pill">${x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}</span> ${x.status==="approved"?"· +"+esc(x.reward)+" GC-коинов":""}</p>${x.admin_reason?"<p>"+esc(x.admin_reason)+"</p>":""}<span class="muted small">${date(x.created_at)}</span></div>`).join("")||"Публикаций пока нет";
   }
  }catch(e){toast("MEDIA: "+e.message)}
 }
@@ -2505,7 +2506,7 @@ if($("mediaApplyBtn"))$("mediaApplyBtn").onclick=async()=>{
 };
 if($("battlepassRedeemBtn"))$("battlepassRedeemBtn").onclick=async()=>{try{await post("/api/media/redeem",{code:$("battlepassPremiumCode").value.trim()});$("battlepassPremiumCode").value="";toast("Премиум-пропуск активирован!");await loadBattlepass()}catch(e){toast(e.message)}};
 if($("copyMediaReferral"))$("copyMediaReferral").onclick=async()=>{try{await navigator.clipboard.writeText($("mediaReferralLink").value);toast("Ссылка скопирована")}catch{toast("Не удалось скопировать")}};
-if($("mediaSubmitContent"))$("mediaSubmitContent").onclick=async()=>{try{await post("/api/media/submissions",{content_url:$("mediaContentUrl").value.trim()});$("mediaContentUrl").value="";toast("Ссылка отправлена на проверку");await loadMedia()}catch(e){toast(e.message)}};
+if($("mediaSubmitContent"))$("mediaSubmitContent").onclick=async()=>{try{await post("/api/media/submissions",{title:$("mediaContentTitle").value.trim(),content_url:$("mediaContentUrl").value.trim()});$("mediaContentTitle").value="";$("mediaContentUrl").value="";toast("Публикация отправлена на проверку");await loadMedia()}catch(e){toast(e.message)}};
 if($("mediaAdminRequestSend"))$("mediaAdminRequestSend").onclick=async()=>{
  const button=$("mediaAdminRequestSend"),details=$("mediaAdminRequestDetails").value.trim();
  if(details.length<10){toast("Опиши запрос подробнее (минимум 10 символов)");return}
