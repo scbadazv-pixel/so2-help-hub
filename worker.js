@@ -2493,6 +2493,7 @@ async function handle(request, env) {
   }
 
   if(path==="/api/admin/tournaments/bracket"&&method==="POST"){
+    if(!isAdmin(uid,env))return error("Недостаточно прав",403);
     const data=await body(request),id=Number(data.id);
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player1_partner_uid TEXT,player2_uid TEXT,player2_partner_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
