@@ -1062,8 +1062,10 @@ async function handle(request, env) {
       const coins=Number(withdrawal.amount).toLocaleString("ru-RU");
       const legacyDescription="Вывод одобрен: "+rubles+" ₽ ("+coins+" GC-коинов)";
       const historyDescription=legacyDescription+" · заявка №"+withdrawal.id;
-      const exists=await one(db,"SELECT id FROM transactions WHERE uid=? AND type='info' AND (description=? OR description=?) LIMIT 1",uid,legacyDescription,historyDescription);
-      if(!exists) await run(db,"INSERT INTO transactions(uid,amount,type,description) VALUES(?,0,'info',?)",uid,historyDescription);
+      await run(db,`INSERT INTO transactions(uid,amount,type,description)
+        SELECT ?,0,'info',? WHERE NOT EXISTS(
+          SELECT 1 FROM transactions WHERE uid=? AND type='info' AND (description=? OR description=?)
+        )`,uid,historyDescription,uid,legacyDescription,historyDescription);
     }
 
     const transactions = await all(db, `
