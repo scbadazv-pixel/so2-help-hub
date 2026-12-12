@@ -583,6 +583,40 @@ async function handle(request, env) {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const method = request.method;
 
+  // Serve Firebase Web SDK through GhostPlay origin for networks where
+  // direct access to Google's gstatic CDN is unreliable.
+  if (path.startsWith("/__firebase__/")) {
+    if (method !== "GET" && method !== "HEAD") return error("Метод не поддерживается", 405);
+    const assetPath = path.slice("/__firebase__/".length);
+    if (!/^firebasejs\/11\.0\.2\/[A-Za-z0-9._/-]+\.js$/.test(assetPath)) {
+      return error("Firebase SDK файл не найден", 404);
+    }
+    const upstream = await fetch("https://www.gstatic.com/" + assetPath, {
+      headers: { "Accept": "application/javascript, text/javascript, */*" },
+      cf: { cacheTtl: 86400, cacheEverything: true }
+    });
+    if (!upstream.ok) {
+      return new Response("Firebase SDK временно недоступен", {
+        status: 502,
+        headers: { ...SECURITY_HEADERS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+    let source = await upstream.text();
+    source = source.replaceAll(
+      "https://www.gstatic.com/firebasejs/11.0.2/",
+      "/__firebase__/firebasejs/11.0.2/"
+    );
+    return new Response(method === "HEAD" ? null : source, {
+      status: 200,
+      headers: {
+        ...SECURITY_HEADERS,
+        "Content-Type": "application/javascript; charset=utf-8",
+        "Cache-Control": "public, max-age=86400, s-maxage=86400",
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+
   if (path === "/auth/telegram/start" && method === "GET") {
     if (!env.TELEGRAM_CLIENT_SECRET) return error("Telegram Client Secret не настроен в Cloudflare.", 503);
     await ensureTelegramTables(env.DB);
