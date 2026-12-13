@@ -591,14 +591,32 @@ async function handle(request, env) {
     if (!/^firebasejs\/11\.0\.2\/[A-Za-z0-9._/-]+\.js$/.test(assetPath)) {
       return error("Firebase SDK файл не найден", 404);
     }
-    const upstream = await fetch("https://www.gstatic.com/" + assetPath, {
-      headers: { "Accept": "application/javascript, text/javascript, */*" },
-      cf: { cacheTtl: 86400, cacheEverything: true }
-    });
-    if (!upstream.ok) {
-      return new Response("Firebase SDK временно недоступен", {
+    // Cache Firebase modules at the Cloudflare edge. Once a region has fetched
+    // a module successfully, visitors there no longer depend on a live gstatic
+    // request for every page load.
+    const cache = caches.default;
+    const cacheKey = new Request(new URL(path, url.origin).toString(), { method: "GET" });
+    if (method === "GET") {
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+    }
+    let upstream;
+    try {
+      upstream = await fetch("https://www.gstatic.com/" + assetPath, {
+        headers: { "Accept": "application/javascript, text/javascript, */*" },
+        cf: { cacheTtl: 604800, cacheEverything: true }
+      });
+    } catch (fetchError) {
+      console.error("Firebase SDK upstream fetch failed:", fetchError);
+      return new Response("Firebase SDK временно недоступен. Повтори загрузку страницы.", {
         status: 502,
-        headers: { ...SECURITY_HEADERS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+        headers: { ...SECURITY_HEADERS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "5" }
+      });
+    }
+    if (!upstream.ok) {
+      return new Response("Firebase SDK временно недоступен. Повтори загрузку страницы.", {
+        status: 502,
+        headers: { ...SECURITY_HEADERS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "5" }
       });
     }
     let source = await upstream.text();
@@ -606,15 +624,17 @@ async function handle(request, env) {
       "https://www.gstatic.com/firebasejs/11.0.2/",
       "/__firebase__/firebasejs/11.0.2/"
     );
-    return new Response(method === "HEAD" ? null : source, {
+    const sdkResponse = new Response(method === "HEAD" ? null : source, {
       status: 200,
       headers: {
         ...SECURITY_HEADERS,
         "Content-Type": "application/javascript; charset=utf-8",
-        "Cache-Control": "public, max-age=86400, s-maxage=86400",
+        "Cache-Control": "public, max-age=604800, s-maxage=604800, stale-while-revalidate=86400",
         "Access-Control-Allow-Origin": "*"
       }
     });
+    if (method === "GET") await cache.put(cacheKey, sdkResponse.clone());
+    return sdkResponse;
   }
 
   if (path === "/auth/telegram/start" && method === "GET") {
