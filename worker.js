@@ -594,11 +594,15 @@ async function handle(request, env) {
     // Cache Firebase modules at the Cloudflare edge. Once a region has fetched
     // a module successfully, visitors there no longer depend on a live gstatic
     // request for every page load.
-    const cache = caches.default;
+    const cache = typeof caches !== "undefined" ? caches.default : null;
     const cacheKey = new Request(new URL(path, url.origin).toString(), { method: "GET" });
-    if (method === "GET") {
-      const cached = await cache.match(cacheKey);
-      if (cached) return cached;
+    if (cache && method === "GET") {
+      try {
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+      } catch (cacheError) {
+        console.warn("Firebase SDK edge-cache read failed:", cacheError);
+      }
     }
     let upstream;
     try {
@@ -633,7 +637,10 @@ async function handle(request, env) {
         "Access-Control-Allow-Origin": "*"
       }
     });
-    if (method === "GET") await cache.put(cacheKey, sdkResponse.clone());
+    if (cache && method === "GET") {
+      try { await cache.put(cacheKey, sdkResponse.clone()); }
+      catch (cacheError) { console.warn("Firebase SDK edge-cache write failed:", cacheError); }
+    }
     return sdkResponse;
   }
 
