@@ -3709,6 +3709,43 @@ async function handle(request, env) {
           if(!expectedRunnerUp||winner2!==expectedRunnerUp)return error("Второе место должно совпадать со вторым участником финала: "+expectedRunnerUp,409);
         }
       }
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_coin_payouts(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,place TEXT NOT NULL,uid TEXT NOT NULL,amount INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,place,uid))");
+      const prizeInfo=await one(db,"SELECT prize_coins_1,prize_coins_2,prize_coins_3,prize_participation,title FROM tournaments WHERE id=?",id);
+      const awardTeam=async(label,amount,place,knownUids=null)=>{
+        amount=Math.floor(Number(amount||0));if(amount<=0||!label)return;
+        let members=knownUids;
+        if(!members){
+          const names=String(label).split("+").map(x=>x.trim()).filter(Boolean);
+          members=[];
+          for(const name of names){const user=await one(db,"SELECT uid FROM users WHERE username=? COLLATE NOCASE",name);if(!user)return error("Не найден игрок «"+name+"» для начисления приза. Проверь ник в итогах.",409);members.push(user.uid);}
+        }
+        const share=Math.floor(amount/members.length),remainder=amount-share*members.length;
+        for(let i=0;i<members.length;i++){
+          const uid=members[i],value=share+(i===0?remainder:0);
+          const paid=await db.batch([
+            db.prepare("INSERT OR IGNORE INTO tournament_coin_payouts(tournament_id,place,uid,amount) VALUES(?,?,?,?)").bind(id,place,uid,value),
+            db.prepare("UPDATE users SET coins=coins+? WHERE uid=? AND changes()>0").bind(value,uid),
+            db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,?,'credit',? WHERE changes()>0").bind(uid,value,"Приз турнира «"+prizeInfo.title+"» — "+place),
+          ]);
+          if(paid?.[0]?.meta?.changes)await notifyUser(db,env,uid,"Приз турнира начислен","Тебе начислено "+value+" GC-коинов за "+place+" в турнире «"+prizeInfo.title+"».");
+        }
+      };
+      let podiumTeams={};
+      if(Number(bracketInfo?.count||0)>0){
+        const fm=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=1",id,Number(bracketInfo.max_round||0));
+        const winSide=String(fm.winner_uid)===String(fm.player1_uid)?"player1":"player2",loseSide=winSide==="player1"?"player2":"player1";
+        podiumTeams["1 место"]={label:winner1,uids:[fm[winSide+"_uid"],fm[winSide+"_partner_uid"]].filter(Boolean)};
+        podiumTeams["2 место"]={label:winner2,uids:[fm[loseSide+"_uid"],fm[loseSide+"_partner_uid"]].filter(Boolean)};
+      }else{
+        podiumTeams["1 место"]={label:winner1};podiumTeams["2 место"]={label:winner2};podiumTeams["3 место"]={label:winner3};
+      }
+      for(const [place,key] of [["1 место","prize_coins_1"],["2 место","prize_coins_2"],["3 место","prize_coins_3"]]){
+        const team=podiumTeams[place];if(team?.label)await awardTeam(team.label,prizeInfo[key],place,team.uids||null);
+      }
+      if(Number(prizeInfo?.prize_participation||0)>0){
+        const participants=await all(db,"SELECT uid FROM tournament_players WHERE tournament_id=?",id);
+        for(const participant of participants)await awardTeam(participant.uid,prizeInfo.prize_participation,"Бонус за участие", [participant.uid]);
+      }
       const saved=Number(bracketInfo?.count||0)>0
         ? await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status='finished' WHERE id=? AND status IN ('bracket','finished') AND EXISTS(SELECT 1 FROM tournament_bracket_matches f WHERE f.tournament_id=tournaments.id AND f.round_no=(SELECT MAX(round_no) FROM tournament_bracket_matches WHERE tournament_id=tournaments.id) AND f.match_no=1 AND f.status='completed' AND f.winner_uid=? AND (f.player1_uid=? OR f.player2_uid=?))",winner1,winner2,winner3,photo,photo,id,bracketWinnerUid,bracketWinnerUid,bracketWinnerUid)
         : await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status='finished' WHERE id=?",winner1,winner2,winner3,photo,photo,id);
