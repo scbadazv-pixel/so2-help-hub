@@ -2875,6 +2875,24 @@ async function handle(request, env) {
     return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
   }
 
+  if(path==="/api/tournaments/sponsor-proof"&&method==="POST"){
+    const data=await body(request),tournamentId=Number(data.tournament_id),proof=String(data.proof_data||"");
+    if(!Number.isInteger(tournamentId)||tournamentId<1)return error("Некорректный турнир");
+    if(!/^data:image\/(jpeg|png|webp);base64,/i.test(proof)||proof.length>1150000)return error("Прикрепи фото JPG, PNG или WebP размером до 850 КБ");
+    const tournament=await one(db,"SELECT id,title,sponsor_name,sponsor_url,status FROM tournaments WHERE id=?",tournamentId);
+    if(!tournament||!tournament.sponsor_url)return error("У турнира не настроен спонсор");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_sponsor_proofs(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,uid))");
+    await run(db,"INSERT INTO tournament_sponsor_proofs(tournament_id,uid,proof_data,status) VALUES(?,?,?,'pending') ON CONFLICT(tournament_id,uid) DO UPDATE SET proof_data=excluded.proof_data,status='pending',created_at=CURRENT_TIMESTAMP",tournamentId,uid,proof);
+    await notifyGhostPlayAdmins(db,env,"Подтверждение подписки на спонсора","Турнир: "+tournament.title+"\nСпонсор: "+(tournament.sponsor_name||"Спонсор")+"\nИгрок UID: "+uid+"\nПроверь фото в админ-панели GhostPlay.");
+    return response({ok:true,status:"pending"});
+  }
+  if(path==="/api/admin/tournaments/sponsor-proofs"&&method==="GET"){
+    if(!isAdmin(uid,env))return error("Недостаточно прав",403);
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_sponsor_proofs(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,uid))");
+    const proofs=await all(db,"SELECT p.id,p.tournament_id,p.uid,p.proof_data,p.status,p.created_at,t.title AS tournament_title,t.sponsor_name,u.username FROM tournament_sponsor_proofs p LEFT JOIN tournaments t ON t.id=p.tournament_id LEFT JOIN users u ON u.uid=p.uid ORDER BY p.id DESC LIMIT 100");
+    return response({ok:true,proofs});
+  }
+
   if (path === "/api/tournaments/clan-apply" && method === "POST") {
     const data=await body(request),tournamentId=Number(data.tournament_id);
     if(!Number.isInteger(tournamentId)||tournamentId<1)return error("Некорректный турнир");
