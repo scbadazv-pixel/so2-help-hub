@@ -2875,6 +2875,29 @@ async function handle(request, env) {
     return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
   }
 
+  if (path === "/api/tournaments/clan-apply" && method === "POST") {
+    const data=await body(request),tournamentId=Number(data.tournament_id);
+    if(!Number.isInteger(tournamentId)||tournamentId<1)return error("Некорректный турнир");
+    const tournament=await one(db,"SELECT id,title,status FROM tournaments WHERE id=?",tournamentId);
+    if(!tournament)return error("Турнир не найден",404);
+    if(tournament.status!=="open")return error("Регистрация на турнир закрыта");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_clan_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,game TEXT NOT NULL,owner_uid TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,clan_id,game))");
+    const clan=await one(db,"SELECT c.id,c.name,c.tag,'standoff2' AS game,m.role FROM clan_members m JOIN clans c ON c.id=m.clan_id WHERE m.uid=? AND m.role='owner' UNION ALL SELECT c.id,c.name,c.tag,'brawlstars' AS game,m.role FROM brawl_clan_members m JOIN brawl_clans c ON c.id=m.clan_id WHERE m.uid=? AND m.role='owner' LIMIT 1",uid,uid);
+    if(!clan)return error("Подать заявку может только владелец своего клана");
+    if(tournament.game && tournament.game!==clan.game)return error("Клан создан для другой игры");
+    const result=await run(db,"INSERT OR IGNORE INTO tournament_clan_applications(tournament_id,clan_id,game,owner_uid) VALUES(?,?,?,?)",tournamentId,clan.id,clan.game,uid);
+    if(!result.meta?.changes)return error("Заявка этого клана уже отправлена",409);
+    await notifyGhostPlayAdmins(db,env,"Новая заявка от клана на турнир","Турнир: "+tournament.title+"\nКлан: "+clan.name+" ["+clan.tag+"]\nИгра: "+clan.game);
+    return response({ok:true});
+  }
+
+  if (path === "/api/admin/tournaments/clan-applications" && method === "GET") {
+    if(!isAdmin(uid,env))return error("Недостаточно прав",403);
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_clan_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,game TEXT NOT NULL,owner_uid TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,clan_id,game))");
+    const applications=await all(db,"SELECT a.*,t.title AS tournament_title,u.username AS owner_name,CASE WHEN a.game='brawlstars' THEN bc.name ELSE c.name END AS clan_name,CASE WHEN a.game='brawlstars' THEN bc.tag ELSE c.tag END AS clan_tag FROM tournament_clan_applications a LEFT JOIN tournaments t ON t.id=a.tournament_id LEFT JOIN users u ON u.uid=a.owner_uid LEFT JOIN clans c ON a.game='standoff2' AND c.id=a.clan_id LEFT JOIN brawl_clans bc ON a.game='brawlstars' AND bc.id=a.clan_id ORDER BY a.id DESC LIMIT 200");
+    return response({ok:true,applications});
+  }
+
   if (path === "/api/tournaments/participants" && method === "GET") {
     const id=Number(url.searchParams.get("id"));
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
