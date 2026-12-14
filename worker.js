@@ -1547,6 +1547,16 @@ async function handle(request, env) {
   }
 
   // МАТЧИ
+  // Таблица очереди Standoff 2 должна создаваться автоматически:
+  // иначе первый запрос подбора после чистой/неполной миграции D1 падает с 500.
+  await run(db, `CREATE TABLE IF NOT EXISTS match_queue (
+    uid TEXT PRIMARY KEY,
+    mode TEXT NOT NULL DEFAULT '1v1',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    claim_token TEXT,
+    claim_at TEXT
+  )`);
+  try { await run(db, "CREATE INDEX IF NOT EXISTS idx_match_queue_mode_created ON match_queue(mode,created_at)"); } catch (_) {}
 
   if (path === "/api/matches/join" && method === "POST") {
     const data = await body(request);
