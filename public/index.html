@@ -2778,7 +2778,7 @@ async function renderTournamentList(targetId,game){
     '<div class="gp-tournament-tab-content" data-tournament-content="bracket">'+(bracket?'<div data-tournament-bracket="'+esc(t.id)+'">Загрузка сетки…</div>':'<p class="muted">Сетка появится, когда организатор начнёт турнир.</p>')+'</div>'+
     '<div class="gp-tournament-tab-content" data-tournament-content="participants" hidden><div data-tournament-participants="'+esc(t.id)+'">Открой вкладку, чтобы посмотреть участников.</div></div>'+
     '<div class="gp-tournament-tab-content" data-tournament-content="rules" hidden>'+(t.rules?'<div class="gp-tournament-rules-text">'+esc(t.rules).split(String.fromCharCode(10)).join("<br>")+'</div>':'<p class="muted">Правила пока не добавлены.</p>')+'</div>'+
-    (t.status==="open"?'<div class="gp-tournament-actions">'+(t.mode==="2v2"?'<button type="button" class="btn secondary" data-clan-apply="'+esc(t.id)+'">Подать заявку от клана</button>':"")+(t.joined?'<button class="btn secondary" disabled>Ты уже участвуешь</button>':'<button type="button" class="btn" data-join-tournament="'+esc(t.id)+'">Участвовать лично</button>')+'</div>':"")+
+    (t.status==="open"?'<div class="gp-tournament-actions">'+(t.joined?'<button class="btn secondary" disabled>Ты уже участвуешь</button>':'<button type="button" class="btn" data-join-tournament="'+esc(t.id)+'">Участвовать</button>')+'</div>':"")+
     '</article>';
   }).join("")||'<div class="empty">Пока нет турниров для этой игры.</div>';
   target.querySelectorAll(".tournament-cover,.tournament-winners-photo").forEach(img=>{img.title="Нажми, чтобы открыть фото полностью";img.onclick=()=>openTournamentPhoto(img.currentSrc||img.src,img.alt)});
@@ -3090,6 +3090,7 @@ async function loadAdmin(){
   const ideasPromise=api("/api/admin/ideas").catch(()=>({ideas:[]}));
   const adminExtraPromise=Promise.all([api("/api/admin/ranked/reports"),api("/api/admin/matches"),api("/api/admin/wallet/withdrawals"),api("/api/admin/media/applications"),api("/api/admin/media/partners"),api("/api/admin/media/submissions"),api("/api/admin/media/requests")]);
   await loadAdminTournamentManageList();
+  $("adminLoadTournamentClanApps")?.click();
   const [ranked,adminMatches,wd,ma,mp,ms,mr]=await adminExtraPromise;
   const support=await supportPromise;
   const ideas=await ideasPromise;
