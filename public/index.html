@@ -2685,13 +2685,14 @@ document.querySelectorAll("[data-search-action]").forEach(b=>b.onclick=()=>{
  if(action==="support"){showPage("messages");document.querySelector('[data-chat-tab="chats"]')?.click();selectChatRoom("beginners");return;}
 });
 let activeTournamentGame="standoff2";
+/* GC initials replace the old purple coin dot in tournament prizes */
 function tournamentPrizeRows(t){
  const rows=[];
  const rub=[t.prize_rub_1,t.prize_rub_2,t.prize_rub_3],coins=[t.prize_coins_1,t.prize_coins_2,t.prize_coins_3];
  const labels=["1 место","2 место","3 место"];
  if(rub.some(v=>Number(v)>0))rows.push('<div class="gp-prize-column"><b>Рубли</b>'+rub.map((v,i)=>Number(v)>0?'<p>'+labels[i]+' <strong>'+Number(v).toLocaleString("ru-RU")+' ₽</strong></p>':"").join("")+'</div>');
- if(coins.some(v=>Number(v)>0))rows.push('<div class="gp-prize-column"><b>GC-коины в казну</b>'+coins.map((v,i)=>Number(v)>0?'<p>'+labels[i]+' <strong>🟣 '+Number(v).toLocaleString("ru-RU")+'</strong></p>':"").join("")+'</div>');
- return rows.length?'<section class="gp-tournament-prizes"><h3>🏆 Призы турнира</h3><div class="gp-prize-grid">'+rows.join("")+'</div>'+(Number(t.prize_participation)>0?'<p class="gp-prize-participation">За участие — в казну<br><strong>🟣 '+Number(t.prize_participation).toLocaleString("ru-RU")+'</strong></p>':"")+'</section>':"";
+ if(coins.some(v=>Number(v)>0))rows.push('<div class="gp-prize-column"><b>GC-коины игроку</b>'+coins.map((v,i)=>Number(v)>0?'<p>'+labels[i]+' <strong><span class="gp-gc-mark">GC</span> '+Number(v).toLocaleString("ru-RU")+'</strong></p>':"").join("")+'</div>');
+ return rows.length?'<section class="gp-tournament-prizes"><h3>🏆 Призы турнира</h3><div class="gp-prize-grid">'+rows.join("")+'</div>'+(Number(t.prize_participation)>0?'<p class="gp-prize-participation">Бонус за участие игроку<br><strong><span class="gp-gc-mark">GC</span> '+Number(t.prize_participation).toLocaleString("ru-RU")+'</strong></p>':"")+'</section>':"";
 }
 function tournamentPublicExtras(t){
  let out="";
