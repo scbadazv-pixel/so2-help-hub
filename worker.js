@@ -1575,9 +1575,12 @@ async function handle(request, env) {
     claim_at TEXT
   )`);
   // Older databases may have match_queue without a PRIMARY KEY/UNIQUE constraint on uid.
-  // Keep the newest queue row per user, then add the unique index required by ON CONFLICT(uid).
-  await run(db, "DELETE FROM match_queue WHERE rowid NOT IN (SELECT MAX(rowid) FROM match_queue GROUP BY uid)");
-  await run(db, "CREATE UNIQUE INDEX IF NOT EXISTS idx_match_queue_uid_unique ON match_queue(uid)");
+  // Migrate only once: keep the newest row per user, then add the unique index for ON CONFLICT(uid).
+  const matchQueueIndexes = await all(db, "PRAGMA index_list(match_queue)");
+  if (!matchQueueIndexes.some(index => index.name === "idx_match_queue_uid_unique")) {
+    await run(db, "DELETE FROM match_queue WHERE rowid NOT IN (SELECT MAX(rowid) FROM match_queue GROUP BY uid)");
+    await run(db, "CREATE UNIQUE INDEX idx_match_queue_uid_unique ON match_queue(uid)");
+  }
   try { await run(db, "CREATE INDEX IF NOT EXISTS idx_match_queue_mode_created ON match_queue(mode,created_at)"); } catch (_) {}
   try { await run(db, "CREATE INDEX IF NOT EXISTS idx_match_players_uid ON match_players(uid,match_id)"); } catch (_) {}
 
