@@ -383,6 +383,12 @@ async function ensureTournamentGameColumn(db) {
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN winner2 TEXT"); } catch (e) {}
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN winner3 TEXT"); } catch (e) {}
   try { await run(db, "ALTER TABLE tournaments ADD COLUMN winners_photo TEXT"); } catch (e) {}
+  for (const [name, definition] of Object.entries({
+    sponsor_name: "TEXT NOT NULL DEFAULT ''", sponsor_url: "TEXT NOT NULL DEFAULT ''",
+    prize_rub_1: "INTEGER NOT NULL DEFAULT 0", prize_rub_2: "INTEGER NOT NULL DEFAULT 0", prize_rub_3: "INTEGER NOT NULL DEFAULT 0",
+    prize_coins_1: "INTEGER NOT NULL DEFAULT 0", prize_coins_2: "INTEGER NOT NULL DEFAULT 0", prize_coins_3: "INTEGER NOT NULL DEFAULT 0",
+    prize_participation: "INTEGER NOT NULL DEFAULT 0"
+  })) { try { await run(db, "ALTER TABLE tournaments ADD COLUMN " + name + " " + definition); } catch (e) {} }
 }
 
 
@@ -2869,6 +2875,13 @@ async function handle(request, env) {
     return response({ok:true,id:result.meta?.last_row_id||null,status:"pending"});
   }
 
+  if (path === "/api/tournaments/participants" && method === "GET") {
+    const id=Number(url.searchParams.get("id"));
+    if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+    const participants=await all(db,"SELECT u.uid,u.username,u.photo_url FROM tournament_players p JOIN users u ON u.uid=p.uid WHERE p.tournament_id=? ORDER BY p.id",id);
+    return response({ok:true,participants});
+  }
+
   if (path === "/api/tournaments/join" && method === "POST") {
     await ensureTournamentGameColumn(db);
     const data = await body(request);
@@ -3553,12 +3566,17 @@ async function handle(request, env) {
       const game=String(data.game||"standoff2");
       const cover=String(data.cover_data||"");
       const mode=String(data.mode||"1v1"),maxPlayers=Number(data.max_players||0);
+      const sponsorName=String(data.sponsor_name||"").trim().slice(0,100),sponsorUrl=String(data.sponsor_url||"").trim().slice(0,500);
+      const prizeFields=["prize_rub_1","prize_rub_2","prize_rub_3","prize_coins_1","prize_coins_2","prize_coins_3","prize_participation"];
+      const prizes=Object.fromEntries(prizeFields.map(key=>[key,Math.floor(Number(data[key]||0))]));
       if(!title)return error("Введи название турнира");
       if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
       if(!["1v1","2v2"].includes(mode))return error("Выбери формат 1 на 1 или 2 на 2");
       if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>256||(mode==="2v2"&&(maxPlayers<4||maxPlayers%2!==0)))return error("Укажи корректное количество игроков; для 2 на 2 нужно минимум 4 игрока и чётное число");
+      if(sponsorUrl && !/^https:\/\//i.test(sponsorUrl))return error("Ссылка спонсора должна начинаться с https://");
+      if(prizeFields.some(key=>!Number.isInteger(prizes[key])||prizes[key]<0||prizes[key]>100000000))return error("Проверь суммы призов");
       if(cover && (!validateRankedProof(cover)||cover.length>850000))return error("Фото турнира должно быть настоящим JPG, PNG или WebP и не превышать допустимый размер");
-      const result=await run(db,"INSERT INTO tournaments (title,description,rules,status,game,cover_data,mode,max_players) VALUES (?,?,?,?,?,?,?,?)",title,description,rules,"open",game,cover,mode,maxPlayers);
+      const result=await run(db,"INSERT INTO tournaments (title,description,rules,status,game,cover_data,mode,max_players,sponsor_name,sponsor_url,prize_rub_1,prize_rub_2,prize_rub_3,prize_coins_1,prize_coins_2,prize_coins_3,prize_participation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",title,description,rules,"open",game,cover,mode,maxPlayers,sponsorName,sponsorUrl,prizes.prize_rub_1,prizes.prize_rub_2,prizes.prize_rub_3,prizes.prize_coins_1,prizes.prize_coins_2,prizes.prize_coins_3,prizes.prize_participation);
       return response({ok:true,id:result.meta?.last_row_id||null,game,mode,max_players:maxPlayers});
     }
     if(path==="/api/admin/tournaments/winners"&&method==="POST"){
