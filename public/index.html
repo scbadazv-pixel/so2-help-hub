@@ -3521,6 +3521,16 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
 .gp-tournament-prizes{background:var(--panel2);border:1px solid var(--line);border-radius:22px;padding:20px;margin:16px 0;color:var(--text)}.gp-tournament-prizes h3{margin:0 0 16px;font-size:20px}.gp-prize-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.gp-prize-column b{display:block;margin-bottom:8px}.gp-prize-column p{margin:8px 0;color:var(--muted)}.gp-prize-column strong,.gp-prize-participation strong{color:#d6b45a;font-size:18px}.gp-prize-participation{margin:20px 0 0}.gp-tournament-sponsor{display:flex;width:fit-content;max-width:100%;margin:12px 0;text-decoration:none}.gp-tournament-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:22px;margin:18px 0}.gp-tournament-tabs button{border:0;background:transparent;color:var(--muted);border-radius:18px;padding:14px 6px;font:inherit;font-weight:600;min-width:0}.gp-tournament-tabs button.active{background:#625ff0;color:#fff}.gp-tournament-tab-content{padding:10px 0;min-height:60px}.gp-tournament-tab-content[hidden]{display:none!important}.gp-tournament-rules-text{white-space:normal;line-height:1.75;color:var(--muted);padding:10px 4px}.gp-tournament-tab-content .item.row{display:flex;align-items:center;gap:12px;margin:8px 0}.gp-tournament-actions{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:18px}.gp-tournament-actions .btn{width:100%;min-height:54px;white-space:normal}.gp-tournament-card .gp-tournament-actions{margin-bottom:4px}
 @media(max-width:480px){.gp-prize-grid{gap:8px}.gp-prize-column{font-size:14px}.gp-prize-column strong{font-size:16px}.gp-tournament-tabs button{font-size:14px;padding:12px 3px}}
 
+/* Navigation keeps its original neutral background when selected */
+.mobile-nav button,
+.mobile-nav button.active,
+.mobile-nav button:hover,
+.sidebar button.active,
+.sidebar button:hover{
+ background:transparent!important;
+ box-shadow:none!important;
+}
+.mobile-nav button.active{color:#c4b5fd!important}
 /* Keep the original pink game/community kicker regardless of the user's accent choice */
 .match-page-head .settings-kicker,
 .chat-page-head .settings-kicker{color:#ec4899!important}
