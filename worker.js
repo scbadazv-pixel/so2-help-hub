@@ -2912,8 +2912,27 @@ async function handle(request, env) {
   if (path === "/api/admin/tournaments/clan-applications" && method === "GET") {
     if(!isAdmin(uid,env))return error("Недостаточно прав",403);
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_clan_applications(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,game TEXT NOT NULL,owner_uid TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,clan_id,game))");
-    const applications=await all(db,"SELECT a.*,t.title AS tournament_title,u.username AS owner_name,CASE WHEN a.game='brawlstars' THEN bc.name ELSE c.name END AS clan_name,CASE WHEN a.game='brawlstars' THEN bc.tag ELSE c.tag END AS clan_tag FROM tournament_clan_applications a LEFT JOIN tournaments t ON t.id=a.tournament_id LEFT JOIN users u ON u.uid=a.owner_uid LEFT JOIN clans c ON a.game='standoff2' AND c.id=a.clan_id LEFT JOIN brawl_clans bc ON a.game='brawlstars' AND bc.id=a.clan_id ORDER BY a.id DESC LIMIT 200");
+    const cols=await all(db,"PRAGMA table_info(tournament_clan_applications)");
+    if(!cols.some(c=>c.name==="review_reason"))await run(db,"ALTER TABLE tournament_clan_applications ADD COLUMN review_reason TEXT");
+    if(!cols.some(c=>c.name==="reviewed_at"))await run(db,"ALTER TABLE tournament_clan_applications ADD COLUMN reviewed_at TEXT");
+    const applications=await all(db,"SELECT a.*,t.title AS tournament_title,u.username AS owner_name,CASE WHEN a.game='brawlstars' THEN bc.name ELSE c.name END AS clan_name,CASE WHEN a.game='brawlstars' THEN bc.tag ELSE c.tag END AS clan_tag FROM tournament_clan_applications a JOIN tournaments t ON t.id=a.tournament_id LEFT JOIN users u ON u.uid=a.owner_uid LEFT JOIN clans c ON a.game='standoff2' AND c.id=a.clan_id LEFT JOIN brawl_clans bc ON a.game='brawlstars' AND bc.id=a.clan_id ORDER BY a.id DESC LIMIT 200");
     return response({ok:true,applications});
+  }
+
+  if(path==="/api/admin/tournaments/clan-applications/review"&&method==="POST"){
+    if(!isAdmin(uid,env))return error("Недостаточно прав",403);
+    const data=await body(request),id=Number(data.id),status=String(data.status||""),reason=String(data.reason||"").trim().slice(0,500);
+    if(!Number.isInteger(id)||id<1)return error("Некорректная заявка");
+    if(!["approved","rejected"].includes(status))return error("Некорректное решение");
+    if(status==="rejected"&&!reason)return error("Укажи причину отказа");
+    const cols=await all(db,"PRAGMA table_info(tournament_clan_applications)");
+    if(!cols.some(c=>c.name==="review_reason"))await run(db,"ALTER TABLE tournament_clan_applications ADD COLUMN review_reason TEXT");
+    if(!cols.some(c=>c.name==="reviewed_at"))await run(db,"ALTER TABLE tournament_clan_applications ADD COLUMN reviewed_at TEXT");
+    const app=await one(db,"SELECT a.id,a.owner_uid,t.title FROM tournament_clan_applications a JOIN tournaments t ON t.id=a.tournament_id WHERE a.id=?",id);
+    if(!app)return error("Заявка не найдена",404);
+    await run(db,"UPDATE tournament_clan_applications SET status=?,review_reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=?",status,reason||null,id);
+    await notifyUser(db,env,app.owner_uid,status==="approved"?"Заявка клана одобрена":"Заявка клана отклонена","Турнир: "+app.title+(reason?" Причина: "+reason:""));
+    return response({ok:true,status,reason});
   }
 
   if (path === "/api/tournaments/participants" && method === "GET") {
@@ -3595,6 +3614,7 @@ async function handle(request, env) {
     }
 
     if(path==="/api/admin/tournaments/delete"&&method==="POST"){
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_sponsor_proofs(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,uid))");
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player1_partner_uid TEXT,player2_uid TEXT,player2_partner_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
       const data=await body(request),id=Number(data.id);
@@ -3607,9 +3627,11 @@ async function handle(request, env) {
         db.prepare("DELETE FROM tournament_results WHERE tournament_id=?").bind(id),
         db.prepare("DELETE FROM tournament_bracket_matches WHERE tournament_id=?").bind(id),
         db.prepare("DELETE FROM tournament_players WHERE tournament_id=?").bind(id),
+        db.prepare("DELETE FROM tournament_clan_applications WHERE tournament_id=?").bind(id),
+        db.prepare("DELETE FROM tournament_sponsor_proofs WHERE tournament_id=?").bind(id),
         db.prepare("DELETE FROM tournaments WHERE id=?").bind(id)
       ]);
-      if(!deletion?.[3]?.meta?.changes)return error("Турнир уже удалён или изменился. Обнови список.",409);
+      if(!deletion?.[5]?.meta?.changes)return error("Турнир уже удалён или изменился. Обнови список.",409);
       return response({ok:true,deleted:true,title:tournament.title||""});
     }
     if(path==="/api/admin/tournaments"&&method==="POST"){
