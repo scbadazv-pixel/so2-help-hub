@@ -346,7 +346,12 @@ async function one(db, sql, ...values) {
 }
 
 async function run(db, sql, ...values) {
-  return db.prepare(sql).bind(...values).run();
+  try {
+    return await db.prepare(sql).bind(...values).run();
+  } catch (e) {
+    console.error("GhostPlay D1 error:", String(e?.message || e), "SQL:", String(sql).replace(/\\s+/g, " ").slice(0, 400));
+    throw e;
+  }
 }
 
 async function ensureTournamentGameColumn(db) {
