@@ -2842,6 +2842,7 @@ async function handle(request, env) {
     await ensureTournamentGameColumn(db);
     const game = String(url.searchParams.get("game") || "standoff2");
     if (!["standoff2","brawlstars","all"].includes(game)) return error("Неизвестная игра");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_sponsor_proofs(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,uid))");
     const tournaments = await all(db, `
       SELECT t.*,
         (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id = t.id) AS players,
