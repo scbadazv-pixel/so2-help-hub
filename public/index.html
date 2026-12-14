@@ -2769,7 +2769,7 @@ async function renderTournamentList(targetId,game){
     '</article>';
   }).join("")||'<div class="empty">Пока нет турниров для этой игры.</div>';
   target.querySelectorAll(".tournament-cover,.tournament-winners-photo").forEach(img=>{img.title="Нажми, чтобы открыть фото полностью";img.onclick=()=>openTournamentPhoto(img.currentSrc||img.src,img.alt)});
-  for(const t of tournaments){if(t.status==="bracket"||t.status==="finished"){try{const br=await api("/api/tournaments/bracket?id="+encodeURIComponent(t.id));const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.innerHTML=renderTournamentBracket(br.matches||[],t.mode)}catch(e){const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.textContent="Не удалось загрузить сетку."}}}
+  await Promise.all(tournaments.filter(t=>t.status==="bracket"||t.status==="finished").map(async t=>{try{const br=await api("/api/tournaments/bracket?id="+encodeURIComponent(t.id));const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.innerHTML=renderTournamentBracket(br.matches||[],t.mode)}catch(e){const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.textContent="Не удалось загрузить сетку."}}));
   target.querySelectorAll("[data-tournament-view]").forEach(b=>b.onclick=async()=>{
    const card=b.closest("[data-tournament-card]"),view=b.dataset.tournamentView;
    card.querySelectorAll("[data-tournament-view]").forEach(x=>x.classList.toggle("active",x===b));
@@ -2784,10 +2784,14 @@ async function renderTournamentList(targetId,game){
    if(files.some(f=>!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>15*1024*1024)){toast("Каждое фото должно быть JPG, PNG или WebP до 15 МБ");return}
    b.disabled=true;
    try{
-    const proofs=[];
-    for(const file of files){const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Не удалось прочитать фото"));reader.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error("Не удалось открыть одно из фото"));im.src=dataUrl});const scale=Math.min(1,2560/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);proofs.push(canvas.toDataURL("image/jpeg",.88))}
+    const proofs=new Array(files.length);let nextFile=0,doneFiles=0;
+    const countBox=target.querySelector('[data-sponsor-proof-count="'+id+'"]');
+    const processFile=async file=>{const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Не удалось прочитать фото"));reader.readAsDataURL(file)});const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error("Не удалось открыть одно из фото"));im.src=dataUrl});const scale=Math.min(1,2560/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext("2d",{alpha:false});ctx.drawImage(img,0,0,canvas.width,canvas.height);const result=canvas.toDataURL("image/jpeg",.82);img.src="";canvas.width=1;canvas.height=1;return result};
+    const workers=Array.from({length:Math.min(4,files.length)},async()=>{while(true){const index=nextFile++;if(index>=files.length)return;proofs[index]=await processFile(files[index]);doneFiles++;if(countBox)countBox.textContent="Обработка фото: "+doneFiles+" из "+files.length}});
+    await Promise.all(workers);
     const totalBytes=proofs.reduce((n,x)=>n+Math.ceil(x.length*.75),0);if(totalBytes>20*1024*1024)throw new Error("Общий размер фото после оптимизации превышает 20 МБ. Отправь меньше фото.");
-    await post("/api/tournaments/sponsor-proof",{tournament_id:id,proof_data:proofs});toast("Отправлено фото: "+proofs.length+". Заявка ждёт проверки администрации.");b.textContent="Фото отправлены";const box=target.querySelector('[data-sponsor-proof-count="'+id+'"]');if(box)box.textContent="Отправлено фото: "+proofs.length;
+    if(countBox)countBox.textContent="Отправка на сервер…";
+    await post("/api/tournaments/sponsor-proof",{tournament_id:id,proof_data:proofs});toast("Отправлено фото: "+proofs.length+". Заявка ждёт проверки администрации.");b.textContent="Фото отправлены";if(countBox)countBox.textContent="Отправлено фото: "+proofs.length;
    }catch(e){toast(e.message);b.disabled=false}
   });
   target.querySelectorAll("[data-clan-apply]").forEach(b=>b.onclick=async()=>{try{await post("/api/tournaments/clan-apply",{tournament_id:Number(b.dataset.clanApply)});toast("Заявка от клана отправлена администрации")}catch(e){toast(e.message)}});
