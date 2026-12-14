@@ -2845,11 +2845,12 @@ async function handle(request, env) {
     const tournaments = await all(db, `
       SELECT t.*,
         (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id = t.id) AS players,
-        EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id = t.id AND p.uid = ?) AS joined
+        EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id = t.id AND p.uid = ?) AS joined,
+        (SELECT sp.status FROM tournament_sponsor_proofs sp WHERE sp.tournament_id=t.id AND sp.uid=? LIMIT 1) AS sponsor_proof_status
       FROM tournaments t
       WHERE (? = 'all' OR COALESCE(t.game, 'standoff2') = ?)
       ORDER BY t.id DESC
-    `, uid, game, game);
+    `, uid, uid, game, game);
     return response({ ok: true, tournaments });
   }
 
@@ -2886,6 +2887,19 @@ async function handle(request, env) {
     await notifyGhostPlayAdmins(db,env,"Подтверждение подписки на спонсора","Турнир: "+tournament.title+"\nСпонсор: "+(tournament.sponsor_name||"Спонсор")+"\nИгрок UID: "+uid+"\nПроверь фото в админ-панели GhostPlay.");
     return response({ok:true,status:"pending"});
   }
+  if(path==="/api/admin/tournaments/sponsor-proofs/review"&&method==="POST"){
+    if(!isAdmin(uid,env))return error("Недостаточно прав",403);
+    const data=await body(request),id=Number(data.id),status=String(data.status||""),reason=String(data.reason||"").trim().slice(0,500);
+    if(!Number.isInteger(id)||id<1)return error("Некорректная заявка");
+    if(!["approved","rejected"].includes(status))return error("Некорректное решение");
+    if(status==="rejected"&&!reason)return error("Укажи причину отказа");
+    const proof=await one(db,"SELECT p.id,p.uid,p.tournament_id,t.title FROM tournament_sponsor_proofs p LEFT JOIN tournaments t ON t.id=p.tournament_id WHERE p.id=?",id);
+    if(!proof)return error("Заявка не найдена",404);
+    await run(db,"UPDATE tournament_sponsor_proofs SET status=? WHERE id=?",status,id);
+    await notifyUser(db,env,proof.uid,status==="approved"?"Подписка на спонсора подтверждена":"Подписка на спонсора отклонена","Турнир: "+(proof.title||("№"+proof.tournament_id))+(reason?"\nПричина: "+reason:""));
+    return response({ok:true,status});
+  }
+
   if(path==="/api/admin/tournaments/sponsor-proofs"&&method==="GET"){
     if(!isAdmin(uid,env))return error("Недостаточно прав",403);
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_sponsor_proofs(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,uid))");
@@ -2948,9 +2962,14 @@ async function handle(request, env) {
     const id = Number(data.id || data.tournament_id);
     if (!Number.isInteger(id) || id < 1) return error("Некорректный турнир");
 
-    const tournament = await one(db,"SELECT id,status,max_players FROM tournaments WHERE id=?",id);
+    const tournament = await one(db,"SELECT id,status,max_players,sponsor_url,title FROM tournaments WHERE id=?",id);
     if (!tournament) return error("Турнир не найден",404);
     if (tournament.status !== "open") return error("Регистрация закрыта");
+    if(tournament.sponsor_url){
+      const proof=await one(db,"SELECT status FROM tournament_sponsor_proofs WHERE tournament_id=? AND uid=?",id,uid);
+      if(!proof)return error("Сначала подпишись на спонсора и отправь фото подтверждения");
+      if(proof.status!=="approved")return error(proof.status==="rejected"?"Подтверждение отклонено. Отправь новое фото подписки.":"Фото подписки ещё проверяется администрацией");
+    }
     const already=await one(db,"SELECT id FROM tournament_players WHERE tournament_id=? AND uid=?",id,uid);
     if(already)return error("Ты уже зарегистрирован");
 
