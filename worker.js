@@ -89,6 +89,23 @@ async function notifyUser(db, env, uid, title, message) {
   }
 }
 
+
+
+async function notifyGhostPlayAdmins(db, env, title, message) {
+  if (!env?.TELEGRAM_BOT_TOKEN) return;
+  const admins = adminUidList(env);
+  if (!admins.length) return;
+  await ensureTelegramLinkTables(db);
+  const sent = new Set();
+  for (const uid of admins) {
+    const link = await one(db, "SELECT chat_id FROM telegram_user_links WHERE uid = ?", uid).catch(() => null);
+    const chatId = String(link?.chat_id || "");
+    if (!chatId || sent.has(chatId)) continue;
+    sent.add(chatId);
+    await sendTelegramMessage(env, chatId, "🔔 GhostPlay — новая заявка\n" + title + (message ? "\n\n" + message : ""));
+  }
+}
+
 async function notifyAllTelegram(db, env, title, message) {
   if (!env?.TELEGRAM_BOT_TOKEN) return;
   const links = await all(db, "SELECT DISTINCT chat_id FROM telegram_user_links WHERE chat_id IS NOT NULL AND chat_id != ''");
@@ -1208,6 +1225,7 @@ async function handle(request, env) {
       if(Number(currentMonth?.used||0)+amount>10000)return error("Месячный лимит — 10 000 GC-коинов. Остаток: "+Math.max(0,10000-Number(currentMonth?.used||0)));
       return error("Недостаточно GC-коинов на балансе");
     }
+    await notifyGhostPlayAdmins(db,env,"Новая заявка на вывод GC-коинов","Игрок: "+String(user.username||"Игрок")+"\nСумма: "+amount+" GC-коинов ("+(amount/20)+" ₽)\nЗаявка №"+String(withdrawalBatch?.[1]?.meta?.last_row_id||""));
     return response({ok:true,amount,rubles:amount/20});
   }
 
@@ -3124,6 +3142,7 @@ async function handle(request, env) {
     if(!allowed.includes(topic))return error("Выбери тему запроса");
     if(details.length<10)return error("Опиши запрос подробнее (минимум 10 символов)");
     await run(db,"INSERT INTO media_admin_requests(uid,topic,details) VALUES(?,?,?)",uid,topic,details);
+    await notifyGhostPlayAdmins(db,env,"Новое обращение в медиа-кабинете","Игрок: "+String(user.username||"Игрок")+"\nТема: "+topic+"\nСообщение: "+details);
     return response({ok:true});
   }
   if(path==="/api/media/submissions"&&method==="POST"){
@@ -3140,6 +3159,7 @@ async function handle(request, env) {
         WHERE uid=? AND LOWER(TRIM(content_url))=LOWER(TRIM(?))
       )`, uid,title,link,uid,link);
     if(!inserted.meta?.changes)return error("Эта ссылка уже отправлялась. Укажи ссылку на другую публикацию.",409);
+    await notifyGhostPlayAdmins(db,env,"Новая публикация в медиа-кабинете","Партнёр: "+String(user.username||"Игрок")+"\nПубликация: "+title+"\nСсылка: "+link);
     return response({ok:true});
   }
   if(path==="/api/referrals/claim"&&method==="POST"){
@@ -3197,7 +3217,8 @@ async function handle(request, env) {
     const old=await one(db,"SELECT status FROM media_applications WHERE uid=? ORDER BY id DESC LIMIT 1",uid);
     if(old?.status==="pending")return error("Твоя заявка уже на рассмотрении");
     if(await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid))return error("Ты уже медиа-партнёр");
-    await run(db,"INSERT INTO media_applications(uid,username,social_url,about,status) VALUES(?,?,?,?,'pending')",uid,user.username,social,about);
+    const application=await run(db,"INSERT INTO media_applications(uid,username,social_url,about,status) VALUES(?,?,?,?,'pending')",uid,user.username,social,about);
+    await notifyGhostPlayAdmins(db,env,"Новая заявка на вступление в медиа-партнёры","Игрок: "+String(user.username||"Игрок")+"\nСоцсеть: "+social+"\nОписание: "+about);
     return response({ok:true});
   }
   if(path==="/api/media/redeem"&&method==="POST"){
