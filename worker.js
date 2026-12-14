@@ -1547,8 +1547,20 @@ async function handle(request, env) {
   }
 
   // МАТЧИ
-  // Таблица очереди Standoff 2 должна создаваться автоматически:
-  // иначе первый запрос подбора после чистой/неполной миграции D1 падает с 500.
+  // Создаём базовые таблицы рейтинговых матчей, если их ещё нет в D1.
+  await run(db, `CREATE TABLE IF NOT EXISTS matches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    mode TEXT NOT NULL DEFAULT '1v1',
+    status TEXT NOT NULL DEFAULT 'waiting',
+    winner_uid TEXT,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`);
+  await run(db, `CREATE TABLE IF NOT EXISTS match_players (
+    match_id INTEGER NOT NULL,
+    uid TEXT NOT NULL,
+    team INTEGER NOT NULL DEFAULT 1,
+    PRIMARY KEY(match_id,uid)
+  )`);
   await run(db, `CREATE TABLE IF NOT EXISTS match_queue (
     uid TEXT PRIMARY KEY,
     mode TEXT NOT NULL DEFAULT '1v1',
@@ -1557,6 +1569,7 @@ async function handle(request, env) {
     claim_at TEXT
   )`);
   try { await run(db, "CREATE INDEX IF NOT EXISTS idx_match_queue_mode_created ON match_queue(mode,created_at)"); } catch (_) {}
+  try { await run(db, "CREATE INDEX IF NOT EXISTS idx_match_players_uid ON match_players(uid,match_id)"); } catch (_) {}
 
   if (path === "/api/matches/join" && method === "POST") {
     const data = await body(request);
