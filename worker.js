@@ -2915,7 +2915,7 @@ async function handle(request, env) {
     const cols=await all(db,"PRAGMA table_info(tournament_clan_applications)");
     if(!cols.some(c=>c.name==="review_reason"))await run(db,"ALTER TABLE tournament_clan_applications ADD COLUMN review_reason TEXT");
     if(!cols.some(c=>c.name==="reviewed_at"))await run(db,"ALTER TABLE tournament_clan_applications ADD COLUMN reviewed_at TEXT");
-    const applications=await all(db,"SELECT a.*,t.title AS tournament_title,u.username AS owner_name,CASE WHEN a.game='brawlstars' THEN bc.name ELSE c.name END AS clan_name,CASE WHEN a.game='brawlstars' THEN bc.tag ELSE c.tag END AS clan_tag FROM tournament_clan_applications a JOIN tournaments t ON t.id=a.tournament_id LEFT JOIN users u ON u.uid=a.owner_uid LEFT JOIN clans c ON a.game='standoff2' AND c.id=a.clan_id LEFT JOIN brawl_clans bc ON a.game='brawlstars' AND bc.id=a.clan_id ORDER BY a.id DESC LIMIT 200");
+    const applications=await all(db,"SELECT a.*,t.title AS tournament_title,u.username AS owner_name,CASE WHEN a.game='brawlstars' THEN bc.name ELSE c.name END AS clan_name,CASE WHEN a.game='brawlstars' THEN bc.tag ELSE c.tag END AS clan_tag FROM tournament_clan_applications a LEFT JOIN tournaments t ON t.id=a.tournament_id LEFT JOIN users u ON u.uid=a.owner_uid LEFT JOIN clans c ON a.game='standoff2' AND c.id=a.clan_id LEFT JOIN brawl_clans bc ON a.game='brawlstars' AND bc.id=a.clan_id ORDER BY a.id DESC LIMIT 200");
     return response({ok:true,applications});
   }
 
