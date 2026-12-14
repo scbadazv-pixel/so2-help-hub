@@ -2941,7 +2941,9 @@ async function handle(request, env) {
       return error("Все места на турнир уже заняты");
     }
     const tournamentInfo=await one(db,"SELECT title,game FROM tournaments WHERE id=?",id);
-    await notifyUser(db,env,uid,"Регистрация на турнир подтверждена","Ты зарегистрирован на турнир «"+(tournamentInfo?.title||("№"+id))+"» ("+(tournamentInfo?.game==="brawlstars"?"Brawl Stars":"Standoff 2")+"). Следи за обновлениями в GhostPlay.");
+    const tournamentTitle=tournamentInfo?.title||("№"+id),gameLabel=tournamentInfo?.game==="brawlstars"?"Brawl Stars":"Standoff 2";
+    await notifyUser(db,env,uid,"Регистрация на турнир подтверждена","Ты зарегистрирован на турнир «"+tournamentTitle+"» ("+gameLabel+"). Следи за обновлениями в GhostPlay.");
+    await notifyGhostPlayAdmins(db,env,"Новая регистрация на турнир","Турнир: "+tournamentTitle+"\nИгрок: "+String(user.username||"Игрок")+"\nИгра: "+gameLabel);
     return response({ok:true});
   }
 
