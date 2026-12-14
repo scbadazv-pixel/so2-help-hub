@@ -3709,6 +3709,10 @@ async function handle(request, env) {
           if(!expectedRunnerUp||winner2!==expectedRunnerUp)return error("Второе место должно совпадать со вторым участником финала: "+expectedRunnerUp,409);
         }
       }
+      const saved=Number(bracketInfo?.count||0)>0
+        ? await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status='finished' WHERE id=? AND status IN ('bracket','finished') AND EXISTS(SELECT 1 FROM tournament_bracket_matches f WHERE f.tournament_id=tournaments.id AND f.round_no=(SELECT MAX(round_no) FROM tournament_bracket_matches WHERE tournament_id=tournaments.id) AND f.match_no=1 AND f.status='completed' AND f.winner_uid=? AND (f.player1_uid=? OR f.player2_uid=?))",winner1,winner2,winner3,photo,photo,id,bracketWinnerUid,bracketWinnerUid,bracketWinnerUid)
+        : await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status='finished' WHERE id=?",winner1,winner2,winner3,photo,photo,id);
+      if(!saved?.meta?.changes)return error("Не удалось сохранить итоги: финальный матч или турнир уже изменился. Обнови данные и проверь результат.",409);
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_coin_payouts(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,place TEXT NOT NULL,uid TEXT NOT NULL,amount INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,place,uid))");
       const prizeInfo=await one(db,"SELECT prize_coins_1,prize_coins_2,prize_coins_3,prize_participation,title FROM tournaments WHERE id=?",id);
       const awardTeam=async(label,amount,place,knownUids=null)=>{
@@ -3746,10 +3750,6 @@ async function handle(request, env) {
         const participants=await all(db,"SELECT uid FROM tournament_players WHERE tournament_id=?",id);
         for(const participant of participants)await awardTeam(participant.uid,prizeInfo.prize_participation,"Бонус за участие", [participant.uid]);
       }
-      const saved=Number(bracketInfo?.count||0)>0
-        ? await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status='finished' WHERE id=? AND status IN ('bracket','finished') AND EXISTS(SELECT 1 FROM tournament_bracket_matches f WHERE f.tournament_id=tournaments.id AND f.round_no=(SELECT MAX(round_no) FROM tournament_bracket_matches WHERE tournament_id=tournaments.id) AND f.match_no=1 AND f.status='completed' AND f.winner_uid=? AND (f.player1_uid=? OR f.player2_uid=?))",winner1,winner2,winner3,photo,photo,id,bracketWinnerUid,bracketWinnerUid,bracketWinnerUid)
-        : await run(db,"UPDATE tournaments SET winner1=?,winner2=?,winner3=?,winners_photo=CASE WHEN length(?)=0 THEN winners_photo ELSE ? END,status='finished' WHERE id=?",winner1,winner2,winner3,photo,photo,id);
-      if(!saved?.meta?.changes)return error("Не удалось сохранить итоги: финальный матч или турнир уже изменился. Обнови данные и проверь результат.",409);
       return response({ok:true,status:"finished"});
     }
     if(path==="/api/admin/tournaments/finish"&&method==="POST"){
