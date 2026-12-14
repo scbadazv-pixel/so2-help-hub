@@ -1305,10 +1305,11 @@ async function handle(request, env) {
       admin_reason TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       reviewed_at TEXT, reviewed_by TEXT
     )`);
-    // Безопасная миграция: привязываем отчёт к конкретному матчу, а не просто к последнему матчу игрока.
-    try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN match_id INTEGER"); } catch (e) { /* уже добавлено */ }
-    try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_by TEXT"); } catch (e) { /* уже добавлено */ }
-    try { await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_at TEXT"); } catch (e) { /* уже добавлено */ }
+    // Безопасная миграция: проверяем схему перед ALTER, чтобы не создавать ожидаемые SQLITE_ERROR на каждом запросе.
+    const rankedReportColumns = new Set((await all(db, "PRAGMA table_info(ranked_reports)")).map(column => column.name));
+    if (!rankedReportColumns.has("match_id")) await run(db, "ALTER TABLE ranked_reports ADD COLUMN match_id INTEGER");
+    if (!rankedReportColumns.has("disputed_by")) await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_by TEXT");
+    if (!rankedReportColumns.has("disputed_at")) await run(db, "ALTER TABLE ranked_reports ADD COLUMN disputed_at TEXT");
     await run(db, "CREATE TABLE IF NOT EXISTS ranked_match_awards (game TEXT NOT NULL, match_id INTEGER NOT NULL, report_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(game,match_id))");
     try { await run(db, "CREATE UNIQUE INDEX IF NOT EXISTS idx_ranked_active_report_per_player_match ON ranked_reports(game,match_id,reporter_uid) WHERE status IN ('pending','disputed','processing')"); } catch (e) { /* старые дубликаты не должны останавливать рейтинговые API */ }
 
