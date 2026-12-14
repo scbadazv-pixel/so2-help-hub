@@ -2878,9 +2878,14 @@ async function handle(request, env) {
   }
 
   if(path==="/api/tournaments/sponsor-proof"&&method==="POST"){
-    const data=await body(request),tournamentId=Number(data.tournament_id),proof=String(data.proof_data||"");
+    const data=await body(request),tournamentId=Number(data.tournament_id);
+    const proofs=Array.isArray(data.proof_data)?data.proof_data:[data.proof_data];
     if(!Number.isInteger(tournamentId)||tournamentId<1)return error("Некорректный турнир");
-    if(!/^data:image\/(jpeg|png|webp);base64,/i.test(proof)||proof.length>1150000)return error("Прикрепи фото JPG, PNG или WebP размером до 850 КБ");
+    if(!proofs.length||proofs.length>50)return error("Можно отправить от 1 до 50 фотографий");
+    const totalLength=proofs.reduce((n,p)=>n+(typeof p==="string"?p.length:0),0);
+    if(totalLength>28*1024*1024)return error("Общий размер фотографий после обработки не должен превышать 20 МБ");
+    if(proofs.some(p=>typeof p!=="string"||!/^data:image\/(jpeg|png|webp);base64,/i.test(p)||p.length>21*1024*1024))return error("Каждое фото должно быть JPG, PNG или WebP");
+    const proof=JSON.stringify(proofs);
     const tournament=await one(db,"SELECT id,title,sponsor_name,sponsor_url,status FROM tournaments WHERE id=?",tournamentId);
     if(!tournament||!tournament.sponsor_url)return error("У турнира не настроен спонсор");
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_sponsor_proofs(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,uid))");
