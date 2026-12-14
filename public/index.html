@@ -2685,9 +2685,18 @@ document.querySelectorAll("[data-search-action]").forEach(b=>b.onclick=()=>{
  if(action==="support"){showPage("messages");document.querySelector('[data-chat-tab="chats"]')?.click();selectChatRoom("beginners");return;}
 });
 let activeTournamentGame="standoff2";
+function tournamentPrizeRows(t){
+ const rows=[];
+ const rub=[t.prize_rub_1,t.prize_rub_2,t.prize_rub_3],coins=[t.prize_coins_1,t.prize_coins_2,t.prize_coins_3];
+ const labels=["1 место","2 место","3 место"];
+ if(rub.some(v=>Number(v)>0))rows.push('<div class="gp-prize-column"><b>Рубли</b>'+rub.map((v,i)=>Number(v)>0?'<p>'+labels[i]+' <strong>'+Number(v).toLocaleString("ru-RU")+' ₽</strong></p>':"").join("")+'</div>');
+ if(coins.some(v=>Number(v)>0))rows.push('<div class="gp-prize-column"><b>GC-коины в казну</b>'+coins.map((v,i)=>Number(v)>0?'<p>'+labels[i]+' <strong>🟣 '+Number(v).toLocaleString("ru-RU")+'</strong></p>':"").join("")+'</div>');
+ return rows.length?'<section class="gp-tournament-prizes"><h3>🏆 Призы турнира</h3><div class="gp-prize-grid">'+rows.join("")+'</div>'+(Number(t.prize_participation)>0?'<p class="gp-prize-participation">За участие — в казну<br><strong>🟣 '+Number(t.prize_participation).toLocaleString("ru-RU")+'</strong></p>':"")+'</section>':"";
+}
 function tournamentPublicExtras(t){
  let out="";
- if(t.rules)out+='<details class="tournament-rules"><summary>Правила турнира</summary><p>'+esc(t.rules).split(String.fromCharCode(10)).join("<br>")+"</p></details>";
+ if(t.sponsor_url)out+='<a class="btn secondary gp-tournament-sponsor" href="'+esc(t.sponsor_url)+'" target="_blank" rel="noopener noreferrer">↗ '+esc(t.sponsor_name||"Спонсор")+'</a>';
+ if(t.rules)out+='<div class="gp-tournament-rules-text">'+esc(t.rules).split(String.fromCharCode(10)).join("<br>")+"</div>";
  if(t.winner1||t.winner2||t.winner3||t.winners_photo){out+='<div class="item"><h3>🏆 Итоги турнира</h3>';
  if(t.winner1)out+='<p>🥇 1-е место: <b>'+esc(t.winner1)+"</b></p>";
  if(t.winner2)out+='<p>🥈 2-е место: <b>'+esc(t.winner2)+"</b></p>";
@@ -2696,7 +2705,6 @@ function tournamentPublicExtras(t){
  out+="</div>";}
  return out;
 }
-
 function openTournamentPhoto(src,alt){
  if(!src)return;
  let modal=document.getElementById("gpTournamentLightbox");
@@ -2743,10 +2751,29 @@ async function renderTournamentList(targetId,game){
  try{
   const d=await api("/api/tournaments?game="+encodeURIComponent(game));
   const tournaments=d.tournaments||[];
-  target.innerHTML=tournaments.map(t=>'<article class="card tournament-card">'+(t.cover_data?'<img class="tournament-cover" src="'+t.cover_data+'" alt="Обложка турнира" loading="lazy">':"")+'<div class="row space"><h2>'+esc(t.title||t.name||"Турнир")+'</h2><span class="pill">'+'<p class="muted small">Формат: '+(t.mode==="2v2"?"2 на 2":"1 на 1")+' · Игроки: '+esc(t.players??0)+' / '+esc(t.max_players||"—")+'</p>'+(t.status==="open"?"Регистрация открыта":t.status==="bracket"?"Сетка сформирована":esc(t.status||"Завершён"))+'</span></div><p class="muted">'+esc(t.description||"Турнир сообщества GhostPlay")+'</p>'+tournamentPublicExtras(t)+'<p>Участники: '+esc(t.players??0)+'</p>'+(t.status==="open"?(t.joined?'<button class="btn secondary" disabled>Ты уже участвуешь</button>':'<button class="btn" data-join-tournament="'+esc(t.id)+'">Участвовать</button>'):"")+'<div data-tournament-bracket="'+esc(t.id)+'"></div></article>').join("")||'<div class="empty">Пока нет турниров для этой игры.</div>';
-
+  target.innerHTML=tournaments.map(t=>{
+   const prizes=tournamentPrizeRows(t);
+   const bracket=t.status==="bracket"||t.status==="finished";
+   return '<article class="card tournament-card" data-tournament-card="'+esc(t.id)+'">'+(t.cover_data?'<img class="tournament-cover" src="'+t.cover_data+'" alt="Обложка турнира" loading="lazy">':"")+
+    '<div class="row space"><h2>'+esc(t.title||t.name||"Турнир")+'</h2><span class="pill">'+(t.status==="open"?"Регистрация открыта":t.status==="bracket"?"Сетка сформирована":esc(t.status||"Завершён"))+'</span></div>'+
+    '<p class="muted">'+esc(t.description||"Турнир сообщества GhostPlay")+'</p>'+
+    '<p class="muted small">Формат: '+(t.mode==="2v2"?"2 на 2":"1 на 1")+' · Игроки: '+esc(t.players??0)+' / '+esc(t.max_players||"—")+'</p>'+
+    prizes+tournamentPublicExtras({...t,rules:""})+
+    '<div class="gp-tournament-tabs" role="tablist"><button type="button" class="active" data-tournament-view="bracket">Сетка</button><button type="button" data-tournament-view="participants">Участники</button><button type="button" data-tournament-view="rules">Правила</button></div>'+
+    '<div class="gp-tournament-tab-content" data-tournament-content="bracket">'+(bracket?'<div data-tournament-bracket="'+esc(t.id)+'">Загрузка сетки…</div>':'<p class="muted">Сетка появится, когда организатор начнёт турнир.</p>')+'</div>'+
+    '<div class="gp-tournament-tab-content" data-tournament-content="participants" hidden><div data-tournament-participants="'+esc(t.id)+'">Открой вкладку, чтобы посмотреть участников.</div></div>'+
+    '<div class="gp-tournament-tab-content" data-tournament-content="rules" hidden>'+(t.rules?'<div class="gp-tournament-rules-text">'+esc(t.rules).split(String.fromCharCode(10)).join("<br>")+'</div>':'<p class="muted">Правила пока не добавлены.</p>')+'</div>'+
+    (t.status==="open"?(t.joined?'<button class="btn secondary" disabled>Ты уже участвуешь</button>':'<button class="btn" data-join-tournament="'+esc(t.id)+'">Участвовать</button>'):"")+
+    '</article>';
+  }).join("")||'<div class="empty">Пока нет турниров для этой игры.</div>';
   target.querySelectorAll(".tournament-cover,.tournament-winners-photo").forEach(img=>{img.title="Нажми, чтобы открыть фото полностью";img.onclick=()=>openTournamentPhoto(img.currentSrc||img.src,img.alt)});
-  for(const t of tournaments){if(t.status==="bracket"||t.status==="finished"){try{const br=await api("/api/tournaments/bracket?id="+encodeURIComponent(t.id));const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.innerHTML=renderTournamentBracket(br.matches||[],t.mode)}catch(e){}}}
+  for(const t of tournaments){if(t.status==="bracket"||t.status==="finished"){try{const br=await api("/api/tournaments/bracket?id="+encodeURIComponent(t.id));const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.innerHTML=renderTournamentBracket(br.matches||[],t.mode)}catch(e){const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.textContent="Не удалось загрузить сетку."}}}
+  target.querySelectorAll("[data-tournament-view]").forEach(b=>b.onclick=async()=>{
+   const card=b.closest("[data-tournament-card]"),view=b.dataset.tournamentView;
+   card.querySelectorAll("[data-tournament-view]").forEach(x=>x.classList.toggle("active",x===b));
+   card.querySelectorAll("[data-tournament-content]").forEach(x=>x.hidden=x.dataset.tournamentContent!==view);
+   if(view==="participants"){const box=card.querySelector("[data-tournament-participants]");if(box&&!box.dataset.loaded){try{const p=await api("/api/tournaments/participants?id="+encodeURIComponent(card.dataset.tournamentCard));const people=p.participants||[];box.innerHTML=people.map(u=>'<div class="item row">'+(u.photo_url?'<img src="'+u.photo_url+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover">':'<span class="avatar">👤</span>')+'<b>'+esc(u.username||"Игрок")+'</b></div>').join("")||'<p class="muted">Пока нет участников.</p>';box.dataset.loaded="1"}catch(e){box.textContent="Не удалось загрузить участников."}}}
+  });
   target.querySelectorAll("[data-join-tournament]").forEach(b=>b.onclick=async()=>{try{await post("/api/tournaments/join",{id:b.dataset.joinTournament});toast("Ты зарегистрирован на турнир");renderTournamentList(targetId,game)}catch(e){toast(e.message)}});
  }catch(e){target.innerHTML=gpLoadError("Не удалось загрузить турниры. Проверь соединение и обнови страницу.","tournaments");toast("Ошибка загрузки турниров: "+e.message)}
 }
