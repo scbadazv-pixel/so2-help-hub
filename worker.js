@@ -2783,6 +2783,9 @@ async function handle(request, env) {
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player1_partner_uid TEXT,player2_uid TEXT,player2_partner_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
     try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_partner_uid TEXT")}catch(e){}
     try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_partner_uid TEXT")}catch(e){}
+    try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_team_json TEXT")}catch(e){}
+    try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_team_json TEXT")}catch(e){}
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
     const tournament=await one(db,"SELECT id,status,mode FROM tournaments WHERE id=?",id);
     if(!tournament)return error("Турнир не найден");
     if(tournament.status!=="open")return error("Сетка уже сформирована или регистрация закрыта");
@@ -2961,11 +2964,12 @@ async function handle(request, env) {
 
   if (path === "/api/tournaments/join" && method === "POST") {
     await ensureTournamentGameColumn(db);
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
     const data = await body(request);
     const id = Number(data.id || data.tournament_id);
     if (!Number.isInteger(id) || id < 1) return error("Некорректный турнир");
 
-    const tournament = await one(db,"SELECT id,status,max_players,sponsor_url,title FROM tournaments WHERE id=?",id);
+    const tournament = await one(db,"SELECT id,status,max_players,sponsor_url,title,mode FROM tournaments WHERE id=?",id);
     if (!tournament) return error("Турнир не найден",404);
     if (tournament.status !== "open") return error("Регистрация закрыта");
     if(tournament.sponsor_url){
@@ -3670,7 +3674,7 @@ async function handle(request, env) {
       const prizes=Object.fromEntries(prizeFields.map(key=>[key,Math.floor(Number(data[key]||0))]));
       if(!title)return error("Введи название турнира");
       if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
-      if(!["1v1","2v2"].includes(mode))return error("Выбери формат 1 на 1 или 2 на 2");
+      if(!["1v1","2v2","5v5"].includes(mode))return error("Выбери формат 1 на 1, 2 на 2 или 5 на 5");
       if(!Number.isInteger(maxPlayers)||maxPlayers<2||maxPlayers>256||(mode==="2v2"&&(maxPlayers<4||maxPlayers%2!==0)))return error("Укажи корректное количество игроков; для 2 на 2 нужно минимум 4 игрока и чётное число");
       if(sponsorUrl && !/^https:\/\//i.test(sponsorUrl))return error("Ссылка спонсора должна начинаться с https://");
       if(prizeFields.some(key=>!Number.isInteger(prizes[key])||prizes[key]<0||prizes[key]>100000000))return error("Проверь суммы призов");
