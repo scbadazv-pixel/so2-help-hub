@@ -2769,6 +2769,7 @@ async function renderTournamentList(targetId,game){
  try{
   const d=await api("/api/tournaments?game="+encodeURIComponent(game));
   const tournaments=d.tournaments||[];
+  const savedTournamentViews=new Map([...target.querySelectorAll("[data-tournament-card]")].map(card=>[String(card.dataset.tournamentCard),card.querySelector("[data-tournament-view].active")?.dataset.tournamentView||"bracket"]));
   target.innerHTML=tournaments.map(t=>{
    const prizes=tournamentPrizeRows(t);
    const bracket=t.status==="bracket"||t.status==="finished";
@@ -2786,6 +2787,7 @@ async function renderTournamentList(targetId,game){
     (bracket&&["2v2","5v5"].includes(t.mode)?'<div class="gp-team-game-ids" data-team-game-ids="'+esc(t.id)+'"></div>':"")+
     '</article>';
   }).join("")||'<div class="empty">Пока нет турниров для этой игры.</div>';
+  target.querySelectorAll("[data-tournament-card]").forEach(card=>{const view=savedTournamentViews.get(String(card.dataset.tournamentCard));if(!view)return;card.querySelectorAll("[data-tournament-view]").forEach(btn=>btn.classList.toggle("active",btn.dataset.tournamentView===view));card.querySelectorAll("[data-tournament-content]").forEach(panel=>panel.hidden=panel.dataset.tournamentContent!==view)});
   await Promise.all(tournaments.filter(t=>t.status==="finished"&&["2v2","5v5"].includes(t.mode)).map(async t=>{
    const box=target.querySelector('[data-team-game-ids="'+t.id+'"]');if(!box)return;
    try{
