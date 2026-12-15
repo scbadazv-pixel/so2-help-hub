@@ -2751,7 +2751,8 @@ function renderTournamentBracket(matches,mode){
    return '<div class="gp-bracket-team'+(winner?' is-winner':'')+'">'+label+(winner?'<span class="gp-bracket-win">Победа</span>':"")+'</div>';
   }
   const label=roster.length?roster.join(" · "):(name?[name,partner].filter(Boolean).join(" + "):"Ожидает победителя");
-  return '<div class="gp-bracket-team'+(winner?' is-winner':'')+'"><span class="gp-bracket-team-name">'+esc(label)+'</span>'+(winner?'<span class="gp-bracket-win">Победа</span>':"")+'</div>';
+  const playerLabel=uid?'<button type="button" class="gp-bracket-team-name" data-open-player="'+esc(uid)+'">'+esc(label)+'</button>':'<span class="gp-bracket-team-name">'+esc(label)+'</span>';
+  return '<div class="gp-bracket-team'+(winner?' is-winner':'')+'">'+playerLabel+(winner?'<span class="gp-bracket-win">Победа</span>':"")+'</div>';
  };
  return '<div class="gp-bracket-scroll"><div class="gp-bracket" style="--gp-bracket-rows:'+gridRows+'">'+rounds.map(round=>{
   const list=matches.filter(m=>Number(m.round_no)===round).sort((a,b)=>Number(a.match_no)-Number(b.match_no));
@@ -2798,7 +2799,7 @@ async function renderTournamentList(targetId,game){
    }catch(e){box.innerHTML=""}
   }));
   target.querySelectorAll(".tournament-cover,.tournament-winners-photo").forEach(img=>{img.title="Нажми, чтобы открыть фото полностью";img.onclick=()=>openTournamentPhoto(img.currentSrc||img.src,img.alt)});
-  await Promise.all(tournaments.filter(t=>t.status==="bracket"||t.status==="finished").map(async t=>{try{const br=await api("/api/tournaments/bracket?id="+encodeURIComponent(t.id));const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el){el.innerHTML=renderTournamentBracket(br.matches||[],t.mode);el.querySelectorAll("[data-open-clan]").forEach(x=>x.onclick=()=>openPublicClan(x.dataset.openClan))}}catch(e){const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.textContent="Не удалось загрузить сетку."}}));
+  await Promise.all(tournaments.filter(t=>t.status==="bracket"||t.status==="finished").map(async t=>{try{const br=await api("/api/tournaments/bracket?id="+encodeURIComponent(t.id));const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el){el.innerHTML=renderTournamentBracket(br.matches||[],t.mode);el.querySelectorAll("[data-open-clan]").forEach(x=>x.onclick=()=>openPublicClan(x.dataset.openClan));el.querySelectorAll("[data-open-player]").forEach(x=>x.onclick=()=>openPlayerProfile(x.dataset.openPlayer))}}catch(e){const el=target.querySelector('[data-tournament-bracket="'+t.id+'"]');if(el)el.textContent="Не удалось загрузить сетку."}}));
   target.querySelectorAll("[data-tournament-view]").forEach(b=>b.onclick=async()=>{
    const card=b.closest("[data-tournament-card]"),view=b.dataset.tournamentView;
    card.querySelectorAll("[data-tournament-view]").forEach(x=>x.classList.toggle("active",x===b));
