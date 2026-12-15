@@ -2258,12 +2258,14 @@ async function handle(request, env) {
       // a clan or place one player into two clans.
       let approved;
       try {
-        approved=await run(db,`INSERT INTO clan_members(clan_id,uid)
+        approved=await run(db,`INSERT OR IGNORE INTO clan_members(clan_id,uid)
           SELECT ?,? WHERE
-            (SELECT COUNT(*) FROM clan_members WHERE clan_id=?) < 10
+            EXISTS(SELECT 1 FROM clan_join_requests WHERE id=? AND clan_id=? AND uid=?)
+            AND EXISTS(SELECT 1 FROM clan_members WHERE clan_id=? AND uid=? AND role='owner')
+            AND (SELECT COUNT(*) FROM clan_members WHERE clan_id=?) < 10
             AND NOT EXISTS(SELECT 1 FROM clan_members WHERE uid=?)
-            AND NOT EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=?)
-          ON CONFLICT(clan_id,uid) DO NOTHING`,m.clan_id,req.uid,m.clan_id,req.uid,req.uid);
+            AND NOT EXISTS(SELECT 1 FROM brawl_clan_members WHERE uid=?)`,
+          m.clan_id,req.uid,req.id,m.clan_id,req.uid,m.clan_id,uid,m.clan_id,req.uid,req.uid);
       } catch(e) {
         if(String(e?.message||"").includes("player_already_in_a_clan"))return error("Игрок уже состоит в клане другой игры",409);
         throw e;
