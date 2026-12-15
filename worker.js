@@ -3068,9 +3068,9 @@ async function handle(request, env) {
       const teamSize=tournament.mode==="2v2"?2:5;
       const selected=Array.isArray(data.member_uids)?data.member_uids.map(x=>String(x||"").trim()).filter(Boolean):[];
       if(selected.length!==teamSize||new Set(selected).size!==teamSize)return error("Выбери ровно "+teamSize+" разных игроков своего клана");
-      const clan=await one(db,"SELECT c.id,c.name,c.owner_uid,c.image_url FROM clans c JOIN clan_members cm ON cm.clan_id=c.id WHERE cm.uid=? AND cm.role='owner' AND c.owner_uid=?",uid,uid);
+      const isBrawl=tournament.game==="brawlstars";const clan=isBrawl?await one(db,"SELECT c.id,c.name,c.owner_uid,c.image_url FROM brawl_clans c JOIN brawl_clan_members cm ON cm.clan_id=c.id WHERE cm.uid=? AND cm.role='owner' AND c.owner_uid=?",uid,uid):await one(db,"SELECT c.id,c.name,c.owner_uid,c.image_url FROM clans c JOIN clan_members cm ON cm.clan_id=c.id WHERE cm.uid=? AND cm.role='owner' AND c.owner_uid=?",uid,uid);
       if(!clan)return error("Зарегистрировать команду может только лидер своего клана",403);
-      const roster=await all(db,"SELECT u.uid,u.username,u.is_banned FROM clan_members cm JOIN users u ON u.uid=cm.uid WHERE cm.clan_id=? AND cm.uid IN ("+selected.map(()=>"?").join(",")+")",clan.id,...selected);
+      const roster=isBrawl?await all(db,"SELECT u.uid,u.username,u.is_banned FROM brawl_clan_members cm JOIN users u ON u.uid=cm.uid WHERE cm.clan_id=? AND cm.uid IN ("+selected.map(()=>"?").join(",")+")",clan.id,...selected):await all(db,"SELECT u.uid,u.username,u.is_banned FROM clan_members cm JOIN users u ON u.uid=cm.uid WHERE cm.clan_id=? AND cm.uid IN ("+selected.map(()=>"?").join(",")+")",clan.id,...selected);
       if(roster.length!==teamSize)return error("Все выбранные игроки должны состоять в твоём клане");
       if(roster.some(x=>x.is_banned))return error("В составе клана есть заблокированный аккаунт");
       if(await one(db,"SELECT captain_uid FROM tournament_teams WHERE tournament_id=? AND clan_id=?",id,clan.id))return error("Твой клан уже зарегистрирован на этот турнир");
