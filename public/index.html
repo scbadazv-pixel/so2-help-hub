@@ -892,7 +892,7 @@ img{max-width:100%;height:auto}
 }
 #matchFoundCard #finishMatchBtn{margin-top:10px}
 #matchFoundCard #matchFoundContent #cancelFoundMatchBtn{margin-bottom:0}
-.gp-start-card{margin:0 0 16px}.gp-start-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:16px}.gp-start-item{min-width:0;min-height:112px;padding:13px 10px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--text);display:flex;flex-direction:column;align-items:flex-start;gap:6px}.gp-start-item>span{font-size:22px}.gp-start-item b{font-size:13px}.gp-start-item small{font-size:11px;color:var(--muted);line-height:1.35}.gp-start-item{position:relative;overflow:visible!important;isolation:isolate;border:2px solid var(--accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent),0 0 16px color-mix(in srgb,var(--accent) 35%,transparent)!important;animation:gp-start-guide 5s ease-in-out infinite!important}.gp-start-item::after{content:"НАЖМИ СЮДА";position:absolute;top:7px;right:7px;z-index:2;padding:4px 7px;border-radius:6px;background:#8b5cf6!important;color:#fff!important;font-size:9px;font-weight:900;letter-spacing:.04em;opacity:1!important;box-shadow:0 2px 10px #0005}.gp-start-item:nth-child(1){animation-delay:0s!important}.gp-start-item:nth-child(2){animation-delay:1s!important}.gp-start-item:nth-child(3){animation-delay:2s!important}.gp-start-item:nth-child(4){animation-delay:3s!important}.gp-start-item:nth-child(5){animation-delay:4s!important}@keyframes gp-start-guide{0%,30%,100%{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent),0 0 16px color-mix(in srgb,var(--accent) 35%,transparent);transform:scale(1)}10%,20%{border-color:#b99aff;box-shadow:0 0 0 6px #8b5cf655,0 0 28px #8b5cf6cc;transform:scale(1.035)}}.gp-start-item:hover{border-color:var(--accent);transform:translateY(-1px)}.gp-onboard-overlay{position:fixed;inset:0;z-index:10020;background:#050610c9;display:grid;place-items:center;padding:18px}.gp-onboard-dialog{width:min(470px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 22px 70px #0008}.gp-onboard-mark{font-size:32px;margin-bottom:12px}.gp-onboard-dialog h2{font-size:23px;margin:0 0 9px}.gp-onboard-dialog p{color:var(--muted);line-height:1.55;margin:0 0 18px}.gp-onboard-actions{display:flex;gap:9px;flex-wrap:wrap}.gp-onboard-actions button{flex:1;min-width:130px}@media(max-width:750px){.gp-start-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-start-item{min-height:100px}.gp-start-item:last-child{grid-column:1/-1}}</style>
+</style>
 
 </head>
 <body>
@@ -940,17 +940,7 @@ img{max-width:100%;height:auto}
        <button class="btn" data-page="messages">💬 Общение</button>
       </div>
       </div>
-     <section class="card gp-start-card" aria-labelledby="gpStartTitle">
-      <div class="row space"><div><div class="settings-kicker">ПЕРВЫЕ ШАГИ</div><h2 id="gpStartTitle" style="margin:0">С чего начать?</h2><p class="muted small" style="margin:6px 0 0">Выбери, что хочешь сделать в GhostPlay.</p></div><span class="pill">5 шагов</span></div>
-      <div class="gp-start-grid">
-       <button type="button" class="gp-start-item" data-page="profile"><span>👤</span><b>Оформи профиль</b><small>Открой профиль → ⚙ Настройки → Профиль и игры</small></button>
-       <button type="button" class="gp-start-item" data-page="play"><span>🎮</span><b>Выбери игру</b><small>Standoff 2 или Brawl Stars</small></button>
-       <button type="button" class="gp-start-item" data-page="tournaments"><span>🏆</span><b>Найди турнир</b><small>Посмотри открытые турниры</small></button>
-       <button type="button" class="gp-start-item" data-page="clans"><span>🛡️</span><b>Вступи в клан</b><small>Найди команду по интересам</small></button>
-       <button type="button" class="gp-start-item" data-page="messages"><span>💬</span><b>Знакомься</b><small>Общайся с игроками</small></button>
-      </div>
-     </section>
-     <div class="grid">
+          <div class="grid">
       <button type="button" class="home-stat home-stat-click" data-community-stat="online"><span>Сейчас онлайн</span><strong id="statOnline">0</strong><small>Нажми, чтобы посмотреть игроков</small></button>
       <button type="button" class="home-stat home-stat-click" data-community-stat="registered"><span>Игроков зарегистрировано</span><strong id="statRegistered">0</strong><small>Список и даты регистрации</small></button>
       <button type="button" class="home-stat home-stat-click" data-community-stat="withdrawals"><span>Всего выведено</span><strong id="statWithdrawn">0 ₽</strong><small>Кому одобрены выплаты</small></button>
@@ -1856,7 +1846,6 @@ async function handleAuthState(user){
   me=meData;
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
   updateIdentity();
-  gpShowOnboarding();
   $("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
   const referralCode=sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
@@ -1917,17 +1906,6 @@ onAuthStateChanged(auth,user=>{
  }).catch(()=>handleAuthState(null));
 });
 
-function gpOnboardingKey(){const uid=String(profile()?.uid||"");return uid?"gp_onboarding_seen_"+uid:""}
-function gpShowOnboarding(){
- const key=gpOnboardingKey();if(!key)return;
- try{if(localStorage.getItem(key)==="1")return}catch(e){}
- if(document.getElementById("gpOnboardOverlay"))return;
- const overlay=document.createElement("div");overlay.id="gpOnboardOverlay";overlay.className="gp-onboard-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","gpOnboardTitle");
- overlay.innerHTML='<div class="gp-onboard-dialog"><div class="gp-onboard-mark">👋</div><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h2 id="gpOnboardTitle">Добро пожаловать в GhostPlay!</h2><p>Здесь ты можешь играть в Standoff 2 и Brawl Stars, участвовать в турнирах, находить кланы и общаться с другими игроками. На главной есть блок «С чего начать?» — он поможет освоиться.</p><div class="gp-onboard-actions"><button type="button" class="btn" data-gp-onboard-start>Перейти к первым шагам</button><button type="button" class="btn secondary" data-gp-onboard-close>Закрыть</button></div></div>';
- document.body.appendChild(overlay);
- overlay.querySelectorAll("[data-gp-onboard-close],[data-gp-onboard-start]").forEach(button=>button.addEventListener("click",()=>{try{localStorage.setItem(key,"1")}catch(e){}overlay.remove();if(button.hasAttribute("data-gp-onboard-start")){if(typeof window.gpStartProfileTour==="function")window.gpStartProfileTour();else document.querySelector(".gp-start-card")?.scrollIntoView({behavior:"smooth",block:"center"})}}));
- overlay.addEventListener("click",event=>{if(event.target===overlay){try{localStorage.setItem(key,"1")}catch(e){}overlay.remove()}});
-}
 async function loadHome(){
  const statsTask=api("/api/stats").then(s=>{
   setText("statOnline",s.online??0);
@@ -3641,57 +3619,6 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
 }
 </style>
 
-<script id="gp-guided-onboarding">
-(()=>{
- const style=document.createElement("style");
- style.textContent=`
- .gp-tour-target{position:relative!important;z-index:10031!important;outline:4px solid #a78bfa!important;outline-offset:6px!important;box-shadow:0 0 0 9px #8b5cf688,0 0 42px 12px #8b5cf6cc!important;filter:brightness(1.35)!important;background-color:#38245f!important;transition:none!important;animation:gpTourPulse .8s ease-in-out infinite alternate!important}
- @keyframes gpTourPulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
- #gpTourCoach{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10040;width:min(440px,calc(100vw - 28px));padding:17px;background:#171322;border:1px solid #8b5cf6;border-radius:16px;box-shadow:0 14px 50px #000b;color:#fff}
- #gpTourCoach b{display:block;font-size:16px;margin-bottom:7px}
- #gpTourCoach p{margin:0 0 13px;color:#ddd5f7;font-size:14px;line-height:1.45}
- #gpTourCoach .gp-tour-actions{display:flex;gap:8px}
- #gpTourCoach button{flex:1;min-height:42px;border-radius:10px;padding:9px 12px;font-weight:800}
- #gpTourCoach .gp-tour-next{background:#8b5cf6;color:white}
- #gpTourCoach .gp-tour-close{background:#30283e;color:#eee}
- `;
- document.head.appendChild(style);
- let coach=null,target=null,stage=0;
- const steps=[
-  {selector:"#profileTopSettingsBtn",title:"Шаг 1. Открой настройки профиля",body:"Ты уже в своём профиле. Нажми на эту шестерёнку в правом верхнем углу."},
-  {selector:'.settings-tile[data-settings-tab="profile"]',title:"Шаг 2. Выбери «Профиль и игры»",body:"Здесь находятся поля для оформления профиля. Нажми на эту карточку."},
-  {selector:"#profileUsername",title:"Шаг 3. Укажи свой ник",body:"В этом поле напиши игровой ник, который будут видеть другие участники."},
-  {selector:"#profileBio",title:"Шаг 4. Добавь описание",body:"Здесь можно коротко рассказать о себе. Этот шаг необязательный."},
-  {selector:"#avatarFile",title:"Шаг 5. Загрузи фотографию",body:"Нажми на выбор файла и выбери фотографию из галереи телефона."},
-  {selector:"#saveProfileBtn",title:"Шаг 6. Сохрани изменения",body:"Нажми «Сохранить профиль». После сохранения оформление профиля будет готово."}
- ];
- function clearTarget(){if(target){target.classList.remove("gp-tour-target");target=null}}
- function close(){clearTarget();coach?.remove();coach=null;document.removeEventListener("keydown",esc)}
- function esc(e){if(e.key==="Escape")close()}
- function render(){
-  clearTarget();const step=steps[stage];if(!step){close();return}
-  const el=document.querySelector(step.selector);
-  if(!el){close();return}
-  target=el;el.classList.add("gp-tour-target");
-  el.scrollIntoView({behavior:"smooth",block:"center"});
-  if(!coach){coach=document.createElement("div");coach.id="gpTourCoach";document.body.appendChild(coach);document.addEventListener("keydown",esc)}
-  coach.innerHTML='<b>'+step.title+'</b><p>'+step.body+'</p><div class="gp-tour-actions"><button type="button" class="gp-tour-close">Закрыть подсказки</button><button type="button" class="gp-tour-next">'+(stage===steps.length-1?"Понятно":"Далее")+'</button></div>';
-  coach.querySelector(".gp-tour-close").onclick=close;
-  coach.querySelector(".gp-tour-next").onclick=()=>{stage++;render()};
- }
- function begin(){stage=0;showPage("profile");setTimeout(render,180)}
- window.gpStartProfileTour=begin;
- document.addEventListener("click",e=>{
-  const first=e.target.closest('.gp-start-item[data-page="profile"]');
-  if(first)setTimeout(begin,80);
-  const gear=e.target.closest("#profileTopSettingsBtn");
-  if(gear&&coach&&stage===0)setTimeout(()=>{stage=1;render()},100);
-  const profileTile=e.target.closest('.settings-tile[data-settings-tab="profile"]');
-  if(profileTile&&coach&&stage===1)setTimeout(()=>{stage=2;render()},100);
-  const save=e.target.closest("#saveProfileBtn");
-  if(save&&coach&&stage===5)setTimeout(close,300);
- },true);
-})();
 </script>
 
 </body>
