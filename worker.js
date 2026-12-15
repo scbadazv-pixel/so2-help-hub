@@ -3012,7 +3012,7 @@ async function handle(request, env) {
     const id=Number(url.searchParams.get("id"));
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,place TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");try{await run(db,"ALTER TABLE tournament_team_game_ids ADD COLUMN place TEXT NOT NULL DEFAULT ''")}catch(e){}
-    const tournament=await one(db,"SELECT id,mode,status,game,title FROM tournaments WHERE id=?",id);
+    const tournament=await one(db,"SELECT id,mode,status,game,title,winner3 FROM tournaments WHERE id=?",id);
     if(!tournament||!["2v2","5v5"].includes(tournament.mode))return error("Это не командный турнир");
     const team=await one(db,"SELECT tt.clan_id,c.name AS clan_name,tt.members_json FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",id,uid);
     if(!team)return error("Только лидер зарегистрированного клана может отправить игровые ID",403);
@@ -3028,7 +3028,7 @@ async function handle(request, env) {
     const data=await body(request),id=Number(data.id);
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,place TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");try{await run(db,"ALTER TABLE tournament_team_game_ids ADD COLUMN place TEXT NOT NULL DEFAULT ''")}catch(e){}
-    const tournament=await one(db,"SELECT id,mode,status,title FROM tournaments WHERE id=?",id);
+    const tournament=await one(db,"SELECT id,mode,status,title,winner3 FROM tournaments WHERE id=?",id);
     if(!tournament||!["2v2","5v5"].includes(tournament.mode))return error("Это не командный турнир");
     if(tournament.status!=="finished")return error("Отправить игровые ID можно после завершения турнира");
     const team=await one(db,"SELECT tt.clan_id,tt.members_json,c.name AS clan_name FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",id,uid);
