@@ -3018,7 +3018,7 @@ async function handle(request, env) {
     if(!team)return error("Только лидер зарегистрированного клана может отправить игровые ID",403);
     const final=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=(SELECT MAX(round_no) FROM tournament_bracket_matches WHERE tournament_id=?) AND match_no=1 AND status='completed'",id,id);
     if(!final)return error("Итоговый матч ещё не завершён");
-    const place=String(final.winner_uid)===String(uid)?"1 место":String(final.player1_uid)===String(uid)||String(final.player2_uid)===String(uid)?"2 место":"";
+    const place=String(final.winner_uid)===String(uid)?"1 место":String(final.player1_uid)===String(uid)||String(final.player2_uid)===String(uid)?"2 место":String(tournament.winner3||"")===String(team.clan_name||"")?"3 место":"";
     if(!place)return error("Твой клан не занял призовое место");
     const submission=await one(db,"SELECT * FROM tournament_team_game_ids WHERE tournament_id=? AND clan_id=?",id,team.clan_id);
     let gameIds=[];try{gameIds=JSON.parse(submission?.game_ids_json||"[]")}catch(e){}
@@ -3035,7 +3035,7 @@ async function handle(request, env) {
     if(!team)return error("Отправить игровые ID может только лидер зарегистрированного клана",403);
     const final=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=(SELECT MAX(round_no) FROM tournament_bracket_matches WHERE tournament_id=?) AND match_no=1 AND status='completed'",id,id);
     if(!final)return error("Итоговый матч ещё не завершён");
-    const place=String(final.winner_uid)===String(uid)?"1 место":String(final.player1_uid)===String(uid)||String(final.player2_uid)===String(uid)?"2 место":"";
+    const place=String(final.winner_uid)===String(uid)?"1 место":String(final.player1_uid)===String(uid)||String(final.player2_uid)===String(uid)?"2 место":String(tournament.winner3||"")===String(team.clan_name||"")?"3 место":"";
     if(!place)return error("Твой клан не занял призовое место");
     const count=tournament.mode==="2v2"?2:5,ids=Array.isArray(data.game_ids)?data.game_ids.map(x=>String(x||"").trim()):[];
     if(ids.length!==count||ids.some(x=>!x||x.length>100)||new Set(ids.map(x=>x.toLocaleLowerCase())).size!==count)return error("Введи ровно "+count+" разных игровых ID участников команды");
@@ -3923,7 +3923,7 @@ async function handle(request, env) {
       if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,place TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");try{await run(db,"ALTER TABLE tournament_team_game_ids ADD COLUMN place TEXT NOT NULL DEFAULT ''")}catch(e){}
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_coin_payouts(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,place TEXT NOT NULL,uid TEXT NOT NULL,amount INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,place,uid))");
-      const item=await one(db,"SELECT s.*,t.title,t.prize_coins_1,t.prize_coins_2 FROM tournament_team_game_ids s JOIN tournaments t ON t.id=s.tournament_id WHERE s.id=? AND s.status='pending'",id);
+      const item=await one(db,"SELECT s.*,t.title,t.prize_coins_1,t.prize_coins_2,t.prize_coins_3 FROM tournament_team_game_ids s JOIN tournaments t ON t.id=s.tournament_id WHERE s.id=? AND s.status='pending'",id);
       if(!item)return error("Заявка уже обработана или не найдена",409);
       const reason=String(data.reason||"").trim().slice(0,500);
       if(decision==="rejected"){
@@ -3932,7 +3932,7 @@ async function handle(request, env) {
         await notifyUser(db,env,item.leader_uid,"Игровые ID команды отклонены","Проверь ID участников клана и отправь их повторно."+(reason?" Причина: "+reason:""));
         return response({ok:true,status:"rejected"});
       }
-      const amount=Math.floor(Number(item.place==="1 место"?item.prize_coins_1:item.prize_coins_2)||0);
+      const amount=Math.floor(Number(item.place==="1 место"?item.prize_coins_1:item.place==="2 место"?item.prize_coins_2:item.prize_coins_3)||0);
       if(amount<0)return error("Некорректная сумма приза",409);
       const batch=await db.batch([
         db.prepare("UPDATE tournament_team_game_ids SET status='approved',reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,admin_reason=? WHERE id=? AND status='pending'").bind(uid,reason,id),
