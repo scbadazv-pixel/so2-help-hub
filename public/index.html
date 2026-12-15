@@ -1601,7 +1601,7 @@ function profile(){return me?.user||me||{}}
 function updateIdentity(){
  const u=profile();
  const name=u.username||currentUser?.displayName||"Игрок";
- const photo=u.photo_url||currentUser?.photoURL||"";
+ const photo=String(u.photo_url||currentUser?.photoURL||"");
  setText("headerName",name);setText("homeName",name);setText("profileHeading",name);
  setText("profileEmail",currentUser?.email||"");
  setText("profileBioView",u.bio||"");
@@ -1611,8 +1611,8 @@ function updateIdentity(){
  const customView=$("profileCustomLinksView");if(customView){customView.innerHTML="";customLinks.forEach(link=>{const a=document.createElement("a");a.href=link.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=link.title;customView.appendChild(a)})}
  renderProfileLinkInputs(customLinks);
  setText("profileElo",u.elo??500);setText("profileWins",u.wins??0);setText("profileLosses",u.losses??0);
- ["headerAvatar","homeAvatar","profileAvatar"].forEach(id=>{if($(id))$(id).src=photo});
- if($("profileCardAvatar"))$("profileCardAvatar").src=photo||"";
+ ["headerAvatar","homeAvatar","profileAvatar"].forEach(id=>{const img=$(id);if(!img)return;if(photo)img.src=photo;else img.removeAttribute("src")});
+ if($("profileCardAvatar")){if(photo)$("profileCardAvatar").src=photo;else $("profileCardAvatar").removeAttribute("src")}
  $("profileOwnerBadge").classList.toggle("hidden",!me?.isAdmin);
  setText("profileGamesCount",u.games_played??0);
  if($("profileUsername"))$("profileUsername").value=u.username||"";
@@ -1819,7 +1819,8 @@ async function handleAuthState(user){
  if(user&&handledAuthUid===user.uid)return;
  if(user)handledAuthUid=user.uid;else handledAuthUid=null;
  window.__ghostplayStage="состояние входа получено";
- if((currentUser?.uid||"")!==(user?.uid||"")){apiReadCacheVersion++;apiReadCache.clear();apiReadPending.clear();}
+ const accountChanged=(currentUser?.uid||"")!==(user?.uid||"");
+ if(accountChanged){apiReadCacheVersion++;apiReadCache.clear();apiReadPending.clear();me=null;["headerAvatar","homeAvatar","profileAvatar","profileCardAvatar"].forEach(id=>$(id)?.removeAttribute("src"));}
  currentUser=user;
  if(!user){
   if(window.ghostplayNotificationTimer){clearInterval(window.ghostplayNotificationTimer);window.ghostplayNotificationTimer=null;}
@@ -1841,7 +1842,9 @@ async function handleAuthState(user){
    return;
   }
   window.ghostplayRegistrationApproved=false;
- me=await api("/api/me");
+ const meData=await api("/api/me");
+  if(String(meData?.user?.uid||"")!==String(user.uid))throw new Error("Не удалось подтвердить UID аккаунта. Выйди и войди снова.");
+  me=meData;
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
   updateIdentity();
   $("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
