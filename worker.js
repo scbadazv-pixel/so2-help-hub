@@ -2980,6 +2980,33 @@ async function handle(request, env) {
     const already=await one(db,"SELECT id FROM tournament_players WHERE tournament_id=? AND uid=?",id,uid);
     if(already)return error("Ты уже зарегистрирован");
 
+    if(tournament.mode==="5v5"){
+      const names=(Array.isArray(data.teammates)?data.teammates:[]).map(x=>String(x||"").trim()).filter(Boolean);
+      if(names.length!==4)return error("Для команды 5 на 5 введи ники ещё четырёх игроков");
+      if(names.some(x=>x.length>32))return error("Ник игрока слишком длинный");
+      const captainName=String(user.username||"Игрок");
+      const allNames=[captainName,...names];
+      if(new Set(allNames.map(x=>x.toLocaleLowerCase())).size!==5)return error("В команде не должно быть повторяющихся ников");
+      const found=await all(db,"SELECT uid,username,is_banned FROM users WHERE username COLLATE NOCASE IN ("+names.map(()=>"?").join(",")+")",...names);
+      if(found.length!==4)return error("Не удалось найти все четыре аккаунта. Проверь ники GhostPlay");
+      if(found.some(x=>x.is_banned))return error("В команде есть заблокированный аккаунт");
+      const roster=[uid,...found.map(x=>String(x.uid))];
+      if(new Set(roster).size!==5)return error("В команде обнаружены повторяющиеся аккаунты");
+      const marks=roster.map(()=>"?").join(",");
+      const existing=await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid IN ("+marks+") LIMIT 1",id,...roster);
+      if(existing)return error("Один из игроков уже зарегистрирован в этом турнире");
+      const membersJson=JSON.stringify(roster);
+      const batch=await db.batch([
+        db.prepare("INSERT INTO tournament_teams(tournament_id,captain_uid,team_name,members_json) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='open' AND (COALESCE(t.max_players,0)<=0 OR (SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id=t.id)<t.max_players)) AND NOT EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id=? AND p.uid IN ("+marks+"))").bind(id,uid,allNames.join(" / "),membersJson,id,id,...roster),
+        db.prepare("INSERT OR IGNORE INTO tournament_players(tournament_id,uid) SELECT ?,json_each.value FROM json_each(?) WHERE changes()>0").bind(id,membersJson)
+      ]);
+      if(!batch?.[0]?.meta?.changes)return error("Места закончились или один из игроков уже зарегистрирован");
+      const title=String(tournament.title||"Турнир");
+      for(const playerUid of roster)await notifyUser(db,env,playerUid,"Регистрация команды 5×5 подтверждена","Команда зарегистрирована на турнир «"+title+"». Капитан: "+captainName+".");
+      await notifyGhostPlayAdmins(db,env,"Новая команда 5×5 на турнир","Турнир: "+title+"\\nКапитан: "+captainName+"\\nСостав: "+allNames.join(", "));
+      return response({ok:true,team:true,members:allNames});
+    }
+
     // Атомарная регистрация: проверка лимита мест и вставка выполняются одним SQL-запросом.
     // Это не позволяет двум одновременным запросам занять последнее место.
     try {
