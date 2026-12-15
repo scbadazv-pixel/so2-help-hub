@@ -3821,7 +3821,7 @@ async function handle(request, env) {
       await ensureTournamentGameColumn(db);
       const data=await body(request),id=Number(data.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
-      const tournament=await one(db,"SELECT id,status FROM tournaments WHERE id=?",id);
+      const tournament=await one(db,"SELECT id,status,mode FROM tournaments WHERE id=?",id);
       if(!tournament)return error("Турнир не найден",404);
       const winner1=String(data.winner1||"").trim().slice(0,120),winner2=String(data.winner2||"").trim().slice(0,120),winner3=String(data.winner3||"").trim().slice(0,120),photo=String(data.photo_data||"");
       if(!winner1&&!winner2&&!winner3&&!photo)return error("Укажи победителей или добавь фото");
@@ -3839,6 +3839,10 @@ async function handle(request, env) {
         bracketWinnerUid=championUid;
         const getTeamLabel=async (playerUid,partnerPlayerUid,rosterJson)=>{
           if(!playerUid)return "";
+          if(["2v2","5v5"].includes(tournament.mode)){
+            const clan=await one(db,"SELECT c.name FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",id,playerUid);
+            return clan?.name||"Клан";
+          }
           let ids=[];try{ids=JSON.parse(rosterJson||"[]")}catch(e){}
           if(!ids.length)ids=[playerUid,...(partnerPlayerUid?[partnerPlayerUid]:[])];
           const names=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+ids.map(()=>"?").join(",")+")",...ids);
