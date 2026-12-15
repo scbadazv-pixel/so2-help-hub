@@ -1923,9 +1923,9 @@ function gpShowOnboarding(){
  try{if(localStorage.getItem(key)==="1")return}catch(e){}
  if(document.getElementById("gpOnboardOverlay"))return;
  const overlay=document.createElement("div");overlay.id="gpOnboardOverlay";overlay.className="gp-onboard-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","gpOnboardTitle");
- overlay.innerHTML='<div class="gp-onboard-dialog"><div class="gp-onboard-mark">👋</div><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h2 id="gpOnboardTitle">Добро пожаловать в GhostPlay!</h2><p>Здесь ты можешь играть в Standoff 2 и Brawl Stars, участвовать в турнирах, находить кланы и общаться с другими игроками. На главной есть блок «С чего начать?» — он поможет освоиться.</p><div class="gp-onboard-actions"><button type="button" class="btn" data-gp-onboard-close>Начать знакомство</button><button type="button" class="btn secondary" data-gp-onboard-close>Позже</button></div></div>';
+ overlay.innerHTML='<div class="gp-onboard-dialog"><div class="gp-onboard-mark">👋</div><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h2 id="gpOnboardTitle">Добро пожаловать в GhostPlay!</h2><p>Здесь ты можешь играть в Standoff 2 и Brawl Stars, участвовать в турнирах, находить кланы и общаться с другими игроками. На главной есть блок «С чего начать?» — он поможет освоиться.</p><div class="gp-onboard-actions"><button type="button" class="btn" data-gp-onboard-start>Перейти к первым шагам</button><button type="button" class="btn secondary" data-gp-onboard-close>Закрыть</button></div></div>';
  document.body.appendChild(overlay);
- overlay.querySelectorAll("[data-gp-onboard-close]").forEach(button=>button.addEventListener("click",()=>{try{localStorage.setItem(key,"1")}catch(e){}overlay.remove()}));
+ overlay.querySelectorAll("[data-gp-onboard-close],[data-gp-onboard-start]").forEach(button=>button.addEventListener("click",()=>{try{localStorage.setItem(key,"1")}catch(e){}overlay.remove();if(button.hasAttribute("data-gp-onboard-start"))document.querySelector(".gp-start-card")?.scrollIntoView({behavior:"smooth",block:"center"})}));
  overlay.addEventListener("click",event=>{if(event.target===overlay){try{localStorage.setItem(key,"1")}catch(e){}overlay.remove()}});
 }
 async function loadHome(){
