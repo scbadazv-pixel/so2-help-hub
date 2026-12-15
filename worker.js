@@ -3831,7 +3831,7 @@ async function handle(request, env) {
         amount=Math.floor(Number(amount||0));if(amount<=0||!label)return;
         let members=knownUids;
         if(!members){
-          const names=String(label).split(/\\s*(?:\\+|\\/)\\s*/).map(x=>x.trim()).filter(Boolean);
+          const names=String(label).split(/\s*(?:\+|\/)\s*/).map(x=>x.trim()).filter(Boolean);
           members=[];
           for(const name of names){const user=await one(db,"SELECT uid FROM users WHERE username=? COLLATE NOCASE",name);if(!user)return error("Не найден игрок «"+name+"» для начисления приза. Проверь ник в итогах.",409);members.push(user.uid);}
         }
