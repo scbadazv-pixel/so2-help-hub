@@ -2824,6 +2824,11 @@ async function renderTournamentList(targetId,game){
     }
    }
   });
+  // Если карточка была перерисована с открытой вкладкой «Участники», загружаем список заново.
+  target.querySelectorAll('[data-tournament-card]').forEach(card=>{
+   const active=card.querySelector('[data-tournament-view].active');
+   if(active?.dataset.tournamentView==="participants")active.click();
+  });
   target.querySelectorAll("[data-sponsor-proof-file]").forEach(input=>input.onchange=()=>{const count=input.files?.length||0,box=target.querySelector('[data-sponsor-proof-count="'+input.dataset.sponsorProofFile+'"]');if(box)box.textContent=count?("Выбрано фото: "+count+" из 50"):"Фото не выбраны";if(count>50){input.value="";if(box)box.textContent="Можно выбрать не более 50 фото";toast("Максимум 50 фотографий")}});
   target.querySelectorAll("[data-sponsor-proof-submit]").forEach(b=>b.onclick=async()=>{
    const id=Number(b.dataset.sponsorProofSubmit),input=target.querySelector('[data-sponsor-proof-file="'+id+'"]'),files=[...(input?.files||[])];
