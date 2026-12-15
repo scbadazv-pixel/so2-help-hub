@@ -2964,16 +2964,15 @@ if($("telegramUnlinkBtn"))$("telegramUnlinkBtn").onclick=unlinkTelegram;
 function applyAppearance(){
  const theme="dark";
  localStorage.setItem("gp_theme","dark");
- const accent=localStorage.getItem("gp_accent")||"#8b5cf6";
+ const accent="#8b5cf6";
+ localStorage.removeItem("gp_accent");
  const root=document.documentElement;
  root.dataset.theme=theme;
  root.style.setProperty("--accent",accent);
  root.style.setProperty("--accent-soft",accent+"22");
  root.style.setProperty("--accent-border",accent+"77");
- document.querySelectorAll("[data-accent]").forEach(b=>b.classList.toggle("selected",b.dataset.accent===accent));
  localStorage.removeItem("gp_winter_theme");
 }
-document.querySelectorAll("[data-accent]").forEach(b=>b.addEventListener("click",()=>{localStorage.setItem("gp_accent",b.dataset.accent);applyAppearance()}));
 applyAppearance();
 function applyCustomAppearance(){
  const font=localStorage.getItem("gp_font")||"system";
