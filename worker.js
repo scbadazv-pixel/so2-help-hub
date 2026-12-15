@@ -3001,7 +3001,7 @@ async function handle(request, env) {
     if(tournament&&["2v2","5v5"].includes(tournament.mode)){
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
       try{await run(db,"ALTER TABLE tournament_teams ADD COLUMN clan_id INTEGER")}catch(e){}
-      const participants=await all(db,"SELECT c.id AS clan_id,c.name AS username,c.image_url AS photo_url,tt.captain_uid AS uid FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? ORDER BY tt.created_at,tt.captain_uid",id);
+      const participants=await all(db,"SELECT DISTINCT c.id AS clan_id,c.name AS clan_name,c.image_url AS clan_image,c.name AS username,c.image_url AS photo_url FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.clan_id IS NOT NULL ORDER BY c.name COLLATE NOCASE",id);
       return response({ok:true,team_mode:true,participants});
     }
     const participants=await all(db,"SELECT u.uid,u.username,u.photo_url FROM tournament_players p JOIN users u ON u.uid=p.uid WHERE p.tournament_id=? ORDER BY p.id",id);
