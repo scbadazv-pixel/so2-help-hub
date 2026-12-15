@@ -3027,6 +3027,7 @@ async function handle(request, env) {
       if(found.some(x=>x.is_banned))return error("В команде есть заблокированный аккаунт");
       const roster=[uid,...found.map(x=>String(x.uid))];
       if(new Set(roster).size!==5)return error("В команде обнаружены повторяющиеся аккаунты");
+      try{await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_tournament_players_unique ON tournament_players(tournament_id,uid)")}catch(e){}
       const marks=roster.map(()=>"?").join(",");
       const existing=await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid IN ("+marks+") LIMIT 1",id,...roster);
       if(existing)return error("Один из игроков уже зарегистрирован в этом турнире");
