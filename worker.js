@@ -3618,6 +3618,41 @@ async function handle(request, env) {
       if(tournament.status!=="bracket")return error("Турнирная сетка не активна");
       const match=await one(db,"SELECT * FROM tournament_bracket_matches WHERE id=? AND tournament_id=?",matchId,tournamentId);
       if(!match)return error("Матч не найден",404);
+      try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_team_json TEXT")}catch(e){}
+      try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_team_json TEXT")}catch(e){}
+      if(tournament.mode==="5v5"){
+        if(match.status==="completed")return String(match.winner_uid||"")===winnerUid?response({ok:true,already:true}):error("Результат матча уже сохранён");
+        const side=String(match.player1_uid)===winnerUid?"player1":String(match.player2_uid)===winnerUid?"player2":"";
+        if(!side)return error("Выбранный капитан не участвует в этом матче");
+        let roster=[];try{roster=JSON.parse(match[side+"_team_json"]||"[]")}catch(e){}
+        if(roster.length!==5||new Set(roster).size!==5||String(roster[0])!==winnerUid)return error("Состав команды повреждён. Результат не сохранён.",409);
+        const registered=await all(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid IN ("+roster.map(()=>"?").join(",")+")",tournamentId,...roster);
+        if(registered.length!==5)return error("В составе есть незарегистрированный игрок",409);
+        const round=Number(match.round_no),number=Number(match.match_no),info=await one(db,"SELECT MAX(round_no) AS max_round FROM tournament_bracket_matches WHERE tournament_id=?",tournamentId);
+        const next=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=?",tournamentId,round+1,Math.ceil(number/2));
+        if(round<Number(info?.max_round||0)&&!next)return error("В сетке отсутствует матч следующего раунда",409);
+        if(next){
+          const slot=number%2===1?"player1":"player2",json=JSON.stringify(roster),old=next[slot+"_team_json"];
+          if(old&&old!==json)return error("Слот следующего раунда уже занят другой командой",409);
+          const batch=await db.batch([
+            db.prepare("UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND status!='completed' AND EXISTS(SELECT 1 FROM tournaments WHERE id=? AND status='bracket')").bind(winnerUid,matchId,tournamentId),
+            db.prepare("UPDATE tournament_bracket_matches SET "+slot+"_uid=?,"+slot+"_team_json=? WHERE id=? AND changes()>0 AND ("+slot+"_team_json IS NULL OR "+slot+"_team_json=?)").bind(winnerUid,json,next.id,json)
+          ]);
+          if(!batch?.[0]?.meta?.changes)return error("Не удалось сохранить результат матча",409);
+          if(!batch?.[1]?.meta?.changes)return error("Результат сохранён, но следующий раунд не обновился. Обратись к администратору.",500);
+        }else{
+          const names=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+roster.map(()=>"?").join(",")+")",...roster);
+          const label=roster.map(x=>names.find(n=>String(n.uid)===String(x))?.username||"Игрок").join(" / ");
+          const done=await run(db,"UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND status!='completed' AND EXISTS(SELECT 1 FROM tournaments WHERE id=? AND status='bracket')",winnerUid,matchId,tournamentId);
+          if(!done.meta?.changes)return error("Не удалось сохранить результат матча",409);
+          await run(db,"UPDATE tournaments SET status='finished',winner1=? WHERE id=? AND status='bracket'",label,tournamentId);
+        }
+        let losers=[];try{losers=JSON.parse(match[(side==="player1"?"player2":"player1")+"_team_json"]||"[]")}catch(e){}
+        const title=String((await one(db,"SELECT title FROM tournaments WHERE id=?",tournamentId))?.title||"Турнир");
+        for(const member of roster)await notifyUser(db,env,member,"Команда прошла дальше!","В турнире «"+title+"» ваша команда прошла дальше.");
+        for(const member of losers)await notifyUser(db,env,member,"Матч завершён","В турнире «"+title+"» соперник прошёл дальше. Спасибо за участие!");
+        return response({ok:true,advanced:!!next,champion:!next});
+      }
       if(match.status==="completed")return String(match.winner_uid||"")===winnerUid?response({ok:true,already:true}):error("Результат матча уже сохранён");
       if(!match.player1_uid||!match.player2_uid)return error("Матч ещё не готов: ожидаются оба участника");
       const side=String(match.player1_uid)===winnerUid?"player1":String(match.player2_uid)===winnerUid?"player2":"";
