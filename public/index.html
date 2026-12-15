@@ -892,7 +892,7 @@ img{max-width:100%;height:auto}
 }
 #matchFoundCard #finishMatchBtn{margin-top:10px}
 #matchFoundCard #matchFoundContent #cancelFoundMatchBtn{margin-bottom:0}
-</style>
+.gp-start-card{margin:0 0 16px}.gp-start-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:16px}.gp-start-item{min-width:0;min-height:112px;padding:13px 10px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--text);display:flex;flex-direction:column;align-items:flex-start;gap:6px}.gp-start-item>span{font-size:22px}.gp-start-item b{font-size:13px}.gp-start-item small{font-size:11px;color:var(--muted);line-height:1.35}.gp-start-item:hover{border-color:var(--accent);transform:translateY(-1px)}.gp-onboard-overlay{position:fixed;inset:0;z-index:10020;background:#050610c9;display:grid;place-items:center;padding:18px}.gp-onboard-dialog{width:min(470px,100%);background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 22px 70px #0008}.gp-onboard-mark{font-size:32px;margin-bottom:12px}.gp-onboard-dialog h2{font-size:23px;margin:0 0 9px}.gp-onboard-dialog p{color:var(--muted);line-height:1.55;margin:0 0 18px}.gp-onboard-actions{display:flex;gap:9px;flex-wrap:wrap}.gp-onboard-actions button{flex:1;min-width:130px}@media(max-width:750px){.gp-start-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gp-start-item{min-height:100px}.gp-start-item:last-child{grid-column:1/-1}}</style>
 
 </head>
 <body>
@@ -940,6 +940,16 @@ img{max-width:100%;height:auto}
        <button class="btn" data-page="messages">💬 Общение</button>
       </div>
       </div>
+     <section class="card gp-start-card" aria-labelledby="gpStartTitle">
+      <div class="row space"><div><div class="settings-kicker">ПЕРВЫЕ ШАГИ</div><h2 id="gpStartTitle" style="margin:0">С чего начать?</h2><p class="muted small" style="margin:6px 0 0">Выбери, что хочешь сделать в GhostPlay.</p></div><span class="pill">5 шагов</span></div>
+      <div class="gp-start-grid">
+       <button type="button" class="gp-start-item" data-page="profile"><span>👤</span><b>Оформи профиль</b><small>Добавь ник и аватар</small></button>
+       <button type="button" class="gp-start-item" data-page="play"><span>🎮</span><b>Выбери игру</b><small>Standoff 2 или Brawl Stars</small></button>
+       <button type="button" class="gp-start-item" data-page="tournaments"><span>🏆</span><b>Найди турнир</b><small>Посмотри открытые турниры</small></button>
+       <button type="button" class="gp-start-item" data-page="clans"><span>🛡️</span><b>Вступи в клан</b><small>Найди команду по интересам</small></button>
+       <button type="button" class="gp-start-item" data-page="messages"><span>💬</span><b>Знакомься</b><small>Общайся с игроками</small></button>
+      </div>
+     </section>
      <div class="grid">
       <button type="button" class="home-stat home-stat-click" data-community-stat="online"><span>Сейчас онлайн</span><strong id="statOnline">0</strong><small>Нажми, чтобы посмотреть игроков</small></button>
       <button type="button" class="home-stat home-stat-click" data-community-stat="registered"><span>Игроков зарегистрировано</span><strong id="statRegistered">0</strong><small>Список и даты регистрации</small></button>
@@ -1846,6 +1856,7 @@ async function handleAuthState(user){
   me=meData;
   $("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");
   updateIdentity();
+  gpShowOnboarding();
   $("profileSettingsArea")?.classList.add("hidden");$("settings-overview")?.classList.remove("hidden");closeSettingsPanels();
   const referralCode=sessionStorage.getItem("gp_ref")||"";
   if(referralCode){try{await post("/api/referrals/claim",{code:referralCode});sessionStorage.removeItem("gp_ref");}catch(e){if(!String(e.message).includes("недействительна"))toast(e.message)}}
@@ -1906,6 +1917,17 @@ onAuthStateChanged(auth,user=>{
  }).catch(()=>handleAuthState(null));
 });
 
+function gpOnboardingKey(){const uid=String(profile()?.uid||"");return uid?"gp_onboarding_seen_"+uid:""}
+function gpShowOnboarding(){
+ const key=gpOnboardingKey();if(!key)return;
+ try{if(localStorage.getItem(key)==="1")return}catch(e){}
+ if(document.getElementById("gpOnboardOverlay"))return;
+ const overlay=document.createElement("div");overlay.id="gpOnboardOverlay";overlay.className="gp-onboard-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","gpOnboardTitle");
+ overlay.innerHTML='<div class="gp-onboard-dialog"><div class="gp-onboard-mark">👋</div><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h2 id="gpOnboardTitle">Добро пожаловать в GhostPlay!</h2><p>Здесь ты можешь играть в Standoff 2 и Brawl Stars, участвовать в турнирах, находить кланы и общаться с другими игроками. На главной есть блок «С чего начать?» — он поможет освоиться.</p><div class="gp-onboard-actions"><button type="button" class="btn" data-gp-onboard-close>Начать знакомство</button><button type="button" class="btn secondary" data-gp-onboard-close>Позже</button></div></div>';
+ document.body.appendChild(overlay);
+ overlay.querySelectorAll("[data-gp-onboard-close]").forEach(button=>button.addEventListener("click",()=>{try{localStorage.setItem(key,"1")}catch(e){}overlay.remove()}));
+ overlay.addEventListener("click",event=>{if(event.target===overlay){try{localStorage.setItem(key,"1")}catch(e){}overlay.remove()}});
+}
 async function loadHome(){
  const statsTask=api("/api/stats").then(s=>{
   setText("statOnline",s.online??0);
