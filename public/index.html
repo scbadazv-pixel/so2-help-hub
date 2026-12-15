@@ -1453,7 +1453,7 @@ img{max-width:100%;height:auto}
   }
   window.addEventListener("error",function(e){
     if(e.target&&e.target.tagName==="SCRIPT"&&e.target.type==="module"){
-      showFailure("Не загрузился модуль GhostPlay/Firebase. Проверь интернет или блокировщик контента.");
+      showFailure("Вход временно не загрузился. Скорее всего, нужно включить VPN и обновить страницу.");
     } else if(e.message){
       showFailure("Ошибка JavaScript на этапе \""+window.__ghostplayStage+"\": "+e.message);
     }
