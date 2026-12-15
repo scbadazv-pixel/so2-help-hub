@@ -1436,12 +1436,15 @@ img{max-width:100%;height:auto}
 <script>
 (function(){
   var finished=false;
+  var started=false;
   var startupTimer=null;
+  var failureTimer=null;
   window.__ghostplayStage="ожидание загрузки Firebase SDK";
   function showFailure(message){
-    if(finished)return;
+    if(finished||started)return;
     finished=true;
     if(startupTimer)clearTimeout(startupTimer);
+    if(failureTimer)clearTimeout(failureTimer);
     var splash=document.getElementById("siteSplash");
     var login=document.getElementById("loginScreen");
     var app=document.getElementById("app");
@@ -1449,23 +1452,35 @@ img{max-width:100%;height:auto}
     if(splash)splash.classList.add("hidden");
     if(app)app.classList.add("hidden");
     if(login)login.classList.remove("hidden");
-    if(error)error.textContent=message||"Не удалось запустить авторизацию. Проверь подключение к интернету и обнови страницу.";
+    if(error)error.textContent=message||"Не удалось запустить вход. Проверь подключение к интернету и обнови страницу.";
+  }
+  function scheduleFailure(message){
+    if(finished||started||failureTimer)return;
+    failureTimer=setTimeout(function(){
+      failureTimer=null;
+      showFailure(message);
+    },8000);
   }
   window.addEventListener("error",function(e){
     if(e.target&&e.target.tagName==="SCRIPT"&&e.target.type==="module"){
-      showFailure("Вход временно не загрузился. Скорее всего, нужно включить VPN и обновить страницу.");
+      scheduleFailure("Вход временно не загрузился. Проверь подключение к интернету и попробуй обновить страницу.");
     } else if(e.message){
-      showFailure("Ошибка JavaScript на этапе \""+window.__ghostplayStage+"\": "+e.message);
+      scheduleFailure("Не удалось запустить GhostPlay. Проверь подключение к интернету и попробуй обновить страницу.");
     }
   },true);
   window.addEventListener("unhandledrejection",function(e){
     var reason=e.reason;
-    if(reason)showFailure("Ошибка запуска GhostPlay: "+(reason.message||String(reason)));
+    if(reason)scheduleFailure("Не удалось запустить GhostPlay. Проверь подключение к интернету и попробуй обновить страницу.");
   });
   startupTimer=setTimeout(function(){
-    showFailure("GhostPlay остановился на этапе: "+window.__ghostplayStage+". Это диагностическое сообщение поможет точно найти причину.");
+    showFailure("Не удалось загрузить GhostPlay. Проверь подключение к интернету и попробуй обновить страницу.");
   },20000);
-  window.__ghostplayStarted=function(){finished=true;if(startupTimer)clearTimeout(startupTimer);};
+  window.__ghostplayStarted=function(){
+    started=true;
+    finished=true;
+    if(startupTimer)clearTimeout(startupTimer);
+    if(failureTimer)clearTimeout(failureTimer);
+  };
 })();
 </script>
 
