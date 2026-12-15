@@ -2881,15 +2881,16 @@ async function handle(request, env) {
     if (!["standoff2","brawlstars","all"].includes(game)) return error("Неизвестная игра");
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_sponsor_proofs(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,uid))");
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
+    try{await run(db,"ALTER TABLE tournament_teams ADD COLUMN clan_id INTEGER")}catch(e){}
     const tournaments = await all(db, `
       SELECT t.*,
-        (CASE WHEN t.mode='5v5' THEN (SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id=t.id) ELSE (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id=t.id) END) AS players,
-        EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id = t.id AND p.uid = ?) AS joined,
+        (CASE WHEN t.mode IN ('2v2','5v5') THEN (SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id=t.id) ELSE (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id=t.id) END) AS players,
+        (EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id=t.id AND p.uid=?) OR EXISTS(SELECT 1 FROM tournament_teams tt WHERE tt.tournament_id=t.id AND tt.captain_uid=?)) AS joined,
         (SELECT sp.status FROM tournament_sponsor_proofs sp WHERE sp.tournament_id=t.id AND sp.uid=? LIMIT 1) AS sponsor_proof_status
       FROM tournaments t
       WHERE (? = 'all' OR COALESCE(t.game, 'standoff2') = ?)
       ORDER BY t.id DESC
-    `, uid, uid, game, game);
+    `, uid, uid, uid, game, game);
     return response({ ok: true, tournaments });
   }
 
