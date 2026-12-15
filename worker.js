@@ -3568,7 +3568,9 @@ async function handle(request, env) {
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_bracket_matches (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,player1_uid TEXT,player2_uid TEXT,winner_uid TEXT,status TEXT NOT NULL DEFAULT 'waiting',UNIQUE(tournament_id,round_no,match_no))");
       try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_partner_uid TEXT")}catch(e){}
       try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_partner_uid TEXT")}catch(e){}
-      const tournament=await one(db,"SELECT id,status,winner1,winner2,winner3 FROM tournaments WHERE id=?",tournamentId);
+      try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_team_json TEXT")}catch(e){}
+      try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_team_json TEXT")}catch(e){}
+      const tournament=await one(db,"SELECT id,status,winner1,winner2,winner3,mode FROM tournaments WHERE id=?",tournamentId);
       if(!tournament)return error("Турнир не найден",404);
       const match=await one(db,"SELECT * FROM tournament_bracket_matches WHERE id=? AND tournament_id=?",matchId,tournamentId);
       if(!match)return error("Матч не найден",404);
@@ -3576,6 +3578,7 @@ async function handle(request, env) {
       const winnerSide=String(match.player1_uid)===String(match.winner_uid)?"player1":String(match.player2_uid)===String(match.winner_uid)?"player2":"";
       if(!winnerSide)return error("В сохранённом результате обнаружена ошибка. Нужна ручная проверка.",409);
       const winnerUid=String(match.winner_uid),partnerUid=match[winnerSide+"_partner_uid"]||null;
+      let winnerRoster=[];try{winnerRoster=JSON.parse(match[winnerSide+"_team_json"]||"[]")}catch(e){}
       const roundNo=Number(match.round_no),matchNo=Number(match.match_no);
       const later=await one(db,"SELECT COUNT(*) AS count FROM tournament_bracket_matches WHERE tournament_id=? AND round_no>? AND status='completed'",tournamentId,roundNo);
       if(Number(later?.count||0)>0)return error("Нельзя отменить результат: в следующих раундах уже есть завершённые матчи. Сначала нужно исправить последующие результаты.",409);
@@ -3589,16 +3592,18 @@ async function handle(request, env) {
       if(!isFinal){
         if(tournament.status!=="bracket")return error("Турнир уже завершён или изменён. Отмена невозможна.",409);
         if(next.status==="completed")return error("Следующий матч уже завершён. Сначала нужно исправить его результат.",409);
-        if(String(next[slot+"_uid"]||"")!==winnerUid||String(next[slot+"_partner_uid"]||"")!==String(partnerUid||""))return error("Следующий раунд уже изменён. Безопасно отменить результат нельзя.",409);
+        if(String(next[slot+"_uid"]||"")!==winnerUid||String(next[slot+"_partner_uid"]||"")!==String(partnerUid||"")||(tournament.mode==="5v5"&&JSON.stringify(JSON.parse(next[slot+"_team_json"]||"[]"))!==JSON.stringify(winnerRoster)))return error("Следующий раунд уже изменён. Безопасно отменить результат нельзя.",409);
         statements=[
-          db.prepare("UPDATE tournament_bracket_matches SET winner_uid=NULL,status='waiting' WHERE id=? AND tournament_id=? AND status='completed' AND winner_uid=? AND EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='bracket') AND EXISTS(SELECT 1 FROM tournament_bracket_matches n WHERE n.id=? AND n.status!='completed' AND n."+slot+"_uid=? AND n."+slot+"_partner_uid IS ?) AND NOT EXISTS(SELECT 1 FROM tournament_bracket_matches later WHERE later.tournament_id=? AND later.round_no>? AND later.status='completed')").bind(matchId,tournamentId,winnerUid,tournamentId,next.id,winnerUid,partnerUid,tournamentId,roundNo),
-          db.prepare("UPDATE tournament_bracket_matches SET "+slot+"_uid=NULL,"+slot+"_partner_uid=NULL WHERE id=? AND changes()>0 AND "+slot+"_uid=? AND "+slot+"_partner_uid IS ?").bind(next.id,winnerUid,partnerUid)
+          db.prepare("UPDATE tournament_bracket_matches SET winner_uid=NULL,status='waiting' WHERE id=? AND tournament_id=? AND status='completed' AND winner_uid=? AND EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='bracket') AND EXISTS(SELECT 1 FROM tournament_bracket_matches n WHERE n.id=? AND n.status!='completed' AND n."+slot+"_uid=? AND n."+slot+"_partner_uid IS ? AND (n."+slot+"_team_json IS ? OR ?=0)) AND NOT EXISTS(SELECT 1 FROM tournament_bracket_matches later WHERE later.tournament_id=? AND later.round_no>? AND later.status='completed')").bind(matchId,tournamentId,winnerUid,tournamentId,next.id,winnerUid,partnerUid,tournament.mode==="5v5"?JSON.stringify(winnerRoster):null,tournament.mode==="5v5"?1:0,tournamentId,roundNo),
+          db.prepare("UPDATE tournament_bracket_matches SET "+slot+"_uid=NULL,"+slot+"_partner_uid=NULL,"+slot+"_team_json=NULL WHERE id=? AND changes()>0 AND "+slot+"_uid=? AND "+slot+"_partner_uid IS ?").bind(next.id,winnerUid,partnerUid)
         ];
       }else{
         if(tournament.status!=="finished")return error("Финальный матч не соответствует статусу турнира. Нужна ручная проверка.",409);
         const winnerName=(await one(db,"SELECT username FROM users WHERE uid=?",winnerUid))?.username||"Победитель";
         const partnerName=partnerUid?(await one(db,"SELECT username FROM users WHERE uid=?",partnerUid))?.username:null;
-        const expectedChampion=[winnerName,partnerName].filter(Boolean).join(" + ");
+        let championIds=[];try{championIds=JSON.parse(match[winnerSide+"_team_json"]||"[]")}catch(e){}
+        const championUsers=championIds.length?await all(db,"SELECT uid,username FROM users WHERE uid IN ("+championIds.map(()=>"?").join(",")+")",...championIds):[];
+        const expectedChampion=championIds.length===5?championIds.map(x=>championUsers.find(u=>String(u.uid)===String(x))?.username||"Игрок").join(" / "):[winnerName,partnerName].filter(Boolean).join(" + ");
         if(String(tournament.winner1||"")!==expectedChampion)return error("Имя чемпиона в итогах не совпадает с результатом матча. Нужна ручная проверка.",409);
         statements=[
           db.prepare("UPDATE tournament_bracket_matches SET winner_uid=NULL,status='waiting' WHERE id=? AND tournament_id=? AND status='completed' AND winner_uid=? AND EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='finished' AND t.winner1=?) AND NOT EXISTS(SELECT 1 FROM tournament_bracket_matches later WHERE later.tournament_id=? AND later.round_no>? AND later.status='completed')").bind(matchId,tournamentId,winnerUid,tournamentId,expectedChampion,tournamentId,roundNo),
@@ -3608,7 +3613,8 @@ async function handle(request, env) {
       const undone=await db.batch(statements);
       if(!undone?.[0]?.meta?.changes)return error("Матч или сетка уже изменились. Обнови список и проверь результат.",409);
       if(!undone?.[1]?.meta?.changes)return error("Не удалось полностью отменить результат. Нужна ручная проверка.",500);
-      const players=[match.player1_uid,match.player1_partner_uid,match.player2_uid,match.player2_partner_uid].filter(Boolean);
+      let p1Roster=[],p2Roster=[];try{p1Roster=JSON.parse(match.player1_team_json||"[]")}catch(e){}try{p2Roster=JSON.parse(match.player2_team_json||"[]")}catch(e){}
+      const players=[...new Set([...(p1Roster.length?p1Roster:[match.player1_uid,match.player1_partner_uid]),...(p2Roster.length?p2Roster:[match.player2_uid,match.player2_partner_uid])].filter(Boolean))];
       const title=(await one(db,"SELECT title FROM tournaments WHERE id=?",tournamentId))?.title||("№"+tournamentId);
       for(const playerUid of players)await notifyUser(db,env,playerUid,"Результат матча отменён","В турнире «"+title+"» администратор отменил результат матча. Матч ожидает повторного подтверждения.");
       return response({ok:true,undone:true,final:isFinal,cleared_next:!isFinal});
