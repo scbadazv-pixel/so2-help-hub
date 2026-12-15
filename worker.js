@@ -3800,15 +3800,17 @@ async function handle(request, env) {
         const runnerUpSide=winnerSide==="player1"?"player2":"player1";
         const runnerUpUid=finalMatch[runnerUpSide+"_uid"]||null,runnerUpPartnerUid=finalMatch[runnerUpSide+"_partner_uid"]||null;
         bracketWinnerUid=championUid;
-        const getTeamLabel=async (playerUid,partnerPlayerUid)=>{
+        const getTeamLabel=async (playerUid,partnerPlayerUid,rosterJson)=>{
           if(!playerUid)return "";
-          const names=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+(partnerPlayerUid?"?,?":"?")+")",...(partnerPlayerUid?[playerUid,partnerPlayerUid]:[playerUid]));
-          return [playerUid,partnerPlayerUid].filter(Boolean).map(player=>names.find(x=>x.uid===player)?.username||"Игрок").join(" + ");
+          let ids=[];try{ids=JSON.parse(rosterJson||"[]")}catch(e){}
+          if(!ids.length)ids=[playerUid,...(partnerPlayerUid?[partnerPlayerUid]:[])];
+          const names=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+ids.map(()=>"?").join(",")+")",...ids);
+          return ids.map(player=>names.find(x=>String(x.uid)===String(player))?.username||"Игрок").join(ids.length===5?" / ":" + ");
         };
-        const expectedChampion=await getTeamLabel(championUid,partnerUid);
+        const expectedChampion=await getTeamLabel(championUid,partnerUid,finalMatch[winnerSide+"_team_json"]);
         if(winner1!==expectedChampion)return error("Первое место должно совпадать с победителем финального матча: "+expectedChampion,409);
         if(winner2){
-          const expectedRunnerUp=await getTeamLabel(runnerUpUid,runnerUpPartnerUid);
+          const expectedRunnerUp=await getTeamLabel(runnerUpUid,runnerUpPartnerUid,finalMatch[runnerUpSide+"_team_json"]);
           if(!expectedRunnerUp||winner2!==expectedRunnerUp)return error("Второе место должно совпадать со вторым участником финала: "+expectedRunnerUp,409);
         }
       }
