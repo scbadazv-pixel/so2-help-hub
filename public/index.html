@@ -2806,7 +2806,25 @@ async function renderTournamentList(targetId,game){
    const card=b.closest("[data-tournament-card]"),view=b.dataset.tournamentView;
    card.querySelectorAll("[data-tournament-view]").forEach(x=>x.classList.toggle("active",x===b));
    card.querySelectorAll("[data-tournament-content]").forEach(x=>x.hidden=x.dataset.tournamentContent!==view);
-   if(view==="participants"){const box=card.querySelector("[data-tournament-participants]");if(box&&!box.dataset.loaded){try{const p=await api("/api/tournaments/participants?id="+encodeURIComponent(card.dataset.tournamentCard));const people=p.participants||[];box.innerHTML=people.map(u=>p.team_mode?'<button type="button" class="item row" data-open-clan="'+esc(u.clan_id)+'">'+(u.photo_url?'<img src="'+esc(u.photo_url)+'" alt="" style="width:42px;height:42px;border-radius:10px;object-fit:cover">':'<span class="avatar">🛡️</span>')+'<b>'+esc(u.username||"Клан")+'</b></button>':'<button type="button" class="item row" data-open-player="'+esc(u.uid)+'">'+(u.photo_url?'<img src="'+esc(u.photo_url)+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover">':'<span class="avatar">👤</span>')+'<b>'+esc(u.username||"Игрок")+'</b></button>').join("")||'<p class="muted">Пока нет участников.</p>';box.querySelectorAll("[data-open-clan]").forEach(x=>x.onclick=()=>openPublicClan(x.dataset.openClan));box.querySelectorAll("[data-open-player]").forEach(x=>x.onclick=()=>openPlayerProfile(x.dataset.openPlayer));box.dataset.loaded="1"}catch(e){box.textContent="Не удалось загрузить участников."}}}
+   if(view==="participants"){
+    const box=card.querySelector("[data-tournament-participants]");
+    if(box&&!box.dataset.loaded){
+     try{
+      const p=await api("/api/tournaments/participants?id="+encodeURIComponent(card.dataset.tournamentCard));
+      const teamMode=["2v2","5v5"].includes(String(card.dataset.tournamentMode||""))||p.team_mode===true;
+      const people=p.participants||[];
+      if(teamMode){
+       const clans=people.filter(u=>u.clan_id&& (u.clan_name||u.username));
+       box.innerHTML=clans.map(u=>'<button type="button" class="item row" data-open-clan="'+esc(u.clan_id)+'">'+(u.clan_image||u.photo_url?'<img src="'+esc(u.clan_image||u.photo_url)+'" alt="" style="width:42px;height:42px;border-radius:10px;object-fit:cover">':'<span class="avatar">🛡️</span>')+'<b>'+esc(u.clan_name||u.username)+'</b></button>').join("")||'<p class="muted">Кланы пока не зарегистрированы.</p>';
+      }else{
+       box.innerHTML=people.map(u=>'<button type="button" class="item row" data-open-player="'+esc(u.uid)+'">'+(u.photo_url?'<img src="'+esc(u.photo_url)+'" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover">':'<span class="avatar">👤</span>')+'<b>'+esc(u.username||"Игрок")+'</b></button>').join("")||'<p class="muted">Пока нет участников.</p>';
+      }
+      box.querySelectorAll("[data-open-clan]").forEach(x=>x.onclick=()=>openPublicClan(x.dataset.openClan));
+      box.querySelectorAll("[data-open-player]").forEach(x=>x.onclick=()=>openPlayerProfile(x.dataset.openPlayer));
+      box.dataset.loaded="1";
+     }catch(e){box.textContent="Не удалось загрузить участников."}
+    }
+   }
   });
   target.querySelectorAll("[data-sponsor-proof-file]").forEach(input=>input.onchange=()=>{const count=input.files?.length||0,box=target.querySelector('[data-sponsor-proof-count="'+input.dataset.sponsorProofFile+'"]');if(box)box.textContent=count?("Выбрано фото: "+count+" из 50"):"Фото не выбраны";if(count>50){input.value="";if(box)box.textContent="Можно выбрать не более 50 фото";toast("Максимум 50 фотографий")}});
   target.querySelectorAll("[data-sponsor-proof-submit]").forEach(b=>b.onclick=async()=>{
