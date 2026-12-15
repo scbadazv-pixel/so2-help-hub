@@ -3007,6 +3007,44 @@ async function handle(request, env) {
     return response({ok:true,participants});
   }
 
+  if(path==="/api/tournaments/team-game-ids"&&method==="GET"){
+    const id=Number(url.searchParams.get("id"));
+    if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");
+    const tournament=await one(db,"SELECT id,mode,status,game,title FROM tournaments WHERE id=?",id);
+    if(!tournament||!["2v2","5v5"].includes(tournament.mode))return error("Это не командный турнир");
+    const team=await one(db,"SELECT tt.clan_id,c.name AS clan_name,tt.members_json FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",id,uid);
+    if(!team)return error("Только лидер зарегистрированного клана может отправить игровые ID",403);
+    const final=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=(SELECT MAX(round_no) FROM tournament_bracket_matches WHERE tournament_id=?) AND match_no=1 AND status='completed'",id,id);
+    if(!final)return error("Итоговый матч ещё не завершён");
+    const place=String(final.winner_uid)===String(uid)?"1 место":String(final.player1_uid)===String(uid)||String(final.player2_uid)===String(uid)?"2 место":"";
+    if(!place)return error("Твой клан не занял призовое место");
+    const submission=await one(db,"SELECT * FROM tournament_team_game_ids WHERE tournament_id=? AND clan_id=?",id,team.clan_id);
+    let gameIds=[];try{gameIds=JSON.parse(submission?.game_ids_json||"[]")}catch(e){}
+    return response({ok:true,allowed:true,place,clan_name:team.clan_name,team_size:tournament.mode==="2v2"?2:5,status:submission?.status||"not_submitted",game_ids:gameIds,admin_reason:submission?.admin_reason||""});
+  }
+  if(path==="/api/tournaments/team-game-ids"&&method==="POST"){
+    const data=await body(request),id=Number(data.id);
+    if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");
+    const tournament=await one(db,"SELECT id,mode,status,title FROM tournaments WHERE id=?",id);
+    if(!tournament||!["2v2","5v5"].includes(tournament.mode))return error("Это не командный турнир");
+    if(tournament.status!=="finished")return error("Отправить игровые ID можно после завершения турнира");
+    const team=await one(db,"SELECT tt.clan_id,tt.members_json,c.name AS clan_name FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",id,uid);
+    if(!team)return error("Отправить игровые ID может только лидер зарегистрированного клана",403);
+    const final=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=(SELECT MAX(round_no) FROM tournament_bracket_matches WHERE tournament_id=?) AND match_no=1 AND status='completed'",id,id);
+    if(!final)return error("Итоговый матч ещё не завершён");
+    const place=String(final.winner_uid)===String(uid)?"1 место":String(final.player1_uid)===String(uid)||String(final.player2_uid)===String(uid)?"2 место":"";
+    if(!place)return error("Твой клан не занял призовое место");
+    const count=tournament.mode==="2v2"?2:5,ids=Array.isArray(data.game_ids)?data.game_ids.map(x=>String(x||"").trim()):[];
+    if(ids.length!==count||ids.some(x=>!x||x.length>100)||new Set(ids.map(x=>x.toLocaleLowerCase())).size!==count)return error("Введи ровно "+count+" разных игровых ID участников команды");
+    const previous=await one(db,"SELECT status FROM tournament_team_game_ids WHERE tournament_id=? AND clan_id=?",id,team.clan_id);
+    if(previous?.status==="approved")return error("Игровые ID уже проверены администрацией");
+    await run(db,"INSERT INTO tournament_team_game_ids(tournament_id,clan_id,leader_uid,game_ids_json,status,submitted_at,reviewed_at,reviewed_by,admin_reason) VALUES(?,?,?,?,'pending',CURRENT_TIMESTAMP,NULL,NULL,'') ON CONFLICT(tournament_id,clan_id) DO UPDATE SET leader_uid=excluded.leader_uid,game_ids_json=excluded.game_ids_json,status='pending',submitted_at=CURRENT_TIMESTAMP,reviewed_at=NULL,reviewed_by=NULL,admin_reason=''",id,team.clan_id,uid,JSON.stringify(ids));
+    await notifyGhostPlayAdmins(db,env,"Игровые ID команды ожидают проверки","Турнир: "+tournament.title+"\nКлан: "+team.clan_name+"\nМесто: "+place+"\nЛидер отправил "+count+" игровых ID.");
+    return response({ok:true,status:"pending"});
+  }
+
   if (path === "/api/tournaments/join" && method === "POST") {
     await ensureTournamentGameColumn(db);
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
@@ -3846,7 +3884,8 @@ async function handle(request, env) {
       }else{
         podiumTeams["1 место"]={label:winner1};podiumTeams["2 место"]={label:winner2};podiumTeams["3 место"]={label:winner3};
       }
-      for(const [place,key] of [["1 место","prize_coins_1"],["2 место","prize_coins_2"],["3 место","prize_coins_3"]]){
+      const finishedMode=(await one(db,"SELECT mode FROM tournaments WHERE id=?",id))?.mode;
+      if(!["2v2","5v5"].includes(finishedMode))for(const [place,key] of [["1 место","prize_coins_1"],["2 место","prize_coins_2"],["3 место","prize_coins_3"]]){
         const team=podiumTeams[place];if(team?.label)await awardTeam(team.label,prizeInfo[key],place,team.uids||null);
       }
       if(Number(prizeInfo?.prize_participation||0)>0){
@@ -3865,6 +3904,41 @@ async function handle(request, env) {
       for(const participant of participants) await notifyUser(db,env,participant.uid,"Турнир завершён","Турнир «"+(tournamentInfo?.title||("№"+id))+"» завершён. Результаты доступны в GhostPlay.");
       return response({ok:true,status:"finished"});
     }
+    if(path==="/api/admin/tournaments/team-game-ids"&&method==="GET"){
+      if(!isAdmin(uid,env))return error("Недостаточно прав",403);
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");
+      const submissions=await all(db,"SELECT s.*,c.name AS clan_name,c.image_url AS clan_image,u.username AS leader_name,t.title AS tournament_title,t.mode FROM tournament_team_game_ids s JOIN clans c ON c.id=s.clan_id JOIN users u ON u.uid=s.leader_uid JOIN tournaments t ON t.id=s.tournament_id WHERE s.status='pending' ORDER BY s.submitted_at,s.id LIMIT 200");
+      for(const row of submissions){try{row.game_ids=JSON.parse(row.game_ids_json||"[]")}catch(e){row.game_ids=[]}}
+      return response({ok:true,submissions});
+    }
+    if(path==="/api/admin/tournaments/team-game-ids/decision"&&method==="POST"){
+      if(!isAdmin(uid,env))return error("Недостаточно прав",403);
+      const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
+      if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_coin_payouts(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,place TEXT NOT NULL,uid TEXT NOT NULL,amount INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,place,uid))");
+      const item=await one(db,"SELECT s.*,t.title,t.prize_coins_1,t.prize_coins_2 FROM tournament_team_game_ids s JOIN tournaments t ON t.id=s.tournament_id WHERE s.id=? AND s.status='pending'",id);
+      if(!item)return error("Заявка уже обработана или не найдена",409);
+      const reason=String(data.reason||"").trim().slice(0,500);
+      if(decision==="rejected"){
+        const changed=await run(db,"UPDATE tournament_team_game_ids SET status='rejected',reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,admin_reason=? WHERE id=? AND status='pending'",uid,reason,id);
+        if(!changed.meta?.changes)return error("Заявка уже обработана",409);
+        await notifyUser(db,env,item.leader_uid,"Игровые ID команды отклонены","Проверь ID участников клана и отправь их повторно."+(reason?" Причина: "+reason:""));
+        return response({ok:true,status:"rejected"});
+      }
+      const amount=Math.floor(Number(item.place==="1 место"?item.prize_coins_1:item.prize_coins_2)||0);
+      if(amount<0)return error("Некорректная сумма приза",409);
+      const batch=await db.batch([
+        db.prepare("UPDATE tournament_team_game_ids SET status='approved',reviewed_at=CURRENT_TIMESTAMP,reviewed_by=?,admin_reason=? WHERE id=? AND status='pending'").bind(uid,reason,id),
+        db.prepare("INSERT OR IGNORE INTO tournament_coin_payouts(tournament_id,place,uid,amount) SELECT ?,?,?,? WHERE changes()>0").bind(item.tournament_id,item.place,item.leader_uid,amount),
+        db.prepare("UPDATE users SET coins=coins+? WHERE uid=? AND changes()>0").bind(amount,item.leader_uid),
+        db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,?,'credit',? WHERE changes()>0").bind(item.leader_uid,amount,"Приз турнира «"+item.title+"» — "+item.place),
+      ]);
+      if(!batch?.[0]?.meta?.changes)return error("Заявка уже обработана",409);
+      if(batch?.[1]?.meta?.changes)await notifyUser(db,env,item.leader_uid,"Приз турнира начислен","Тебе начислено "+amount+" GC-коинов за "+item.place+" в турнире «"+item.title+"».");
+      return response({ok:true,status:"approved",amount});
+    }
+
     if(path==="/api/admin/tournaments/results"&&method==="GET"){
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_results (id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL DEFAULT '',details TEXT NOT NULL DEFAULT '',proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT)");
       const results=await all(db,"SELECT r.*,u.username,t.title AS tournament_title,t.game FROM tournament_results r LEFT JOIN users u ON u.uid=r.uid LEFT JOIN tournaments t ON t.id=r.tournament_id WHERE r.status='pending' ORDER BY r.id DESC LIMIT 100");
