@@ -3640,6 +3640,59 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
  border-color:var(--accent)!important;
 }
 </style>
+
+<script id="gp-guided-onboarding">
+(()=>{
+ const style=document.createElement("style");
+ style.textContent=`
+ .gp-tour-target{position:relative!important;z-index:10031!important;outline:3px solid #a78bfa!important;outline-offset:5px!important;box-shadow:0 0 0 8px #8b5cf655,0 0 34px #8b5cf6aa!important;animation:gpTourPulse 1.15s ease-in-out infinite alternate!important}
+ @keyframes gpTourPulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
+ #gpTourCoach{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10040;width:min(440px,calc(100vw - 28px));padding:17px;background:#171322;border:1px solid #8b5cf6;border-radius:16px;box-shadow:0 14px 50px #000b;color:#fff}
+ #gpTourCoach b{display:block;font-size:16px;margin-bottom:7px}
+ #gpTourCoach p{margin:0 0 13px;color:#ddd5f7;font-size:14px;line-height:1.45}
+ #gpTourCoach .gp-tour-actions{display:flex;gap:8px}
+ #gpTourCoach button{flex:1;min-height:42px;border-radius:10px;padding:9px 12px;font-weight:800}
+ #gpTourCoach .gp-tour-next{background:#8b5cf6;color:white}
+ #gpTourCoach .gp-tour-close{background:#30283e;color:#eee}
+ `;
+ document.head.appendChild(style);
+ let coach=null,target=null,stage=0;
+ const steps=[
+  {selector:"#profileTopSettingsBtn",title:"Шаг 1. Открой настройки профиля",body:"Ты уже в своём профиле. Нажми на эту шестерёнку в правом верхнем углу."},
+  {selector:'.settings-tile[data-settings-tab="profile"]',title:"Шаг 2. Выбери «Профиль и игры»",body:"Здесь находятся поля для оформления профиля. Нажми на эту карточку."},
+  {selector:"#profileUsername",title:"Шаг 3. Укажи свой ник",body:"В этом поле напиши игровой ник, который будут видеть другие участники."},
+  {selector:"#profileBio",title:"Шаг 4. Добавь описание",body:"Здесь можно коротко рассказать о себе. Этот шаг необязательный."},
+  {selector:"#avatarFile",title:"Шаг 5. Загрузи фотографию",body:"Нажми на выбор файла и выбери фотографию из галереи телефона."},
+  {selector:"#saveProfileBtn",title:"Шаг 6. Сохрани изменения",body:"Нажми «Сохранить профиль». После сохранения оформление профиля будет готово."}
+ ];
+ function clearTarget(){if(target){target.classList.remove("gp-tour-target");target=null}}
+ function close(){clearTarget();coach?.remove();coach=null;document.removeEventListener("keydown",esc)}
+ function esc(e){if(e.key==="Escape")close()}
+ function render(){
+  clearTarget();const step=steps[stage];if(!step){close();return}
+  const el=document.querySelector(step.selector);
+  if(!el){close();return}
+  target=el;el.classList.add("gp-tour-target");
+  el.scrollIntoView({behavior:"smooth",block:"center"});
+  if(!coach){coach=document.createElement("div");coach.id="gpTourCoach";document.body.appendChild(coach);document.addEventListener("keydown",esc)}
+  coach.innerHTML='<b>'+step.title+'</b><p>'+step.body+'</p><div class="gp-tour-actions"><button type="button" class="gp-tour-close">Закрыть подсказки</button><button type="button" class="gp-tour-next">'+(stage===steps.length-1?"Понятно":"Далее")+'</button></div>';
+  coach.querySelector(".gp-tour-close").onclick=close;
+  coach.querySelector(".gp-tour-next").onclick=()=>{stage++;render()};
+ }
+ function begin(){stage=0;showPage("profile");render()}
+ document.addEventListener("click",e=>{
+  const first=e.target.closest('.gp-start-item[data-page="profile"]');
+  if(first)setTimeout(begin,80);
+  const gear=e.target.closest("#profileTopSettingsBtn");
+  if(gear&&coach&&stage===0)setTimeout(()=>{stage=1;render()},100);
+  const profileTile=e.target.closest('.settings-tile[data-settings-tab="profile"]');
+  if(profileTile&&coach&&stage===1)setTimeout(()=>{stage=2;render()},100);
+  const save=e.target.closest("#saveProfileBtn");
+  if(save&&coach&&stage===5)setTimeout(close,300);
+ },true);
+})();
+</script>
+
 </body>
 </html>
 
