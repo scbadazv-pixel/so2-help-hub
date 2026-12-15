@@ -1925,7 +1925,7 @@ function gpShowOnboarding(){
  const overlay=document.createElement("div");overlay.id="gpOnboardOverlay";overlay.className="gp-onboard-overlay";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","gpOnboardTitle");
  overlay.innerHTML='<div class="gp-onboard-dialog"><div class="gp-onboard-mark">👋</div><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h2 id="gpOnboardTitle">Добро пожаловать в GhostPlay!</h2><p>Здесь ты можешь играть в Standoff 2 и Brawl Stars, участвовать в турнирах, находить кланы и общаться с другими игроками. На главной есть блок «С чего начать?» — он поможет освоиться.</p><div class="gp-onboard-actions"><button type="button" class="btn" data-gp-onboard-start>Перейти к первым шагам</button><button type="button" class="btn secondary" data-gp-onboard-close>Закрыть</button></div></div>';
  document.body.appendChild(overlay);
- overlay.querySelectorAll("[data-gp-onboard-close],[data-gp-onboard-start]").forEach(button=>button.addEventListener("click",()=>{try{localStorage.setItem(key,"1")}catch(e){}overlay.remove();if(button.hasAttribute("data-gp-onboard-start"))document.querySelector(".gp-start-card")?.scrollIntoView({behavior:"smooth",block:"center"})}));
+ overlay.querySelectorAll("[data-gp-onboard-close],[data-gp-onboard-start]").forEach(button=>button.addEventListener("click",()=>{try{localStorage.setItem(key,"1")}catch(e){}overlay.remove();if(button.hasAttribute("data-gp-onboard-start")){if(typeof window.gpStartProfileTour==="function")window.gpStartProfileTour();else document.querySelector(".gp-start-card")?.scrollIntoView({behavior:"smooth",block:"center"})}}));
  overlay.addEventListener("click",event=>{if(event.target===overlay){try{localStorage.setItem(key,"1")}catch(e){}overlay.remove()}});
 }
 async function loadHome(){
@@ -3645,7 +3645,7 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
 (()=>{
  const style=document.createElement("style");
  style.textContent=`
- .gp-tour-target{position:relative!important;z-index:10031!important;outline:3px solid #a78bfa!important;outline-offset:5px!important;box-shadow:0 0 0 8px #8b5cf655,0 0 34px #8b5cf6aa!important;animation:gpTourPulse 1.15s ease-in-out infinite alternate!important}
+ .gp-tour-target{position:relative!important;z-index:10031!important;outline:4px solid #a78bfa!important;outline-offset:6px!important;box-shadow:0 0 0 9px #8b5cf688,0 0 42px 12px #8b5cf6cc!important;filter:brightness(1.35)!important;background-color:#38245f!important;transition:none!important;animation:gpTourPulse .8s ease-in-out infinite alternate!important}
  @keyframes gpTourPulse{from{filter:brightness(1)}to{filter:brightness(1.3)}}
  #gpTourCoach{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10040;width:min(440px,calc(100vw - 28px));padding:17px;background:#171322;border:1px solid #8b5cf6;border-radius:16px;box-shadow:0 14px 50px #000b;color:#fff}
  #gpTourCoach b{display:block;font-size:16px;margin-bottom:7px}
@@ -3679,7 +3679,8 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
   coach.querySelector(".gp-tour-close").onclick=close;
   coach.querySelector(".gp-tour-next").onclick=()=>{stage++;render()};
  }
- function begin(){stage=0;showPage("profile");render()}
+ function begin(){stage=0;showPage("profile");setTimeout(render,180)}
+ window.gpStartProfileTour=begin;
  document.addEventListener("click",e=>{
   const first=e.target.closest('.gp-start-item[data-page="profile"]');
   if(first)setTimeout(begin,80);
