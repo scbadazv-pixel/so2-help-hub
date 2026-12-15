@@ -2999,9 +2999,17 @@ async function handle(request, env) {
     const id=Number(url.searchParams.get("id"));
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
     const tournament=await one(db,"SELECT mode,game FROM tournaments WHERE id=?",id);
-    if(tournament&&["2v2","5v5"].includes(tournament.mode)){
-      await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
-      try{await run(db,"ALTER TABLE tournament_teams ADD COLUMN clan_id INTEGER")}catch(e){}
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
+    try{await run(db,"ALTER TABLE tournament_teams ADD COLUMN clan_id INTEGER")}catch(e){}
+    const normalizedMode=String(tournament?.mode||"").toLowerCase().replace(/\\s+/g,"").replace(/[×х]/g,"x");
+    const hasTeamRegistrations=!!(await one(db,"SELECT captain_uid FROM tournament_teams WHERE tournament_id=? LIMIT 1",id));
+    const teamMode=!!tournament&&(/^(2v2|2x2|5v5|5x5)$/.test(normalizedMode)||hasTeamRegistrations);
+    if(teamMode){
+      if(tournament.game==="brawlstars"){
+        await run(db,"UPDATE tournament_teams SET clan_id=(SELECT cm.clan_id FROM brawl_clan_members cm JOIN brawl_clans c ON c.id=cm.clan_id WHERE cm.uid=tournament_teams.captain_uid AND cm.role='owner' AND c.owner_uid=tournament_teams.captain_uid LIMIT 1) WHERE tournament_id=? AND clan_id IS NULL",id);
+      }else{
+        await run(db,"UPDATE tournament_teams SET clan_id=(SELECT cm.clan_id FROM clan_members cm JOIN clans c ON c.id=cm.clan_id WHERE cm.uid=tournament_teams.captain_uid AND cm.role='owner' AND c.owner_uid=tournament_teams.captain_uid LIMIT 1) WHERE tournament_id=? AND clan_id IS NULL",id);
+      }
       const participants=tournament.game==="brawlstars"
        ? await all(db,"SELECT DISTINCT c.id AS clan_id,c.name AS clan_name,c.image_url AS clan_image,c.name AS username,c.image_url AS photo_url FROM tournament_teams tt JOIN brawl_clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.clan_id IS NOT NULL ORDER BY c.name COLLATE NOCASE",id)
        : await all(db,"SELECT DISTINCT c.id AS clan_id,c.name AS clan_name,c.image_url AS clan_image,c.name AS username,c.image_url AS photo_url FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.clan_id IS NOT NULL ORDER BY c.name COLLATE NOCASE",id);
