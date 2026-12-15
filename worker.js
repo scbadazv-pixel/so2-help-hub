@@ -2770,10 +2770,17 @@ async function handle(request, env) {
   // ТУРНИРЫ
 
   if(path==="/api/tournaments/bracket"&&method==="GET"){
+    try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_team_json TEXT")}catch(e){}
+    try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_team_json TEXT")}catch(e){}
     const id=Number(url.searchParams.get("id"));
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
     const matches=await all(db,"SELECT m.*,u1.username AS player1_name,u1p.username AS player1_partner_name,u2.username AS player2_name,u2p.username AS player2_partner_name,uw.username AS winner_name FROM tournament_bracket_matches m LEFT JOIN users u1 ON u1.uid=m.player1_uid LEFT JOIN users u1p ON u1p.uid=m.player1_partner_uid LEFT JOIN users u2 ON u2.uid=m.player2_uid LEFT JOIN users u2p ON u2p.uid=m.player2_partner_uid LEFT JOIN users uw ON uw.uid=m.winner_uid WHERE m.tournament_id=? ORDER BY m.round_no,m.match_no",id);
-    return response({ok:true,matches:matches.map(m=>({...m,round_label:"Раунд "+m.round_no}))});
+    const enriched=[];
+    for(const m of matches){
+      const resolve=async json=>{let ids=[];try{ids=JSON.parse(json||"[]")}catch(e){}if(!ids.length)return [];const us=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+ids.map(()=>"?").join(",")+")",...ids);return ids.map(x=>us.find(u=>String(u.uid)===String(x))?.username||"Игрок");};
+      enriched.push({...m,player1_team_names:await resolve(m.player1_team_json),player2_team_names:await resolve(m.player2_team_json),round_label:"Раунд "+m.round_no});
+    }
+    return response({ok:true,matches:enriched});
   }
 
   if(path==="/api/admin/tournaments/bracket"&&method==="POST"){
@@ -2870,9 +2877,10 @@ async function handle(request, env) {
     const game = String(url.searchParams.get("game") || "standoff2");
     if (!["standoff2","brawlstars","all"].includes(game)) return error("Неизвестная игра");
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_sponsor_proofs(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof_data TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,uid))");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
     const tournaments = await all(db, `
       SELECT t.*,
-        (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id = t.id) AS players,
+        (CASE WHEN t.mode='5v5' THEN (SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id=t.id) ELSE (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id=t.id) END) AS players,
         EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id = t.id AND p.uid = ?) AS joined,
         (SELECT sp.status FROM tournament_sponsor_proofs sp WHERE sp.tournament_id=t.id AND sp.uid=? LIMIT 1) AS sponsor_proof_status
       FROM tournaments t
