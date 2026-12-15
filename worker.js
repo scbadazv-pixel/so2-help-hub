@@ -3010,7 +3010,7 @@ async function handle(request, env) {
   if(path==="/api/tournaments/team-game-ids"&&method==="GET"){
     const id=Number(url.searchParams.get("id"));
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
-    await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,place TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");try{await run(db,"ALTER TABLE tournament_team_game_ids ADD COLUMN place TEXT NOT NULL DEFAULT ''")}catch(e){}
     const tournament=await one(db,"SELECT id,mode,status,game,title FROM tournaments WHERE id=?",id);
     if(!tournament||!["2v2","5v5"].includes(tournament.mode))return error("Это не командный турнир");
     const team=await one(db,"SELECT tt.clan_id,c.name AS clan_name,tt.members_json FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",id,uid);
@@ -3026,7 +3026,7 @@ async function handle(request, env) {
   if(path==="/api/tournaments/team-game-ids"&&method==="POST"){
     const data=await body(request),id=Number(data.id);
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
-    await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");
+    await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,place TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");try{await run(db,"ALTER TABLE tournament_team_game_ids ADD COLUMN place TEXT NOT NULL DEFAULT ''")}catch(e){}
     const tournament=await one(db,"SELECT id,mode,status,title FROM tournaments WHERE id=?",id);
     if(!tournament||!["2v2","5v5"].includes(tournament.mode))return error("Это не командный турнир");
     if(tournament.status!=="finished")return error("Отправить игровые ID можно после завершения турнира");
@@ -3040,7 +3040,7 @@ async function handle(request, env) {
     if(ids.length!==count||ids.some(x=>!x||x.length>100)||new Set(ids.map(x=>x.toLocaleLowerCase())).size!==count)return error("Введи ровно "+count+" разных игровых ID участников команды");
     const previous=await one(db,"SELECT status FROM tournament_team_game_ids WHERE tournament_id=? AND clan_id=?",id,team.clan_id);
     if(previous?.status==="approved")return error("Игровые ID уже проверены администрацией");
-    await run(db,"INSERT INTO tournament_team_game_ids(tournament_id,clan_id,leader_uid,game_ids_json,status,submitted_at,reviewed_at,reviewed_by,admin_reason) VALUES(?,?,?,?,'pending',CURRENT_TIMESTAMP,NULL,NULL,'') ON CONFLICT(tournament_id,clan_id) DO UPDATE SET leader_uid=excluded.leader_uid,game_ids_json=excluded.game_ids_json,status='pending',submitted_at=CURRENT_TIMESTAMP,reviewed_at=NULL,reviewed_by=NULL,admin_reason=''",id,team.clan_id,uid,JSON.stringify(ids));
+    await run(db,"INSERT INTO tournament_team_game_ids(tournament_id,clan_id,leader_uid,game_ids_json,place,status,submitted_at,reviewed_at,reviewed_by,admin_reason) VALUES(?,?,?,?,?,'pending',CURRENT_TIMESTAMP,NULL,NULL,'') ON CONFLICT(tournament_id,clan_id) DO UPDATE SET leader_uid=excluded.leader_uid,game_ids_json=excluded.game_ids_json,place=excluded.place,status='pending',submitted_at=CURRENT_TIMESTAMP,reviewed_at=NULL,reviewed_by=NULL,admin_reason=''",id,team.clan_id,uid,JSON.stringify(ids),place);
     await notifyGhostPlayAdmins(db,env,"Игровые ID команды ожидают проверки","Турнир: "+tournament.title+"\nКлан: "+team.clan_name+"\nМесто: "+place+"\nЛидер отправил "+count+" игровых ID.");
     return response({ok:true,status:"pending"});
   }
@@ -3906,7 +3906,7 @@ async function handle(request, env) {
     }
     if(path==="/api/admin/tournaments/team-game-ids"&&method==="GET"){
       if(!isAdmin(uid,env))return error("Недостаточно прав",403);
-      await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,place TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");try{await run(db,"ALTER TABLE tournament_team_game_ids ADD COLUMN place TEXT NOT NULL DEFAULT ''")}catch(e){}
       const submissions=await all(db,"SELECT s.*,c.name AS clan_name,c.image_url AS clan_image,u.username AS leader_name,t.title AS tournament_title,t.mode FROM tournament_team_game_ids s JOIN clans c ON c.id=s.clan_id JOIN users u ON u.uid=s.leader_uid JOIN tournaments t ON t.id=s.tournament_id WHERE s.status='pending' ORDER BY s.submitted_at,s.id LIMIT 200");
       for(const row of submissions){try{row.game_ids=JSON.parse(row.game_ids_json||"[]")}catch(e){row.game_ids=[]}}
       return response({ok:true,submissions});
@@ -3915,7 +3915,7 @@ async function handle(request, env) {
       if(!isAdmin(uid,env))return error("Недостаточно прав",403);
       const data=await body(request),id=Number(data.id),decision=String(data.decision||"");
       if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
-      await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_team_game_ids(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,leader_uid TEXT NOT NULL,game_ids_json TEXT NOT NULL,place TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT,admin_reason TEXT,UNIQUE(tournament_id,clan_id))");try{await run(db,"ALTER TABLE tournament_team_game_ids ADD COLUMN place TEXT NOT NULL DEFAULT ''")}catch(e){}
       await run(db,"CREATE TABLE IF NOT EXISTS tournament_coin_payouts(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,place TEXT NOT NULL,uid TEXT NOT NULL,amount INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,place,uid))");
       const item=await one(db,"SELECT s.*,t.title,t.prize_coins_1,t.prize_coins_2 FROM tournament_team_game_ids s JOIN tournaments t ON t.id=s.tournament_id WHERE s.id=? AND s.status='pending'",id);
       if(!item)return error("Заявка уже обработана или не найдена",409);
