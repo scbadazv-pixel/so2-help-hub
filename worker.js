@@ -2789,6 +2789,33 @@ async function handle(request, env) {
     const tournament=await one(db,"SELECT id,status,mode FROM tournaments WHERE id=?",id);
     if(!tournament)return error("Турнир не найден");
     if(tournament.status!=="open")return error("Сетка уже сформирована или регистрация закрыта");
+    if(tournament.mode==="5v5"){
+      const teams=await all(db,"SELECT captain_uid,members_json FROM tournament_teams WHERE tournament_id=? ORDER BY created_at,captain_uid",id);
+      if(teams.length<2)return error("Для сетки 5 на 5 нужно минимум две команды");
+      const rosterTeams=[];
+      for(const team of teams){
+        let members=[];try{members=JSON.parse(team.members_json||"[]")}catch(e){}
+        if(members.length!==5||new Set(members).size!==5||String(members[0])!==String(team.captain_uid))return error("У одной из команд повреждён состав. Проверь регистрацию.",409);
+        const registered=await all(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid IN ("+members.map(()=>"?").join(",")+")",id,...members);
+        if(registered.length!==5)return error("В составе команды отсутствует зарегистрированный игрок",409);
+        rosterTeams.push({captain_uid:team.captain_uid,members});
+      }
+      for(let i=rosterTeams.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rosterTeams[i],rosterTeams[j]]=[rosterTeams[j],rosterTeams[i]];}
+      const size=2**Math.ceil(Math.log2(rosterTeams.length)),rounds=Math.log2(size),firstCount=size/2;
+      const first=Array.from({length:firstCount},()=>({a:null,b:null}));
+      for(let t=0;t<rosterTeams.length;t++){const ix=t<firstCount?t:t-firstCount;first[ix][t<firstCount?"a":"b"]=rosterTeams[t];}
+      const rows=[];
+      for(let m=0;m<firstCount;m++){const x=first[m].a,y=first[m].b;rows.push({round_no:1,match_no:m+1,player1_uid:x?.captain_uid||null,player1_team_json:x?JSON.stringify(x.members):null,player2_uid:y?.captain_uid||null,player2_team_json:y?JSON.stringify(y.members):null,winner_uid:x&&!y?x.captain_uid:null,status:x&&!y?"bye":"waiting"});}
+      for(let round=2;round<=rounds;round++)for(let m=0;m<size/Math.pow(2,round);m++)rows.push({round_no:round,match_no:m+1,player1_uid:null,player1_team_json:null,player2_uid:null,player2_team_json:null,winner_uid:null,status:"waiting"});
+      const batch=await db.batch([
+        db.prepare("UPDATE tournaments SET status='bracket' WHERE id=? AND status='open'").bind(id),
+        db.prepare("INSERT INTO tournament_bracket_matches(tournament_id,round_no,match_no,player1_uid,player1_team_json,player2_uid,player2_team_json,winner_uid,status) SELECT ?,json_extract(value,'$.round_no'),json_extract(value,'$.match_no'),json_extract(value,'$.player1_uid'),json_extract(value,'$.player1_team_json'),json_extract(value,'$.player2_uid'),json_extract(value,'$.player2_team_json'),json_extract(value,'$.winner_uid'),json_extract(value,'$.status') FROM json_each(?) WHERE changes()>0").bind(id,JSON.stringify(rows)),
+        db.prepare("UPDATE tournament_bracket_matches AS target SET player1_uid=(SELECT winner_uid FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2-1),player1_team_json=(SELECT player1_team_json FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2-1) WHERE target.tournament_id=? AND target.round_no=2 AND EXISTS(SELECT 1 FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2-1 AND source.status='bye' AND source.winner_uid IS NOT NULL)").bind(id),
+        db.prepare("UPDATE tournament_bracket_matches AS target SET player2_uid=(SELECT winner_uid FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2),player2_team_json=(SELECT player2_team_json FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2) WHERE target.tournament_id=? AND target.round_no=2 AND EXISTS(SELECT 1 FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2 AND source.status='bye' AND source.winner_uid IS NOT NULL)").bind(id)
+      ]);
+      if(!batch?.[0]?.meta?.changes)return error("Сетка уже формируется или регистрация закрыта",409);
+      return response({ok:true,teams:rosterTeams.length,players:rosterTeams.length*5,matches:size/2,rounds});
+    }
     const players=await all(db,"SELECT p.uid FROM tournament_players p WHERE p.tournament_id=? ORDER BY p.rowid",id);
     const teamSize=tournament.mode==="2v2"?2:1;
     if(players.length<teamSize*2)return error(tournament.mode==="2v2"?"Для сетки 2 на 2 нужно минимум 4 игрока":"Для сетки нужно минимум 2 игрока");
