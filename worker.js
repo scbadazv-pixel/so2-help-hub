@@ -3050,6 +3050,7 @@ async function handle(request, env) {
     await ensureTournamentGameColumn(db);
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
     try{await run(db,"ALTER TABLE tournament_teams ADD COLUMN clan_id INTEGER")}catch(e){}
+    try{await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_tournament_teams_clan_unique ON tournament_teams(tournament_id,clan_id) WHERE clan_id IS NOT NULL")}catch(e){}
     const data=await body(request),id=Number(data.id||data.tournament_id);
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
     const tournament=await one(db,"SELECT id,status,max_players,sponsor_url,title,mode,game FROM tournaments WHERE id=?",id);
