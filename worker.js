@@ -2778,7 +2778,8 @@ async function handle(request, env) {
     const enriched=[];
     for(const m of matches){
       const resolve=async json=>{let ids=[];try{ids=JSON.parse(json||"[]")}catch(e){}if(!ids.length)return [];const us=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+ids.map(()=>"?").join(",")+")",...ids);return ids.map(x=>us.find(u=>String(u.uid)===String(x))?.username||"Игрок");};
-      enriched.push({...m,player1_team_names:await resolve(m.player1_team_json),player2_team_names:await resolve(m.player2_team_json),round_label:"Раунд "+m.round_no});
+      const c1=await one(db,"SELECT c.id,c.name,c.image_url FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",id,m.player1_uid);const c2=await one(db,"SELECT c.id,c.name,c.image_url FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",id,m.player2_uid);
+      enriched.push({...m,player1_clan_id:c1?.id||null,player1_clan_name:c1?.name||null,player1_clan_image:c1?.image_url||null,player2_clan_id:c2?.id||null,player2_clan_name:c2?.name||null,player2_clan_image:c2?.image_url||null,player1_team_names:await resolve(m.player1_team_json),player2_team_names:await resolve(m.player2_team_json),round_label:"Раунд "+m.round_no});
     }
     return response({ok:true,matches:enriched});
   }
@@ -2796,15 +2797,17 @@ async function handle(request, env) {
     const tournament=await one(db,"SELECT id,status,mode FROM tournaments WHERE id=?",id);
     if(!tournament)return error("Турнир не найден");
     if(tournament.status!=="open")return error("Сетка уже сформирована или регистрация закрыта");
-    if(tournament.mode==="5v5"){
+    if(["2v2","5v5"].includes(tournament.mode)){
+      try{await run(db,"ALTER TABLE tournament_teams ADD COLUMN clan_id INTEGER")}catch(e){}
+      const teamSize=tournament.mode==="2v2"?2:5;
       const teams=await all(db,"SELECT captain_uid,members_json FROM tournament_teams WHERE tournament_id=? ORDER BY created_at,captain_uid",id);
       if(teams.length<2)return error("Для сетки 5 на 5 нужно минимум две команды");
       const rosterTeams=[];
       for(const team of teams){
         let members=[];try{members=JSON.parse(team.members_json||"[]")}catch(e){}
-        if(members.length!==5||new Set(members).size!==5||String(members[0])!==String(team.captain_uid))return error("У одной из команд повреждён состав. Проверь регистрацию.",409);
+        if(members.length!==teamSize||new Set(members).size!==teamSize)return error("У одной из команд повреждён состав. Проверь регистрацию.",409);
         const registered=await all(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid IN ("+members.map(()=>"?").join(",")+")",id,...members);
-        if(registered.length!==5)return error("В составе команды отсутствует зарегистрированный игрок",409);
+        if(registered.length!==teamSize)return error("В составе команды отсутствует зарегистрированный игрок",409);
         rosterTeams.push({captain_uid:team.captain_uid,members});
       }
       for(let i=rosterTeams.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rosterTeams[i],rosterTeams[j]]=[rosterTeams[j],rosterTeams[i]];}
@@ -2821,7 +2824,7 @@ async function handle(request, env) {
         db.prepare("UPDATE tournament_bracket_matches AS target SET player2_uid=(SELECT winner_uid FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2),player2_team_json=(SELECT player2_team_json FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2) WHERE target.tournament_id=? AND target.round_no=2 AND EXISTS(SELECT 1 FROM tournament_bracket_matches source WHERE source.tournament_id=target.tournament_id AND source.round_no=1 AND source.match_no=target.match_no*2 AND source.status='bye' AND source.winner_uid IS NOT NULL)").bind(id)
       ]);
       if(!batch?.[0]?.meta?.changes)return error("Сетка уже формируется или регистрация закрыта",409);
-      return response({ok:true,teams:rosterTeams.length,players:rosterTeams.length*5,matches:size/2,rounds});
+      return response({ok:true,teams:rosterTeams.length,players:rosterTeams.length*teamSize,matches:size/2,rounds});
     }
     const players=await all(db,"SELECT p.uid FROM tournament_players p WHERE p.tournament_id=? ORDER BY p.rowid",id);
     const teamSize=tournament.mode==="2v2"?2:1;
@@ -2993,6 +2996,13 @@ async function handle(request, env) {
   if (path === "/api/tournaments/participants" && method === "GET") {
     const id=Number(url.searchParams.get("id"));
     if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+    const tournament=await one(db,"SELECT mode FROM tournaments WHERE id=?",id);
+    if(tournament&&["2v2","5v5"].includes(tournament.mode)){
+      await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
+      try{await run(db,"ALTER TABLE tournament_teams ADD COLUMN clan_id INTEGER")}catch(e){}
+      const participants=await all(db,"SELECT c.id AS clan_id,c.name AS username,c.image_url AS photo_url,tt.captain_uid AS uid FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? ORDER BY tt.created_at,tt.captain_uid",id);
+      return response({ok:true,team_mode:true,participants});
+    }
     const participants=await all(db,"SELECT u.uid,u.username,u.photo_url FROM tournament_players p JOIN users u ON u.uid=p.uid WHERE p.tournament_id=? ORDER BY p.id",id);
     return response({ok:true,participants});
   }
@@ -3000,65 +3010,45 @@ async function handle(request, env) {
   if (path === "/api/tournaments/join" && method === "POST") {
     await ensureTournamentGameColumn(db);
     await run(db,"CREATE TABLE IF NOT EXISTS tournament_teams(tournament_id INTEGER NOT NULL,captain_uid TEXT NOT NULL,team_name TEXT NOT NULL DEFAULT '',members_json TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,captain_uid))");
-    const data = await body(request);
-    const id = Number(data.id || data.tournament_id);
-    if (!Number.isInteger(id) || id < 1) return error("Некорректный турнир");
-
-    const tournament = await one(db,"SELECT id,status,max_players,sponsor_url,title,mode FROM tournaments WHERE id=?",id);
-    if (!tournament) return error("Турнир не найден",404);
-    if (tournament.status !== "open") return error("Регистрация закрыта");
+    try{await run(db,"ALTER TABLE tournament_teams ADD COLUMN clan_id INTEGER")}catch(e){}
+    const data=await body(request),id=Number(data.id||data.tournament_id);
+    if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+    const tournament=await one(db,"SELECT id,status,max_players,sponsor_url,title,mode,game FROM tournaments WHERE id=?",id);
+    if(!tournament)return error("Турнир не найден",404);
+    if(tournament.status!=="open")return error("Регистрация закрыта");
     if(tournament.sponsor_url){
       const proof=await one(db,"SELECT status FROM tournament_sponsor_proofs WHERE tournament_id=? AND uid=?",id,uid);
       if(!proof)return error("Сначала подпишись на спонсора и отправь фото подтверждения");
       if(proof.status!=="approved")return error(proof.status==="rejected"?"Подтверждение отклонено. Отправь новое фото подписки.":"Фото подписки ещё проверяется администрацией");
     }
-    const already=await one(db,"SELECT id FROM tournament_players WHERE tournament_id=? AND uid=?",id,uid);
-    if(already)return error("Ты уже зарегистрирован");
-
-    if(tournament.mode==="5v5"){
-      const names=(Array.isArray(data.teammates)?data.teammates:[]).map(x=>String(x||"").trim()).filter(Boolean);
-      if(names.length!==4)return error("Для команды 5 на 5 введи ники ещё четырёх игроков");
-      if(names.some(x=>x.length>32))return error("Ник игрока слишком длинный");
-      const captainName=String(user.username||"Игрок");
-      const allNames=[captainName,...names];
-      if(new Set(allNames.map(x=>x.toLocaleLowerCase())).size!==5)return error("В команде не должно быть повторяющихся ников");
-      const found=await all(db,"SELECT uid,username,is_banned FROM users WHERE username COLLATE NOCASE IN ("+names.map(()=>"?").join(",")+")",...names);
-      if(found.length!==4)return error("Не удалось найти все четыре аккаунта. Проверь ники GhostPlay");
-      if(found.some(x=>x.is_banned))return error("В команде есть заблокированный аккаунт");
-      const roster=[uid,...found.map(x=>String(x.uid))];
-      if(new Set(roster).size!==5)return error("В команде обнаружены повторяющиеся аккаунты");
-      try{await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_tournament_players_unique ON tournament_players(tournament_id,uid)")}catch(e){}
-      const marks=roster.map(()=>"?").join(",");
-      const existing=await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid IN ("+marks+") LIMIT 1",id,...roster);
-      if(existing)return error("Один из игроков уже зарегистрирован в этом турнире");
-      const membersJson=JSON.stringify(roster);
+    if(["2v2","5v5"].includes(tournament.mode)){
+      const teamSize=tournament.mode==="2v2"?2:5;
+      const selected=Array.isArray(data.member_uids)?data.member_uids.map(x=>String(x||"").trim()).filter(Boolean):[];
+      if(selected.length!==teamSize||new Set(selected).size!==teamSize)return error("Выбери ровно "+teamSize+" разных игроков своего клана");
+      const clan=await one(db,"SELECT c.id,c.name,c.owner_uid,c.image_url FROM clans c JOIN clan_members cm ON cm.clan_id=c.id WHERE cm.uid=? AND cm.role='owner' AND c.owner_uid=?",uid,uid);
+      if(!clan)return error("Зарегистрировать команду может только лидер своего клана",403);
+      const roster=await all(db,"SELECT u.uid,u.username,u.is_banned FROM clan_members cm JOIN users u ON u.uid=cm.uid WHERE cm.clan_id=? AND cm.uid IN ("+selected.map(()=>"?").join(",")+")",clan.id,...selected);
+      if(roster.length!==teamSize)return error("Все выбранные игроки должны состоять в твоём клане");
+      if(roster.some(x=>x.is_banned))return error("В составе клана есть заблокированный аккаунт");
+      if(await one(db,"SELECT captain_uid FROM tournament_teams WHERE tournament_id=? AND clan_id=?",id,clan.id))return error("Твой клан уже зарегистрирован на этот турнир");
+      if(await one(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid IN ("+selected.map(()=>"?").join(",")+") LIMIT 1",id,...selected))return error("Один из выбранных игроков уже зарегистрирован в этом турнире");
+      const membersJson=JSON.stringify(selected);
       const batch=await db.batch([
-        db.prepare("INSERT INTO tournament_teams(tournament_id,captain_uid,team_name,members_json) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='open' AND (COALESCE(t.max_players,0)<=0 OR (SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id=t.id)<t.max_players)) AND NOT EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id=? AND p.uid IN ("+marks+"))").bind(id,uid,allNames.join(" / "),membersJson,id,id,...roster),
-        db.prepare("INSERT OR IGNORE INTO tournament_players(tournament_id,uid) SELECT ?,json_each.value FROM json_each(?) WHERE changes()>0").bind(id,membersJson)
+        db.prepare("INSERT INTO tournament_teams(tournament_id,captain_uid,team_name,members_json,clan_id) SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='open' AND (COALESCE(t.max_players,0)<=0 OR (SELECT COUNT(*) FROM tournament_teams tt WHERE tt.tournament_id=t.id)<t.max_players)) AND NOT EXISTS(SELECT 1 FROM tournament_teams tt WHERE tt.tournament_id=? AND tt.clan_id=?) AND NOT EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id=? AND p.uid IN ("+selected.map(()=>"?").join(",")+"))").bind(id,uid,clan.name,membersJson,clan.id,id,id,clan.id,id,...selected),
+        db.prepare("INSERT OR IGNORE INTO tournament_players(tournament_id,uid) SELECT ?,value FROM json_each(?) WHERE changes()>0").bind(id,membersJson)
       ]);
       if(!batch?.[0]?.meta?.changes)return error("Места закончились или один из игроков уже зарегистрирован");
-      const title=String(tournament.title||"Турнир");
-      for(const playerUid of roster)await notifyUser(db,env,playerUid,"Регистрация команды 5×5 подтверждена","Команда зарегистрирована на турнир «"+title+"». Капитан: "+captainName+".");
-      await notifyGhostPlayAdmins(db,env,"Новая команда 5×5 на турнир","Турнир: "+title+"\\nКапитан: "+captainName+"\\nСостав: "+allNames.join(", "));
-      return response({ok:true,team:true,members:allNames});
+      const chosen=selected.map(x=>roster.find(p=>String(p.uid)===x)?.username||"Игрок"),title=String(tournament.title||"Турнир");
+      for(const playerUid of selected)await notifyUser(db,env,playerUid,"Клан зарегистрирован на турнир","Лидер клана «"+clan.name+"» выбрал тебя в состав команды "+(teamSize===2?"2×2":"5×5")+" для турнира «"+title+"».");
+      await notifyUser(db,env,uid,"Команда клана зарегистрирована","Клан «"+clan.name+"» зарегистрирован на турнир «"+title+"». Приз в случае победы будет начислен лидеру клана.");
+      await notifyGhostPlayAdmins(db,env,"Новая команда клана на турнир","Турнир: "+title+"\nКлан: "+clan.name+"\nЛидер: "+String(user.username||"Игрок")+"\nСостав: "+chosen.join(", "));
+      return response({ok:true,team:true,clan_id:clan.id,clan_name:clan.name,members:chosen});
     }
-
-    // Атомарная регистрация: проверка лимита мест и вставка выполняются одним SQL-запросом.
-    // Это не позволяет двум одновременным запросам занять последнее место.
-    try {
-      await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_tournament_players_unique ON tournament_players(tournament_id,uid)");
-    } catch (e) { /* старые дубликаты не должны блокировать регистрацию; INSERT ниже также проверяет участника */ }
-    const joined=await run(db,`
-      INSERT OR IGNORE INTO tournament_players(tournament_id,uid)
-      SELECT ?,?
-      WHERE EXISTS(
-        SELECT 1 FROM tournaments t
-        WHERE t.id=? AND t.status='open'
-          AND (COALESCE(t.max_players,0)<=0 OR
-            (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id=t.id)<t.max_players)
-      )
-      AND NOT EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id=? AND p.uid=?)
-    `,id,uid,id,id,uid);
+    if(await one(db,"SELECT id FROM tournament_players WHERE tournament_id=? AND uid=?",id,uid))return error("Ты уже зарегистрирован");
+    try{await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_tournament_players_unique ON tournament_players(tournament_id,uid)")}catch(e){}
+    const joined=await run(db,`INSERT OR IGNORE INTO tournament_players(tournament_id,uid)
+      SELECT ?,? WHERE EXISTS(SELECT 1 FROM tournaments t WHERE t.id=? AND t.status='open' AND (COALESCE(t.max_players,0)<=0 OR (SELECT COUNT(*) FROM tournament_players p WHERE p.tournament_id=t.id)<t.max_players))
+      AND NOT EXISTS(SELECT 1 FROM tournament_players p WHERE p.tournament_id=? AND p.uid=?)`,id,uid,id,id,uid);
     if(!joined.meta?.changes){
       const latest=await one(db,"SELECT status,max_players FROM tournaments WHERE id=?",id);
       if(!latest)return error("Турнир не найден",404);
@@ -3066,8 +3056,7 @@ async function handle(request, env) {
       if(await one(db,"SELECT id FROM tournament_players WHERE tournament_id=? AND uid=?",id,uid))return error("Ты уже зарегистрирован");
       return error("Все места на турнир уже заняты");
     }
-    const tournamentInfo=await one(db,"SELECT title,game FROM tournaments WHERE id=?",id);
-    const tournamentTitle=tournamentInfo?.title||("№"+id),gameLabel=tournamentInfo?.game==="brawlstars"?"Brawl Stars":"Standoff 2";
+    const tournamentTitle=tournament.title||("№"+id),gameLabel=tournament.game==="brawlstars"?"Brawl Stars":"Standoff 2";
     await notifyUser(db,env,uid,"Регистрация на турнир подтверждена","Ты зарегистрирован на турнир «"+tournamentTitle+"» ("+gameLabel+"). Следи за обновлениями в GhostPlay.");
     await notifyGhostPlayAdmins(db,env,"Новая регистрация на турнир","Турнир: "+tournamentTitle+"\nИгрок: "+String(user.username||"Игрок")+"\nИгра: "+gameLabel);
     return response({ok:true});
@@ -3635,14 +3624,15 @@ async function handle(request, env) {
       if(!match)return error("Матч не найден",404);
       try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player1_team_json TEXT")}catch(e){}
       try{await run(db,"ALTER TABLE tournament_bracket_matches ADD COLUMN player2_team_json TEXT")}catch(e){}
-      if(tournament.mode==="5v5"){
+      if(["2v2","5v5"].includes(tournament.mode)){
+        const teamSize=tournament.mode==="2v2"?2:5;
         if(match.status==="completed")return String(match.winner_uid||"")===winnerUid?response({ok:true,already:true}):error("Результат матча уже сохранён");
         const side=String(match.player1_uid)===winnerUid?"player1":String(match.player2_uid)===winnerUid?"player2":"";
         if(!side)return error("Выбранный капитан не участвует в этом матче");
         let roster=[];try{roster=JSON.parse(match[side+"_team_json"]||"[]")}catch(e){}
-        if(roster.length!==5||new Set(roster).size!==5||String(roster[0])!==winnerUid)return error("Состав команды повреждён. Результат не сохранён.",409);
+        if(roster.length!==teamSize||new Set(roster).size!==teamSize)return error("Состав команды повреждён. Результат не сохранён.",409);
         const registered=await all(db,"SELECT uid FROM tournament_players WHERE tournament_id=? AND uid IN ("+roster.map(()=>"?").join(",")+")",tournamentId,...roster);
-        if(registered.length!==5)return error("В составе есть незарегистрированный игрок",409);
+        if(registered.length!==teamSize)return error("В составе есть незарегистрированный игрок",409);
         const round=Number(match.round_no),number=Number(match.match_no),info=await one(db,"SELECT MAX(round_no) AS max_round FROM tournament_bracket_matches WHERE tournament_id=?",tournamentId);
         const next=await one(db,"SELECT * FROM tournament_bracket_matches WHERE tournament_id=? AND round_no=? AND match_no=?",tournamentId,round+1,Math.ceil(number/2));
         if(round<Number(info?.max_round||0)&&!next)return error("В сетке отсутствует матч следующего раунда",409);
@@ -3657,7 +3647,8 @@ async function handle(request, env) {
           if(!batch?.[1]?.meta?.changes)return error("Результат сохранён, но следующий раунд не обновился. Обратись к администратору.",500);
         }else{
           const names=await all(db,"SELECT uid,username FROM users WHERE uid IN ("+roster.map(()=>"?").join(",")+")",...roster);
-          const label=roster.map(x=>names.find(n=>String(n.uid)===String(x))?.username||"Игрок").join(" / ");
+          const clan=await one(db,"SELECT c.name FROM tournament_teams tt JOIN clans c ON c.id=tt.clan_id WHERE tt.tournament_id=? AND tt.captain_uid=?",tournamentId,winnerUid);
+          const label=clan?.name||roster.map(x=>names.find(n=>String(n.uid)===String(x))?.username||"Игрок").join(" / ");
           const done=await run(db,"UPDATE tournament_bracket_matches SET winner_uid=?,status='completed' WHERE id=? AND status!='completed' AND EXISTS(SELECT 1 FROM tournaments WHERE id=? AND status='bracket')",winnerUid,matchId,tournamentId);
           if(!done.meta?.changes)return error("Не удалось сохранить результат матча",409);
           await run(db,"UPDATE tournaments SET status='finished',winner1=? WHERE id=? AND status='bracket'",label,tournamentId);
@@ -3666,7 +3657,7 @@ async function handle(request, env) {
         const title=String((await one(db,"SELECT title FROM tournaments WHERE id=?",tournamentId))?.title||"Турнир");
         for(const member of roster)await notifyUser(db,env,member,"Команда прошла дальше!","В турнире «"+title+"» ваша команда прошла дальше.");
         for(const member of losers)await notifyUser(db,env,member,"Матч завершён","В турнире «"+title+"» соперник прошёл дальше. Спасибо за участие!");
-        return response({ok:true,advanced:!!next,champion:!next});
+        return response({ok:true,advanced:!!next,champion:!next,team:true});
       }
       if(match.status==="completed")return String(match.winner_uid||"")===winnerUid?response({ok:true,already:true}):error("Результат матча уже сохранён");
       if(!match.player1_uid||!match.player2_uid)return error("Матч ещё не готов: ожидаются оба участника");
