@@ -3338,6 +3338,7 @@ function gpSetAdminPending(id,count,headingText){
  const n=Math.max(0,Number(count)||0);
  badge.textContent=n?"НОВЫЕ: "+n:"";
  badge.hidden=!n;
+ badge.style.display=n?"inline-flex":"none";
  card.classList.toggle("admin-pending-card",n>0);
 }
 function gpUpdateAdminPending(data){
