@@ -1238,9 +1238,7 @@ img{max-width:100%;height:auto}
        btn.addEventListener("click",async function(){
         var root=document.getElementById("gp-final-banner");
         if(!root)return;
-        var iosPopup=null;
         var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-        if(isIOS)iosPopup=window.open("about:blank","_blank");
         var originalText=btn.textContent;
         btn.disabled=true;
         btn.textContent="Подготовка GIF…";
@@ -1277,10 +1275,20 @@ img{max-width:100%;height:auto}
           gif.render();
          });
          var url=URL.createObjectURL(blob);
-         if(isIOS&&iosPopup){
-          iosPopup.document.open();
-          iosPopup.document.write('<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Баннер GhostPlay</title><style>body{margin:0;padding:20px;background:#10071c;color:#fff;font:16px -apple-system,BlinkMacSystemFont,sans-serif;text-align:center}img{display:block;width:100%;height:auto;margin:24px auto;border-radius:12px}a{display:inline-block;padding:13px 20px;background:#873be8;color:#fff;border-radius:12px;text-decoration:none;font-weight:700}</style></head><body><p>GIF готов! Нажми и удерживай баннер, чтобы сохранить его, или используй кнопку ниже.</p><img src="'+url+'" alt="Анимированный баннер GhostPlay"><a href="'+url+'" download="ghostplay-banner.gif">Сохранить GIF в Файлы</a></body></html>');
-          iosPopup.document.close();
+         if(isIOS){
+          var overlay=document.createElement("div");
+          overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(8,4,16,.96);padding:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;color:#fff;text-align:center;font:16px -apple-system,BlinkMacSystemFont,sans-serif";
+          var note=document.createElement("p");
+          note.textContent="GIF готов! Нажми и удерживай баннер, затем выбери «Сохранить в Фото».";
+          note.style.cssText="line-height:1.5;margin:0 0 18px";
+          var preview=document.createElement("img");
+          preview.src=url;preview.alt="Анимированный баннер GhostPlay";
+          preview.style.cssText="display:block;width:100%;max-width:560px;height:auto;border-radius:14px";
+          var close=document.createElement("button");
+          close.type="button";close.textContent="Вернуться в GhostPlay";
+          close.style.cssText="margin-top:22px;padding:13px 20px;border:0;border-radius:12px;background:#873be8;color:#fff;font-weight:700;font-size:16px";
+          close.addEventListener("click",function(){overlay.remove();URL.revokeObjectURL(url);});
+          overlay.append(note,preview,close);document.body.appendChild(overlay);
          }else{
           var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";document.body.appendChild(a);a.click();a.remove();
          }
@@ -1288,7 +1296,6 @@ img{max-width:100%;height:auto}
          btn.textContent=isIOS?"GIF готов — сохрани изображение":"GIF скачан";
          await wait(2600);
         }catch(error){
-         if(iosPopup&&!iosPopup.closed)iosPopup.close();
          console.error("GhostPlay GIF export:",error);
          alert("Не удалось создать GIF. Проверь подключение к интернету и попробуй ещё раз.");
         }finally{
