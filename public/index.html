@@ -56,11 +56,6 @@ main{width:100%;max-width:1250px;margin:auto;padding:25px}
 h1{font-size:26px;margin:0 0 20px}
 h2{font-size:19px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:15px}
-.admin-pending-card{border-color:#f59e0b!important;box-shadow:0 0 0 1px #f59e0b55,0 0 22px #f59e0b30;animation:gpAdminPendingGlow 1.8s ease-in-out infinite}
-.admin-pending-badge{display:inline-flex;align-items:center;gap:6px;margin-left:9px;padding:4px 9px;border-radius:999px;background:#7c2d12;color:#fff7ed;border:1px solid #fb923c;font-size:11px;font-weight:900;vertical-align:middle;white-space:nowrap}
-.admin-pending-badge[hidden]{display:none!important}
-.admin-pending-badge:before{content:"";width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 8px #fbbf24}
-@keyframes gpAdminPendingGlow{0%,100%{box-shadow:0 0 0 1px #f59e0b44,0 0 12px #f59e0b20}50%{box-shadow:0 0 0 2px #f59e0b99,0 0 26px #f59e0b55}}
 .admin-collapse-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .admin-collapse-head h2{margin:0}
 .admin-collapse-toggle{flex:0 0 auto;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700}
@@ -3324,52 +3319,8 @@ async function submitIdeaSuggestion(event){
 }
 $("ideaSuggestionForm")?.addEventListener("submit",submitIdeaSuggestion);
 
-function gpSetAdminPending(id,count,headingText){
- const box=$(id);if(!box)return;
- const card=box.closest(".card");if(!card)return;
- const badgeId="gp-pending-badge-"+id;
- let badge=$(badgeId);
- if(!badge){
-  const headings=Array.from(card.querySelectorAll("h2,h3"));
-  const heading=(headingText?headings.find(h=>h.textContent.replace(/\\s+/g," ").trim().includes(headingText)):headings[0])||headings[0];
-  if(!heading)return;
-  badge=document.createElement("span");badge.id=badgeId;badge.className="admin-pending-badge";heading.appendChild(badge);
- }
- const n=Math.max(0,Number(count)||0);
- badge.textContent=n?"НОВЫЕ: "+n:"";
- badge.hidden=!n;
- badge.style.display=n?"inline-flex":"none";
- card.classList.toggle("admin-pending-card",n>0);
-}
-function gpUpdateAdminPending(data){
- const pending=arr=>(Array.isArray(arr)?arr:[]).filter(x=>x&&x.status==="pending").length;
- gpSetAdminPending("adminSupportRequests",(Array.isArray(data.support)?data.support:[]).filter(x=>x&&["open","pending"].includes(x.status)).length,"Обращения в поддержку");
- gpSetAdminPending("adminIdeaSuggestions",pending(data.ideas),"Идеи игроков");
- gpSetAdminPending("adminRankedReports",(Array.isArray(data.ranked)?data.ranked:[]).filter(x=>x&&["pending","disputed"].includes(x.status)).length,"Проверка результатов рейтинговых матчей");
- gpSetAdminPending("adminSubmissions",pending(data.battlepass),"Задания на проверке");
- gpSetAdminPending("adminWithdrawals",pending(data.withdrawals),"Заявки на вывод");
- gpSetAdminPending("adminMediaApplications",pending(data.mediaApplications),"Заявки на вступление");
- gpSetAdminPending("adminMediaSubmissions",pending(data.mediaSubmissions),"Публикации на проверке");
- gpSetAdminPending("adminMediaRequests",pending(data.mediaRequests),"Запросы администрации");
- gpSetAdminPending("adminApplications",pending(data.tournamentProofs),"📨 Заявки");
- gpSetAdminPending("adminTeamGameIdsList",pending(data.teamGameIds),"Проверка игровых ID команд");
-}
-async function gpRefreshAdminPending(){
- if(!me?.isAdmin)return;
- const paths=[
-  ["/api/admin/support","requests","support"],["/api/admin/ideas","ideas","ideas"],["/api/admin/ranked/reports","reports","ranked"],
-  ["/api/admin/battlepass/submissions","submissions","battlepass"],["/api/admin/wallet/withdrawals","withdrawals","withdrawals"],
-  ["/api/admin/media/applications","applications","mediaApplications"],["/api/admin/media/submissions","submissions","mediaSubmissions"],
-  ["/api/admin/media/requests","requests","mediaRequests"],["/api/admin/tournaments/sponsor-proofs","proofs","tournamentProofs"],
-  ["/api/admin/tournaments/team-game-ids","submissions","teamGameIds"]
- ];
- const results=await Promise.all(paths.map(async([url,key])=>{try{const d=await api(url);return Array.isArray(d[key])?d[key]:[]}catch(e){return []}}));
- const data={};paths.forEach((p,i)=>{data[p[2]]=results[i]});
- gpUpdateAdminPending(data);
-}
 async function loadAdmin(){
  if(!me?.isAdmin)return;
- gpRefreshAdminPending().catch(()=>{});
  try{
   const results=await Promise.allSettled([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks"),api("/api/admin/battlepass/settings")]);
   const value=(i,fallback)=>results[i].status==="fulfilled"?results[i].value:fallback;
@@ -3384,7 +3335,7 @@ async function loadAdmin(){
  const el=$("adminApplications");if(!el)return;el.textContent="Загрузка заявок…";
  try{
   const d=await api("/api/admin/tournaments/sponsor-proofs");
-  el.innerHTML=(d.proofs||[]).map(p=>{let photos=[];try{photos=JSON.parse(p.proof_data)}catch(e){photos=[p.proof_data]}if(!Array.isArray(photos))photos=[p.proof_data];return '<div class="item"><b>'+esc(p.tournament_title||("Турнир #"+p.tournament_id))+' · '+esc(p.username||p.uid)+'</b><p class="muted small">Спонсор: '+esc(p.sponsor_name||"Спонсор")+' · '+esc(p.status)+' · Фото: '+photos.length+'</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">'+photos.map((src,i)=>'<a href="'+src+'" target="_blank" rel="noopener"><img src="'+src+'" alt="Фото подписки '+(i+1)+'" style="display:block;width:100%;border-radius:10px"></a>').join("")+'</div>'+(["pending","approved"].includes(p.status)?'<textarea rows="2" data-proof-reason="'+esc(p.id)+'" placeholder="Причина отказа (обязательно)"></textarea><div class="row wrap">'+(p.status==="pending"?'<button class="btn" data-proof-review="approved" data-id="'+esc(p.id)+'">Одобрить</button>':'<span class="pill">Уже одобрено — можно отменить</span>')+'<button class="btn danger" data-proof-review="rejected" data-id="'+esc(p.id)+'">'+(p.status==="approved"?"Отменить одобрение и отклонить":"Отклонить")+'</button></div>':"")+'</div>'}).join("")||"Заявок пока нет.";
+  el.innerHTML=(d.proofs||[]).filter(p=>p.status!=="rejected").map(p=>{let photos=[];try{photos=JSON.parse(p.proof_data)}catch(e){photos=[p.proof_data]}if(!Array.isArray(photos))photos=[p.proof_data];return '<div class="item"><b>'+esc(p.tournament_title||("Турнир #"+p.tournament_id))+' · '+esc(p.username||p.uid)+'</b><p class="muted small">Спонсор: '+esc(p.sponsor_name||"Спонсор")+' · '+esc(p.status)+' · Фото: '+photos.length+'</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px">'+photos.map((src,i)=>'<a href="'+src+'" target="_blank" rel="noopener"><img src="'+src+'" alt="Фото подписки '+(i+1)+'" style="display:block;width:100%;border-radius:10px"></a>').join("")+'</div>'+(["pending","approved"].includes(p.status)?'<textarea rows="2" data-proof-reason="'+esc(p.id)+'" placeholder="Причина отказа (обязательно)"></textarea><div class="row wrap">'+(p.status==="pending"?'<button class="btn" data-proof-review="approved" data-id="'+esc(p.id)+'">Одобрить</button>':'<span class="pill">Уже одобрено — можно отменить</span>')+'<button class="btn danger" data-proof-review="rejected" data-id="'+esc(p.id)+'">'+(p.status==="approved"?"Отменить одобрение и отклонить":"Отклонить")+'</button></div>':"")+'</div>'}).join("")||"Заявок пока нет.";
  }catch(e){el.textContent="Не удалось загрузить заявки: "+e.message}
 }
 $("adminRefreshApplications")?.addEventListener("click",loadTournamentApplications);
@@ -3398,7 +3349,6 @@ $("adminApplications")?.addEventListener("click",async e=>{const b=e.target.clos
   const [ranked,adminMatches,wd,ma,mp,ms,mr]=await adminExtraPromise;
   const support=await supportPromise;
   const ideas=await ideasPromise;
-  gpUpdateAdminPending({support:support.requests||[],ideas:ideas.ideas||[],ranked:ranked.reports||[],battlepass:s.submissions||[],withdrawals:wd.withdrawals||[],mediaApplications:ma.applications||[],mediaSubmissions:ms.submissions||[],mediaRequests:mr.requests||[]});
   const ideasBox=$("adminIdeaSuggestions");
   if(ideasBox){
    ideasBox.innerHTML=(ideas.ideas||[]).map(x=>{
