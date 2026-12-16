@@ -1266,7 +1266,7 @@ img{max-width:100%;height:auto}
           while(fontSize>minSize){ctx.font=weight+" "+fontSize+"px "+family;if(ctx.measureText(text).width<=maxWidth)break;fontSize-=.5;}
           return fontSize;
          };
-         var drawFrame=function(slideIndex){
+         var drawFrame=async function(slideIndex){
           var canvas=document.createElement("canvas");canvas.width=exportWidth;canvas.height=exportHeight;
           var ctx=canvas.getContext("2d");ctx.scale(scale,scale);
           var mobile=cssWidth<=600,pad=mobile?12:18,gap=mobile?10:16,icon=mobile?50:64;
@@ -1282,10 +1282,10 @@ img{max-width:100%;height:auto}
           var shimmer=ctx.createLinearGradient(cssWidth*(slideIndex*.27-.25),0,cssWidth*(slideIndex*.27+.15),cssHeight);shimmer.addColorStop(0,"rgba(243,232,255,0)");shimmer.addColorStop(.5,"rgba(243,232,255,.13)");shimmer.addColorStop(1,"rgba(243,232,255,0)");ctx.fillStyle=shimmer;ctx.fillRect(0,0,cssWidth,cssHeight);
           ctx.save();roundRect(ctx,x,y,icon,icon,mobile?13:16);var ib=ctx.createLinearGradient(x,y,x+icon,y+icon);ib.addColorStop(0,"#1e0c3c");ib.addColorStop(.72,"#0f0620");ib.addColorStop(1,"#291152");ctx.fillStyle=ib;ctx.fill();ctx.strokeStyle="rgba(216,180,254,.8)";ctx.lineWidth=1.5;ctx.stroke();
           ctx.shadowColor="rgba(168,85,247,.8)";ctx.shadowBlur=12;
-          var logoW=icon*.69,logoH=logoW*120/190,logoX=x+(icon-logoW)/2,logoY=y+(icon-logoH)/2;
-          var logoWhite=new Path2D("M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z");
-          var logoPurple=new Path2D("M104 16H155C173.5 16 184 26.5 180.5 43.5L178.5 53C175 70 160.5 80 142 80H111.5L106.5 103L83 115L99.5 39H143C151.5 39 156.5 42.5 155 50.5L154 55C152.5 62 146.5 65 138 65H114.5L118 49H100.5L104 16Z");
-          ctx.translate(logoX,logoY);ctx.scale(logoW/190,logoH/120);ctx.fillStyle="#fff";ctx.fill(logoWhite);ctx.fillStyle="#8B2CF5";ctx.fill(logoPurple);ctx.restore();
+          var logoW=mobile?34:44,logoH=mobile?21:28,logoX=x+(icon-logoW)/2,logoY=y+(icon-logoH)/2;
+          var logoSvg='<svg xmlns="http://www.w3.org/2000/svg" width="'+logoW+'" height="'+logoH+'" viewBox="0 0 190 120"><path fill-rule="evenodd" clip-rule="evenodd" d="M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z" fill="#FFFFFF"/><path fill-rule="evenodd" clip-rule="evenodd" d="M104 16H155C173.5 16 184 26.5 180.5 43.5L178.5 53C175 70 160.5 80 142 80H111.5L106.5 103L83 115L99.5 39H143C151.5 39 156.5 42.5 155 50.5L154 55C152.5 62 146.5 65 138 65H114.5L118 49H100.5L104 16Z" fill="#8B2CF5"/></svg>';
+          var logoImage=await new Promise(function(resolve,reject){var image=new Image();image.onload=function(){resolve(image);};image.onerror=function(){reject(new Error("Не удалось отобразить оригинальный логотип GhostPlay"));};image.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(logoSvg);});
+          ctx.shadowColor="rgba(168,85,247,.8)";ctx.shadowBlur=12;ctx.drawImage(logoImage,logoX,logoY,logoW,logoH);ctx.shadowBlur=0;
           var buttonX=cssWidth-pad-buttonW,buttonY=(cssHeight-buttonH)/2;
           var centerX=x+icon+gap,centerRight=buttonX-gap,centerW=Math.max(70,centerRight-centerX);
           ctx.fillStyle="#c084fc";ctx.font="800 "+(mobile?9.5:11)+"px Inter,Arial,sans-serif";ctx.fillText("G H O S T P L A Y",centerX,y+(mobile?10:12));
@@ -1303,7 +1303,7 @@ img{max-width:100%;height:auto}
           slides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
           await wait(350);
           btn.textContent="Создание GIF… "+(slideIndex+1)+"/"+slides.length;
-          gif.addFrame(drawFrame(slideIndex),{delay:1800,copy:true});
+          gif.addFrame(await drawFrame(slideIndex),{delay:1800,copy:true});
          }
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          btn.textContent="Сборка GIF…";
@@ -1322,11 +1322,22 @@ img{max-width:100%;height:auto}
           var preview=document.createElement("img");
           preview.src=url;preview.alt="Анимированный баннер GhostPlay";
           preview.style.cssText="display:block;width:100%;max-width:560px;height:auto;border-radius:14px";
+          var save=document.createElement("button");
+          save.type="button";save.textContent="Поделиться / сохранить GIF";
+          save.style.cssText="margin-top:20px;padding:13px 20px;border:0;border-radius:12px;background:#873be8;color:#fff;font-weight:700;font-size:16px";
+          save.addEventListener("click",async function(){
+           try{
+            var file=new File([blob],"ghostplay-banner.gif",{type:"image/gif"});
+            if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:"Баннер GhostPlay"});
+            else{var link=document.createElement("a");link.href=url;link.download="ghostplay-banner.gif";link.click();}
+           }catch(shareError){if(shareError&&shareError.name!=="AbortError"){var link=document.createElement("a");link.href=url;link.download="ghostplay-banner.gif";link.click();}}
+          });
           var close=document.createElement("button");
           close.type="button";close.textContent="Вернуться в GhostPlay";
-          close.style.cssText="margin-top:22px;padding:13px 20px;border:0;border-radius:12px;background:#873be8;color:#fff;font-weight:700;font-size:16px";
+          close.style.cssText="margin-top:10px;padding:13px 20px;border:0;border-radius:12px;background:#873be8;color:#fff;font-weight:700;font-size:16px";
           close.addEventListener("click",function(){overlay.remove();URL.revokeObjectURL(url);});
-          overlay.append(note,preview,close);document.body.appendChild(overlay);
+          note.textContent="GIF готов. Нажми «Поделиться / сохранить GIF», чтобы сохранить анимацию в Файлы или Фото.";
+          overlay.append(note,preview,save,close);document.body.appendChild(overlay);
          }else{
           var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";document.body.appendChild(a);a.click();a.remove();
          }
