@@ -1215,46 +1215,6 @@ img{max-width:100%;height:auto}
        <textarea id="mediaShareText" rows="5" readonly style="width:100%;resize:vertical" aria-label="Текст приглашения GhostPlay"></textarea>
        <button class="btn secondary block" id="copyMediaShareText" type="button">Скопировать текст приглашения</button>
       </div>
-     </div>
-     <div class="card">
-      <h2>Промокоды Premium Battle Pass</h2><p class="muted">10 персональных одноразовых кодов для подписчиков. Каждый код можно использовать один раз — он откроет премиум-пропуск одному игроку.</p>
-      <div id="mediaCodes"></div>
-     </div>
-     <div class="card">
-      <h2>Мои публикации</h2><p class="muted">Опубликуй ролик или пост о GhostPlay и отправь ссылку. Администратор проверит и начислит от 0 до 500 GC-коинов.</p>
-      <input id="mediaContentTitle" type="text" maxlength="120" placeholder="Название ролика или публикации">
-      <input id="mediaContentUrl" type="url" placeholder="Ссылка на TikTok / YouTube / пост">
-      <button class="btn" id="mediaSubmitContent">Отправить ссылку на контент</button>
-      <div id="mediaSubmissions" class="empty">Публикаций пока нет</div>
-     </div>
-     <div class="card">
-      <h2>Запрос администрации</h2>
-      <p class="muted">Предложи идею или запроси поддержку для своего сообщества.</p>
-      <label for="mediaAdminRequestType">О чём запрос</label>
-      <select id="mediaAdminRequestType">
-       <option value="Провести турнир">Провести турнир</option>
-       <option value="Сотрудничество, коллаборация">Сотрудничество, коллаборация</option>
-       <option value="Больше промокодов Premium Battle Pass">Больше промокодов Premium Battle Pass</option>
-       <option value="Промокод GC-коинов для подписчиков">Промокод GC-коинов для подписчиков</option>
-       <option value="Другое">Другое</option>
-      </select>
-      <label for="mediaAdminRequestDetails">Подробности</label>
-      <textarea id="mediaAdminRequestDetails" maxlength="2000" rows="5" placeholder="Подробно: идея, сроки, сколько промокодов, ваша аудитория"></textarea>
-      <button class="btn" id="mediaAdminRequestSend">Отправить запрос</button>
-      <div id="mediaAdminRequestStatus" class="muted small" aria-live="polite"></div>
-     </div>
-     <div class="card">
-      <h2>Честные правила</h2>
-      <ul class="media-fair-rules">
-       <li>В публикации должна быть реклама GhostPlay: упоминание проекта и персональная ссылка. Без ссылки публикация не засчитывается.</li>
-       <li>Размещайте только собственный контент. Одну и ту же ссылку нельзя отправлять повторно.</li>
-       <li>Не обещайте зрителям гарантированный заработок. GC-коины — внутренняя игровая награда GhostPlay.</li>
-       <li>Запрещены накрутки, фальшивые просмотры и приглашения с собственных дополнительных аккаунтов.</li>
-       <li>Награда за публикацию — от 0 до 500 GC-коинов по результатам проверки качества и охвата. Начисление не гарантируется.</li>
-       <li>Бонус за приглашение начисляется только после регистрации нового игрока и успешного ввода персонального кода приглашения по правилам GhostPlay.</li>
-      </ul>
-      <p class="muted small">Сотрудничество с GhostPlay не является трудовым договором и не гарантирует доход. Администрация проверяет каждую публикацию отдельно.</p>
-     </div>
      <div class="gp-banner-download-wrap">
       <button class="btn secondary block" id="gpDownloadBanner" type="button">⬇ Скачать баннер PNG</button>
       <p class="muted small">Сохрани баннер и размести его в своём канале или публикации.</p>
@@ -1325,6 +1285,47 @@ img{max-width:100%;height:auto}
        (function(){var root=document.getElementById("gp-final-banner");if(!root||root.dataset.sliderReady)return;root.dataset.sliderReady="1";var slides=root.querySelectorAll(".gp-fb-slide"),idx=0;if(!slides.length)return;setInterval(function(){slides[idx].classList.remove("active");idx=(idx+1)%slides.length;slides[idx].classList.add("active")},3000)})();
       </script>
      </div>
+     </div>
+     <div class="card">
+      <h2>Промокоды Premium Battle Pass</h2><p class="muted">10 персональных одноразовых кодов для подписчиков. Каждый код можно использовать один раз — он откроет премиум-пропуск одному игроку.</p>
+      <div id="mediaCodes"></div>
+     </div>
+     <div class="card">
+      <h2>Мои публикации</h2><p class="muted">Опубликуй ролик или пост о GhostPlay и отправь ссылку. Администратор проверит и начислит от 0 до 500 GC-коинов.</p>
+      <input id="mediaContentTitle" type="text" maxlength="120" placeholder="Название ролика или публикации">
+      <input id="mediaContentUrl" type="url" placeholder="Ссылка на TikTok / YouTube / пост">
+      <button class="btn" id="mediaSubmitContent">Отправить ссылку на контент</button>
+      <div id="mediaSubmissions" class="empty">Публикаций пока нет</div>
+     </div>
+     <div class="card">
+      <h2>Запрос администрации</h2>
+      <p class="muted">Предложи идею или запроси поддержку для своего сообщества.</p>
+      <label for="mediaAdminRequestType">О чём запрос</label>
+      <select id="mediaAdminRequestType">
+       <option value="Провести турнир">Провести турнир</option>
+       <option value="Сотрудничество, коллаборация">Сотрудничество, коллаборация</option>
+       <option value="Больше промокодов Premium Battle Pass">Больше промокодов Premium Battle Pass</option>
+       <option value="Промокод GC-коинов для подписчиков">Промокод GC-коинов для подписчиков</option>
+       <option value="Другое">Другое</option>
+      </select>
+      <label for="mediaAdminRequestDetails">Подробности</label>
+      <textarea id="mediaAdminRequestDetails" maxlength="2000" rows="5" placeholder="Подробно: идея, сроки, сколько промокодов, ваша аудитория"></textarea>
+      <button class="btn" id="mediaAdminRequestSend">Отправить запрос</button>
+      <div id="mediaAdminRequestStatus" class="muted small" aria-live="polite"></div>
+     </div>
+     <div class="card">
+      <h2>Честные правила</h2>
+      <ul class="media-fair-rules">
+       <li>В публикации должна быть реклама GhostPlay: упоминание проекта и персональная ссылка. Без ссылки публикация не засчитывается.</li>
+       <li>Размещайте только собственный контент. Одну и ту же ссылку нельзя отправлять повторно.</li>
+       <li>Не обещайте зрителям гарантированный заработок. GC-коины — внутренняя игровая награда GhostPlay.</li>
+       <li>Запрещены накрутки, фальшивые просмотры и приглашения с собственных дополнительных аккаунтов.</li>
+       <li>Награда за публикацию — от 0 до 500 GC-коинов по результатам проверки качества и охвата. Начисление не гарантируется.</li>
+       <li>Бонус за приглашение начисляется только после регистрации нового игрока и успешного ввода персонального кода приглашения по правилам GhostPlay.</li>
+      </ul>
+      <p class="muted small">Сотрудничество с GhostPlay не является трудовым договором и не гарантирует доход. Администрация проверяет каждую публикацию отдельно.</p>
+     </div>
+
     </div>
    </section>
 
