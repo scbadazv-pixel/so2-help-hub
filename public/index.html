@@ -1241,7 +1241,7 @@ img{max-width:100%;height:auto}
        var capture=function(root){
         var worker=window.html2pdf().set({
          margin:0,
-         html2canvas:{scale:2,backgroundColor:"#130824",useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:560,windowHeight:160}
+         html2canvas:{scale:2,width:560,height:128,x:0,y:0,backgroundColor:"#130824",useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:Math.max(560,document.documentElement.clientWidth||0),windowHeight:Math.max(160,document.documentElement.clientHeight||0)}
         }).from(root).toCanvas();
         return worker.get("canvas").then(function(canvas){
          if(!canvas||!canvas.width||!canvas.height)throw new Error("html2pdf не вернул canvas из Worker: "+String(canvas));
@@ -1278,7 +1278,7 @@ img{max-width:100%;height:auto}
          clone.style.setProperty("height","128px","important");
          clone.style.setProperty("margin","0","important");
          clone.style.setProperty("display","block","important");
-         clone.style.setProperty("position","fixed","important");
+         clone.style.setProperty("position","absolute","important");
          clone.style.setProperty("left","0","important");
          clone.style.setProperty("top","0","important");
          clone.style.setProperty("z-index","2147483647","important");
@@ -1294,6 +1294,7 @@ img{max-width:100%;height:auto}
          await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
          var rect=clone.getBoundingClientRect();
          if(!rect.width||!rect.height)throw new Error("Копия баннера не отрисована: "+Math.round(rect.width)+"×"+Math.round(rect.height));
+         if(clone.offsetWidth<560||clone.offsetHeight<128)throw new Error("Неверный размер копии: "+clone.offsetWidth+"×"+clone.offsetHeight);
          var outputWidth=1120,outputHeight=256;
          stage="инициализация GIF";
          var gif=new GIF({workers:1,quality:5,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
