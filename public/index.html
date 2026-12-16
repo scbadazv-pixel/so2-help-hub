@@ -1302,14 +1302,35 @@ img{max-width:100%;height:auto}
          url=URL.createObjectURL(blob);
          var file=new File([blob],"ghostplay-banner.gif",{type:"image/gif"});
          var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-         if(ios&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-          await navigator.share({files:[file],title:"Баннер GhostPlay"});
+         if(ios){
+          var overlay=document.createElement("div");
+          overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(8,4,16,.96);padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;overflow:auto;color:#fff;text-align:center;font:16px -apple-system,BlinkMacSystemFont,sans-serif";
+          var heading=document.createElement("div");heading.textContent="Баннер готов";heading.style.cssText="font-size:22px;font-weight:800";
+          var help=document.createElement("div");help.textContent="Нажми кнопку ниже, чтобы открыть меню iPhone и сохранить GIF в Файлы.";help.style.cssText="max-width:520px;line-height:1.45;color:#d8cce8";
+          var preview=document.createElement("img");preview.src=url;preview.alt="Анимированный баннер GhostPlay";preview.style.cssText="display:block;width:min(94vw,680px);height:auto;max-height:34vh;object-fit:contain;border:1px solid #8b5cf6;border-radius:14px;background:#130824";
+          var save=document.createElement("button");save.type="button";save.textContent="Поделиться / сохранить GIF";save.style.cssText="width:min(94vw,440px);min-height:58px;border:0;border-radius:16px;background:linear-gradient(135deg,#9847f4,#7628d8);color:#fff;font-size:17px;font-weight:800";
+          save.addEventListener("click",async function(){
+           save.disabled=true;save.textContent="Открываю меню…";
+           try{
+            if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+             await navigator.share({files:[file],title:"Баннер GhostPlay"});
+             save.textContent="Готово";
+            }else{
+             throw new Error("Системное меню не поддерживает передачу GIF-файла.");
+            }
+           }catch(err){
+            if(err&&err.name==="AbortError"){save.disabled=false;save.textContent="Поделиться / сохранить GIF";return;}
+            save.disabled=false;save.textContent="Открыть GIF отдельно";
+            help.textContent="Автоматическая передача заблокирована браузером. Открой GIF отдельно, затем используй меню «Поделиться» Safari.";
+            save.onclick=function(){window.open(url,"_blank");};
+           }
+          });
+          var close=document.createElement("button");close.type="button";close.textContent="Закрыть";close.style.cssText="width:min(94vw,440px);min-height:48px;border:1px solid #55436c;border-radius:14px;background:#211b2c;color:#fff;font-size:16px";
+          close.addEventListener("click",function(){overlay.remove();URL.revokeObjectURL(url);});
+          overlay.append(heading,help,preview,save,close);document.body.appendChild(overlay);
          }else{
           var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
-          if(ios){
-           var tip=document.createElement("div");tip.style.cssText="position:fixed;z-index:999999;left:16px;right:16px;bottom:110px;padding:16px;border-radius:16px;background:#211334;color:white;text-align:center;font:16px Arial;box-shadow:0 8px 30px #0008";
-           tip.textContent="Если файл не сохранился автоматически, открой загрузки Safari и сохрани ghostplay-banner.gif в Файлы.";document.body.appendChild(tip);setTimeout(function(){tip.remove();},7000);
-          }
+          setTimeout(function(){URL.revokeObjectURL(url);},120000);
          }
         }catch(e){alert("Не удалось скачать баннер: "+(e&&e.message||"ошибка"));}
         finally{btn.disabled=false;btn.textContent=old;if(url)setTimeout(function(){URL.revokeObjectURL(url);},120000);}
