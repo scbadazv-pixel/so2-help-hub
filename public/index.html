@@ -1249,13 +1249,19 @@ img{max-width:100%;height:auto}
         if(!slides.length)return;
         var previous=slides.map(function(x){return x.classList.contains("active");});
         var oldText=btn.textContent;
+        var stage="запуск";
+        var exportClone=null;
         btn.disabled=true;
         btn.textContent="Подготовка баннера…";
         try{
+         stage="загрузка библиотеки захвата";
          await loadLocal("/html2pdf.bundle.min.js","html2pdf");
+         stage="загрузка GIF-кодировщика";
          await loadLocal("/gif.js","GIF");
          if(!window.GIF)throw new Error("Библиотека GIF не загрузилась");
+         stage="подготовка копии баннера";
          var clone=root.cloneNode(true);
+         exportClone=clone;
          clone.id="gp-final-banner";
          clone.style.setProperty("width","560px","important");
          clone.style.setProperty("max-width","560px","important");
@@ -1272,24 +1278,29 @@ img{max-width:100%;height:auto}
          document.body.appendChild(clone);
          var rect=clone.getBoundingClientRect();
          var outputWidth=1120,outputHeight=Math.max(196,Math.round(rect.height*2));
-         var gif=new GIF({workers:2,quality:1,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
+         stage="инициализация GIF";
+         var gif=new GIF({workers:1,quality:5,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
          var cloneSlides=Array.from(clone.querySelectorAll(".gp-fb-slide"));
          var perSlide=8,total=perSlide*cloneSlides.length;
          for(var frame=0;frame<total;frame++){
           var slideIndex=Math.floor(frame/perSlide);
           cloneSlides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
           await wait(100);
+          stage="захват кадра "+(frame+1)+"/"+total;
           var canvas=await capture(clone);
+          if(!canvas||!canvas.width||!canvas.height)throw new Error("Пустой кадр: "+(canvas&&canvas.width)+"×"+(canvas&&canvas.height));
           var frameCanvas=document.createElement("canvas");
           frameCanvas.width=outputWidth;frameCanvas.height=outputHeight;
           var ctx=frameCanvas.getContext("2d");
           ctx.fillStyle="#130824";ctx.fillRect(0,0,outputWidth,outputHeight);
           var cropHeight=Math.min(canvas.height,Math.round(canvas.width*(rect.height/rect.width)));
           ctx.drawImage(canvas,0,0,canvas.width,cropHeight,0,0,outputWidth,outputHeight);
+          stage="добавление кадра "+(frame+1)+"/"+total;
           gif.addFrame(frameCanvas,{delay:125,copy:true});
           if(frame%2===0)btn.textContent="Подготовка баннера… "+Math.round((frame+1)/total*100)+"%";
          }
-         clone.remove();
+         clone.remove();exportClone=null;
+         stage="сборка GIF";
          btn.textContent="Сборка GIF…";
          var blob=await new Promise(function(resolve,reject){
           gif.on("finished",resolve);
@@ -1317,9 +1328,9 @@ img{max-width:100%;height:auto}
           setTimeout(function(){URL.revokeObjectURL(url);},60000);
          }
         }catch(error){
-         var stray=document.querySelector("#gp-final-banner[style*=\\\"-10000px\\\"]");if(stray&&stray!==document.getElementById("gp-final-banner"))stray.remove();
+         if(exportClone&&exportClone.parentNode)exportClone.remove();
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
-         alert("Не удалось создать баннер: "+(error&&error.message?error.message:"неизвестная ошибка"));
+         alert("Не удалось создать баннер ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
         }finally{btn.disabled=false;btn.textContent=oldText;}
        };
        btn.textContent="⬇ Скачать анимированный баннер HD";
