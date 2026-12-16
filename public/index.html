@@ -3369,6 +3369,7 @@ async function gpRefreshAdminPending(){
 }
 async function loadAdmin(){
  if(!me?.isAdmin)return;
+ gpRefreshAdminPending().catch(()=>{});
  try{
   const results=await Promise.allSettled([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks"),api("/api/admin/battlepass/settings")]);
   const value=(i,fallback)=>results[i].status==="fulfilled"?results[i].value:fallback;
