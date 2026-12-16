@@ -1235,10 +1235,11 @@ img{max-width:100%;height:auto}
         });
        };
        var capture=function(root){
+        var box=root.getBoundingClientRect();
         return window.html2pdf().set({
          margin:0,
-         html2canvas:{scale:2,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0},
-         jsPDF:{unit:"px",format:[Math.ceil(root.getBoundingClientRect().width),Math.ceil(root.getBoundingClientRect().height)],orientation:"landscape"}
+         html2canvas:{scale:2,backgroundColor:"#130824",useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:1200,windowHeight:900},
+         jsPDF:{unit:"px",format:[Math.ceil(box.width),Math.ceil(box.height)],orientation:"landscape"}
         }).from(root).toCanvas().get("canvas");
        };
        var download=async function(){
@@ -1254,25 +1255,41 @@ img{max-width:100%;height:auto}
          await loadLocal("/html2pdf.bundle.min.js","html2pdf");
          await loadLocal("/gif.js","GIF");
          if(!window.GIF)throw new Error("Библиотека GIF не загрузилась");
-         var rect=root.getBoundingClientRect();
-         var width=Math.max(280,Math.round(rect.width));
-         var height=Math.max(98,Math.round(rect.height));
-         var scale=2;
-         var outputWidth=width*scale,outputHeight=height*scale;
+         var clone=root.cloneNode(true);
+         clone.id="gp-final-banner";
+         clone.style.setProperty("width","560px","important");
+         clone.style.setProperty("max-width","560px","important");
+         clone.style.setProperty("min-height","98px","important");
+         clone.style.setProperty("height","auto","important");
+         clone.style.setProperty("margin","0","important");
+         clone.style.setProperty("position","fixed","important");
+         clone.style.setProperty("left","-10000px","important");
+         clone.style.setProperty("top","0","important");
+         clone.style.setProperty("z-index","-1","important");
+         var exportStyle=document.createElement("style");
+         exportStyle.textContent="#gp-final-banner .gp-fb-icon{width:64px!important;height:64px!important;border-radius:16px!important}#gp-final-banner .gp-fb-icon svg{width:44px!important;height:28px!important}#gp-final-banner .gp-fb-brand{font-size:11px!important}#gp-final-banner .gp-fb-track{min-height:44px!important}#gp-final-banner .gp-fb-title{font-size:18px!important;white-space:nowrap!important}#gp-final-banner .gp-fb-sub{font-size:12px!important}#gp-final-banner .gp-fb-btn{padding:10px 18px!important;font-size:13px!important}";
+         clone.appendChild(exportStyle);
+         document.body.appendChild(clone);
+         var rect=clone.getBoundingClientRect();
+         var outputWidth=1120,outputHeight=Math.max(196,Math.round(rect.height*2));
          var gif=new GIF({workers:2,quality:1,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
-         var perSlide=8,total=perSlide*slides.length;
+         var cloneSlides=Array.from(clone.querySelectorAll(".gp-fb-slide"));
+         var perSlide=8,total=perSlide*cloneSlides.length;
          for(var frame=0;frame<total;frame++){
           var slideIndex=Math.floor(frame/perSlide);
-          slides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
-          await wait(90);
-          var canvas=await capture(root);
+          cloneSlides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
+          await wait(100);
+          var canvas=await capture(clone);
           var frameCanvas=document.createElement("canvas");
           frameCanvas.width=outputWidth;frameCanvas.height=outputHeight;
           var ctx=frameCanvas.getContext("2d");
-          ctx.drawImage(canvas,0,0,outputWidth,outputHeight);
+          ctx.fillStyle="#130824";ctx.fillRect(0,0,outputWidth,outputHeight);
+          var cropHeight=Math.min(canvas.height,Math.round(canvas.width*(rect.height/rect.width)));
+          ctx.drawImage(canvas,0,0,canvas.width,cropHeight,0,0,outputWidth,outputHeight);
           gif.addFrame(frameCanvas,{delay:125,copy:true});
-          if(frame%2===0)btn.textContent="Сохранение оригинального дизайна… "+Math.round((frame+1)/total*100)+"%";
+          if(frame%2===0)btn.textContent="Подготовка баннера… "+Math.round((frame+1)/total*100)+"%";
          }
+         clone.remove();
          btn.textContent="Сборка GIF…";
          var blob=await new Promise(function(resolve,reject){
           gif.on("finished",resolve);
@@ -1300,6 +1317,7 @@ img{max-width:100%;height:auto}
           setTimeout(function(){URL.revokeObjectURL(url);},60000);
          }
         }catch(error){
+         var stray=document.querySelector("#gp-final-banner[style*=\\\"-10000px\\\"]");if(stray&&stray!==document.getElementById("gp-final-banner"))stray.remove();
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          alert("Не удалось создать баннер: "+(error&&error.message?error.message:"неизвестная ошибка"));
         }finally{btn.disabled=false;btn.textContent=oldText;}
