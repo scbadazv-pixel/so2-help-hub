@@ -386,6 +386,7 @@ async function ensureTournamentGameColumn(db) {
   for (const [name, definition] of Object.entries({
     sponsor_name: "TEXT NOT NULL DEFAULT ''", sponsor_url: "TEXT NOT NULL DEFAULT ''",
     prize_rub_1: "INTEGER NOT NULL DEFAULT 0", prize_rub_2: "INTEGER NOT NULL DEFAULT 0", prize_rub_3: "INTEGER NOT NULL DEFAULT 0",
+    prize_gold_1: "INTEGER NOT NULL DEFAULT 0", prize_gold_2: "INTEGER NOT NULL DEFAULT 0", prize_gold_3: "INTEGER NOT NULL DEFAULT 0",
     prize_coins_1: "INTEGER NOT NULL DEFAULT 0", prize_coins_2: "INTEGER NOT NULL DEFAULT 0", prize_coins_3: "INTEGER NOT NULL DEFAULT 0",
     prize_participation: "INTEGER NOT NULL DEFAULT 0"
   })) { try { await run(db, "ALTER TABLE tournaments ADD COLUMN " + name + " " + definition); } catch (e) {} }
@@ -3818,7 +3819,7 @@ async function handle(request, env) {
       const cover=String(data.cover_data||"");
       const mode=String(data.mode||"1v1"),maxPlayers=Number(data.max_players||0);
       const sponsorName=String(data.sponsor_name||"").trim().slice(0,100),sponsorUrl=String(data.sponsor_url||"").trim().slice(0,500);
-      const prizeFields=["prize_rub_1","prize_rub_2","prize_rub_3","prize_coins_1","prize_coins_2","prize_coins_3","prize_participation"];
+      const prizeFields=["prize_rub_1","prize_rub_2","prize_rub_3","prize_gold_1","prize_gold_2","prize_gold_3","prize_coins_1","prize_coins_2","prize_coins_3","prize_participation"];
       const prizes=Object.fromEntries(prizeFields.map(key=>[key,Math.floor(Number(data[key]||0))]));
       if(!title)return error("Введи название турнира");
       if(!["standoff2","brawlstars"].includes(game))return error("Неизвестная игра");
@@ -3827,7 +3828,7 @@ async function handle(request, env) {
       if(sponsorUrl && !/^https:\/\//i.test(sponsorUrl))return error("Ссылка спонсора должна начинаться с https://");
       if(prizeFields.some(key=>!Number.isInteger(prizes[key])||prizes[key]<0||prizes[key]>100000000))return error("Проверь суммы призов");
       if(cover && (!validateRankedProof(cover)||cover.length>850000))return error("Фото турнира должно быть настоящим JPG, PNG или WebP и не превышать допустимый размер");
-      const result=await run(db,"INSERT INTO tournaments (title,description,rules,status,game,cover_data,mode,max_players,sponsor_name,sponsor_url,prize_rub_1,prize_rub_2,prize_rub_3,prize_coins_1,prize_coins_2,prize_coins_3,prize_participation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",title,description,rules,"open",game,cover,mode,maxPlayers,sponsorName,sponsorUrl,prizes.prize_rub_1,prizes.prize_rub_2,prizes.prize_rub_3,prizes.prize_coins_1,prizes.prize_coins_2,prizes.prize_coins_3,prizes.prize_participation);
+      const result=await run(db,"INSERT INTO tournaments (title,description,rules,status,game,cover_data,mode,max_players,sponsor_name,sponsor_url,prize_rub_1,prize_rub_2,prize_rub_3,prize_gold_1,prize_gold_2,prize_gold_3,prize_coins_1,prize_coins_2,prize_coins_3,prize_participation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",title,description,rules,"open",game,cover,mode,maxPlayers,sponsorName,sponsorUrl,prizes.prize_rub_1,prizes.prize_rub_2,prizes.prize_rub_3,prizes.prize_gold_1,prizes.prize_gold_2,prizes.prize_gold_3,prizes.prize_coins_1,prizes.prize_coins_2,prizes.prize_coins_3,prizes.prize_participation);
       return response({ok:true,id:result.meta?.last_row_id||null,game,mode,max_players:maxPlayers});
     }
     if(path==="/api/admin/tournaments/winners"&&method==="POST"){
