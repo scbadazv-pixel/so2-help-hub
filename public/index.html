@@ -3338,7 +3338,7 @@ function gpSetAdminPending(id,count,headingText){
 }
 function gpUpdateAdminPending(data){
  const pending=(arr,key="status")=>(arr||[]).filter(x=>x&&x[key]==="pending").length;
- gpSetAdminPending("adminSupportRequests",pending(data.support,"status"),"Обращения в поддержку");
+ gpSetAdminPending("adminSupportRequests",(data.support||[]).filter(x=>["open","pending"].includes(x.status)).length,"Обращения в поддержку");
  gpSetAdminPending("adminIdeaSuggestions",pending(data.ideas,"status"),"Идеи игроков");
  gpSetAdminPending("adminRankedReports",(data.ranked||[]).filter(x=>["pending","disputed"].includes(x.status)).length,"Проверка результатов рейтинговых матчей");
  gpSetAdminPending("adminSubmissions",pending(data.battlepass,"status"),"Задания на проверке");
