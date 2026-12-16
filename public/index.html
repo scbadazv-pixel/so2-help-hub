@@ -3331,7 +3331,7 @@ function gpSetAdminPending(id,count,headingText){
  let badge=$(badgeId);
  if(!badge){
   const headings=Array.from(card.querySelectorAll("h2,h3"));
-  const heading=headings.find(h=>!headingText||h.textContent.trim().includes(headingText))||headings[0];
+  const heading=(headingText?headings.find(h=>h.textContent.replace(/\\s+/g," ").trim().includes(headingText)):headings[0])||headings[0];
   if(!heading)return;
   badge=document.createElement("span");badge.id=badgeId;badge.className="admin-pending-badge";heading.appendChild(badge);
  }
