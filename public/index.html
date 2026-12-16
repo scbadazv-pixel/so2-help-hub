@@ -1358,14 +1358,14 @@ img{max-width:100%;height:auto}
            try{
             var file=new File([blob],fileName,{type:mimeType});
             if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:"Баннер GhostPlay"});
-            else{var link=document.createElement("a");link.href=url;link.download="ghostplay-banner.gif";link.click();}
+            else{var link=document.createElement("a");link.href=url;link.download=fileName;link.click();}
            }catch(shareError){if(shareError&&shareError.name!=="AbortError"){var link=document.createElement("a");link.href=url;link.download="ghostplay-banner.gif";link.click();}}
           });
           var close=document.createElement("button");
           close.type="button";close.textContent="Вернуться в GhostPlay";
           close.style.cssText="margin-top:10px;padding:13px 20px;border:0;border-radius:12px;background:#873be8;color:#fff;font-weight:700;font-size:16px";
           close.addEventListener("click",function(){overlay.remove();URL.revokeObjectURL(url);});
-          note.textContent="GIF готов. Нажми «Поделиться / сохранить GIF», чтобы сохранить анимацию в Файлы или Фото.";
+          note.textContent=format==="mp4"?"Видео готово. Нажми кнопку ниже, чтобы сохранить MP4 в Файлы или поделиться им.":"GIF готов. Нажми кнопку ниже, чтобы сохранить анимацию в Файлы или Фото.";
           overlay.append(note,format==="mp4"?videoPreview:preview,save,close);document.body.appendChild(overlay);
          }else{
           var a=document.createElement("a");a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();
@@ -1375,12 +1375,12 @@ img{max-width:100%;height:auto}
          await wait(2600);
         }catch(error){
          console.error("GhostPlay GIF export:",error);
-         alert("Не удалось создать GIF: "+(error&&error.message?error.message:"неизвестная ошибка")+". Попробуй ещё раз.");
+         alert("Не удалось создать "+(format==="mp4"?"видео":"GIF")+": "+(error&&error.message?error.message:"неизвестная ошибка")+". Попробуй ещё раз.");
         }finally{
          var allSlides=root.querySelectorAll(".gp-fb-slide");
          if(typeof previous!=="undefined")allSlides.forEach(function(slide,index){slide.classList.toggle("active",!!previous[index]);});
          if(allSlides.length&&!Array.from(allSlides).some(function(x){return x.classList.contains("active");}))allSlides[0].classList.add("active");
-         btn.disabled=false;
+         activeBtn.disabled=false;
          activeBtn.textContent=originalText;
         }
        };
