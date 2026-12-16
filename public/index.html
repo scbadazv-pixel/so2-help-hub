@@ -3340,29 +3340,29 @@ function gpSetAdminPending(id,count,headingText){
  card.classList.toggle("admin-pending-card",n>0);
 }
 function gpUpdateAdminPending(data){
- const pending=(arr,key="status")=>(arr||[]).filter(x=>x&&x[key]==="pending").length;
- gpSetAdminPending("adminSupportRequests",(data.support||[]).filter(x=>["open","pending"].includes(x.status)).length,"Обращения в поддержку");
- gpSetAdminPending("adminIdeaSuggestions",pending(data.ideas,"status"),"Идеи игроков");
- gpSetAdminPending("adminRankedReports",(data.ranked||[]).filter(x=>["pending","disputed"].includes(x.status)).length,"Проверка результатов рейтинговых матчей");
- gpSetAdminPending("adminSubmissions",pending(data.battlepass,"status"),"Задания на проверке");
- gpSetAdminPending("adminWithdrawals",pending(data.withdrawals,"status"),"Заявки на вывод");
- gpSetAdminPending("adminMediaApplications",pending(data.mediaApplications,"status"),"Заявки на вступление");
- gpSetAdminPending("adminMediaSubmissions",pending(data.mediaSubmissions,"status"),"Публикации на проверке");
- gpSetAdminPending("adminMediaRequests",data.mediaRequests?.length||0,"Запросы администрации");
- gpSetAdminPending("adminApplications",pending(data.tournamentProofs,"status"),"📨 Заявки");
- gpSetAdminPending("adminTeamGameIdsList",data.teamGameIds?.length||0,"Проверка игровых ID команд");
+ const pending=arr=>(Array.isArray(arr)?arr:[]).filter(x=>x&&x.status==="pending").length;
+ gpSetAdminPending("adminSupportRequests",(Array.isArray(data.support)?data.support:[]).filter(x=>x&&["open","pending"].includes(x.status)).length,"Обращения в поддержку");
+ gpSetAdminPending("adminIdeaSuggestions",pending(data.ideas),"Идеи игроков");
+ gpSetAdminPending("adminRankedReports",(Array.isArray(data.ranked)?data.ranked:[]).filter(x=>x&&["pending","disputed"].includes(x.status)).length,"Проверка результатов рейтинговых матчей");
+ gpSetAdminPending("adminSubmissions",pending(data.battlepass),"Задания на проверке");
+ gpSetAdminPending("adminWithdrawals",pending(data.withdrawals),"Заявки на вывод");
+ gpSetAdminPending("adminMediaApplications",pending(data.mediaApplications),"Заявки на вступление");
+ gpSetAdminPending("adminMediaSubmissions",pending(data.mediaSubmissions),"Публикации на проверке");
+ gpSetAdminPending("adminMediaRequests",pending(data.mediaRequests),"Запросы администрации");
+ gpSetAdminPending("adminApplications",pending(data.tournamentProofs),"📨 Заявки");
+ gpSetAdminPending("adminTeamGameIdsList",pending(data.teamGameIds),"Проверка игровых ID команд");
 }
 async function gpRefreshAdminPending(){
  if(!me?.isAdmin)return;
  const paths=[
-  ["/api/admin/support","requests"],["/api/admin/ideas","ideas"],["/api/admin/ranked/reports","reports"],
-  ["/api/admin/battlepass/submissions","submissions"],["/api/admin/wallet/withdrawals","withdrawals"],
-  ["/api/admin/media/applications","applications"],["/api/admin/media/submissions","submissions"],
-  ["/api/admin/media/requests","requests"],["/api/admin/tournaments/sponsor-proofs","proofs"],
-  ["/api/admin/tournaments/team-game-ids","submissions"]
+  ["/api/admin/support","requests","support"],["/api/admin/ideas","ideas","ideas"],["/api/admin/ranked/reports","reports","ranked"],
+  ["/api/admin/battlepass/submissions","submissions","battlepass"],["/api/admin/wallet/withdrawals","withdrawals","withdrawals"],
+  ["/api/admin/media/applications","applications","mediaApplications"],["/api/admin/media/submissions","submissions","mediaSubmissions"],
+  ["/api/admin/media/requests","requests","mediaRequests"],["/api/admin/tournaments/sponsor-proofs","proofs","tournamentProofs"],
+  ["/api/admin/tournaments/team-game-ids","submissions","teamGameIds"]
  ];
- const results=await Promise.all(paths.map(async([url,key])=>{try{const d=await api(url);return d[key]||[]}catch(e){return null}}));
- const data={};paths.forEach((p,i)=>{if(results[i]!==null)data[({"/api/admin/support":"support","/api/admin/ideas":"ideas","/api/admin/ranked/reports":"ranked","/api/admin/battlepass/submissions":"battlepass","/api/admin/wallet/withdrawals":"withdrawals","/api/admin/media/applications":"mediaApplications","/api/admin/media/submissions":"mediaSubmissions","/api/admin/media/requests":"mediaRequests","/api/admin/tournaments/sponsor-proofs":"tournamentProofs","/api/admin/tournaments/team-game-ids":"teamGameIds"})[p[0]]]=results[i]});
+ const results=await Promise.all(paths.map(async([url,key])=>{try{const d=await api(url);return Array.isArray(d[key])?d[key]:[]}catch(e){return []}}));
+ const data={};paths.forEach((p,i)=>{data[p[2]]=results[i]});
  gpUpdateAdminPending(data);
 }
 async function loadAdmin(){
