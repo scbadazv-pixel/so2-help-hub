@@ -1184,7 +1184,7 @@ img{max-width:100%;height:auto}
 
    <section class="page" id="page-media">
     <h1>Кабинет GHOSTPLAY MEDIA</h1>
-    <div class="card">
+    <div class="card hidden" id="mediaApplyCard">
      <h2>Стать медиа-партнёром</h2>
      <p class="muted">Отправь заявку. После одобрения откроется кабинет с 10 одноразовыми кодами Premium Battle Pass.</p>
      <label>Ссылка на канал или страницу</label><input id="mediaSocial" placeholder="https://t.me/... или ссылка на канал">
@@ -2743,7 +2743,7 @@ async function loadMedia(){
  try{
   const d=await api("/api/media/me"),a=d.application;
   const partner=!!d.partner;
-  $("mediaSocial").closest(".card").classList.toggle("hidden",partner);
+  $("mediaApplyCard").classList.toggle("hidden",partner);
   $("mediaApplicationStatus").textContent=partner?"":a?(a.status==="pending"?"Заявка отправлена и ожидает рассмотрения":a.status==="rejected"?"Заявка отклонена"+(a.admin_reason?": "+a.admin_reason:""):""):"Заявки пока нет";
   if(a&&!partner){$("mediaSocial").value=a.social_url||"";$("mediaAbout").value=a.about||""}
   $("mediaPartnerCabinet").classList.toggle("hidden",!partner);
