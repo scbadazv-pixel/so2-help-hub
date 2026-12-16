@@ -1226,13 +1226,17 @@ img{max-width:100%;height:auto}
        btn.dataset.ready="1";
        var loadScript=function(src){
         return new Promise(function(resolve,reject){
-         var existing=Array.from(document.scripts).find(function(x){return x.src===src;});
-         if(existing){if(existing.dataset.loaded==="1"){resolve();return;}existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",reject,{once:true});return;}
+         var existing=Array.from(document.scripts).find(function(x){return x.src===new URL(src,location.href).href;});
+         if(existing&&existing.dataset.loaded==="1"){resolve();return;}
+         if(existing)existing.remove();
          var script=document.createElement("script");script.src=src;script.async=true;
          script.onload=function(){script.dataset.loaded="1";resolve();};
-         script.onerror=function(){reject(new Error("Не удалось загрузить библиотеку для GIF"));};
+         script.onerror=function(){script.remove();reject(new Error("Не удалось загрузить: "+src));};
          document.head.appendChild(script);
         });
+       };
+       var loadFirst=function(urls){
+        return urls.reduce(function(p,url){return p.catch(function(){return loadScript(url);});},Promise.reject(new Error("Нет доступного CDN")));
        };
        var wait=function(ms){return new Promise(function(resolve){setTimeout(resolve,ms);});};
        btn.addEventListener("click",async function(){
@@ -1244,8 +1248,12 @@ img{max-width:100%;height:auto}
         btn.textContent="Подготовка GIF…";
         try{
          await Promise.all([
-          loadScript("https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"),
-          loadScript("https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js")
+          loadFirst([
+           "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+           "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js",
+           "https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"
+          ]),
+          loadScript("/gif.js")
          ]);
          if(!window.html2canvas||!window.GIF)throw new Error("Библиотеки GIF не загрузились");
          var slides=Array.from(root.querySelectorAll(".gp-fb-slide"));
