@@ -1216,16 +1216,13 @@ img{max-width:100%;height:auto}
        <button class="btn secondary block" id="copyMediaShareText" type="button">Скопировать текст приглашения</button>
       </div>
      <div class="gp-banner-download-wrap" style="margin-top:22px;padding-top:4px;">
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">
-       <button class="btn secondary block" id="gpDownloadBanner" type="button">⬇ Скачать GIF HD</button>
-       <button class="btn block" id="gpDownloadBannerMp4" type="button">⬇ Скачать MP4 HD</button>
-      </div>
-      <p class="muted small">GIF HD — для площадок с поддержкой GIF. MP4 HD — более чёткая и плавная анимация с меньшим размером файла.</p>
+      <button class="btn secondary block" id="gpDownloadBanner" type="button">⬇ Скачать баннер HD (60 FPS)</button>
+      <p class="muted small">Скачать анимированный баннер GhostPlay в высоком качестве.</p>
      </div>
      <script>
       (function(){
        var btn=document.getElementById("gpDownloadBanner");
-       var mp4Btn=document.getElementById("gpDownloadBannerMp4");
+       var mp4Btn=null;
        if(!btn||btn.dataset.ready)return;
        btn.dataset.ready="1";
        var loadScript=function(src){
