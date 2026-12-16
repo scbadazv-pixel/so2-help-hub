@@ -1253,7 +1253,11 @@ img{max-width:100%;height:auto}
          var slides=Array.from(root.querySelectorAll(".gp-fb-slide"));
          if(!slides.length)throw new Error("Не найдены слайды баннера");
          var previous=slides.map(function(x){return x.classList.contains("active");});
-         var gif=new GIF({workers:2,quality:12,workerScript:"https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js",width:Math.round(root.getBoundingClientRect().width*1.35),height:Math.round(root.getBoundingClientRect().height*1.35),repeat:0});
+         var workerResponse=await fetch("https://cdnjs.cloudflare.com/ajax/libs/gif.js/0.2.0/gif.worker.js");
+         if(!workerResponse.ok)throw new Error("Не удалось загрузить GIF worker");
+         var workerBlob=await workerResponse.blob();
+         var workerUrl=URL.createObjectURL(workerBlob);
+         var gif=new GIF({workers:2,quality:12,workerScript:workerUrl,width:Math.round(root.getBoundingClientRect().width*1.35),height:Math.round(root.getBoundingClientRect().height*1.35),repeat:0});
          var frameDelay=250,framesPerSlide=12;
          for(var slideIndex=0;slideIndex<slides.length;slideIndex++){
           slides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
@@ -1268,7 +1272,7 @@ img{max-width:100%;height:auto}
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          btn.textContent="Сборка GIF…";
          var blob=await new Promise(function(resolve,reject){
-          gif.on("finished",resolve);
+          gif.on("finished",function(result){URL.revokeObjectURL(workerUrl);resolve(result);});
           gif.on("abort",function(){reject(new Error("Создание GIF отменено"));});
           gif.render();
          });
