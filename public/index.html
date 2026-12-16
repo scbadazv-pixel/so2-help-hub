@@ -1252,29 +1252,50 @@ img{max-width:100%;height:auto}
          var slides=Array.from(root.querySelectorAll(".gp-fb-slide"));
          if(!slides.length)throw new Error("Не найдены слайды баннера");
          var previous=slides.map(function(x){return x.classList.contains("active");});
-         var gif=new GIF({workers:2,quality:12,workerScript:"/gif.worker.js",width:Math.max(1,Math.round(root.getBoundingClientRect().width)),height:Math.max(1,Math.round(root.getBoundingClientRect().height)),repeat:0});
+         var bannerRect=root.getBoundingClientRect();
+         var exportWidth=Math.max(1,Math.round(bannerRect.width*2));
+         var exportHeight=Math.max(1,Math.round(bannerRect.height*2));
+         var gif=new GIF({workers:2,quality:10,workerScript:"/gif.worker.js",width:exportWidth,height:exportHeight,repeat:0});
+         var copyStyles=function(source,target){
+          if(source.nodeType!==1||target.nodeType!==1)return;
+          var computed=getComputedStyle(source);
+          var declarations=[];
+          for(var i=0;i<computed.length;i++){
+           var prop=computed[i];
+           declarations.push(prop+":"+computed.getPropertyValue(prop)+" !important");
+          }
+          target.setAttribute("style",declarations.join(";"));
+          var sourceChildren=source.children||[],targetChildren=target.children||[];
+          for(var j=0;j<sourceChildren.length;j++)if(targetChildren[j])copyStyles(sourceChildren[j],targetChildren[j]);
+         };
+         var captureBanner=function(){
+          return new Promise(function(resolve,reject){
+           try{
+            var clone=root.cloneNode(true);
+            clone.style.width=bannerRect.width+"px";
+            clone.style.height=bannerRect.height+"px";
+            copyStyles(root,clone);
+            var markup=new XMLSerializer().serializeToString(clone);
+            var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+exportWidth+'" height="'+exportHeight+'" viewBox="0 0 '+bannerRect.width+' '+bannerRect.height+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="width:'+bannerRect.width+'px;height:'+bannerRect.height+'px;overflow:hidden">'+markup+'</div></foreignObject></svg>';
+            var svgBlob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"});
+            var svgUrl=URL.createObjectURL(svgBlob);
+            var image=new Image();
+            image.onload=function(){
+             var canvas=document.createElement("canvas");canvas.width=exportWidth;canvas.height=exportHeight;
+             var context=canvas.getContext("2d");context.drawImage(image,0,0,exportWidth,exportHeight);
+             URL.revokeObjectURL(svgUrl);resolve(canvas);
+            };
+            image.onerror=function(){URL.revokeObjectURL(svgUrl);reject(new Error("Браузер не смог отобразить исходный баннер для GIF"));};
+            image.src=svgUrl;
+           }catch(captureError){reject(captureError);}
+          });
+         };
          for(var slideIndex=0;slideIndex<slides.length;slideIndex++){
           slides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
-          await wait(450);
+          await wait(500);
           btn.textContent="Создание GIF… "+(slideIndex+1)+"/"+slides.length;
-          var canvas=document.createElement("canvas");
-          canvas.width=560;canvas.height=110;
-          var ctx=canvas.getContext("2d");
-          var bg=ctx.createLinearGradient(0,0,560,110);bg.addColorStop(0,"#1b0b31");bg.addColorStop(.55,"#130824");bg.addColorStop(1,"#090414");
-          ctx.fillStyle=bg;ctx.fillRect(0,0,560,110);
-          var glow=ctx.createRadialGradient(65,55,2,65,55,220);glow.addColorStop(0,"rgba(139,44,245,.38)");glow.addColorStop(1,"rgba(139,44,245,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,560,110);
-          ctx.save();ctx.beginPath();ctx.roundRect(1,1,558,108,19);ctx.strokeStyle="#a855f7";ctx.lineWidth=2;ctx.stroke();ctx.restore();
-          ctx.save();ctx.beginPath();ctx.roundRect(17,23,64,64,15);ctx.fillStyle="#160a2b";ctx.fill();ctx.strokeStyle="#c084fc";ctx.lineWidth=1.5;ctx.stroke();
-          ctx.fillStyle="#fff";ctx.font="900 30px Arial";ctx.fillText("G",25,65);ctx.fillStyle="#8b2cf5";ctx.fillText("P",49,76);ctx.restore();
-          ctx.fillStyle="#c084fc";ctx.font="800 11px Arial";ctx.fillText("G H O S T P L A Y",99,31);
-          var titles=["Турниры с призами в ₽","Standoff 2 · Brawl Stars","Кланы, друзья и GC-коины"];
-          var subs=["Standoff 2 · Brawl Stars · GC-коины","Ежедневные сетки и быстрые выплаты","Копи валюту и забирай награды"];
-          ctx.fillStyle="#fff";ctx.font="800 21px Arial";ctx.fillText(titles[slideIndex],99,61);
-          ctx.fillStyle="#cbd5e1";ctx.font="500 13px Arial";ctx.fillText(subs[slideIndex],99,82);
-          var pill=ctx.createLinearGradient(440,0,550,0);pill.addColorStop(0,"#7c3aed");pill.addColorStop(1,"#a855f7");
-          ctx.beginPath();ctx.roundRect(433,35,111,40,20);ctx.fillStyle=pill;ctx.fill();
-          ctx.fillStyle="#fff";ctx.font="700 14px Arial";ctx.fillText("ghostplay.ru",446,60);
-          gif.addFrame(canvas,{delay:1800,copy:true});
+          var frameCanvas=await captureBanner();
+          gif.addFrame(frameCanvas,{delay:1800,copy:true});
          }
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          btn.textContent="Сборка GIF…";
