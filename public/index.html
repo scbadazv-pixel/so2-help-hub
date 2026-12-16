@@ -1224,133 +1224,97 @@ img{max-width:100%;height:auto}
        var btn=document.getElementById("gpDownloadBanner");
        if(!btn||btn.dataset.ready)return;
        btn.dataset.ready="1";
-       var wait=function(ms){return new Promise(function(resolve){setTimeout(resolve,ms);});};
        var loadLocal=function(src,globalName){
         if(window[globalName])return Promise.resolve();
         return new Promise(function(resolve,reject){
          var script=document.createElement("script");script.src=src;script.async=true;
          script.onload=function(){window[globalName]?resolve():reject(new Error("Библиотека не запустилась: "+src));};
-         script.onerror=function(){reject(new Error("Не удалось загрузить локальный файл "+src));};
+         script.onerror=function(){reject(new Error("Не удалось загрузить "+src));};
          document.head.appendChild(script);
         });
        };
-       var capture=function(root){
-        var worker=window.html2pdf().set({
-         margin:0,
-         html2canvas:{scale:2,width:560,height:128,x:0,y:0,backgroundColor:"#130824",useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:Math.max(560,document.documentElement.clientWidth||0),windowHeight:Math.max(160,document.documentElement.clientHeight||0)}
-        }).from(root).toCanvas();
-        return worker.get("canvas").then(function(canvas){
-         if(!canvas||!canvas.width||!canvas.height)throw new Error("html2pdf не вернул canvas из Worker: "+String(canvas));
-         return canvas;
-        });
+       var rounded=function(ctx,x,y,w,h,r){
+        ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.closePath();
+       };
+       var drawFrame=function(ctx,w,h,slide,frame,total){
+        var t=frame/total;
+        ctx.clearRect(0,0,w,h);
+        ctx.fillStyle="#130824";ctx.fillRect(0,0,w,h);
+        var glow=ctx.createRadialGradient(w*.12,h*.5,2,w*.12,h*.5,w*.8);
+        glow.addColorStop(0,"rgba(139,44,245,.42)");glow.addColorStop(1,"rgba(19,8,36,0)");
+        ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+        ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+        ctx.strokeStyle="rgba(168,85,247,.075)";ctx.lineWidth=1;
+        for(var x=0;x<w;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}
+        for(var y=0;y<h;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+        var pulse=.5+.5*Math.sin(t*Math.PI*2);
+        ctx.strokeStyle="rgba(216,180,254,"+(.48+pulse*.34)+")";ctx.lineWidth=3;
+        ctx.shadowColor="#9333ea";ctx.shadowBlur=18+pulse*12;
+        rounded(ctx,2,2,w-4,h-4,34);ctx.stroke();ctx.shadowBlur=0;
+        var sheenX=(-w*.45)+(t*1.9*w);
+        var sheen=ctx.createLinearGradient(sheenX-90,0,sheenX+90,0);
+        sheen.addColorStop(0,"rgba(243,232,255,0)");sheen.addColorStop(.5,"rgba(243,232,255,.22)");sheen.addColorStop(1,"rgba(243,232,255,0)");
+        ctx.fillStyle=sheen;ctx.save();ctx.translate(sheenX,0);ctx.transform(1,0,-.35,1,0,0);ctx.fillRect(-90,-30,180,h+60);ctx.restore();
+        ctx.restore();
+        var ix=30,iy=32,is=128;
+        var ig=ctx.createLinearGradient(ix,iy,ix+is,iy+is);ig.addColorStop(0,"#32135c");ig.addColorStop(1,"#0f0620");
+        ctx.fillStyle=ig;ctx.shadowColor="rgba(168,85,247,.8)";ctx.shadowBlur=28;
+        rounded(ctx,ix,iy,is,is,28);ctx.fill();ctx.shadowBlur=0;
+        ctx.strokeStyle="rgba(216,180,254,.8)";ctx.lineWidth=3;rounded(ctx,ix+1.5,iy+1.5,is-3,is-3,27);ctx.stroke();
+        ctx.textBaseline="middle";ctx.textAlign="center";
+        ctx.font="900 66px Arial,sans-serif";ctx.fillStyle="#fff";ctx.fillText("G",ix+48,iy+68);
+        ctx.fillStyle="#8b2cf5";ctx.fillText("P",ix+91,iy+68);
+        var tx=190;
+        ctx.textAlign="left";ctx.textBaseline="alphabetic";
+        ctx.font="800 21px Arial,sans-serif";ctx.fillStyle="#c084fc";ctx.fillText("G H O S T P L A Y",tx,53);
+        var titles=["Турниры с призами в ₽","Standoff 2 · Brawl Stars","Кланы, друзья и GC-коины"];
+        var subs=["Standoff 2 · Brawl Stars · GC-коины","Ежедневные сетки и быстрые выплаты","Копи валюту и забирай награды"];
+        ctx.font="800 34px Arial,sans-serif";ctx.fillStyle="#ffffff";ctx.fillText(titles[slide],tx,104);
+        ctx.font="500 23px Arial,sans-serif";ctx.fillStyle="#cbd5e1";ctx.fillText(subs[slide],tx,143);
+        var bx=w-230,by=78,bw=194,bh=68;
+        var bg=ctx.createLinearGradient(bx,by,bx+bw,by);bg.addColorStop(0,"#7c3aed");bg.addColorStop(1,"#a855f7");
+        ctx.shadowColor="rgba(147,51,234,.7)";ctx.shadowBlur=22;ctx.fillStyle=bg;rounded(ctx,bx,by,bw,bh,34);ctx.fill();ctx.shadowBlur=0;
+        ctx.font="700 23px Arial,sans-serif";ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText("ghostplay.ru  →",bx+bw/2,by+43);
        };
        var download=async function(){
-        var root=document.getElementById("gp-final-banner");
-        if(!root)return;
-        var slides=Array.from(root.querySelectorAll(".gp-fb-slide"));
-        if(!slides.length)return;
-        var previous=slides.map(function(x){return x.classList.contains("active");});
-        var originalRootId=root.id;
-        var oldText=btn.textContent;
-        var stage="запуск";
-        var exportClone=null;
-        btn.disabled=true;
-        btn.textContent="Подготовка баннера…";
+        var old=btn.textContent;btn.disabled=true;
+        var url=null;
         try{
-         stage="загрузка библиотеки захвата";
-         await loadLocal("/html2pdf.bundle.min.js","html2pdf");
-         stage="загрузка GIF-кодировщика";
+         btn.textContent="Подготовка…";
          await loadLocal("/gif.js","GIF");
-         if(!window.GIF)throw new Error("Библиотека GIF не загрузилась");
-         stage="подготовка копии баннера";
-         var clone=root.cloneNode(true);
-         exportClone=clone;
-         // Убираем конфликт одинаковых ID: html2canvas/html2pdf иначе может захватить исходный элемент вместо копии.
-         root.id="gp-final-banner-source";
-         clone.id="gp-final-banner";
-         clone.style.setProperty("width","560px","important");
-         clone.style.setProperty("max-width","560px","important");
-         clone.style.setProperty("min-height","128px","important");
-         clone.style.setProperty("height","128px","important");
-         clone.style.setProperty("margin","0","important");
-         clone.style.setProperty("display","block","important");
-         clone.style.setProperty("position","absolute","important");
-         clone.style.setProperty("left","0","important");
-         clone.style.setProperty("top","0","important");
-         clone.style.setProperty("z-index","2147483647","important");
-         clone.style.setProperty("opacity","1","important");
-         clone.style.setProperty("visibility","visible","important");
-         clone.style.setProperty("transform","none","important");
-         clone.style.setProperty("pointer-events","none","important");
-         clone.style.setProperty("box-sizing","border-box","important");
-         var exportStyle=document.createElement("style");
-         exportStyle.textContent="#gp-final-banner .gp-fb-icon{width:64px!important;height:64px!important;border-radius:16px!important}#gp-final-banner .gp-fb-icon svg{width:44px!important;height:28px!important}#gp-final-banner .gp-fb-brand{font-size:11px!important}#gp-final-banner .gp-fb-track{min-height:44px!important}#gp-final-banner .gp-fb-title{font-size:18px!important;white-space:nowrap!important}#gp-final-banner .gp-fb-sub{font-size:12px!important}#gp-final-banner .gp-fb-btn{padding:10px 18px!important;font-size:13px!important}";
-         clone.appendChild(exportStyle);
-         document.body.appendChild(clone);
-         await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
-         var rect=clone.getBoundingClientRect();
-         if(!rect.width||!rect.height)throw new Error("Копия баннера не отрисована: "+Math.round(rect.width)+"×"+Math.round(rect.height));
-         if(clone.offsetWidth<560||clone.offsetHeight<128)throw new Error("Неверный размер копии: "+clone.offsetWidth+"×"+clone.offsetHeight);
-         var outputWidth=1120,outputHeight=256;
-         stage="инициализация GIF";
-         var gif=new GIF({workers:1,quality:5,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
-         var cloneSlides=Array.from(clone.querySelectorAll(".gp-fb-slide"));
-         var perSlide=8,total=perSlide*cloneSlides.length;
-         for(var frame=0;frame<total;frame++){
-          var slideIndex=Math.floor(frame/perSlide);
-          cloneSlides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
-          await wait(100);
-          stage="захват кадра "+(frame+1)+"/"+total;
-          var canvas=await capture(clone);
-          if(!canvas||!canvas.width||!canvas.height)throw new Error("Пустой кадр: "+(canvas&&canvas.width)+"×"+(canvas&&canvas.height)+"; размер DOM "+Math.round(clone.getBoundingClientRect().width)+"×"+Math.round(clone.getBoundingClientRect().height));
-          var frameCanvas=document.createElement("canvas");
-          frameCanvas.width=outputWidth;frameCanvas.height=outputHeight;
-          var ctx=frameCanvas.getContext("2d");
-          ctx.fillStyle="#130824";ctx.fillRect(0,0,outputWidth,outputHeight);
-          var cropHeight=canvas.height;
-          ctx.drawImage(canvas,0,0,canvas.width,cropHeight,0,0,outputWidth,outputHeight);
-          stage="добавление кадра "+(frame+1)+"/"+total;
-          gif.addFrame(frameCanvas,{delay:125,copy:true});
-          if(frame%2===0)btn.textContent="Подготовка баннера… "+Math.round((frame+1)/total*100)+"%";
+         var w=1120,h=256,fps=15,seconds=4,frames=fps*seconds;
+         var canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+         var ctx=canvas.getContext("2d",{alpha:false});
+         if(!ctx)throw new Error("Браузер не создал canvas");
+         var gif=new GIF({workers:1,quality:2,workerScript:"/gif.worker.js",width:w,height:h,repeat:0,dither:false});
+         for(var i=0;i<frames;i++){
+          var slide=Math.min(2,Math.floor(i/(frames/3)));
+          drawFrame(ctx,w,h,slide,i,frames);
+          gif.addFrame(canvas,{delay:Math.round(1000/fps),copy:true});
+          if(i%3===0)btn.textContent="Создание GIF… "+Math.round((i+1)/frames*100)+"%";
          }
-         clone.remove();exportClone=null;
-         stage="сборка GIF";
-         btn.textContent="Сборка GIF…";
+         btn.textContent="Сборка файла…";
          var blob=await new Promise(function(resolve,reject){
-          gif.on("finished",resolve);
-          gif.on("abort",function(){reject(new Error("Создание GIF отменено"));});
+          gif.on("finished",resolve);gif.on("abort",function(){reject(new Error("Сборка GIF отменена"));});
           try{gif.render();}catch(e){reject(e);}
          });
-         slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
-         var url=URL.createObjectURL(blob);
-         var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-         if(isIOS){
-          var overlay=document.createElement("div");
-          overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(8,4,16,.78);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);padding:clamp(14px,4vw,28px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;overflow-y:auto;color:#fff;text-align:center;font:16px -apple-system,BlinkMacSystemFont,sans-serif";
-          var note=document.createElement("p");note.textContent="Баннер готов. Нажми «Поделиться / сохранить», затем выбери «Сохранить изображение».";note.style.cssText="line-height:1.45;margin:0 0 18px;max-width:620px;font-size:clamp(15px,4vw,18px);text-shadow:0 1px 8px rgba(0,0,0,.35)";
-          var preview=document.createElement("img");preview.src=url;preview.alt="Анимированный баннер GhostPlay";preview.style.cssText="display:block;width:min(94vw,680px);max-width:680px;height:auto;max-height:34vh;object-fit:contain;box-sizing:border-box;border:1px solid rgba(192,132,252,.65);border-radius:16px;background:#130824;box-shadow:0 12px 40px rgba(0,0,0,.32),0 0 24px rgba(139,44,245,.22)";
-          var save=document.createElement("button");save.type="button";save.textContent="Поделиться / сохранить";save.style.cssText="margin-top:20px;width:min(92vw,420px);min-height:56px;padding:14px 22px;border:0;border-radius:16px;background:linear-gradient(135deg,#9847f4,#7628d8);color:#fff;font-weight:700;font-size:17px;box-shadow:0 8px 24px rgba(135,59,232,.28)";
-          save.addEventListener("click",async function(){
-           try{var f=new File([blob],"ghostplay-banner.gif",{type:"image/gif"});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]})))await navigator.share({files:[f],title:"Баннер GhostPlay"});else{var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";a.click();}}
-           catch(e){if(!e||e.name!=="AbortError"){var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";a.click();}}
-          });
-          var close=document.createElement("button");close.type="button";close.textContent="Вернуться в GhostPlay";close.style.cssText="margin-top:10px;width:min(92vw,420px);min-height:52px;padding:12px 18px;border:1px solid rgba(192,132,252,.18);border-radius:16px;background:rgba(48,32,68,.94);color:#fff;font-weight:700;font-size:16px";
-          close.addEventListener("click",function(){overlay.remove();URL.revokeObjectURL(url);});
-          overlay.append(note,preview,save,close);document.body.appendChild(overlay);
+         if(!blob||blob.size<1000)throw new Error("GIF получился пустым");
+         url=URL.createObjectURL(blob);
+         var file=new File([blob],"ghostplay-banner.gif",{type:"image/gif"});
+         var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+         if(ios&&navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:"Баннер GhostPlay"});
          }else{
-          var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";document.body.appendChild(a);a.click();a.remove();
-          setTimeout(function(){URL.revokeObjectURL(url);},60000);
+          var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+          if(ios){
+           var tip=document.createElement("div");tip.style.cssText="position:fixed;z-index:999999;left:16px;right:16px;bottom:110px;padding:16px;border-radius:16px;background:#211334;color:white;text-align:center;font:16px Arial;box-shadow:0 8px 30px #0008";
+           tip.textContent="Если файл не сохранился автоматически, открой загрузки Safari и сохрани ghostplay-banner.gif в Файлы.";document.body.appendChild(tip);setTimeout(function(){tip.remove();},7000);
+          }
          }
-        }catch(error){
-         if(exportClone&&exportClone.parentNode)exportClone.remove();
-         slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
-         alert("Не удалось создать баннер ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
-        }finally{
-         if(root&&originalRootId)root.id=originalRootId;
-         btn.disabled=false;btn.textContent=oldText;
-        }
+        }catch(e){alert("Не удалось скачать баннер: "+(e&&e.message||"ошибка"));}
+        finally{btn.disabled=false;btn.textContent=old;if(url)setTimeout(function(){URL.revokeObjectURL(url);},120000);}
        };
-       btn.textContent="⬇ Скачать анимированный баннер HD";
+       btn.textContent="⬇ Скачать анимированный баннер";
        btn.addEventListener("click",download);
       })();   </script>
      <div id="gp-final-banner" role="region" aria-label="Баннер GHOSTPLAY">
