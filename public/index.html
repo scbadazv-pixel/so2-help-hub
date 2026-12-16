@@ -1322,22 +1322,27 @@ img{max-width:100%;height:auto}
           var videoMime=mimeCandidates.find(function(type){return window.MediaRecorder&&MediaRecorder.isTypeSupported(type);});
           if(!videoMime)throw new Error("Этот браузер не поддерживает запись MP4/WebM. Попробуй скачать GIF HD.");
           var output=document.createElement("canvas");output.width=exportWidth;output.height=exportHeight;
-          var outputCtx=output.getContext("2d");var stream=output.captureStream(30);
-          var recorder=new MediaRecorder(stream,{mimeType:videoMime,videoBitsPerSecond:12000000});
+          var outputCtx=output.getContext("2d");
+          var stream=output.captureStream(0);
+          var videoTrack=stream.getVideoTracks()[0];
+          var manualFrameCapture=!!(videoTrack&&typeof videoTrack.requestFrame==="function");
+          if(!manualFrameCapture){stream.getTracks().forEach(function(track){track.stop();});stream=output.captureStream(60);videoTrack=stream.getVideoTracks()[0];}
+          var recorder=new MediaRecorder(stream,{mimeType:videoMime,videoBitsPerSecond:20000000});
           var chunks=[];recorder.ondataavailable=function(event){if(event.data&&event.data.size)chunks.push(event.data);};
           var recorderDone=new Promise(function(resolve,reject){recorder.onstop=function(){resolve(new Blob(chunks,{type:videoMime.split(";")[0]}));};recorder.onerror=function(){reject(new Error("Ошибка записи видео"));};});
           recorder.start(250);
-          var videoFrames=162;
+          var videoFrames=324;
           for(var vf=0;vf<videoFrames;vf++){
            var vSlide=Math.floor(vf/(videoFrames/slides.length));
            if(vf%(videoFrames/slides.length)===0)slides.forEach(function(slide,index){slide.classList.toggle("active",index===vSlide);});
            var frame=await drawFrame(vSlide,vf*45/videoFrames);
            outputCtx.clearRect(0,0,exportWidth,exportHeight);outputCtx.drawImage(frame,0,0);
-           if(vf%12===0)activeBtn.textContent="Создание видео HD… "+Math.round(vf/videoFrames*100)+"%";
-           await wait(33);
+           if(manualFrameCapture)videoTrack.requestFrame();
+           if(vf%24===0)activeBtn.textContent="Создание видео 60 FPS HD… "+Math.round(vf/videoFrames*100)+"%";
+           await wait(1000/60);
           }
           recorder.stop();blob=await recorderDone;stream.getTracks().forEach(function(track){track.stop();});
-          mimeType=videoMime.split(";")[0];fileName=mimeType==="video/mp4"?"ghostplay-banner-hd.mp4":"ghostplay-banner-hd.webm";
+          mimeType=videoMime.split(";")[0];fileName=mimeType==="video/mp4"?"ghostplay-banner-60fps-hd.mp4":"ghostplay-banner-60fps-hd.webm";
          }
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          var url=URL.createObjectURL(blob);
