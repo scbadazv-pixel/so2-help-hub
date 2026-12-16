@@ -56,6 +56,10 @@ main{width:100%;max-width:1250px;margin:auto;padding:25px}
 h1{font-size:26px;margin:0 0 20px}
 h2{font-size:19px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:15px}
+.admin-pending-card{border-color:#f59e0b!important;box-shadow:0 0 0 1px #f59e0b55,0 0 22px #f59e0b30;animation:gpAdminPendingGlow 1.8s ease-in-out infinite}
+.admin-pending-badge{display:inline-flex;align-items:center;gap:6px;margin-left:9px;padding:4px 9px;border-radius:999px;background:#7c2d12;color:#fff7ed;border:1px solid #fb923c;font-size:11px;font-weight:900;vertical-align:middle;white-space:nowrap}
+.admin-pending-badge:before{content:"";width:7px;height:7px;border-radius:50%;background:#fbbf24;box-shadow:0 0 8px #fbbf24}
+@keyframes gpAdminPendingGlow{0%,100%{box-shadow:0 0 0 1px #f59e0b44,0 0 12px #f59e0b20}50%{box-shadow:0 0 0 2px #f59e0b99,0 0 26px #f59e0b55}}
 .admin-collapse-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .admin-collapse-head h2{margin:0}
 .admin-collapse-toggle{flex:0 0 auto;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-weight:700}
@@ -3316,6 +3320,48 @@ async function submitIdeaSuggestion(event){
 }
 $("ideaSuggestionForm")?.addEventListener("submit",submitIdeaSuggestion);
 
+function gpSetAdminPending(id,count,headingText){
+ const box=$(id);if(!box)return;
+ const card=box.closest(".card");if(!card)return;
+ const badgeId="gp-pending-badge-"+id;
+ let badge=$(badgeId);
+ if(!badge){
+  const headings=Array.from(card.querySelectorAll("h2,h3"));
+  const heading=headings.find(h=>!headingText||h.textContent.trim().includes(headingText))||headings[0];
+  if(!heading)return;
+  badge=document.createElement("span");badge.id=badgeId;badge.className="admin-pending-badge";heading.appendChild(badge);
+ }
+ const n=Math.max(0,Number(count)||0);
+ badge.textContent=n?"НОВЫЕ: "+n:"";
+ badge.hidden=!n;
+ card.classList.toggle("admin-pending-card",n>0);
+}
+function gpUpdateAdminPending(data){
+ const pending=(arr,key="status")=>(arr||[]).filter(x=>x&&x[key]==="pending").length;
+ gpSetAdminPending("adminSupportRequests",pending(data.support,"status"),"Обращения в поддержку");
+ gpSetAdminPending("adminIdeaSuggestions",pending(data.ideas,"status"),"Идеи игроков");
+ gpSetAdminPending("adminRankedReports",(data.ranked||[]).filter(x=>["pending","disputed"].includes(x.status)).length,"Проверка результатов рейтинговых матчей");
+ gpSetAdminPending("adminSubmissions",pending(data.battlepass,"status"),"Задания на проверке");
+ gpSetAdminPending("adminWithdrawals",pending(data.withdrawals,"status"),"Заявки на вывод");
+ gpSetAdminPending("adminMediaApplications",pending(data.mediaApplications,"status"),"Заявки на вступление");
+ gpSetAdminPending("adminMediaSubmissions",pending(data.mediaSubmissions,"status"),"Публикации на проверке");
+ gpSetAdminPending("adminMediaRequests",data.mediaRequests?.length||0,"Запросы администрации");
+ gpSetAdminPending("adminApplications",pending(data.tournamentProofs,"status"),"📨 Заявки");
+ gpSetAdminPending("adminTeamGameIdsList",data.teamGameIds?.length||0,"Проверка игровых ID команд");
+}
+async function gpRefreshAdminPending(){
+ if(!me?.isAdmin)return;
+ const paths=[
+  ["/api/admin/support","requests"],["/api/admin/ideas","ideas"],["/api/admin/ranked/reports","reports"],
+  ["/api/admin/battlepass/submissions","submissions"],["/api/admin/wallet/withdrawals","withdrawals"],
+  ["/api/admin/media/applications","applications"],["/api/admin/media/submissions","submissions"],
+  ["/api/admin/media/requests","requests"],["/api/admin/tournaments/sponsor-proofs","proofs"],
+  ["/api/admin/tournaments/team-game-ids","submissions"]
+ ];
+ const results=await Promise.all(paths.map(async([url,key])=>{try{const d=await api(url);return d[key]||[]}catch(e){return null}}));
+ const data={};paths.forEach((p,i)=>{if(results[i]!==null)data[({"/api/admin/support":"support","/api/admin/ideas":"ideas","/api/admin/ranked/reports":"ranked","/api/admin/battlepass/submissions":"battlepass","/api/admin/wallet/withdrawals":"withdrawals","/api/admin/media/applications":"mediaApplications","/api/admin/media/submissions":"mediaSubmissions","/api/admin/media/requests":"mediaRequests","/api/admin/tournaments/sponsor-proofs":"tournamentProofs","/api/admin/tournaments/team-game-ids":"teamGameIds"})[p[0]]]=results[i]});
+ gpUpdateAdminPending(data);
+}
 async function loadAdmin(){
  if(!me?.isAdmin)return;
  try{
@@ -3346,6 +3392,7 @@ $("adminApplications")?.addEventListener("click",async e=>{const b=e.target.clos
   const [ranked,adminMatches,wd,ma,mp,ms,mr]=await adminExtraPromise;
   const support=await supportPromise;
   const ideas=await ideasPromise;
+  gpUpdateAdminPending({support:support.requests||[],ideas:ideas.ideas||[],ranked:ranked.reports||[],battlepass:s.submissions||[],withdrawals:wd.withdrawals||[],mediaApplications:ma.applications||[],mediaSubmissions:ms.submissions||[],mediaRequests:mr.requests||[]});
   const ideasBox=$("adminIdeaSuggestions");
   if(ideasBox){
    ideasBox.innerHTML=(ideas.ideas||[]).map(x=>{
@@ -3426,6 +3473,13 @@ function renderAdminBattlepassSubmissions(items){
  });
 }
 let adminSubmissionRefreshBusy=false;
+let adminPendingRefreshBusy=false;
+setInterval(async()=>{
+ const page=$("page-admin");
+ if(!me?.isAdmin||!page||!page.classList.contains("active")||adminPendingRefreshBusy||document.hidden)return;
+ adminPendingRefreshBusy=true;
+ try{await gpRefreshAdminPending()}catch(e){}finally{adminPendingRefreshBusy=false}
+},15000);
 setInterval(async()=>{
  const page=$("page-admin");
  if(!me?.isAdmin||!page||!page.classList.contains("active")||adminSubmissionRefreshBusy||document.hidden)return;
