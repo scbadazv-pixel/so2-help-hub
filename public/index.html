@@ -894,22 +894,8 @@ img{max-width:100%;height:auto}
 #matchFoundCard #matchFoundContent #cancelFoundMatchBtn{margin-bottom:0}
 </style>
 
-
-<style id="gp-clean-icon-refresh">
-/* GhostPlay: clean, minimal interface icons — no sticker/emoji look */
-.sidebar button{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;border-radius:10px;font-weight:650;letter-spacing:.1px}
-.gp-nav-glyph{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:#b9a1ff;font-family:Arial,sans-serif!important;font-size:17px;font-weight:700;line-height:1}
-.sidebar button.active .gp-nav-glyph{background:#8b5cf61c;border-color:#8b5cf666;color:#c4b5fd}
-.mobile-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:7px 3px;font-weight:600;letter-spacing:.05px}
-.mobile-nav .gp-nav-glyph{display:flex;align-items:center;justify-content:center;width:27px;height:25px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:20px;line-height:1}
-.mobile-nav button.active .gp-nav-glyph{color:#c4b5fd}
-.settings-icon{border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:#b9a1ff;font-size:20px;font-weight:700}
-.settings-tile:hover .settings-icon{border-color:#8b5cf677;background:#8b5cf61c}
-.home-actions .btn{min-height:44px;padding-inline:20px}
-@media(max-width:750px){.sidebar button{min-height:42px}.mobile-nav button{min-width:55px;font-size:10px}.mobile-nav .gp-nav-glyph{font-size:19px}}
-</style>
-
-<style id="gp-svg-icon-system">.gp-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;width:25px;height:25px;color:var(--muted);vertical-align:middle}.gp-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.sidebar button{display:flex;align-items:center;gap:11px}.sidebar button.active .gp-icon,.mobile-nav button.active .gp-icon{color:#b69aff}.mobile-nav button .gp-icon{flex-basis:auto;width:24px;height:24px}.settings-icon{border-radius:11px;background:var(--panel2);color:#b69aff}</style></head>
+<style id="gp-pro-navigation-icons">.gp-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;width:25px;height:25px;color:var(--muted);vertical-align:middle}.gp-icon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.sidebar button{display:flex;align-items:center;gap:11px}.sidebar button.active .gp-icon,.mobile-nav button.active .gp-icon{color:#b69aff}.mobile-nav button .gp-icon{flex-basis:auto;width:24px;height:24px}.mobile-nav button .gp-icon svg{width:22px;height:22px}</style>
+</head>
 <body>
 
 
@@ -929,18 +915,18 @@ img{max-width:100%;height:auto}
 
  <div class="layout">
   <aside class="sidebar">
-   <button class="active" data-page="home"><span class="gp-nav-glyph">⌂</span>Главная</button>
-   <button data-page="play"><span class="gp-nav-glyph">▶</span>Играть</button>
-   <button data-page="rating"><span class="gp-nav-glyph">◆</span>Рейтинг</button>
-   <button data-page="clans"><span class="gp-nav-glyph">◇</span>Кланы</button>
-   <button data-page="friends"><span class="gp-nav-glyph">◎</span>Друзья</button>
-   <button data-page="messages"><span class="gp-nav-glyph">▤</span>Сообщения</button>
-   <button data-page="battlepass"><span class="gp-nav-glyph">▥</span>Battle Pass</button>
-   <button data-page="wallet"><span class="gp-nav-glyph">◇</span>GC-коины</button>
-   <button data-page="news"><span class="gp-nav-glyph">≡</span>Новости</button>
+   <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H14v-7h-4v7H3z"/></svg></span> Главная</button>
+   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></span> Играть</button>
+   <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg></span> Рейтинг</button>
+   <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span> Кланы</button>
+   <button data-page="friends"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1zm13-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg></span> Друзья</button>
+   <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/></svg></span> Сообщения</button>
+   <button data-page="battlepass"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><path d="m13 11 7-7m-4 0h4v4"/></svg></span> Battle Pass</button>
+   <button data-page="wallet"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-9 2v5"/></svg></span> GC-коины</button>
+   <button data-page="news"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v4H7zm7 0h3m-3 4h3M7 16h10"/></svg></span> Новости</button>
    
-   <button data-page="profile"><span class="gp-nav-glyph">○</span>Профиль</button>
-   <button data-page="admin" id="adminNav" class="hidden"><span class="gp-nav-glyph">⌘</span>Админ-панель</button>
+   <button data-page="profile"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Профиль</button>
+   <button data-page="admin" id="adminNav" class="hidden"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 0-6l1.2-1-1.8-3.1-1.5.6a8 8 0 0 0-5.3-1.5L11.5 2h-3l-.5 2a8 8 0 0 0-2.4 1.4l-1.8-.6L2 7.9l1.3 1a8 8 0 0 0 0 6L2 16l1.8 3.1 1.8-.6A8 8 0 0 0 8 20l.5 2h3l.5-2a8 8 0 0 0 2.4-1.4l1.8.6L18 16z"/></svg></span> Админ-панель</button>
   </aside>
 
   <main>
@@ -950,9 +936,9 @@ img{max-width:100%;height:auto}
       <h1>Добро пожаловать в GhostPlay</h1>
       <p>Турниры · Кланы · Матчи · Общение</p>
       <div class="home-actions">
-       <button class="btn" data-page="play">Играть</button>
-       <button class="btn" data-page="clans">Кланы</button>
-       <button class="btn" data-page="messages">Общение</button>
+       <button class="btn" data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></span> Играть</button>
+       <button class="btn" data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span> Кланы</button>
+       <button class="btn" data-page="messages">💬 Общение</button>
       </div>
       </div>
           <div class="grid">
@@ -991,7 +977,7 @@ img{max-width:100%;height:auto}
     </div>
    </div>
 
-   <section class="page" id="page-search"><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h1>Поиск</h1><h2>Найти своих</h2><p class="muted">Игроки, команды и события GhostPlay</p><div class="card"><input id="globalSearchInput" placeholder="Ник, клан или название" autocomplete="off"><div id="globalSearchResults" class="empty">Начни вводить ник игрока или название клана.</div></div><h2>Быстрый переход</h2><div class="search-shortcuts"><button class="search-shortcut" data-search-action="tournaments"><span class="gp-icon"><svg viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg></span><b>Турниры</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="voice"><span>🎙️</span><b>Войсы</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="clans"><span class="gp-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></svg></span><b>Кланы</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="wallet"><span class="gp-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-9 2v5"/></svg></span><b>Кошелёк</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="support"><span>🛟</span><b>Поддержка</b><span class="settings-arrow">›</span></button></div></section>
+   <section class="page" id="page-search"><div class="settings-kicker">GHOSTPLAY COMMUNITY</div><h1>Поиск</h1><h2>Найти своих</h2><p class="muted">Игроки, команды и события GhostPlay</p><div class="card"><input id="globalSearchInput" placeholder="Ник, клан или название" autocomplete="off"><div id="globalSearchResults" class="empty">Начни вводить ник игрока или название клана.</div></div><h2>Быстрый переход</h2><div class="search-shortcuts"><button class="search-shortcut" data-search-action="tournaments"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg></span><b>Турниры</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="voice"><span>🎙️</span><b>Войсы</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span><b>Кланы</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="wallet"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-9 2v5"/></svg></span><b>Кошелёк</b><span class="settings-arrow">›</span></button><button class="search-shortcut" data-search-action="support"><span>🛟</span><b>Поддержка</b><span class="settings-arrow">›</span></button></div></section>
     <section class="page" id="page-play">
      <h1>Играть</h1><p class="muted">Выбери игру или перейди к турнирам сообщества</p>
      <div class="grid">
@@ -1028,7 +1014,7 @@ img{max-width:100%;height:auto}
     <div class="row space rating-page-heading"><h1>🏆 Общий рейтинг GhostPlay</h1></div>
     <div class="clan-tabs rating-game-tabs"><button class="btn" id="showStandoffRatingGame">🎯 Standoff 2</button><button class="btn secondary" id="showBrawlRatingGame">⭐ Brawl Stars</button></div>
     <div id="standoffRatingGamePanel">
-     <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn"><span class="gp-icon"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></svg></span> Кланы</button></div>
+     <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span> Кланы</button></div>
      <div id="playerRatingPanel" class="card"><div class="row space"><h2>Топ игроков по Elo</h2><select id="standoffRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select><button type="button" class="btn secondary" id="toggleRatingPlayers">Развернуть</button></div><div id="leaderboard" class="empty">Рейтинг пока пуст.</div></div>
      <div id="clanRatingPanel" class="card hidden"><div class="row space"><h2>Топ кланов по среднему Elo</h2><button type="button" class="btn secondary" id="toggleRatingClans">Развернуть</button></div><div id="clanLeaderboard" class="empty">Пока нет кланов в рейтинге.</div></div>
     </div>
@@ -1484,12 +1470,12 @@ img{max-width:100%;height:auto}
     </div>
      <div class="settings-menu-back"><button class="btn secondary" id="settingsMenuBack">← Назад</button></div>
     <div class="settings-grid">
-     <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon">◈</span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">○</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">⌑</span><span><b>Аккаунт и вход</b><small>Почта и привязка Telegram</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">∿</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="support"><span class="settings-icon">?</span><span><b>Поддержка</b><small>Задать вопрос или сообщить о проблеме</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">i</span><span><b>О приложении</b></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon">🎨</span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">👤</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">🔐</span><span><b>Аккаунт и вход</b><small>Почта и привязка Telegram</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">🎙️</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="support"><span class="settings-icon">🛟</span><span><b>Поддержка</b><small>Задать вопрос или сообщить о проблеме</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">ℹ️</span><span><b>О приложении</b></span><span class="settings-arrow">›</span></button>
     </div>
     <div class="settings-panel card" id="settingsPanel-appearance">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Оформление</h2><p class="muted">Настрой GhostPlay под себя</p></div></div>
@@ -1616,14 +1602,14 @@ img{max-width:100%;height:auto}
  </div>
 
  <nav class="mobile-nav">
-  <button class="active" data-page="home"><span class="gp-nav-glyph">⌂</span>Главная</button>
-  <button data-page="play"><span class="gp-nav-glyph">▶</span>Играть</button>
-  <button data-page="rating"><span class="gp-nav-glyph">◆</span>Рейтинг</button>
-  <button data-page="clans"><span class="gp-nav-glyph">◇</span>Кланы</button>
-  <button data-page="messages"><span class="gp-nav-glyph">▤</span>Чат</button>
-  <button data-page="profile"><span class="gp-nav-glyph">○</span>Профиль</button>
+  <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H14v-7h-4v7H3z"/></svg></span>Главная</button>
+  <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></span>Играть</button>
+  <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg></span>Рейтинг</button>
+  <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span>Кланы</button>
+  <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/></svg></span>Чат</button>
+  <button data-page="profile"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Профиль</button>
   
-  <button data-page="admin" id="mobileAdminNav" class="hidden"><span class="gp-nav-glyph">⌘</span>Админ</button>
+  <button data-page="admin" id="mobileAdminNav" class="hidden"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 0-6l1.2-1-1.8-3.1-1.5.6a8 8 0 0 0-5.3-1.5L11.5 2h-3l-.5 2a8 8 0 0 0-2.4 1.4l-1.8-.6L2 7.9l1.3 1a8 8 0 0 0 0 6L2 16l1.8 3.1 1.8-.6A8 8 0 0 0 8 20l.5 2h3l.5-2a8 8 0 0 0 2.4-1.4l1.8.6L18 16z"/></svg></span>Админ</button>
  </nav>
 </div>
 
