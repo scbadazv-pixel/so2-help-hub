@@ -930,7 +930,7 @@ img{max-width:100%;height:auto}
  <div class="layout">
   <aside class="sidebar">
    <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H14v-7h-4v7H3z"/></svg></span> Главная</button>
-   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></span> Играть</button>
+   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.2 8.5h9.6a4.2 4.2 0 0 1 4.1 5.2l-.8 3.1a2.3 2.3 0 0 1-3.7 1.2l-2.3-1.8H9.9l-2.3 1.8a2.3 2.3 0 0 1-3.7-1.2l-.8-3.1a4.2 4.2 0 0 1 4.1-5.2Z"/><path d="M8.2 11v4m-2-2h4m6-1h.01m2.8 2h.01"/></svg></span> Играть</button>
    <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></span> Рейтинг</button>
    <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-3.8-7-9V5l7-2 7 2v5.5"/><path d="M9 10h5"/><circle cx="17" cy="17" r="3.5"/><path d="m19.6 19.6 2 2"/></svg></span> Кланы</button>
    <button data-page="friends"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1zm13-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg></span> Друзья</button>
@@ -950,7 +950,7 @@ img{max-width:100%;height:auto}
       <h1>Добро пожаловать в GhostPlay</h1>
       <p>Турниры · Кланы · Матчи · Общение</p>
       <div class="home-actions">
-       <button class="btn" data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></span> Играть</button>
+       <button class="btn" data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.2 8.5h9.6a4.2 4.2 0 0 1 4.1 5.2l-.8 3.1a2.3 2.3 0 0 1-3.7 1.2l-2.3-1.8H9.9l-2.3 1.8a2.3 2.3 0 0 1-3.7-1.2l-.8-3.1a4.2 4.2 0 0 1 4.1-5.2Z"/><path d="M8.2 11v4m-2-2h4m6-1h.01m2.8 2h.01"/></svg></span> Играть</button>
        <button class="btn" data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span> Кланы</button>
        <button class="btn" data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/></svg></span> Общение</button>
       </div>
@@ -1033,8 +1033,7 @@ img{max-width:100%;height:auto}
      <div id="clanRatingPanel" class="card hidden"><div class="row space"><h2>Топ кланов по среднему Elo</h2><button type="button" class="btn secondary" id="toggleRatingClans">Развернуть</button></div><div id="clanLeaderboard" class="empty">Пока нет кланов в рейтинге.</div></div>
     </div>
     <div id="brawlRatingGamePanel" class="hidden">
-     <div class="card"><div class="row space"><h2>Топ игроков Brawl Stars</h2><select id="mainBrawlRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select></div><div class="match-rating-top"><div><span class="match-muted-label">МОЙ РЕЙТИНГ</span><h2>Brawl Stars</h2></div><div class="match-elo"><strong id="mainBrawlRatingElo">500</strong><span>ELO</span></div></div><div class="match-stats-grid"><div><strong id="mainBrawlRatingWins">0</strong><span>Побед</span></div><div><strong id="mainBrawlRatingLosses">0</strong><span>Поражений</span></div><div><strong id="mainBrawlRatingWinrate">0%</strong><span>Винрейт</span></div></div></div>
-     <div class="card"><div id="mainBrawlLeaderboard" class="empty">Рейтинг пока пуст.</div></div>
+     <div class="card" id="brawlPlayerRatingPanel"><div class="row space"><h2>Топ игроков по Elo</h2><select id="mainBrawlRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select><button type="button" class="btn secondary" id="toggleBrawlRatingPlayers">Развернуть</button></div><div id="mainBrawlLeaderboard" class="empty">Рейтинг пока пуст.</div></div>
     </div>
    </section>
 
@@ -1624,7 +1623,7 @@ img{max-width:100%;height:auto}
 
  <nav class="mobile-nav">
   <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>Главная</button>
-  <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></span>Играть</button>
+  <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.2 8.5h9.6a4.2 4.2 0 0 1 4.1 5.2l-.8 3.1a2.3 2.3 0 0 1-3.7 1.2l-2.3-1.8H9.9l-2.3 1.8a2.3 2.3 0 0 1-3.7-1.2l-.8-3.1a4.2 4.2 0 0 1 4.1-5.2Z"/><path d="M8.2 11v4m-2-2h4m6-1h.01m2.8 2h.01"/></svg></span>Играть</button>
   <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></span>Рейтинг</button>
   <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-3.8-7-9V5l7-2 7 2v5.5"/><path d="M9 10h5"/><circle cx="17" cy="17" r="3.5"/><path d="m19.6 19.6 2 2"/></svg></span>Кланы</button>
   <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8m-8 4h5"/></svg></span>Чат</button>
@@ -2281,15 +2280,22 @@ if($("showPlayerRatingBtn"))$("showPlayerRatingBtn").onclick=()=>showRatingTab("
 if($("standoffRatingMode"))$("standoffRatingMode").onchange=loadRating;
 if($("brawlRatingMode"))$("brawlRatingMode").onchange=loadBrawlRating;
 if($("showClanRatingBtn"))$("showClanRatingBtn").onclick=()=>showRatingTab("clans");
+let brawlRatingPlayers=[],brawlRatingPlayersExpanded=false;
+function renderBrawlRatingPlayers(){
+ const shown=brawlRatingPlayersExpanded?brawlRatingPlayers:brawlRatingPlayers.slice(0,3);
+ $("mainBrawlLeaderboard").innerHTML=shown.map((p,i)=>'<div class="item rating-player-row"><div class="rating-player-info"><b class="rating-player-rank">'+(i+1)+'.</b><img class="avatar" src="'+esc(p.photo_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="rating-player-details"><b>'+esc(p.username||"Игрок")+'</b><p class="muted small">ELO: '+esc(p.elo??500)+' · '+esc(p.wins??0)+' побед</p></div></div><button type="button" class="btn secondary rating-player-profile" data-brawl-view-player="'+esc(p.uid)+'">Профиль</button></div>').join("")||"Игроков пока нет";
+ $("toggleBrawlRatingPlayers").textContent=brawlRatingPlayersExpanded?"← Назад":"Развернуть";
+ $("mainBrawlLeaderboard").querySelectorAll("[data-brawl-view-player]").forEach(b=>b.onclick=()=>openPlayerProfile(b.dataset.brawlViewPlayer));
+}
 async function loadMainBrawlRating(){
  try{
   const mode=$("mainBrawlRatingMode")?.value||"1v1";
-  const [statsData,boardData]=await Promise.all([api("/api/ranked/stats?game=brawlstars&mode="+mode),api("/api/ranked/leaderboard?game=brawlstars&mode="+mode)]);
-  const u=statsData.stats||{},wins=Number(u.wins||0),losses=Number(u.losses||0),played=wins+losses;
-  setText("mainBrawlRatingElo",u.elo??500);setText("mainBrawlRatingWins",wins);setText("mainBrawlRatingLosses",losses);setText("mainBrawlRatingWinrate",played?Math.round(wins/played*100)+"%":"0%");
-  $("mainBrawlLeaderboard").innerHTML=(boardData.leaderboard||[]).map((p,i)=>'<div class="item rating-player-row"><div class="rating-player-info"><b class="rating-player-rank">'+(i+1)+'.</b><img class="avatar" src="'+esc(p.photo_url||"")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="rating-player-details"><b>'+esc(p.username||"Игрок")+'</b><p class="muted small">ELO: '+esc(p.elo??500)+' · '+esc(p.wins??0)+' побед</p></div></div></div>').join("")||"Игроков пока нет";
- }catch(e){$("mainBrawlLeaderboard").textContent="Не удалось загрузить рейтинг Brawl Stars. Проверь соединение и обнови страницу.";["mainBrawlRatingElo","mainBrawlRatingWins","mainBrawlRatingLosses","mainBrawlRatingWinrate"].forEach(id=>setText(id,"—"));toast("Ошибка рейтинга Brawl Stars: "+e.message)}
+  const boardData=await api("/api/ranked/leaderboard?game=brawlstars&mode="+mode);
+  brawlRatingPlayers=boardData.leaderboard||[];
+  renderBrawlRatingPlayers();
+ }catch(e){$("mainBrawlLeaderboard").textContent="Не удалось загрузить рейтинг Brawl Stars. Проверь соединение и обнови страницу.";toast("Ошибка рейтинга Brawl Stars: "+e.message)}
 }
+if($("toggleBrawlRatingPlayers"))$("toggleBrawlRatingPlayers").onclick=()=>{brawlRatingPlayersExpanded=!brawlRatingPlayersExpanded;renderBrawlRatingPlayers()};
 if($("mainBrawlRatingMode"))$("mainBrawlRatingMode").onchange=loadMainBrawlRating;
 function showRatingGame(game){
  const brawl=game==="brawlstars";
