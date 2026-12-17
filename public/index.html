@@ -1028,7 +1028,7 @@ img{max-width:100%;height:auto}
     <div class="row space rating-page-heading"><h1><svg class="gp-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg>Общий рейтинг GhostPlay</h1></div>
     <div class="clan-tabs rating-game-tabs"><button class="btn" id="showStandoffRatingGame"><svg class="gp-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Standoff 2</button><button class="btn secondary" id="showBrawlRatingGame"><svg class="gp-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5L12 2Z"/></svg>Brawl Stars</button></div>
     <div id="standoffRatingGamePanel">
-     <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn">🏆 Игроки</button><button class="btn secondary" id="showClanRatingBtn"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span> Кланы</button></div>
+     <div class="clan-tabs"><button class="btn" id="showPlayerRatingBtn"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0M12 12v4m-3 0h6"/></svg></span> Игроки</button><button class="btn secondary" id="showClanRatingBtn"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span> Кланы</button></div>
      <div id="playerRatingPanel" class="card"><div class="row space"><h2>Топ игроков по Elo</h2><select id="standoffRatingMode"><option value="1v1">Рейтинг 1×1</option><option value="2v2">Рейтинг 2×2</option></select><button type="button" class="btn secondary" id="toggleRatingPlayers">Развернуть</button></div><div id="leaderboard" class="empty">Рейтинг пока пуст.</div></div>
      <div id="clanRatingPanel" class="card hidden"><div class="row space"><h2>Топ кланов по среднему Elo</h2><button type="button" class="btn secondary" id="toggleRatingClans">Развернуть</button></div><div id="clanLeaderboard" class="empty">Пока нет кланов в рейтинге.</div></div>
     </div>
@@ -1068,7 +1068,7 @@ img{max-width:100%;height:auto}
    </section>
 
    <section class="page" id="page-messages">
-    <div class="chat-page-head"><div><div class="settings-kicker"><span class="gp-brand-ghost">GHOST</span><span class="gp-brand-play">PLAY</span> COMMUNITY</div><h1>Общение</h1></div><div class="chat-top-tabs"><button class="chat-top-tab active" data-chat-tab="chats">💬 Чаты</button><button class="chat-top-tab" data-chat-tab="voice">🎙 Войс</button><button class="chat-top-tab" data-chat-tab="feed">◉ Лента</button></div></div>
+    <div class="chat-page-head"><div><div class="settings-kicker"><span class="gp-brand-ghost">GHOST</span><span class="gp-brand-play">PLAY</span> COMMUNITY</div><h1>Общение</h1></div><div class="chat-top-tabs"><button class="chat-top-tab active" data-chat-tab="chats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/></svg> Чаты</button><button class="chat-top-tab" data-chat-tab="voice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></svg> Войс</button><button class="chat-top-tab" data-chat-tab="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8h10M7 12h10M7 16h6"/></svg> Лента</button></div></div>
     <div id="chatTab-chats" class="chat-workspace">
      <aside class="chat-list-panel">
       <div class="chat-list-heading"><b>Чаты</b><button type="button" class="btn smallbtn" id="createChatOpen">＋ Создать чат</button></div>
@@ -1077,12 +1077,12 @@ img{max-width:100%;height:auto}
       <div class="chat-category">ОБЩИЕ ЧАТЫ</div>
       <button class="chat-room" data-chat-room="general"><span class="chat-room-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span><span class="chat-room-copy"><b>Общий чат</b><small id="preview-general">Нет сообщений</small></span><span class="chat-room-time" id="time-general"></span></button>
       <button class="chat-room" data-chat-room="beginners"><span class="chat-room-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 7v10m-5-5h10"/></svg></span><span class="chat-room-copy"><b>Новички и помощь</b><small id="preview-beginners">Нет сообщений</small></span><span class="chat-room-time" id="time-beginners"></span></button>
-      <button class="chat-room" data-chat-room="clan-search"><span class="chat-room-icon">🛡️</span><span class="chat-room-copy"><b>Поиск клана</b><small id="preview-clan-search">Нет сообщений</small></span><span class="chat-room-time" id="time-clan-search"></span></button>
+      <button class="chat-room" data-chat-room="clan-search"><span class="chat-room-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-5a5 5 0 0 1 4 5"/></svg></span><span class="chat-room-copy"><b>Поиск клана</b><small id="preview-clan-search">Нет сообщений</small></span><span class="chat-room-time" id="time-clan-search"></span></button>
       <button class="chat-room" data-chat-room="player-search"><span class="chat-room-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M8 11v4m-2-2h4"/></svg></span><span class="chat-room-copy"><b>Поиск игроков</b><small id="preview-player-search">Нет сообщений</small></span><span class="chat-room-time" id="time-player-search"></span></button>
       <div class="chat-category chat-category-spaced">МОИ БЕСЕДЫ</div><div id="customChatsList" class="chat-dm-list">Войди в аккаунт, чтобы увидеть свои беседы.</div><div class="chat-category chat-category-spaced">ЛИЧНЫЕ БЕСЕДЫ</div><div id="dmConversations" class="chat-dm-list">Войди в аккаунт, чтобы увидеть личные переписки.</div>
      </aside>
      <div class="chat-main-panel">
-      <div class="chat-main-head"><button type="button" class="chat-back-btn" id="chatBackBtn" aria-label="Назад">←</button><div class="chat-room-icon large" id="activeChatIcon">🌐</div><div class="chat-header-copy"><b id="groupChatTitle">Общий чат</b><small id="activeChatSubtitle">Общение игроков GhostPlay</small></div><button type="button" class="chat-info-btn hidden" id="customChatInfoBtn" aria-label="О беседе">ⓘ</button></div>
+      <div class="chat-main-head"><button type="button" class="chat-back-btn" id="chatBackBtn" aria-label="Назад">←</button><div class="chat-room-icon large" id="activeChatIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div><div class="chat-header-copy"><b id="groupChatTitle">Общий чат</b><small id="activeChatSubtitle">Общение игроков GhostPlay</small></div><button type="button" class="chat-info-btn hidden" id="customChatInfoBtn" aria-label="О беседе">ⓘ</button></div>
       <div id="groupChatPanel" class="chat-message-area"><div id="groupChatBox"></div><div id="groupReplyPreview" class="chat-reply-preview hidden"></div><form id="groupChatForm" class="chat-compose"><input id="groupChatText" placeholder="Напишите сообщение..." required><button class="btn">Отправить</button></form></div>
       <div id="teamSearchPanel" class="hidden chat-message-area"><h2>Найти команду или игрока</h2><input id="teamSearchInput" placeholder="Введи название клана или ник игрока" autocomplete="off"><div id="teamSearchResults" class="empty">Введи минимум 2 символа для поиска.</div></div>
       <div id="clanChatPanel" class="hidden chat-message-area"><div id="clanChatBox" class="chat-scroll"><div class="empty">Нет сообщений</div></div><div id="clanReplyPreview" class="chat-reply-preview hidden"></div><form id="clanChatForm" class="chat-compose"><input id="clanChatText" placeholder="Сообщение в клан..." required><button class="btn">Отправить</button></form></div>
@@ -1616,14 +1616,14 @@ img{max-width:100%;height:auto}
  </div>
 
  <nav class="mobile-nav">
-  <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H14v-7h-4v7H3z"/></svg></span>Главная</button>
+  <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>Главная</button>
   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 9h12a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.2 1l-2.6-2H9l-2.6 2a2 2 0 0 1-3.2-1l-1-3A4 4 0 0 1 6 9Z"/><path d="M8 11v4m-2-2h4m6-1h.01M18 14h.01"/></svg></span>Играть</button>
-  <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4"/></svg></span>Рейтинг</button>
-  <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span>Кланы</button>
-  <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/></svg></span>Чат</button>
+  <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></span>Рейтинг</button>
+  <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-5a5 5 0 0 1 4 5"/></svg></span>Кланы</button>
+  <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8m-8 4h5"/></svg></span>Чат</button>
   <button data-page="profile"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Профиль</button>
   
-  <button data-page="admin" id="mobileAdminNav" class="hidden"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 0 0 0-6l1.2-1-1.8-3.1-1.5.6a8 8 0 0 0-5.3-1.5L11.5 2h-3l-.5 2a8 8 0 0 0-2.4 1.4l-1.8-.6L2 7.9l1.3 1a8 8 0 0 0 0 6L2 16l1.8 3.1 1.8-.6A8 8 0 0 0 8 20l.5 2h3l.5-2a8 8 0 0 0 2.4-1.4l1.8.6L18 16z"/></svg></span>Админ</button>
+  <button data-page="admin" id="mobileAdminNav" class="hidden"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg></span>Админ</button>
  </nav>
 </div>
 
@@ -3863,6 +3863,24 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
 </style>
 
 </script>
+
+
+<style id="gp-icon-polish-final">
+/* Consistent GhostPlay icon system: crisp line art, identical optical size */
+.gp-icon,.gp-inline-icon,.chat-room-icon,.chat-top-tab svg{color:#b69aff!important}
+.gp-icon{width:26px!important;height:26px!important;flex:0 0 26px!important;border-radius:9px;}
+.gp-icon svg{width:22px!important;height:22px!important;stroke:currentColor!important;stroke-width:1.85!important;stroke-linecap:round!important;stroke-linejoin:round!important;fill:none!important}
+.mobile-nav .gp-icon{width:23px!important;height:23px!important;flex-basis:23px!important}
+.mobile-nav .gp-icon svg{width:22px!important;height:22px!important}
+.gp-inline-icon{width:21px!important;height:21px!important;stroke:currentColor!important;stroke-width:1.85!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.chat-room-icon{font-size:0!important;color:#b69aff!important;background:linear-gradient(145deg,#211b34,#171d2b)!important;border:1px solid #554078!important;box-shadow:inset 0 1px 0 #ffffff0b!important}
+.chat-room-icon svg{width:23px!important;height:23px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.chat-room-icon.large{width:48px!important;height:48px!important;flex-basis:48px!important}
+.chat-room-icon.large svg{width:26px!important;height:26px!important}
+.chat-top-tab{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important}
+.chat-top-tab svg{width:19px!important;height:19px!important;flex:0 0 19px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+#showPlayerRatingBtn .gp-icon{color:#b69aff!important}
+</style>
 
 </body>
 </html>
