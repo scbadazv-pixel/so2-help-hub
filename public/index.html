@@ -1875,6 +1875,8 @@ function ensurePageBackButton(page,name){
  page.insertBefore(back,page.firstChild);
 }
 function showPage(name,options={}){
+ const previousPage=document.querySelector(".page.active")?.id?.replace("page-","")||gpCurrentPage||"home";
+ if(name!==previousPage){if(previousPage==="matches")api("/api/matches/leave",{method:"POST",body:{},keepalive:true}).catch(()=>{});if(previousPage==="brawl-matches")api("/api/brawl/matches/leave",{method:"POST",body:{},keepalive:true}).catch(()=>{});}
  if(name==="admin"&&!me?.isAdmin){toast("Нет доступа");return}
  const current=document.querySelector(".page.active")?.id?.replace("page-","")||gpCurrentPage||"home";
  if(name!==current&&!options.fromBack)gpPageHistory.push(current);
@@ -3822,7 +3824,8 @@ if($("voiceMuteBtn"))$("voiceMuteBtn").onclick=voiceToggleMute;
 if($("voiceSoundBtn"))$("voiceSoundBtn").onclick=voiceToggleSound;
 if($("voiceCopyCodeBtn"))$("voiceCopyCodeBtn").onclick=()=>{if(voiceRoomId){navigator.clipboard?.writeText(voiceRoomId).then(()=>toast("Код комнаты скопирован")).catch(()=>toast("Код комнаты: "+voiceRoomId))}};
 document.querySelectorAll("[data-chat-tab]").forEach(b=>{if(b.dataset.chatTab==="voice"){const old=b.onclick;b.onclick=()=>{old?.();voiceLoadRooms();voiceLoadDevices();clearInterval(voiceRoomRefreshTimer);voiceRoomRefreshTimer=setInterval(()=>{if(!voiceRoomId)voiceLoadRooms()},8000)}}});
-window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceLocalStream?.getTracks().forEach(t=>t.stop())});
+window.addEventListener("pagehide",()=>{if(gpCurrentPage==="matches")api("/api/matches/leave",{method:"POST",body:{},keepalive:true}).catch(()=>{});if(gpCurrentPage==="brawl-matches")api("/api/brawl/matches/leave",{method:"POST",body:{},keepalive:true}).catch(()=>{});clearInterval(voicePollTimer);voiceLocalStream?.getTracks().forEach(t=>t.stop())});
+if(!window.gpMatchQueueHeartbeat){window.gpMatchQueueHeartbeat=setInterval(()=>{if(gpCurrentPage==="matches")loadMatches();else if(gpCurrentPage==="brawl-matches")loadBrawlMatches()},20000)}
 
 </script>
 <style id="gp-voice-status-indicators">.voice-avatar-wrap{position:relative;display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;line-height:0}.voice-connect-spinner{position:absolute;inset:-5px;border:3px solid #8b8b8b55;border-top-color:#7775ff;border-radius:50%;animation:gpVoiceSpin .8s linear infinite;pointer-events:none}.voice-mic-indicator{position:absolute;right:-5px;bottom:-4px;z-index:2;width:25px;height:25px;border:2px solid var(--panel);border-radius:50%;display:grid;place-items:center;font-size:13px;line-height:1;background:#777;color:white;box-shadow:0 1px 5px #0005}.voice-mic-indicator.is-muted{background:#d93636}.voice-mic-indicator.is-speaking{background:#16a765;animation:gpVoicePulse .85s ease-in-out infinite}.voice-mic-indicator.is-silent{background:#777}@keyframes gpVoiceSpin{to{transform:rotate(360deg)}}@keyframes gpVoicePulse{50%{box-shadow:0 0 0 5px #16a76540}}
