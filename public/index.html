@@ -1662,6 +1662,11 @@ img{max-width:100%;height:auto}
   var startupTimer=null;
   var failureTimer=null;
   window.__ghostplayStage="ожидание загрузки Firebase SDK";
+  function diagnostic(prefix,detail){
+    var stage=String(window.__ghostplayStage||"этап неизвестен");
+    var extra=detail?String(detail).slice(0,180):"";
+    return prefix+" Этап: "+stage+"."+ (extra?" Детали: "+extra:"")+" Обнови страницу; если ошибка повторится, отправь этот текст в поддержку.";
+  }
   function showFailure(message){
     if(finished||started)return;
     finished=true;
@@ -1674,28 +1679,28 @@ img{max-width:100%;height:auto}
     if(splash)splash.classList.add("hidden");
     if(app)app.classList.add("hidden");
     if(login)login.classList.remove("hidden");
-    if(error)error.textContent=message||"Не удалось запустить вход. Проверь подключение к интернету и обнови страницу.";
+    if(error)error.textContent=message||diagnostic("Не удалось запустить GhostPlay.");
   }
   function scheduleFailure(message){
     if(finished||started||failureTimer)return;
     failureTimer=setTimeout(function(){
       failureTimer=null;
       showFailure(message);
-    },8000);
+    },3000);
   }
   window.addEventListener("error",function(e){
     if(e.target&&e.target.tagName==="SCRIPT"&&e.target.type==="module"){
-      scheduleFailure("Вход временно не загрузился. Проверь подключение к интернету и попробуй обновить страницу.");
+      scheduleFailure(diagnostic("Не удалось загрузить модуль GhostPlay.",e.target.src||"Ошибка загрузки модуля"));
     } else if(e.message){
-      scheduleFailure("Не удалось запустить GhostPlay. Проверь подключение к интернету и попробуй обновить страницу.");
+      scheduleFailure(diagnostic("Ошибка JavaScript GhostPlay.",e.message));
     }
   },true);
   window.addEventListener("unhandledrejection",function(e){
     var reason=e.reason;
-    if(reason)scheduleFailure("Не удалось запустить GhostPlay. Проверь подключение к интернету и попробуй обновить страницу.");
+    if(reason)scheduleFailure(diagnostic("Ошибка запуска GhostPlay.",reason.message||reason));
   });
   startupTimer=setTimeout(function(){
-    showFailure("Не удалось загрузить GhostPlay. Проверь подключение к интернету и попробуй обновить страницу.");
+    showFailure(diagnostic("GhostPlay не завершил запуск за отведённое время."));
   },20000);
   window.__ghostplayStarted=function(){
     started=true;
@@ -1704,7 +1709,7 @@ img{max-width:100%;height:auto}
     if(failureTimer)clearTimeout(failureTimer);
   };
 })();
-</script>
+</script>>
 
 <script type="module">
 import {initializeApp} from "/__firebase__/firebasejs/11.0.2/firebase-app.js";
