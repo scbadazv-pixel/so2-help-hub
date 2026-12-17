@@ -895,6 +895,20 @@ img{max-width:100%;height:auto}
 </style>
 
 <style id="gp-pro-navigation-icons">.gp-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 25px;width:25px;height:25px;color:var(--muted);vertical-align:middle}.gp-icon svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.sidebar button{display:flex;align-items:center;gap:11px}.sidebar button.active .gp-icon,.mobile-nav button.active .gp-icon{color:#b69aff}.mobile-nav button .gp-icon{flex-basis:auto;width:24px;height:24px}.mobile-nav button .gp-icon svg{width:22px;height:22px}</style>
+<style id="gp-icon-alignment-fix">
+/* Keep icon and label alignment identical in desktop and mobile navigation */
+.sidebar button{display:flex;align-items:center;justify-content:flex-start;gap:12px;text-align:left}
+.sidebar button>.gp-icon{display:inline-flex;flex:0 0 24px;width:24px;height:24px;margin:0}
+.sidebar button>.gp-icon svg{width:21px;height:21px}
+.mobile-nav button{display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;text-align:center;line-height:1.15}
+.mobile-nav button>.gp-icon{display:flex;flex:0 0 23px;width:23px;height:23px;margin:0 auto}
+.mobile-nav button>.gp-icon svg{display:block;width:21px;height:21px}
+.mobile-nav button>span:not(.gp-icon){display:block;margin:0;font-size:10px;line-height:1.15;white-space:nowrap}
+.settings-tile{align-items:center}
+.settings-tile>.gp-settings-icon{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;margin:0;border-radius:13px;background:var(--panel2);color:#b69aff;font-size:initial}
+.gp-settings-icon svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:390px){.mobile-nav button{min-width:0;padding-left:1px;padding-right:1px}.mobile-nav button>span:not(.gp-icon){font-size:9px}}
+</style>
 </head>
 <body>
 
@@ -1470,12 +1484,12 @@ img{max-width:100%;height:auto}
     </div>
      <div class="settings-menu-back"><button class="btn secondary" id="settingsMenuBack">← Назад</button></div>
     <div class="settings-grid">
-     <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon">🎨</span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">👤</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">🔐</span><span><b>Аккаунт и вход</b><small>Почта и привязка Telegram</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">🎙️</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="support"><span class="settings-icon">🛟</span><span><b>Поддержка</b><small>Задать вопрос или сообщить о проблеме</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">ℹ️</span><span><b>О приложении</b></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon gp-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20 15.5 4l4.5 4.5L4 20Z"/><path d="m13 7 4 4M3 21l4-.8"/></svg></span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon gp-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="account"><span class="settings-icon gp-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg></span><span><b>Аккаунт и вход</b><small>Почта и привязка Telegram</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon gp-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8"/></svg></span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="support"><span class="settings-icon gp-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="m5.6 5.6 4.3 4.3m4.2 4.2 4.3 4.3m0-12.8-4.3 4.3m-4.2 4.2-4.3 4.3"/></svg></span><span><b>Поддержка</b><small>Задать вопрос или сообщить о проблеме</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="about"><span class="settings-icon gp-settings-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9h.01"/></svg></span><span><b>О приложении</b></span><span class="settings-arrow">›</span></button>
     </div>
     <div class="settings-panel card" id="settingsPanel-appearance">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Оформление</h2><p class="muted">Настрой GhostPlay под себя</p></div></div>
