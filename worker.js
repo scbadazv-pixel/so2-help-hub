@@ -1609,6 +1609,9 @@ async function handle(request, env) {
     await run(db, "DELETE FROM match_queue WHERE rowid NOT IN (SELECT MAX(rowid) FROM match_queue GROUP BY uid)");
     await run(db, "CREATE UNIQUE INDEX idx_match_queue_uid_unique ON match_queue(uid)");
   }
+  const standoffQueueCols=new Set((await all(db,"PRAGMA table_info(match_queue)")).map(column=>column.name));
+  if(!standoffQueueCols.has("last_seen_at"))await run(db,"ALTER TABLE match_queue ADD COLUMN last_seen_at TEXT");
+  await run(db,"DELETE FROM match_queue WHERE COALESCE(last_seen_at,created_at) < datetime('now','-90 seconds') AND claim_token IS NULL");
   try { await run(db, "CREATE INDEX IF NOT EXISTS idx_match_queue_mode_created ON match_queue(mode,created_at)"); } catch (_) {}
   try { await run(db, "CREATE INDEX IF NOT EXISTS idx_match_players_uid ON match_players(uid,match_id)"); } catch (_) {}
 
@@ -1622,7 +1625,7 @@ async function handle(request, env) {
     if(!matchQueueColumns.has("claim_token"))await run(db,"ALTER TABLE match_queue ADD COLUMN claim_token TEXT");
     if(!matchQueueColumns.has("claim_at"))await run(db,"ALTER TABLE match_queue ADD COLUMN claim_at TEXT");
     await run(db,"UPDATE match_queue SET claim_token=NULL,claim_at=NULL WHERE claim_token IS NOT NULL AND (claim_at IS NULL OR claim_at < datetime('now','-2 minutes'))");
-    await run(db,"INSERT INTO match_queue(uid,mode) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,created_at=CURRENT_TIMESTAMP WHERE match_queue.claim_token IS NULL",uid,mode);
+    await run(db,"INSERT INTO match_queue(uid,mode,last_seen_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,created_at=CURRENT_TIMESTAMP,last_seen_at=CURRENT_TIMESTAMP WHERE match_queue.claim_token IS NULL",uid,mode);
     const needed=mode==="1v1"?2:4;
     const queued=await one(db,"SELECT COUNT(*) AS count FROM match_queue WHERE mode=? AND claim_token IS NULL",mode);
     if(Number(queued?.count||0)<needed)return response({ok:true,status:"searching",mode,match:null});
@@ -1686,6 +1689,7 @@ async function handle(request, env) {
   if (path === "/api/matches/status" && method === "GET") {
     const mode=String(url.searchParams.get("mode")||"1v1");
     if(!["1v1","2v2"].includes(mode))return error("Неизвестный режим");
+    await run(db,"UPDATE match_queue SET last_seen_at=CURRENT_TIMESTAMP WHERE uid=?",uid);
     const searching=await one(db,"SELECT COUNT(*) AS count FROM match_queue WHERE mode=?",mode);
     const mine=await one(db,"SELECT mode FROM match_queue WHERE uid=?",uid);
     const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.uid=? AND m.status IN ('waiting','completed','void') ORDER BY m.id DESC LIMIT 1",uid);
@@ -1750,6 +1754,11 @@ async function handle(request, env) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY(uid) REFERENCES users(uid)
     )`);
+    const brawlQueueSchemaCols=new Set((await all(db,"PRAGMA table_info(brawl_match_queue)")).map(column=>column.name));
+    if(!brawlQueueSchemaCols.has("claim_token"))await run(db,"ALTER TABLE brawl_match_queue ADD COLUMN claim_token TEXT");
+    if(!brawlQueueSchemaCols.has("claim_at"))await run(db,"ALTER TABLE brawl_match_queue ADD COLUMN claim_at TEXT");
+    if(!brawlQueueSchemaCols.has("last_seen_at"))await run(db,"ALTER TABLE brawl_match_queue ADD COLUMN last_seen_at TEXT");
+    await run(db,"DELETE FROM brawl_match_queue WHERE COALESCE(last_seen_at,created_at) < datetime('now','-90 seconds') AND claim_token IS NULL");
     await run(db, `CREATE TABLE IF NOT EXISTS brawl_matches (
       id INTEGER PRIMARY KEY AUTOINCREMENT, mode TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'waiting', winner_uid TEXT,
@@ -1777,7 +1786,7 @@ async function handle(request, env) {
       if(!brawlQueueColumns.has("claim_token"))await run(db,"ALTER TABLE brawl_match_queue ADD COLUMN claim_token TEXT");
       if(!brawlQueueColumns.has("claim_at"))await run(db,"ALTER TABLE brawl_match_queue ADD COLUMN claim_at TEXT");
       await run(db,"UPDATE brawl_match_queue SET claim_token=NULL,claim_at=NULL WHERE claim_token IS NOT NULL AND (claim_at IS NULL OR claim_at < datetime('now','-2 minutes'))");
-      await run(db,"INSERT INTO brawl_match_queue(uid,mode) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,created_at=CURRENT_TIMESTAMP WHERE brawl_match_queue.claim_token IS NULL",uid,mode);
+      await run(db,"INSERT INTO brawl_match_queue(uid,mode,last_seen_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET mode=excluded.mode,created_at=CURRENT_TIMESTAMP,last_seen_at=CURRENT_TIMESTAMP WHERE brawl_match_queue.claim_token IS NULL",uid,mode);
       const needed=mode==="1v1"?2:4;
       const queued=await one(db,"SELECT COUNT(*) AS count FROM brawl_match_queue WHERE mode=? AND claim_token IS NULL",mode);
       if(Number(queued?.count||0)<needed)return response({ok:true,status:"searching",mode,match:null});
@@ -1810,6 +1819,7 @@ async function handle(request, env) {
     if(path==="/api/brawl/matches/status"&&method==="GET"){
       const mode=String(url.searchParams.get("mode")||"1v1");
       if(!["1v1","2v2"].includes(mode))return error("Неизвестный режим");
+      await run(db,"UPDATE brawl_match_queue SET last_seen_at=CURRENT_TIMESTAMP WHERE uid=?",uid);
       const searching=await one(db,"SELECT COUNT(*) AS count FROM brawl_match_queue WHERE mode=?",mode);
       const mine=await one(db,"SELECT mode FROM brawl_match_queue WHERE uid=?",uid);
       const match=await one(db,"SELECT m.id,m.mode,m.status,m.created_at FROM brawl_match_players p JOIN brawl_matches m ON m.id=p.match_id WHERE p.uid=? AND m.status IN ('waiting','completed','void') ORDER BY m.id DESC LIMIT 1",uid);
@@ -3454,10 +3464,12 @@ async function handle(request, env) {
     if(path==="/api/admin/match-queue"&&method==="GET"){
       await run(db,`CREATE TABLE IF NOT EXISTS match_queue(uid TEXT PRIMARY KEY,mode TEXT NOT NULL DEFAULT '1v1',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,claim_token TEXT,claim_at TEXT)`);
       await run(db,`CREATE TABLE IF NOT EXISTS brawl_match_queue(uid TEXT PRIMARY KEY,mode TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,claim_token TEXT,claim_at TEXT)`);
-      for(const [table,column] of [["match_queue","claim_token"],["match_queue","claim_at"],["brawl_match_queue","claim_token"],["brawl_match_queue","claim_at"]]){
+      for(const [table,column] of [["match_queue","claim_token"],["match_queue","claim_at"],["match_queue","last_seen_at"],["brawl_match_queue","claim_token"],["brawl_match_queue","claim_at"],["brawl_match_queue","last_seen_at"]]){
         const columns=new Set((await all(db,"PRAGMA table_info("+table+")")).map(item=>item.name));
         if(!columns.has(column))await run(db,"ALTER TABLE "+table+" ADD COLUMN "+column+" TEXT");
       }
+      await run(db,"DELETE FROM match_queue WHERE COALESCE(last_seen_at,created_at) < datetime('now','-90 seconds') AND claim_token IS NULL");
+      await run(db,"DELETE FROM brawl_match_queue WHERE COALESCE(last_seen_at,created_at) < datetime('now','-90 seconds') AND claim_token IS NULL");
       const standoff=await all(db,`SELECT q.uid,u.username,q.mode,q.created_at,MAX(0,CAST(strftime('%s','now')-strftime('%s',q.created_at) AS INTEGER)) AS waiting_seconds FROM match_queue q LEFT JOIN users u ON u.uid=q.uid WHERE q.claim_token IS NULL ORDER BY q.created_at ASC`);
       const brawl=await all(db,`SELECT q.uid,u.username,q.mode,q.created_at,MAX(0,CAST(strftime('%s','now')-strftime('%s',q.created_at) AS INTEGER)) AS waiting_seconds FROM brawl_match_queue q LEFT JOIN users u ON u.uid=q.uid WHERE q.claim_token IS NULL ORDER BY q.created_at ASC`);
       return response({ok:true,standoff2:standoff,brawlstars:brawl,total:standoff.length+brawl.length});
