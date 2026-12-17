@@ -1623,6 +1623,7 @@ img{max-width:100%;height:auto}
     </div>
     <div class="card"><h2><svg class="gp-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="m8 12-2 9 6-3 6 3-2-9"/></svg>Проверка результатов рейтинговых матчей</h2><p class="muted small">Elo начисляется только после одобрения. Расчёт K = 32, начальный рейтинг 500.</p><div id="adminRankedReports">Нет результатов на проверке.</div></div>
     <div class="card"><h2><svg class="gp-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>История рейтинговых матчей</h2><p class="muted small">Здесь можно найти матч любой игры и удалить выбранную запись из истории.</p><div id="adminMatchesList">Пока нет матчей.</div></div>
+    <div class="card"><div class="row space"><h2>Поиск матчей сейчас</h2><button class="btn secondary" type="button" id="adminRefreshMatchQueue">Обновить</button></div><p class="muted small">Игроки, которые прямо сейчас стоят в очереди поиска. Обновление автоматически каждые 10 секунд.</p><div id="adminMatchQueueList">Загрузка…</div></div>
     <div class="card"><h2>Задания на проверке</h2><div id="adminSubmissions"></div></div>
     <div class="card"><h2><svg class="gp-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>Заявки на вывод</h2><p class="muted small">При отклонении GC-коины автоматически возвращаются игроку. Одобрение отмечает заявку как одобренную.</p><div id="adminWithdrawals">Заявок на вывод пока нет.</div></div>
     <div class="card">
@@ -3409,7 +3410,17 @@ async function submitIdeaSuggestion(event){
 }
 $("ideaSuggestionForm")?.addEventListener("submit",submitIdeaSuggestion);
 
-async function loadAdmin(){
+async function loadAdminMatchQueue(){
+ const box=$("adminMatchQueueList");if(!box)return;
+ try{
+  const d=await api("/api/admin/match-queue");
+  const section=(title,items)=>'<h3>'+title+' ('+items.length+')</h3>'+(items.length?items.map(x=>'<div class="item"><div class="row space"><b>'+esc(x.username||"Игрок")+'</b><span class="pill">'+esc(x.mode==="1v1"?"1×1":x.mode==="2v2"?"2×2":x.mode)+'</span></div><p class="muted small">UID: '+esc(x.uid)+'</p><p class="muted small">В поиске: '+Math.floor(Number(x.waiting_seconds||0)/60)+' мин. '+(Number(x.waiting_seconds||0)%60)+' сек.</p></div>').join(""):'<p class="muted small">Сейчас никого нет.</p>');
+  box.innerHTML='<div class="stat">Всего ищут матч<strong>'+Number(d.total||0)+'</strong></div>'+section("Standoff 2",d.standoff2||[])+section("Brawl Stars",d.brawlstars||[]);
+ }catch(e){box.innerHTML='<p class="muted">Не удалось загрузить очередь: '+esc(e.message)+'</p>'}
+}
+$("adminRefreshMatchQueue")?.addEventListener("click",loadAdminMatchQueue);
+if(!window.gpAdminMatchQueueTimer){window.gpAdminMatchQueueTimer=setInterval(()=>{if(me?.isAdmin&&$("page-admin")&&!$("page-admin").classList.contains("hidden"))loadAdminMatchQueue()},10000)}
+async function loadAdmin(){\n loadAdminMatchQueue();
  if(!me?.isAdmin)return;
  try{
   const results=await Promise.allSettled([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks"),api("/api/admin/battlepass/settings")]);
