@@ -894,6 +894,21 @@ img{max-width:100%;height:auto}
 #matchFoundCard #matchFoundContent #cancelFoundMatchBtn{margin-bottom:0}
 </style>
 
+
+<style id="gp-clean-icon-refresh">
+/* GhostPlay: clean, minimal interface icons — no sticker/emoji look */
+.sidebar button{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 12px;border-radius:10px;font-weight:650;letter-spacing:.1px}
+.gp-nav-glyph{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:#b9a1ff;font-family:Arial,sans-serif!important;font-size:17px;font-weight:700;line-height:1}
+.sidebar button.active .gp-nav-glyph{background:#8b5cf61c;border-color:#8b5cf666;color:#c4b5fd}
+.mobile-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:7px 3px;font-weight:600;letter-spacing:.05px}
+.mobile-nav .gp-nav-glyph{display:flex;align-items:center;justify-content:center;width:27px;height:25px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:20px;line-height:1}
+.mobile-nav button.active .gp-nav-glyph{color:#c4b5fd}
+.settings-icon{border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:#b9a1ff;font-size:20px;font-weight:700}
+.settings-tile:hover .settings-icon{border-color:#8b5cf677;background:#8b5cf61c}
+.home-actions .btn{min-height:44px;padding-inline:20px}
+@media(max-width:750px){.sidebar button{min-height:42px}.mobile-nav button{min-width:55px;font-size:10px}.mobile-nav .gp-nav-glyph{font-size:19px}}
+</style>
+
 </head>
 <body>
 
@@ -914,18 +929,18 @@ img{max-width:100%;height:auto}
 
  <div class="layout">
   <aside class="sidebar">
-   <button class="active" data-page="home">🏠 Главная</button>
-   <button data-page="play">🎮 Играть</button>
-   <button data-page="rating">🏆 Рейтинг</button>
-   <button data-page="clans">🛡️ Кланы</button>
-   <button data-page="friends">👥 Друзья</button>
-   <button data-page="messages">💬 Сообщения</button>
-   <button data-page="battlepass">🎯 Battle Pass</button>
-   <button data-page="wallet">💰 GC-коины</button>
-   <button data-page="news">📰 Новости</button>
+   <button class="active" data-page="home"><span class="gp-nav-glyph">⌂</span>Главная</button>
+   <button data-page="play"><span class="gp-nav-glyph">▶</span>Играть</button>
+   <button data-page="rating"><span class="gp-nav-glyph">◆</span>Рейтинг</button>
+   <button data-page="clans"><span class="gp-nav-glyph">◇</span>Кланы</button>
+   <button data-page="friends"><span class="gp-nav-glyph">◎</span>Друзья</button>
+   <button data-page="messages"><span class="gp-nav-glyph">▤</span>Сообщения</button>
+   <button data-page="battlepass"><span class="gp-nav-glyph">▥</span>Battle Pass</button>
+   <button data-page="wallet"><span class="gp-nav-glyph">◇</span>GC-коины</button>
+   <button data-page="news"><span class="gp-nav-glyph">≡</span>Новости</button>
    
-   <button data-page="profile">👤 Профиль</button>
-   <button data-page="admin" id="adminNav" class="hidden">⚙️ Админ-панель</button>
+   <button data-page="profile"><span class="gp-nav-glyph">○</span>Профиль</button>
+   <button data-page="admin" id="adminNav" class="hidden"><span class="gp-nav-glyph">⌘</span>Админ-панель</button>
   </aside>
 
   <main>
@@ -935,9 +950,9 @@ img{max-width:100%;height:auto}
       <h1>Добро пожаловать в GhostPlay</h1>
       <p>Турниры · Кланы · Матчи · Общение</p>
       <div class="home-actions">
-       <button class="btn" data-page="play">🎮 Играть</button>
-       <button class="btn" data-page="clans">🛡️ Кланы</button>
-       <button class="btn" data-page="messages">💬 Общение</button>
+       <button class="btn" data-page="play">Играть</button>
+       <button class="btn" data-page="clans">Кланы</button>
+       <button class="btn" data-page="messages">Общение</button>
       </div>
       </div>
           <div class="grid">
@@ -1469,12 +1484,12 @@ img{max-width:100%;height:auto}
     </div>
      <div class="settings-menu-back"><button class="btn secondary" id="settingsMenuBack">← Назад</button></div>
     <div class="settings-grid">
-     <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon">🎨</span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">👤</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">🔐</span><span><b>Аккаунт и вход</b><small>Почта и привязка Telegram</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">🎙️</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="support"><span class="settings-icon">🛟</span><span><b>Поддержка</b><small>Задать вопрос или сообщить о проблеме</small></span><span class="settings-arrow">›</span></button>
-     <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">ℹ️</span><span><b>О приложении</b></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="appearance"><span class="settings-icon">◈</span><span><b>Оформление</b><small>Тема и ваш цвет</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="profile"><span class="settings-icon">○</span><span><b>Профиль и игры</b><small>Описание, ссылки и любимые игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="account"><span class="settings-icon">⌑</span><span><b>Аккаунт и вход</b><small>Почта и привязка Telegram</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="voice"><span class="settings-icon">∿</span><span><b>Войс</b><small>Микрофон и окно поверх игры</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="support"><span class="settings-icon">?</span><span><b>Поддержка</b><small>Задать вопрос или сообщить о проблеме</small></span><span class="settings-arrow">›</span></button>
+     <button class="settings-tile" data-settings-tab="about"><span class="settings-icon">i</span><span><b>О приложении</b></span><span class="settings-arrow">›</span></button>
     </div>
     <div class="settings-panel card" id="settingsPanel-appearance">
      <div class="settings-panel-head"><button class="btn secondary settings-back" data-settings-back>← Назад</button><div><h2>Оформление</h2><p class="muted">Настрой GhostPlay под себя</p></div></div>
@@ -1601,14 +1616,14 @@ img{max-width:100%;height:auto}
  </div>
 
  <nav class="mobile-nav">
-  <button class="active" data-page="home"><span>🏠</span>Главная</button>
-  <button data-page="play"><span>🎮</span>Играть</button>
-  <button data-page="rating"><span>🏆</span>Рейтинг</button>
-  <button data-page="clans"><span>🛡️</span>Кланы</button>
-  <button data-page="messages"><span>💬</span>Чат</button>
-  <button data-page="profile"><span>👤</span>Профиль</button>
+  <button class="active" data-page="home"><span class="gp-nav-glyph">⌂</span>Главная</button>
+  <button data-page="play"><span class="gp-nav-glyph">▶</span>Играть</button>
+  <button data-page="rating"><span class="gp-nav-glyph">◆</span>Рейтинг</button>
+  <button data-page="clans"><span class="gp-nav-glyph">◇</span>Кланы</button>
+  <button data-page="messages"><span class="gp-nav-glyph">▤</span>Чат</button>
+  <button data-page="profile"><span class="gp-nav-glyph">○</span>Профиль</button>
   
-  <button data-page="admin" id="mobileAdminNav" class="hidden"><span>⚙️</span>Админ</button>
+  <button data-page="admin" id="mobileAdminNav" class="hidden"><span class="gp-nav-glyph">⌘</span>Админ</button>
  </nav>
 </div>
 
