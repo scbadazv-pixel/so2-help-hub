@@ -3454,6 +3454,10 @@ async function handle(request, env) {
     if(path==="/api/admin/match-queue"&&method==="GET"){
       await run(db,`CREATE TABLE IF NOT EXISTS match_queue(uid TEXT PRIMARY KEY,mode TEXT NOT NULL DEFAULT '1v1',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,claim_token TEXT,claim_at TEXT)`);
       await run(db,`CREATE TABLE IF NOT EXISTS brawl_match_queue(uid TEXT PRIMARY KEY,mode TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,claim_token TEXT,claim_at TEXT)`);
+      for(const [table,column] of [["match_queue","claim_token"],["match_queue","claim_at"],["brawl_match_queue","claim_token"],["brawl_match_queue","claim_at"]]){
+        const columns=new Set((await all(db,"PRAGMA table_info("+table+")")).map(item=>item.name));
+        if(!columns.has(column))await run(db,"ALTER TABLE "+table+" ADD COLUMN "+column+" TEXT");
+      }
       const standoff=await all(db,`SELECT q.uid,u.username,q.mode,q.created_at,MAX(0,CAST(strftime('%s','now')-strftime('%s',q.created_at) AS INTEGER)) AS waiting_seconds FROM match_queue q LEFT JOIN users u ON u.uid=q.uid WHERE q.claim_token IS NULL ORDER BY q.created_at ASC`);
       const brawl=await all(db,`SELECT q.uid,u.username,q.mode,q.created_at,MAX(0,CAST(strftime('%s','now')-strftime('%s',q.created_at) AS INTEGER)) AS waiting_seconds FROM brawl_match_queue q LEFT JOIN users u ON u.uid=q.uid WHERE q.claim_token IS NULL ORDER BY q.created_at ASC`);
       return response({ok:true,standoff2:standoff,brawlstars:brawl,total:standoff.length+brawl.length});
