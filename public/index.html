@@ -166,6 +166,10 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 
 .rating-player-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;min-width:0}.rating-player-info{display:flex;align-items:center;gap:9px;min-width:0;flex:1}.rating-player-rank{flex:0 0 auto}.rating-player-details{min-width:0;overflow:hidden}.rating-player-details>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rating-player-details p{margin:4px 0 0}.rating-player-profile{flex:0 0 auto;padding:8px 11px;font-size:12px;white-space:nowrap}
 
+/* Keep profile settings separate from the notifications popover so they never overlap. */
+#profileTopSettingsBtn{position:relative;z-index:2;flex:0 0 42px;}
+#profileTopSettingsBtn:not(.hidden){display:grid!important;place-items:center!important;}
+#notificationsBtn.hidden{display:none!important;}
 /* Top-right player search and notifications */
 .topbar{overflow:visible;gap:12px}
 .topbar-right{display:flex;align-items:center;justify-content:flex-end;gap:9px;min-width:0}
@@ -938,7 +942,7 @@ img{max-width:100%;height:auto}
   <div class="logo"><span>GHOST</span><span>PLAY</span></div>
   <div class="topbar-right">
    <button class="btn secondary top-search-open gp-top-icon-btn" id="openSearchBtn" aria-label="Поиск" title="Поиск"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
-    <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn gp-top-icon-btn" id="notificationsBtn" aria-label="Уведомления" title="Уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="notificationDot" class="notification-dot hidden"></span></button><button class="btn secondary top-notifications-btn hidden" id="profileTopSettingsBtn" aria-label="Настройки" title="Настройки">⚙️</button><div id="notificationsPanel" class="top-notifications-panel hidden"><div class="row space"><b>Уведомления</b><button class="btn secondary" id="closeNotificationsBtn" type="button">✕</button></div><div id="notificationsList" class="top-notifications-list empty">Пока нет уведомлений.</div></div></div>
+    <div class="top-notifications-wrap"><button class="btn secondary top-notifications-btn gp-top-icon-btn" id="notificationsBtn" aria-label="Уведомления" title="Уведомления"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span id="notificationDot" class="notification-dot hidden"></span></button><div id="notificationsPanel" class="top-notifications-panel hidden"><div class="row space"><b>Уведомления</b><button class="btn secondary" id="closeNotificationsBtn" type="button">✕</button></div><div id="notificationsList" class="top-notifications-list empty">Пока нет уведомлений.</div></div></div><button class="btn secondary top-notifications-btn hidden" id="profileTopSettingsBtn" aria-label="Настройки" title="Настройки">⚙️</button>
   </div>
  </header>
 
