@@ -3777,6 +3777,17 @@ async function handle(request, env) {
       return response({ok:true,advanced:false,finished:true,champion});
     }
 
+    if(path==="/api/admin/tournaments/text"&&method==="POST"){
+      if(!isAdmin(uid,env))return error("Недостаточно прав",403);
+      const data=await body(request),id=Number(data.id);
+      const description=String(data.description||"").trim().slice(0,1000);
+      const rules=String(data.rules||"").trim().slice(0,5000);
+      if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      const updated=await run(db,"UPDATE tournaments SET description=?,rules=? WHERE id=?",description,rules,id);
+      if(!updated.meta?.changes)return error("Турнир не найден",404);
+      return response({ok:true,id,description,rules});
+    }
+
     if(path==="/api/admin/tournaments/sponsor"&&method==="POST"){
       await ensureTournamentGameColumn(db);
       const data=await body(request),id=Number(data.id);
