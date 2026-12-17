@@ -3427,7 +3427,8 @@ async function loadAdminMatchQueue(){
 }
 $("adminRefreshMatchQueue")?.addEventListener("click",loadAdminMatchQueue);
 if(!window.gpAdminMatchQueueTimer){window.gpAdminMatchQueueTimer=setInterval(()=>{if(me?.isAdmin&&$("page-admin")&&!$("page-admin").classList.contains("hidden"))loadAdminMatchQueue()},10000)}
-async function loadAdmin(){\n loadAdminMatchQueue();
+async function loadAdmin(){
+ loadAdminMatchQueue();
  if(!me?.isAdmin)return;
  try{
   const results=await Promise.allSettled([api("/api/admin/overview"),api("/api/admin/users"),api("/api/admin/battlepass/submissions"),api("/api/admin/news"),api("/api/admin/battlepass/tasks"),api("/api/admin/battlepass/settings")]);
