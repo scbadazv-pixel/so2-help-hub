@@ -3850,10 +3850,18 @@ window.addEventListener("beforeunload",()=>{clearInterval(voicePollTimer);voiceL
 
 
 <style id="gp-unified-ui-icons">
-.gp-ui-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 20px!important;width:20px!important;height:20px!important;min-width:20px!important;vertical-align:middle!important;margin:0 8px 0 0!important;position:relative;top:-.04em;color:var(--accent,#a78bfa);line-height:1!important}
-.gp-ui-icon svg{display:block!important;width:20px!important;height:20px!important;max-width:20px!important;max-height:20px!important;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-button .gp-ui-icon{flex:0 0 20px!important}
-.gp-ui-icon+*{vertical-align:middle}
+/* One GhostPlay icon system: fixed geometry, one accent, no emoji font fallback */
+.gp-icon,.gp-ui-icon,.gp-settings-icon{color:#b69aff!important}
+.gp-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 24px!important;width:24px!important;height:24px!important;min-width:24px!important;vertical-align:middle!important;line-height:1!important}
+.gp-icon svg{display:block!important;width:21px!important;height:21px!important;max-width:21px!important;max-height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.gp-ui-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 22px!important;width:22px!important;height:22px!important;min-width:22px!important;vertical-align:middle!important;margin:0 8px 0 0!important;position:relative;top:0!important;color:#b69aff!important;line-height:1!important;font-size:0!important}
+.gp-ui-icon svg{display:block!important;width:22px!important;height:22px!important;max-width:22px!important;max-height:22px!important;overflow:visible;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+button .gp-ui-icon{flex:0 0 22px!important}
+.chat-room-icon .gp-ui-icon,.chat-room-icon.large .gp-ui-icon{width:100%!important;height:100%!important;min-width:0!important;flex:1 1 auto!important;margin:0!important}
+.chat-room-icon .gp-ui-icon svg{width:24px!important;height:24px!important}
+.chat-room-icon.large .gp-ui-icon svg{width:28px!important;height:28px!important}
+.gp-settings-icon svg{stroke:currentColor!important}
+
 </style>
 <script id="gp-unified-ui-icons-runtime">
 (()=>{
@@ -3897,7 +3905,9 @@ button .gp-ui-icon{flex:0 0 20px!important}
  "🥈":'<circle cx="12" cy="8" r="5"/><path d="m8 12-2 9 6-3 6 3-2-9m-4-4h3l-3 4h3"/>',
  "🥉":'<circle cx="12" cy="8" r="5"/><path d="m8 12-2 9 6-3 6 3-2-9m-5-5h3l-2 2 2 2h-3"/>',
  "✅":'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
- "✏️":'<path d="m12 20 9-9-8-8-9 9-1 9zM13 4l7 7M3 16l5 5"/>'
+ "✏️":'<path d="m12 20 9-9-8-8-9 9-1 9zM13 4l7 7M3 16l5 5"/>',
+ "🆕":'<path d="M12 3v18M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="4"/>',
+ "✈️":'<path d="m22 2-7 20-4-9-9-4zM22 2 11 13"/>
  };
  const protectedSelector='.feed-post,.feed-reaction,.comment-reactable,.msg,.chat-message,.chat-bubble,[contenteditable="true"],input,textarea,select';
  function convert(root){
@@ -3908,7 +3918,7 @@ button .gp-ui-icon{flex:0 0 20px!important}
    const parent=node.parentElement;
    if(!parent||parent.closest(protectedSelector)||parent.closest('.gp-icon,.gp-ui-icon'))continue;
    const value=node.nodeValue;
-   const match=value.match(/^(\s*)(🔔|⚙️|🔎|💬|🎯|⭐|🏆|🛡️|🎮|📷|👥|👤|🔗|📋|💡|🛟|🗂️|💎|🪙|📝|❤️|🔥|👍|🌐|📸|🎬|🏅|🎙️|🎙|⚡|💸|🤝|📨|⚔️|🔒|🥇|🥈|🥉|✅|✏️)(\s*)/u);
+   const match=value.match(/^(\s*)(🔔|⚙️|🔎|💬|🎯|⭐|🏆|🛡️|🎮|📷|👥|👤|🔗|📋|💡|🛟|🗂️|💎|🪙|📝|❤️|🔥|👍|🌐|📸|🎬|🏅|🎙️|🎙|⚡|💸|🤝|📨|⚔️|🔒|🥇|🥈|🥉|✅|✏️|🆕|✈️)(\s*)/u);
    if(!match||!paths[match[2]])continue;
    const span=document.createElement('span');span.className='gp-ui-icon';span.setAttribute('aria-hidden','true');
    span.innerHTML='<svg viewBox="0 0 24 24">'+paths[match[2]]+'</svg>';
@@ -3922,11 +3932,26 @@ button .gp-ui-icon{flex:0 0 20px!important}
  }
  const start=()=>{
   convert(document.body);
+  const addStatIcons=()=>{
+   const statIcons={online:'👤',registered:'👥',withdrawals:'💸',clans:'🛡️'};
+   document.querySelectorAll('.home-stat[data-community-stat]').forEach(card=>{
+    if(card.querySelector('.gp-stat-icon'))return;
+    const glyph=statIcons[card.getAttribute('data-community-stat')];
+    if(!glyph||!paths[glyph])return;
+    const label=card.querySelector('span');
+    if(!label)return;
+    const icon=document.createElement('span');icon.className='gp-ui-icon gp-stat-icon';icon.setAttribute('aria-hidden','true');
+    icon.innerHTML='<svg viewBox="0 0 24 24">'+paths[glyph]+'</svg>';
+    label.prepend(icon);
+   });
+  };
+  addStatIcons();
   const observer=new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
    if(node.nodeType===Node.TEXT_NODE)convert(node.parentNode);
    else if(node.nodeType===Node.ELEMENT_NODE)convert(node);
   })));
   observer.observe(document.body,{subtree:true,childList:true});
+  addStatIcons();
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
