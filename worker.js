@@ -1063,9 +1063,11 @@ async function handle(request, env) {
   }
 
   if (path === "/api/me" && method === "GET") {
+    await run(db,"CREATE TABLE IF NOT EXISTS user_profile_wallpapers(uid TEXT PRIMARY KEY,image_data TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const wallpaper=await one(db,"SELECT image_data FROM user_profile_wallpapers WHERE uid=?",uid);
     return response({
       ok: true,
-      user: publicUser(user),
+      user: {...publicUser(user),profile_wallpaper:wallpaper?.image_data||""},
       isAdmin: isAdmin(uid, env),
       is_admin: isAdmin(uid, env),
       adminConfigPresent: adminUidList(env).length > 0,
@@ -2423,7 +2425,8 @@ async function handle(request, env) {
   }
 
   // ПУБЛИЧНЫЕ ПРОФИЛИ
-  if(path==="/api/users/profile"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const p=await one(db,"SELECT uid,username,photo_url,bio,telegram_url,social_links,elo,wins,losses,games_played,is_premium,created_at FROM users WHERE uid=? AND is_banned=0",target);if(!p)return error("Игрок не найден",404);return response({ok:true,user:{...p,isOwner:isAdmin(target,env)}});}
+  if(path==="/api/users/profile"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const p=await one(db,"SELECT uid,username,photo_url,bio,telegram_url,social_links,elo,wins,losses,games_played,is_premium,created_at FROM users WHERE uid=? AND is_banned=0",target);if(!p)return error("Игрок не найден",404);await run(db,"CREATE TABLE IF NOT EXISTS user_profile_wallpapers(uid TEXT PRIMARY KEY,image_data TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");const wallpaper=await one(db,"SELECT image_data FROM user_profile_wallpapers WHERE uid=?",target);return response({ok:true,user:{...p,profile_wallpaper:wallpaper?.image_data||"",isOwner:isAdmin(target,env)}});}
+  if(path==="/api/profile/wallpaper"&&method==="POST"){const data=await body(request);const image=String(data.image_data||"");if(image.length>300000)return error("Обои слишком большие. Выбери другое изображение.");if(image&&!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))return error("Неподдерживаемый формат изображения");await run(db,"CREATE TABLE IF NOT EXISTS user_profile_wallpapers(uid TEXT PRIMARY KEY,image_data TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");if(image)await run(db,"INSERT INTO user_profile_wallpapers(uid,image_data,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET image_data=excluded.image_data,updated_at=CURRENT_TIMESTAMP",uid,image);else await run(db,"DELETE FROM user_profile_wallpapers WHERE uid=?",uid);return response({ok:true,profile_wallpaper:image});}
   if(path==="/api/users/achievements"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? ORDER BY a.id",target);return response({ok:true,achievements});}
 
   // ЛИЧНЫЕ СООБЩЕНИЯ
