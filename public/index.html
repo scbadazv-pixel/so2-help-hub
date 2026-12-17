@@ -909,6 +909,21 @@ img{max-width:100%;height:auto}
 .gp-settings-icon svg{display:block;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:390px){.mobile-nav button{min-width:0;padding-left:1px;padding-right:1px}.mobile-nav button>span:not(.gp-icon){font-size:9px}}
 </style>
+
+<style id="gp-chat-gamepad-alignment-fix">
+/* Chat room icons: fixed square, centered SVG, no flex shrinking or baseline drift */
+#page-messages .chat-room{display:flex!important;align-items:center!important;gap:14px!important;min-height:68px!important}
+#page-messages .chat-room>.chat-room-icon{box-sizing:border-box!important;display:grid!important;place-items:center!important;position:relative!important;flex:0 0 48px!important;width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;padding:0!important;line-height:0!important;overflow:hidden!important}
+#page-messages .chat-room>.chat-room-icon svg{display:block!important;width:25px!important;height:25px!important;max-width:25px!important;max-height:25px!important;margin:0!important;flex:none!important;overflow:visible!important}
+#page-messages .chat-top-tab{min-height:54px!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;white-space:nowrap!important}
+#page-messages .chat-top-tab svg{display:block!important;flex:0 0 21px!important;width:21px!important;height:21px!important;margin:0!important}
+#page-messages .chat-room-copy{display:flex!important;flex-direction:column!important;justify-content:center!important;min-width:0!important;line-height:1.25!important}
+#page-messages .chat-room-copy b{line-height:1.25!important}
+#page-messages .chat-room-copy small{line-height:1.3!important}
+.home-actions .gp-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;vertical-align:middle!important;flex:0 0 26px!important;width:26px!important;height:26px!important;margin:0 7px 0 0!important;line-height:0!important}
+.home-actions .gp-icon svg{display:block!important;width:24px!important;height:24px!important;margin:0!important;flex:none!important}
+.home-actions button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important}
+</style>
 </head>
 <body>
 
@@ -930,7 +945,7 @@ img{max-width:100%;height:auto}
  <div class="layout">
   <aside class="sidebar">
    <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H14v-7h-4v7H3z"/></svg></span> Главная</button>
-   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.2 8.5h9.6a4.2 4.2 0 0 1 4.1 5.2l-.8 3.1a2.3 2.3 0 0 1-3.7 1.2l-2.3-1.8H9.9l-2.3 1.8a2.3 2.3 0 0 1-3.7-1.2l-.8-3.1a4.2 4.2 0 0 1 4.1-5.2Z"/><path d="M8.2 11v4m-2-2h4m6-1h.01m2.8 2h.01"/></svg></span> Играть</button>
+   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 5l-1 4a2 2 0 0 1-3.2 1.1L14 16H10l-2.7 2.1A2 2 0 0 1 4.1 17l-1-4A4 4 0 0 1 7 8Z"/><path d="M8 10.5v5M5.5 13h5M16 11.5h.01M18 14.5h.01"/></svg></span> Играть</button>
    <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></span> Рейтинг</button>
    <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-3.8-7-9V5l7-2 7 2v5.5"/><path d="M9 10h5"/><circle cx="17" cy="17" r="3.5"/><path d="m19.6 19.6 2 2"/></svg></span> Кланы</button>
    <button data-page="friends"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1zm13-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg></span> Друзья</button>
@@ -950,7 +965,7 @@ img{max-width:100%;height:auto}
       <h1>Добро пожаловать в GhostPlay</h1>
       <p>Турниры · Кланы · Матчи · Общение</p>
       <div class="home-actions">
-       <button class="btn" data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.2 8.5h9.6a4.2 4.2 0 0 1 4.1 5.2l-.8 3.1a2.3 2.3 0 0 1-3.7 1.2l-2.3-1.8H9.9l-2.3 1.8a2.3 2.3 0 0 1-3.7-1.2l-.8-3.1a4.2 4.2 0 0 1 4.1-5.2Z"/><path d="M8.2 11v4m-2-2h4m6-1h.01m2.8 2h.01"/></svg></span> Играть</button>
+       <button class="btn" data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 5l-1 4a2 2 0 0 1-3.2 1.1L14 16H10l-2.7 2.1A2 2 0 0 1 4.1 17l-1-4A4 4 0 0 1 7 8Z"/><path d="M8 10.5v5M5.5 13h5M16 11.5h.01M18 14.5h.01"/></svg></span> Играть</button>
        <button class="btn" data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span> Кланы</button>
        <button class="btn" data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/></svg></span> Общение</button>
       </div>
@@ -1623,7 +1638,7 @@ img{max-width:100%;height:auto}
 
  <nav class="mobile-nav">
   <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>Главная</button>
-  <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7.2 8.5h9.6a4.2 4.2 0 0 1 4.1 5.2l-.8 3.1a2.3 2.3 0 0 1-3.7 1.2l-2.3-1.8H9.9l-2.3 1.8a2.3 2.3 0 0 1-3.7-1.2l-.8-3.1a4.2 4.2 0 0 1 4.1-5.2Z"/><path d="M8.2 11v4m-2-2h4m6-1h.01m2.8 2h.01"/></svg></span>Играть</button>
+  <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 5l-1 4a2 2 0 0 1-3.2 1.1L14 16H10l-2.7 2.1A2 2 0 0 1 4.1 17l-1-4A4 4 0 0 1 7 8Z"/><path d="M8 10.5v5M5.5 13h5M16 11.5h.01M18 14.5h.01"/></svg></span>Играть</button>
   <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></span>Рейтинг</button>
   <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-3.8-7-9V5l7-2 7 2v5.5"/><path d="M9 10h5"/><circle cx="17" cy="17" r="3.5"/><path d="m19.6 19.6 2 2"/></svg></span>Кланы</button>
   <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8m-8 4h5"/></svg></span>Чат</button>
