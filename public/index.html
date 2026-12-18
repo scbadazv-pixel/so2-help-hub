@@ -4061,6 +4061,74 @@ if(!window.gpMatchQueueHeartbeat){window.gpMatchQueueHeartbeat=setInterval(()=>{
 #settingsPanel-about a[target="_blank"]>span:last-child{display:flex!important;align-items:center!important;justify-content:center!important;width:20px!important;height:20px!important;flex:0 0 20px!important;margin-left:auto!important;font-size:18px!important;line-height:1!important}
 @media(max-width:380px){.gp-settings-panel-head{gap:8px!important}.gp-settings-panel-head>.settings-back{padding:8px 9px!important;font-size:13px!important}.gp-settings-panel-head h2{font-size:19px!important}}
 </style>
+
+<style id="gp-complete-visual-refresh">
+/* GhostPlay visual refresh — сохраняем игровые сценарии и розовую тему Standoff 2 */
+:root{--bg:#0b0d14;--panel:#131722;--panel2:#1a2030;--text:#f3f4fa;--muted:#9ba3b5;--accent:#8b6cf0;--line:#282f40}
+html{background:#0b0d14}
+body{background:radial-gradient(ellipse at 18% -12%,#34245a55 0,transparent 36%),radial-gradient(ellipse at 100% 15%,#202c4650 0,transparent 34%),#0b0d14;color:#f1f3f9;font-family:Inter,Manrope,Arial,sans-serif;letter-spacing:.005em}
+.topbar{height:68px;background:rgba(15,18,28,.94);border-bottom:1px solid #ffffff12;backdrop-filter:blur(18px);padding-inline:clamp(14px,3vw,34px);box-shadow:0 8px 28px #0002}
+.topbar .logo{letter-spacing:1.6px;font-size:22px}
+.layout{gap:0}
+.sidebar{width:238px;background:rgba(16,19,29,.92);border-right:1px solid #ffffff10;padding:18px 13px}
+.sidebar-label{color:#777f94;font-size:10px;letter-spacing:1.5px;padding:20px 13px 8px}
+.sidebar button{min-height:44px;border:1px solid transparent;border-radius:11px;padding:10px 12px;color:#a6aec0;font-weight:600;transition:background .16s,border-color .16s,color .16s}
+.sidebar button.active{background:linear-gradient(100deg,#8b6cf027,#8b6cf00b);border-color:#9b7bfa35;color:#fff;box-shadow:inset 3px 0 #9b7bfa}
+.sidebar button:hover{background:#ffffff09;color:#fff}
+main{max-width:1320px;padding:clamp(18px,2.6vw,34px)}
+h1{font-size:clamp(23px,2.2vw,30px);font-weight:800;letter-spacing:-.035em;margin-bottom:22px}
+h2{font-weight:750;letter-spacing:-.02em}
+.card,.item,.stat,.home-stat,.home-tile,.home-pass{background:#141925;border:1px solid #ffffff12;border-radius:16px;box-shadow:0 8px 28px #00000014}
+.card{padding:20px;margin-bottom:16px}
+.item{background:#191f2d;padding:14px;border-radius:13px;box-shadow:none}
+.stat,.home-stat{background:linear-gradient(145deg,#191f2e,#141925);padding:17px;border-radius:14px}
+.home-hero{background:linear-gradient(115deg,#20183a 0%,#171d2d 54%,#14242d 100%);border:1px solid #a78bfa38;border-radius:20px;padding:clamp(22px,3vw,34px);box-shadow:0 18px 48px #0003}
+.home-hero h1{font-size:clamp(27px,3vw,38px);letter-spacing:-.045em}
+.home-hero p{line-height:1.6;color:#c2c8d6}
+.home-hero .eyebrow{letter-spacing:1.8px;color:#c4b5fd}
+.home-section-title{margin-top:27px}
+.home-tile{min-height:118px;padding:17px;transition:transform .16s,border-color .16s,background .16s}
+.home-tile:hover{transform:translateY(-2px);border-color:#9b7bfa55;background:#1a2030}
+.home-tile .tile-icon{font-size:21px}
+.home-tile b{font-size:14px;letter-spacing:-.01em}
+.btn{background:linear-gradient(135deg,#9878ff,#7652dc);border:1px solid #b39bff35;border-radius:11px;padding:11px 17px;font-weight:750;box-shadow:0 5px 16px #7752df25}
+.btn.secondary{background:#202637;border:1px solid #ffffff17;color:#e5e8f1;box-shadow:none}
+.btn.danger{background:#572b37;border-color:#a44c5d55}
+.btn.green{background:#18533f;border-color:#2d946e55}
+button{border-radius:10px}
+input,textarea,select{background:#0e121c;border:1px solid #30384a;border-radius:11px;color:#f4f5fb;padding:12px 13px;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#9b7bfa;box-shadow:0 0 0 3px #8b6cf022}
+.pill{background:#8b6cf01c;color:#c8b9ff;border:1px solid #9b7bfa30;border-radius:999px}
+#chatBox,#communityChatBox,#groupChatBox{background:#0e121c;border:1px solid #ffffff10;border-radius:14px}
+.msg{background:#222a3b;border:1px solid #ffffff0b;border-radius:14px}
+.msg.mine{background:#392b60;border-color:#a78bfa30}
+#toast{background:#1b2231;border:1px solid #ffffff20;border-radius:13px;backdrop-filter:blur(12px)}
+.mobile-nav{background:rgba(15,18,28,.96);border-top:1px solid #ffffff16;backdrop-filter:blur(18px);box-shadow:0 -8px 30px #0004}
+.mobile-nav button{color:#939caf;font-weight:650}
+.mobile-nav button.active{color:#c9baff}
+footer{color:#737d91}
+/* Keep Standoff 2's established pink visual identity untouched */
+#page-standoff2{--accent:#ec4899}
+@media(min-width:751px){
+ .sidebar{position:sticky;top:68px;height:calc(100dvh - 68px);overflow-y:auto;align-self:flex-start}
+}
+@media(max-width:750px){
+ .topbar{height:calc(62px + env(safe-area-inset-top));padding-inline:13px}
+ .layout{min-height:calc(100dvh - 62px)}
+ main{padding:17px 13px calc(96px + env(safe-area-inset-bottom))}
+ .card{padding:16px;border-radius:15px}
+ .home-hero{padding:22px 18px;border-radius:17px}
+ .home-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .home-tile{min-height:108px;padding:13px;border-radius:13px}
+ .mobile-nav{min-height:66px}
+}
+@media(max-width:390px){
+ main{padding-left:10px;padding-right:10px}
+ .card{padding:13px}
+ .home-tile{padding:11px;min-height:100px}
+}
+@media(prefers-reduced-motion:reduce){.home-tile,.sidebar button,.btn{transition:none}}
+</style>
 </body>
 </html>
 
