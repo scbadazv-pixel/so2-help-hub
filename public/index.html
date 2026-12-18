@@ -994,7 +994,7 @@ img{max-width:100%;height:auto}
   </div>
   <div class="gp-community-strip">
    <div class="gp-strip-title"><span>СООБЩЕСТВО</span><b>Сейчас в цифрах</b></div>
-   <button class="gp-strip-stat" type="button" data-community-stat="online"><span>Онлайн</span><strong id="statOnline">0</strong></button>
+   <button class="gp-strip-stat" type="button" data-community-stat="online" id="statOnlineWrap" hidden><span>Онлайн</span><strong id="statOnline">0</strong></button>
    <button class="gp-strip-stat" type="button" data-community-stat="registered" id="statRegisteredWrap" hidden><span>Игроки</span><strong id="statRegistered">0</strong></button>
    <button class="gp-strip-stat" type="button" data-community-stat="clans" id="statClansWrap" hidden><span>Кланы</span><strong id="statClans">0</strong></button>
    <button class="gp-strip-stat" type="button" data-community-stat="withdrawals" id="statWithdrawnWrap" hidden><span>Выплачено</span><strong id="statWithdrawn">0 ₽</strong></button>
@@ -2210,6 +2210,7 @@ async function loadCommunityStats(){
   const s=await api("/api/stats");
   const online=Number(s.online??0),registered=Number(s.registered??s.users??0),withdrawn=Number(s.withdrawnTotal||0),clans=Number(s.clans??0);
   setText("statOnline",online);
+  setStatVisibility("statOnline",online);
   setText("statRegistered",registered);
   setText("statWithdrawn",withdrawn.toLocaleString("ru-RU")+" ₽");
   setText("statClans",clans);
@@ -2217,7 +2218,7 @@ async function loadCommunityStats(){
   setStatVisibility("statClans",clans);
   setStatVisibility("statWithdrawn",withdrawn);
  }catch(e){
-  ["statRegisteredWrap","statClansWrap","statWithdrawnWrap"].forEach(id=>{const el=$(id);if(el)el.hidden=true});
+  ["statOnlineWrap","statRegisteredWrap","statClansWrap","statWithdrawnWrap"].forEach(id=>{const el=$(id);if(el)el.hidden=true});
   toast("Не удалось обновить статистику сообщества: "+e.message);
  }
 }
