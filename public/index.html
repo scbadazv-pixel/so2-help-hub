@@ -972,44 +972,61 @@ img{max-width:100%;height:auto}
 
   <main>
    <section class="page active" id="page-home">
-     <div class="home-hero">
-      <div class="eyebrow">GHOSTPLAY COMMUNITY</div>
-      <h1>Добро пожаловать в GhostPlay</h1>
-      <p>Турниры · Кланы · Матчи · Общение</p>
-      <div class="home-actions">
-       <button class="btn" data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 5l-1 4a2 2 0 0 1-3.2 1.1L14 16H10l-2.7 2.1A2 2 0 0 1 4.1 17l-1-4A4 4 0 0 1 7 8Z"/><path d="M8 10.5v5M5.5 13h5M16 11.5h.01M18 14.5h.01"/></svg></span> Играть</button>
-       <button class="btn" data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg></span> Кланы</button>
-       <button class="btn" data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/></svg></span> Общение</button>
-      </div>
-      </div>
-          <div class="grid">
-      <button type="button" class="home-stat home-stat-click" data-community-stat="online"><span class="home-stat-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Сейчас онлайн</span><strong id="statOnline">0</strong><small>Нажми, чтобы посмотреть игроков</small></button>
-      <button type="button" class="home-stat home-stat-click" data-community-stat="registered"><span class="home-stat-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-12a3 3 0 0 1 0 6m1 2a5 5 0 0 1 3 5"/></svg>Игроков зарегистрировано</span><strong id="statRegistered">0</strong><small>Список и даты регистрации</small></button>
-      <button type="button" class="home-stat home-stat-click" data-community-stat="withdrawals"><span class="home-stat-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9h.01M18 15h.01"/></svg>Всего выведено</span><strong id="statWithdrawn">0 ₽</strong><small>Кому одобрены выплаты</small></button>
-      <button type="button" class="home-stat home-stat-click" data-community-stat="clans"><span class="home-stat-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg>Кланов создано</span><strong id="statClans">0</strong><small>Список кланов и лидеров</small></button>
-     </div>
-     <div class="home-section-title"><h2>Battle Pass</h2></div>
-     <div class="home-pass">
-      <div class="row space"><b><svg class="gp-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Сезон GhostPlay</b><span class="pill">Free + Premium</span></div>
-      <p>Выполняй задания, отправляй результаты на проверку и получай GC-коины после одобрения.</p>
-      <div class="home-progress"><i></i></div>
-      <button class="btn" data-page="battlepass" data-bp-scroll="levels">Открыть пропуск</button>
-     </div>
-     <div class="home-section-title"><h2>Новости GhostPlay</h2><button class="btn secondary" data-page="news">Все новости →</button></div>
-     <div class="card"><div id="homeNewsList" class="empty">Пока нет новостей.</div></div>
-     <div class="home-section-title"><h2><svg class="gp-inline-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 4h4m-5-8a7 7 0 1 1 6 0c-.8.6-1 1.2-1 2h-4c0-.8-.2-1.4-1-2Z"/></svg>Предложить идею</h2></div>
-     <div class="card">
-      <p class="muted">Есть идея, как сделать GhostPlay лучше? Отправь её нам — я лично посмотрю каждое предложение.</p>
-      <form id="ideaSuggestionForm">
-       <label for="ideaSuggestionTitle">Название идеи</label>
-       <input id="ideaSuggestionTitle" maxlength="100" placeholder="Например: добавить голосования за карты" required>
-       <label for="ideaSuggestionDescription">Расскажи подробнее</label>
-       <textarea id="ideaSuggestionDescription" maxlength="1500" rows="4" placeholder="Что именно нужно добавить и как это должно работать?" required></textarea>
-       <button class="btn" id="ideaSuggestionSubmit" type="submit">Отправить идею</button>
-       <p class="muted small" id="ideaSuggestionStatus" aria-live="polite">Можно отправить до 5 идей в сутки. Все предложения сначала проверяются владельцем.</p>
-      </form>
-     </div>
-    </section>
+  <div class="gp-home-masthead">
+   <div class="gp-home-copy">
+    <div class="gp-home-overline">GHOSTPLAY / ИГРОВОЕ СООБЩЕСТВО</div>
+    <h1>Играй. Соревнуйся.<br><span>Забирай своё.</span></h1>
+    <p>Матчи, турниры и команды Standoff 2 и Brawl Stars — в одном месте.</p>
+    <div class="gp-home-actions">
+     <button class="btn" data-page="play">Выбрать игру <span aria-hidden="true">→</span></button>
+     <button class="btn secondary" data-page="tournaments">Открыть турниры</button>
+    </div>
+   </div>
+   <div class="gp-home-index" aria-label="GhostPlay">
+    <span>GP</span><small>COMMUNITY<br>EST. ONLINE</small>
+   </div>
+  </div>
+  <div class="gp-home-section-head"><div><span class="gp-home-overline">СЕЙЧАС В СООБЩЕСТВЕ</span><h2>Пульс GhostPlay</h2></div><span class="gp-home-live"><i></i> LIVE</span></div>
+  <div class="gp-home-stats">
+   <button type="button" class="home-stat home-stat-click" data-community-stat="online"><span class="home-stat-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Сейчас онлайн</span><strong id="statOnline">0</strong><small>Игроки на сайте</small></button>
+   <button type="button" class="home-stat home-stat-click" data-community-stat="registered"><span class="home-stat-label"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-12a3 3 0 0 1 0 6m1 2a5 5 0 0 1 3 5"/></svg>Участники</span><strong id="statRegistered">0</strong><small>Всего зарегистрировано</small></button>
+   <button type="button" class="home-stat home-stat-click" data-community-stat="clans"><span class="home-stat-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/></svg>Кланы</span><strong id="statClans">0</strong><small>Команды сообщества</small></button>
+   <button type="button" class="home-stat home-stat-click" data-community-stat="withdrawals"><span class="home-stat-label"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="12" cy="12" r="3"/></svg>Выплачено</span><strong id="statWithdrawn">0 ₽</strong><small>Награды игрокам</small></button>
+  </div>
+  <div class="gp-home-columns">
+   <div class="gp-home-maincol">
+    <div class="gp-home-section-head"><div><span class="gp-home-overline">СОБЫТИЯ</span><h2>Новости сообщества</h2></div><button class="gp-home-textlink" data-page="news">Все новости →</button></div>
+    <div class="gp-home-news" id="homeNewsList">Пока нет новостей.</div>
+    <div class="gp-home-idea">
+     <div><span class="gp-home-overline">ОБРАТНАЯ СВЯЗЬ</span><h2>Что добавить в GhostPlay?</h2><p>Предложи функцию или улучшение. Идеи отправляются владельцу на рассмотрение.</p></div>
+     <form id="ideaSuggestionForm">
+      <label for="ideaSuggestionTitle">Тема предложения</label>
+      <input id="ideaSuggestionTitle" maxlength="100" placeholder="Например: новый игровой режим" required>
+      <label for="ideaSuggestionDescription">Описание</label>
+      <textarea id="ideaSuggestionDescription" maxlength="1500" rows="3" placeholder="Расскажи, как это должно работать" required></textarea>
+      <button class="btn" id="ideaSuggestionSubmit" type="submit">Отправить предложение</button>
+      <p class="muted small" id="ideaSuggestionStatus" aria-live="polite">До 5 предложений в сутки.</p>
+     </form>
+    </div>
+   </div>
+   <aside class="gp-home-sidecol">
+    <div class="gp-home-section-head"><div><span class="gp-home-overline">ПРОГРЕСС</span><h2>Battle Pass</h2></div></div>
+    <div class="gp-home-pass">
+     <div class="gp-home-pass-top"><b>СЕЗОН GHOSTPLAY</b><span class="pill">FREE / PREMIUM</span></div>
+     <p>Выполняй задания, отправляй результаты на проверку и получай GC-коины.</p>
+     <div class="home-progress"><i></i></div>
+     <button class="btn" data-page="battlepass" data-bp-scroll="levels">Перейти к заданиям →</button>
+    </div>
+    <div class="gp-home-quick">
+     <span class="gp-home-overline">БЫСТРЫЙ ДОСТУП</span>
+     <button data-page="rating"><span>Рейтинг игроков</span><b>↗</b></button>
+     <button data-page="clans"><span>Найти клан</span><b>↗</b></button>
+     <button data-page="messages"><span>Открыть общение</span><b>↗</b></button>
+     <button data-page="wallet"><span>Мой кошелёк GC</span><b>↗</b></button>
+    </div>
+   </aside>
+  </div>
+ </section>
 
    <div class="wallet-modal hidden" id="communityStatsModal" role="dialog" aria-modal="true" aria-labelledby="communityStatsTitle">
     <div class="wallet-modal-sheet community-stats-sheet">
@@ -4130,6 +4147,42 @@ footer{color:#747d8b}
 @media(max-width:390px){main{padding-left:10px;padding-right:10px}.card{padding:12px}.home-tile{padding:10px;min-height:98px}}
 @media(prefers-reduced-motion:reduce){.sidebar button,.home-tile,.btn{transition:none}}
 </style>
-</body>
+
+<style id="gp-editorial-home-layout">
+.gp-home-masthead{display:flex;align-items:center;justify-content:space-between;gap:26px;padding:34px 32px;background:#15191f;border:1px solid #343b46;border-left:4px solid #a78bfa;border-radius:4px;margin-bottom:26px;min-height:250px}
+.gp-home-copy{max-width:680px}.gp-home-overline{display:block;color:#9da5b2;font-size:10px;font-weight:800;letter-spacing:1.8px}
+.gp-home-masthead h1{font-size:clamp(31px,4vw,48px);line-height:1.08;letter-spacing:-1.6px;margin:17px 0 12px}
+.gp-home-masthead h1 span{color:#b8a5ff}.gp-home-masthead p{color:#aeb5c0;line-height:1.6;margin:0 0 20px;max-width:510px}
+.gp-home-actions{display:flex;gap:9px;flex-wrap:wrap}
+.gp-home-index{width:170px;height:170px;flex:0 0 170px;border:1px solid #555064;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(3deg);background:repeating-linear-gradient(135deg,#ffffff05 0 1px,transparent 1px 9px)}
+.gp-home-index span{font-size:64px;font-weight:900;letter-spacing:-7px;color:#c5b7ff}.gp-home-index small{font-size:9px;line-height:1.5;letter-spacing:2px;color:#9ba2af;text-align:center;margin-top:3px}
+.gp-home-section-head,.gp-home-section-head>div{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.gp-home-section-head{margin:0 0 12px}.gp-home-section-head h2{margin:5px 0 0;font-size:19px}
+.gp-home-live{font-size:10px;letter-spacing:1.5px;color:#9ca6b3;font-weight:800}.gp-home-live i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#55c58a;margin-right:6px}
+.gp-home-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:28px}
+.gp-home-stats .home-stat{border-radius:4px;background:#14181e;border:1px solid #303741;padding:14px;text-align:left;min-width:0}
+.gp-home-stats .home-stat strong{font-size:27px;font-weight:800;letter-spacing:-1px}
+.gp-home-stats .home-stat-label{display:flex;align-items:center;gap:7px;font-size:11px;color:#aab1bd}
+.gp-home-stats .home-stat-label svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.gp-home-stats .home-stat small{font-size:10px;color:#7f8997}
+.gp-home-columns{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(230px,.8fr);gap:22px;align-items:start}
+.gp-home-maincol,.gp-home-sidecol{min-width:0}
+.gp-home-news{background:#14181e;border:1px solid #303741;border-radius:4px;min-height:92px;padding:14px;color:#aeb5c0}
+.gp-home-textlink{background:none;color:#b9a7ff;padding:6px 0;font-size:12px;font-weight:700}
+.gp-home-idea{margin-top:24px;padding-top:20px;border-top:1px solid #303741}
+.gp-home-idea h2{margin:7px 0;font-size:20px}.gp-home-idea>div p{color:#939ca9;line-height:1.5;font-size:13px}
+.gp-home-idea form{margin-top:14px}.gp-home-idea label{display:block;color:#b3bac5;font-size:12px;font-weight:700;margin:10px 0 4px}
+.gp-home-idea input,.gp-home-idea textarea{margin:0}
+.gp-home-idea .btn{margin-top:10px}
+.gp-home-pass{padding:17px;background:#171b22;border:1px solid #343b46;border-radius:4px}
+.gp-home-pass-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px}
+.gp-home-pass p{font-size:13px;color:#a2aab6;line-height:1.55}
+.gp-home-pass .btn{width:100%;font-size:12px}
+.gp-home-quick{margin-top:22px;border-top:1px solid #303741;padding-top:17px}
+.gp-home-quick button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 0;background:none;color:#c4c9d2;border-bottom:1px solid #252b34;text-align:left;font-size:13px}
+.gp-home-quick button b{color:#a78bfa;font-size:17px}
+@media(max-width:850px){.gp-home-columns{grid-template-columns:minmax(0,1fr)}.gp-home-sidecol{display:grid;grid-template-columns:1fr 1fr;gap:15px;align-items:start}.gp-home-sidecol>.gp-home-section-head{grid-column:1/-1;margin-bottom:-7px}.gp-home-quick{margin-top:0;border-top:0;padding-top:0}}
+@media(max-width:600px){.gp-home-masthead{min-height:0;padding:24px 18px;gap:10px}.gp-home-index{width:74px;height:74px;flex-basis:74px;transform:rotate(2deg)}.gp-home-index span{font-size:32px;letter-spacing:-4px}.gp-home-index small{font-size:6px;letter-spacing:1px}.gp-home-masthead h1{font-size:31px}.gp-home-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.gp-home-sidecol{grid-template-columns:1fr}.gp-home-sidecol>.gp-home-section-head{grid-column:auto}.gp-home-quick{border-top:1px solid #303741;padding-top:15px}.gp-home-actions .btn{flex:1 1 130px}}
+</style></body>
 </html>
 
