@@ -477,7 +477,7 @@ button:disabled,.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 \n/* Consistent external-link glyphs */\n.gp-external-link-icon{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;color:var(--accent)}.gp-external-link-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-</style>
+\n.gp-game-launcher>span:last-child b{display:inline-flex;align-items:center;gap:7px}\n.gp-open-mode-icon{width:15px;height:15px;flex:0 0 15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}\n.gp-game-launcher:hover .gp-open-mode-icon{transform:translateX(3px)}\n</style>
 <style>
 .wallet-main-card{padding:22px}.wallet-balance-line{display:flex;align-items:baseline;gap:9px}.wallet-balance-line strong{font-size:38px}.wallet-balance-line span{color:var(--muted)}.wallet-ruble-value{font-size:20px;margin:6px 0 17px}.wallet-ruble-value b{font-size:25px}.wallet-withdraw-open{width:100%;margin-top:5px}.wallet-modal{position:fixed;inset:0;z-index:10020;background:#050610c9;display:flex;align-items:center;justify-content:center;padding:14px}.wallet-modal.hidden{display:none}.wallet-modal-sheet{width:min(100%,480px);max-height:92dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 70px #0008}.wallet-modal-sheet h2{margin:0}.wallet-modal-close{width:36px;height:36px;border-radius:10px;font-size:25px;background:var(--panel2);color:var(--text)}.wallet-payout-preview{display:flex;justify-content:space-between;align-items:center;padding:14px;background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin:9px 0 14px}.wallet-payout-preview strong{font-size:21px}.wallet-modal-sheet label{display:block;font-weight:700;margin:12px 0 5px}.wallet-modal-sheet input,.wallet-modal-sheet select{margin:0}.wallet-modal-sheet .btn{width:100%;margin-top:14px}
 
@@ -977,8 +977,8 @@ img{max-width:100%;height:auto}
    <div class="gp-home-user-actions"><button class="btn secondary" data-page="search">Найти игрока</button><button class="btn" data-page="tournaments">Турниры <span aria-hidden="true">↗</span></button></div>
   </header>
   <div class="gp-game-launchers">
-   <button class="gp-game-launcher gp-game-so2" data-page="matches"><span class="gp-game-index">01 / SHOOTER</span><strong>Standoff 2</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим ↗</b></span></button>
-   <button class="gp-game-launcher gp-game-brawl" data-page="brawl-matches"><span class="gp-game-index">02 / ACTION</span><strong>Brawl Stars</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим ↗</b></span></button>
+   <button class="gp-game-launcher gp-game-so2" data-page="matches"><span class="gp-game-index">01 / SHOOTER</span><strong>Standoff 2</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим <svg class="gp-open-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></span></button>
+   <button class="gp-game-launcher gp-game-brawl" data-page="brawl-matches"><span class="gp-game-index">02 / ACTION</span><strong>Brawl Stars</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим <svg class="gp-open-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></span></button>
   </div>
   <div class="gp-community-strip">
    <div class="gp-strip-title"><span>СООБЩЕСТВО</span><b>Сейчас в цифрах</b></div>
