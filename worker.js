@@ -1245,7 +1245,16 @@ async function handle(request, env) {
     await ensureNewsEngagement(db);
     const welcomeTitle = "GhostPlay открыт для теста";
     const welcomeContent = "GhostPlay открыт для теста! Уже можно искать соперников и играть 1×1 и 2×2 в Standoff 2 и Brawl Stars. Скоро проведём первый турнир. Нашёл баг? Напиши в поддержку — поможешь нам сделать площадку лучше.";
-    await run(db, "INSERT INTO news (title, content, author, image_url, active) SELECT ?, ?, ?, NULL, 1 WHERE NOT EXISTS (SELECT 1 FROM news WHERE title = ?)", welcomeTitle, welcomeContent, "GhostPlay", welcomeTitle);
+    // Одноразовая миграция: удаление приветственного поста не создаст его повторно.
+    await run(db, "CREATE TABLE IF NOT EXISTS app_migrations (migration_key TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const welcomeSeed = await one(db, "SELECT migration_key FROM app_migrations WHERE migration_key = ?", "welcome_news_open_beta_v1");
+    if (!welcomeSeed) {
+      const existingWelcome = await one(db, "SELECT id FROM news WHERE title = ? LIMIT 1", welcomeTitle);
+      if (!existingWelcome) {
+        await run(db, "INSERT INTO news (title, content, author, image_url, active) VALUES (?, ?, ?, NULL, 1)", welcomeTitle, welcomeContent, "GhostPlay");
+      }
+      await run(db, "INSERT OR IGNORE INTO app_migrations(migration_key) VALUES(?)", "welcome_news_open_beta_v1");
+    }
     const news = await all(db, `
       SELECT n.id, n.title, n.content, n.content AS body, n.image_url, n.created_at,
         (SELECT COUNT(*) FROM news_comments c WHERE c.news_id=n.id) AS comments_count,
