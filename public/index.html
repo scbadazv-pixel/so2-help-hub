@@ -977,8 +977,8 @@ img{max-width:100%;height:auto}
    <div class="gp-home-user-actions"><button class="btn secondary" data-page="search">Найти игрока</button><button class="btn" data-page="tournaments">Турниры</button></div>
   </header>
   <div class="gp-game-launchers">
-   <button class="gp-game-launcher gp-game-so2" data-page="matches"><strong>Standoff 2</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим <svg class="gp-open-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></span></button>
-   <button class="gp-game-launcher gp-game-brawl" data-page="brawl-matches"><strong>Brawl Stars</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим <svg class="gp-open-mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></span></button>
+   <button class="gp-game-launcher gp-game-so2" data-page="matches"><strong>Standoff 2</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим </b></span></button>
+   <button class="gp-game-launcher gp-game-brawl" data-page="brawl-matches"><strong>Brawl Stars</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим </b></span></button>
   </div>
   <div class="gp-community-strip">
    <div class="gp-strip-title"><span>СООБЩЕСТВО</span><b>Сейчас в цифрах</b></div>
@@ -4354,6 +4354,12 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
   font-size:11px!important;
 }
 #page-home .gp-game-launcher>strong{font-size:25px!important}
+
+/* Убираем любой остаточный значок справа от «Открыть режим» */
+#page-home .gp-game-launcher .gp-open-mode-icon,
+#page-home .gp-game-launcher>span:last-child b::before,
+#page-home .gp-game-launcher>span:last-child b::after{display:none!important;content:none!important}
+#page-home .gp-game-launcher>span:last-child b{gap:0!important}
 </style>
 </body>
 </html>
