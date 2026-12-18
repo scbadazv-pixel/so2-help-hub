@@ -2140,7 +2140,7 @@ async function handleAuthState(user){
   await pollNotifications();
   window.ghostplayNotificationTimer=setInterval(()=>{
     if(document.visibilityState==="visible")pollNotifications();
-  },5000);
+  },12000);
   if(window.ghostplayRealtimeTimer)clearInterval(window.ghostplayRealtimeTimer);
   window.ghostplayRealtimeTimer=setInterval(()=>{
    if(document.visibilityState!=="visible")return;
@@ -2155,7 +2155,7 @@ async function handleAuthState(user){
     const now=Date.now();
     if(now-(window.ghostplayLastPreviewPoll||0)>4000){window.ghostplayLastPreviewPoll=now;loadChatPreviews();}
    }
-  },1000);
+  },5000);
  }catch(e){
   $("siteSplash").classList.add("hidden");$("loginScreen").classList.remove("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
@@ -2681,7 +2681,7 @@ function renderCommunityFeed(){
 }
 async function loadCommunityFeed(){try{const d=await api("/api/feed");communityFeedCache=d.posts||[];renderCommunityFeed()}catch(e){$("communityFeedList").innerHTML=gpLoadError("Не удалось загрузить ленту. Проверь соединение и обнови страницу.","feed");toast("Ошибка загрузки ленты: "+e.message)}}
 if($("communityPostBtn"))$("communityPostBtn").onclick=async()=>{const content=$("communityPostText").value.trim();if(!content)return toast("Напиши текст публикации");const button=$("communityPostBtn");button.disabled=true;try{await post("/api/feed",{content});$("communityPostText").value="";toast("Публикация добавлена");await loadCommunityFeed()}catch(e){toast(e.message)}finally{button.disabled=false}};
-if(!window.__gpFeedRefresh){window.__gpFeedRefresh=setInterval(()=>{const feed=$("chatTab-feed");if(feed&&!feed.classList.contains("hidden")&&!feed.querySelector(":focus"))loadCommunityFeed()},5000)}
+if(!window.__gpFeedRefresh){window.__gpFeedRefresh=setInterval(()=>{const feed=$("chatTab-feed");if(document.visibilityState==="visible"&&feed&&!feed.classList.contains("hidden")&&!feed.querySelector(":focus"))loadCommunityFeed()},15000)}
 
 // ПОЛЬЗОВАТЕЛЬСКИЕ ГРУППОВЫЕ БЕСЕДЫ
 let activeCustomChatId=null,activeCustomChat=null,createdChatAvatar="";
@@ -3578,7 +3578,7 @@ setInterval(async()=>{
  try{const data=await api("/api/admin/battlepass/submissions");renderAdminBattlepassSubmissions(data.submissions||[]);}
  catch(e){/* Не очищаем уже показанные заявки при временной ошибке сети. */}
  finally{adminSubmissionRefreshBusy=false;}
-},3000);
+},15000);
 function renderAdminMediaPartners(){
  const q=($("adminMediaPartnerSearch")?.value||"").trim().toLowerCase();
  const partners=window.adminMediaPartnerData||[];
