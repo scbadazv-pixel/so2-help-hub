@@ -983,11 +983,11 @@ img{max-width:100%;height:auto}
   <div class="gp-community-strip">
    <div class="gp-strip-title"><span>СООБЩЕСТВО</span><b>Сейчас в цифрах</b></div>
    <button class="gp-strip-stat" type="button" data-community-stat="online"><span>Онлайн</span><strong id="statOnline">0</strong></button>
-   <button class="gp-strip-stat" type="button" data-community-stat="registered"><span>Игроки</span><strong id="statRegistered">0</strong></button>
-   <button class="gp-strip-stat" type="button" data-community-stat="clans"><span>Кланы</span><strong id="statClans">0</strong></button>
-   <button class="gp-strip-stat" type="button" data-community-stat="withdrawals"><span>Выплачено</span><strong id="statWithdrawn">0 ₽</strong></button>
+   <button class="gp-strip-stat" type="button" data-community-stat="registered" id="statRegisteredWrap" hidden><span>Игроки</span><strong id="statRegistered">0</strong></button>
+   <button class="gp-strip-stat" type="button" data-community-stat="clans" id="statClansWrap" hidden><span>Кланы</span><strong id="statClans">0</strong></button>
+   <button class="gp-strip-stat" type="button" data-community-stat="withdrawals" id="statWithdrawnWrap" hidden><span>Выплачено</span><strong id="statWithdrawn">0 ₽</strong></button>
   </div>
-  <div class="gp-open-test-note"><b>Открытый тест</b><span>Играем 1×1 и 2×2. Нашёл баг? Напиши в поддержку.</span></div>
+  <div class="gp-open-test-note"><span>Открытый тест — играем 1×1 и 2×2. Нашёл баг? Напиши в поддержку</span></div>
   <div class="gp-home-workspace">
    <div class="gp-home-primary">
     <section class="gp-home-block gp-events-block"><div class="gp-block-heading"><div><h2>Новости сообщества</h2></div><button class="gp-inline-link" data-page="news">Все новости</button></div><div id="homeNewsList" class="gp-home-news"><article class="card news-card"><div class="news-card-body"><h2>GhostPlay открыт для теста</h2><p>Уже можно искать соперников и играть 1×1 и 2×2 в Standoff 2 и Brawl Stars. Скоро проведём первый турнир. Нашёл баг? Напиши в поддержку — поможешь нам сделать площадку лучше.</p></div></article></div></section>
@@ -2174,13 +2174,19 @@ onAuthStateChanged(auth,user=>{
 });
 
 async function loadHome(){
+ const setStatVisibility=(id,value)=>{const wrap=$(id+"Wrap");if(wrap)wrap.hidden=!(Number(value)>0)};
  const statsTask=api("/api/stats").then(s=>{
-  setText("statOnline",s.online??0);
-  setText("statRegistered",s.registered??s.users??0);
-  setText("statWithdrawn",Number(s.withdrawnTotal||0).toLocaleString("ru-RU")+" ₽");
-  setText("statClans",s.clans??0);
+  const online=Number(s.online??0),registered=Number(s.registered??s.users??0),withdrawn=Number(s.withdrawnTotal||0),clans=Number(s.clans??0);
+  setText("statOnline",online);
+  setText("statRegistered",registered);
+  setText("statWithdrawn",withdrawn.toLocaleString("ru-RU")+" ₽");
+  setText("statClans",clans);
+  setStatVisibility("statRegistered",registered);
+  setStatVisibility("statClans",clans);
+  setStatVisibility("statWithdrawn",withdrawn);
  }).catch(e=>{
-  ["statOnline","statRegistered","statClans"].forEach(id=>setText(id,"0"));setText("statWithdrawn","0 ₽");
+  ["statRegisteredWrap","statClansWrap","statWithdrawnWrap"].forEach(id=>{const el=$(id);if(el)el.hidden=true});
+  setText("statOnline","0");
   toast("Не удалось загрузить статистику сообщества: "+e.message);
  });
  await Promise.all([statsTask,loadNews()]);
@@ -4334,6 +4340,9 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
 #page-home .gp-game-launcher>span:last-child b::after{display:none!important;content:none!important}
 #page-home .gp-game-launcher>span:last-child b{gap:0!important}
 
+/* Главная: показываем статистику без нулевых значений */
+.gp-community-strip{display:flex!important;flex-wrap:wrap}
+.gp-community-strip [hidden]{display:none!important}
 /* GhostPlay: компактный интерфейс без декоративных счётчиков */
 .gp-community-strip{display:none!important}
 .gp-open-test-note{display:flex;align-items:center;gap:12px;padding:13px 16px;margin:0 0 18px;background:#11161f;border:1px solid #303947;border-left:3px solid #9b7aff;border-radius:7px;color:#f2f3f5}
