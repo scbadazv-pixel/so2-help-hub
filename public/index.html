@@ -1327,9 +1327,9 @@ img{max-width:100%;height:auto}
          var rect=clone.getBoundingClientRect();
          if(!rect.width||!rect.height)throw new Error("Копия баннера не отрисована: "+Math.round(rect.width)+"×"+Math.round(rect.height));
          if(clone.offsetWidth<1||clone.offsetHeight<1)throw new Error("Неверный размер копии: "+clone.offsetWidth+"×"+clone.offsetHeight);
-         var outputWidth=sourceWidth,outputHeight=sourceHeight;
+         var outputWidth=sourceWidth*2,outputHeight=sourceHeight*2;
          stage="инициализация GIF";
-         var gif=new GIF({workers:1,quality:8,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
+         var gif=new GIF({workers:1,quality:1,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
          var cloneSlides=Array.from(clone.querySelectorAll(".gp-fb-slide"));
          var perSlide=4,total=perSlide*cloneSlides.length;
          for(var frame=0;frame<total;frame++){
