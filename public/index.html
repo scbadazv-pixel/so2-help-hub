@@ -979,7 +979,7 @@ img{max-width:100%;height:auto}
    <button data-page="wallet"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-9 2v5"/></svg></span> GC-коины</button>
    <button data-page="news"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v4H7zm7 0h3m-3 4h3M7 16h10"/></svg></span> Новости</button>
    <button data-page="profile"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Профиль</button>
-   <button data-page="admin" id="adminNav" class="hidden"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg></span> Админ-панель</button>
+   <button data-page="admin" id="adminNav" class="hidden" hidden><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg></span> Админ-панель</button>
   </aside>
 
   <main>
@@ -1684,7 +1684,7 @@ img{max-width:100%;height:auto}
   <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8m-8 4h5"/></svg></span>Чат</button>
   <button data-page="profile"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>Профиль</button>
   
-  <button data-page="admin" id="mobileAdminNav" class="hidden"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg></span>Админ</button>
+  <button data-page="admin" id="mobileAdminNav" class="hidden" hidden><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg></span>Админ</button>
  </nav>
 </div>
 
@@ -1895,8 +1895,8 @@ function updateIdentity(){
  if($("profileBio"))$("profileBio").value=u.bio||"";
  if($("profileTelegram"))$("profileTelegram").value=u.telegram_url||"";
  if($("settingsAccountEmail"))$("settingsAccountEmail").value=u.email||me?.email||"";
- $("adminNav").classList.toggle("hidden",!me?.isAdmin);
- $("mobileAdminNav").classList.toggle("hidden",!me?.isAdmin);
+ const adminVisible=me?.isAdmin===true;
+ ["adminNav","mobileAdminNav"].forEach(id=>{const el=$(id);if(el){el.hidden=!adminVisible;el.classList.toggle("hidden",!adminVisible)}});
 }
 
 let gpPageHistory=[];
