@@ -2142,6 +2142,7 @@ async function handleAuthState(user){
   }
   $("siteSplash").classList.add("hidden");
   if(window.__ghostplayStarted)window.__ghostplayStarted();
+  window.ghostplayLastHeartbeat=Date.now();
   api("/api/heartbeat",{method:"POST"}).catch(()=>{});
   if(window.ghostplayNotificationTimer)clearInterval(window.ghostplayNotificationTimer);
   notificationKnownIds=new Set();notificationFirstPoll=true;
@@ -2152,7 +2153,16 @@ async function handleAuthState(user){
   if(window.ghostplayRealtimeTimer)clearInterval(window.ghostplayRealtimeTimer);
   window.ghostplayRealtimeTimer=setInterval(()=>{
    if(document.visibilityState!=="visible")return;
+   const now=Date.now();
+   if(now-(window.ghostplayLastHeartbeat||0)>=30000){
+    window.ghostplayLastHeartbeat=now;
+    api("/api/heartbeat",{method:"POST"}).catch(()=>{});
+   }
    const activePage=document.querySelector(".page.active")?.id||"";
+   if(activePage==="page-home"&&now-(window.ghostplayLastStatsPoll||0)>=30000){
+    window.ghostplayLastStatsPoll=now;
+    loadCommunityStats();
+   }
    if(activePage==="page-matches"){loadMatches();loadRankedReportsForMe("standoff2",selectedMatchMode,"stPendingRankedReports");}
    else if(activePage==="page-brawl-matches"){loadBrawlMatches();loadRankedReportsForMe("brawlstars",selectedBrawlMatchMode,"brPendingRankedReports");}
    else if(activePage==="page-messages"){
@@ -2185,9 +2195,10 @@ onAuthStateChanged(auth,user=>{
  }).catch(()=>handleAuthState(null));
 });
 
-async function loadHome(){
+async function loadCommunityStats(){
  const setStatVisibility=(id,value)=>{const wrap=$(id+"Wrap");if(wrap)wrap.hidden=!(Number(value)>0)};
- const statsTask=api("/api/stats").then(s=>{
+ try{
+  const s=await api("/api/stats");
   const online=Number(s.online??0),registered=Number(s.registered??s.users??0),withdrawn=Number(s.withdrawnTotal||0),clans=Number(s.clans??0);
   setText("statOnline",online);
   setText("statRegistered",registered);
@@ -2196,12 +2207,13 @@ async function loadHome(){
   setStatVisibility("statRegistered",registered);
   setStatVisibility("statClans",clans);
   setStatVisibility("statWithdrawn",withdrawn);
- }).catch(e=>{
+ }catch(e){
   ["statRegisteredWrap","statClansWrap","statWithdrawnWrap"].forEach(id=>{const el=$(id);if(el)el.hidden=true});
-  setText("statOnline","0");
-  toast("Не удалось загрузить статистику сообщества: "+e.message);
- });
- await Promise.all([statsTask,loadNews()]);
+  toast("Не удалось обновить статистику сообщества: "+e.message);
+ }
+}
+async function loadHome(){
+ await Promise.allSettled([loadCommunityStats(),loadNews()]);
 }
 
 const communityStatTitles={online:"Игроки онлайн",registered:"Зарегистрированные игроки",withdrawals:"Одобренные выводы",clans:"Кланы GhostPlay"};
@@ -2602,9 +2614,15 @@ async function blockPlayer(targetUid){
 // Старый ручной ввод UID удалён из интерфейса; добавление друзей работает через поиск по нику.
 let activeRoom="general",chatViewToken=0;
 async function loadMessages(){
- await loadConversations();
- if(!activeChatUid&&!activeCustomChatId){activeRoom="general";await loadGroupChat();}
- await loadClanChat();await loadCustomChats();await loadChatPreviews();
+ if(!activeChatUid&&!activeCustomChatId){activeRoom="general";}
+ const initialLoads=[
+  loadConversations(),
+  (!activeChatUid&&!activeCustomChatId)?loadGroupChat():Promise.resolve(),
+  loadClanChat(),
+  loadCustomChats(),
+  loadChatPreviews()
+ ];
+ await Promise.allSettled(initialLoads);
  if(activeChatUid){
   $("chatTab-chats").classList.add("chat-room-open");
   document.querySelectorAll("[data-chat-room]").forEach(x=>x.classList.remove("active"));
