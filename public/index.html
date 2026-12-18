@@ -1875,7 +1875,7 @@ function setupAdminCollapsibles(){
 setupAdminCollapsibles();
 
 function profile(){return me?.user||me||{}}
-function applyProfileWallpaper(target,image){if(!target)return;target.style.backgroundImage=image?'linear-gradient(90deg,rgba(12,10,24,.82),rgba(12,10,24,.48)),url("'+image+'")':'linear-gradient(125deg,#17152b,#222044 58%,#38265b)';target.style.backgroundSize="cover";target.style.backgroundPosition="center";target.style.backgroundRepeat="no-repeat";}
+function applyProfileWallpaper(target,image){if(!target)return;target.style.backgroundImage="none";target.style.backgroundColor="#11161f";target.style.backgroundSize="";target.style.backgroundPosition="";target.style.backgroundRepeat="";}
 function updateIdentity(){
  const u=profile();
  const name=u.username||currentUser?.displayName||"Игрок";
