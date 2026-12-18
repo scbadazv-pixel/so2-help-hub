@@ -4474,6 +4474,20 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
  .gp-strip-stat,.gp-strip-stat[data-community-stat="registered"]{padding:11px!important}
  .gp-strip-stat strong{font-size:22px!important}
 }
+
+/* Карточка профиля без фоновой обложки и градиентного слоя */
+#page-profile .profile-cover,
+#page-player .profile-cover,
+#page-profile .profile-cover.card,
+#page-player .profile-cover.card{
+ background:#11161f!important;
+ background-image:none!important;
+}
+#page-profile .profile-cover::before,
+#page-player .profile-cover::before{
+ display:none!important;
+ content:none!important;
+}
 </style>
 </body>
 </html>
