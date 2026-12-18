@@ -48,6 +48,7 @@ textarea{min-height:90px;resize:vertical}
 .topbar .logo{font-size:21px}
 .layout{display:flex;min-height:calc(100vh - 65px)}
 .sidebar{width:220px;background:var(--panel);border-right:1px solid var(--line);padding:15px;flex-shrink:0}
+.sidebar-label{padding:16px 12px 6px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:1.4px;opacity:.78}.sidebar-label:first-child{padding-top:5px}.sidebar button{display:flex;align-items:center;gap:10px;min-height:43px}.sidebar button .gp-icon{flex:0 0 20px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}.sidebar button .gp-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .sidebar button{width:100%;text-align:left;background:transparent;color:var(--muted);padding:12px;border-radius:9px;margin:2px 0}
 .sidebar button.active,.sidebar button:hover{background:var(--panel2);color:white}
 main{width:100%;max-width:1250px;margin:auto;padding:25px}
@@ -118,7 +119,7 @@ footer{text-align:center;color:var(--muted);padding:30px}
  main{padding:15px 12px 90px}
  .topbar{padding:0 12px}
  .mobile-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#131722;border-top:1px solid var(--line);z-index:10;overflow-x:auto}
- .mobile-nav button{flex:1;min-width:55px;background:transparent;color:var(--muted);font-size:10px;padding:9px 3px}
+ .mobile-nav button{flex:1 0 0;min-width:0;background:transparent;color:var(--muted);font-size:10px;padding:8px 2px;white-space:nowrap}.mobile-nav .gp-icon{display:block;width:21px;height:21px;margin:0 auto 3px}.mobile-nav .gp-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
  .mobile-nav button.active{color:#c4b5fd}
  .home-hero{padding:21px 17px}.home-hero h1{font-size:25px}.home-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.home-stat strong{font-size:21px}
  .mobile-nav span{display:block;font-size:18px;margin-bottom:3px}
@@ -949,17 +950,22 @@ img{max-width:100%;height:auto}
  </header>
 
  <div class="layout">
-  <aside class="sidebar">
+  <aside class="sidebar" aria-label="Основная навигация">
+   <div class="sidebar-label">ОБЗОР</div>
    <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10H14v-7h-4v7H3z"/></svg></span> Главная</button>
-   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 5l-1 4a2 2 0 0 1-3.2 1.1L14 16H10l-2.7 2.1A2 2 0 0 1 4.1 17l-1-4A4 4 0 0 1 7 8Z"/><path d="M8 10.5v5M5.5 13h5M16 11.5h.01M18 14.5h.01"/></svg></span> Играть</button>
+   <button data-page="search"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span> Поиск игроков</button>
+   <div class="sidebar-label">ИГРЫ И СОСТЯЗАНИЯ</div>
+   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 5l-1 4a2 2 0 0 1-3.2 1.1L14 16H10l-2.7 2.1A2 2 0 0 1 4.1 17l-1-4A4 4 0 0 1 7 8Z"/><path d="M8 10.5v5M5.5 13h5M16 11.5h.01M18 14.5h.01"/></svg></span> Игры и матчи</button>
+   <button data-page="tournaments"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8v4a4 4 0 0 1-8 0zM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 0v5m-4 4h8m-6-4h4"/></svg></span> Турниры</button>
    <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></span> Рейтинг</button>
+   <div class="sidebar-label">СООБЩЕСТВО</div>
    <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-3.8-7-9V5l7-2 7 2v5.5"/><path d="M9 10h5"/><circle cx="17" cy="17" r="3.5"/><path d="m19.6 19.6 2 2"/></svg></span> Кланы</button>
    <button data-page="friends"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1zm13-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5v1"/></svg></span> Друзья</button>
-   <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8m-8 4h5"/></svg></span> Сообщения</button>
+   <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8m-8 4h5"/></svg></span> Общение</button>
+   <div class="sidebar-label">АККАУНТ</div>
    <button data-page="battlepass"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/><path d="m13 11 7-7m-4 0h4v4"/></svg></span> Battle Pass</button>
    <button data-page="wallet"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18m-9 2v5"/></svg></span> GC-коины</button>
    <button data-page="news"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4v4H7zm7 0h3m-3 4h3M7 16h10"/></svg></span> Новости</button>
-   
    <button data-page="profile"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Профиль</button>
    <button data-page="admin" id="adminNav" class="hidden"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4m0-12.8L17 7M7 17l-1.4 1.4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="2"/></svg></span> Админ-панель</button>
   </aside>
@@ -1667,6 +1673,7 @@ img{max-width:100%;height:auto}
  <nav class="mobile-nav">
   <button class="active" data-page="home"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span>Главная</button>
   <button data-page="play"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 8h10a4 4 0 0 1 3.9 5l-1 4a2 2 0 0 1-3.2 1.1L14 16H10l-2.7 2.1A2 2 0 0 1 4.1 17l-1-4A4 4 0 0 1 7 8Z"/><path d="M8 10.5v5M5.5 13h5M16 11.5h.01M18 14.5h.01"/></svg></span>Играть</button>
+  <button data-page="tournaments"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3h8v4a4 4 0 0 1-8 0zM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 0v5m-4 4h8m-6-4h4"/></svg></span>Турниры</button>
   <button data-page="rating"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 4h8v4a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4M12 12v5m-4 4h8m-6-4h4"/></svg></span>Рейтинг</button>
   <button data-page="clans"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s-7-3.8-7-9V5l7-2 7 2v5.5"/><path d="M9 10h5"/><circle cx="17" cy="17" r="3.5"/><path d="m19.6 19.6 2 2"/></svg></span>Кланы</button>
   <button data-page="messages"><span class="gp-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h8m-8 4h5"/></svg></span>Чат</button>
