@@ -4346,6 +4346,28 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
 /* GhostPlay: компактный интерфейс без декоративных счётчиков */
 .gp-community-strip{display:none!important}
 /* Показываем строку статистики; нулевые значения скрываются отдельно. */
+
+/* Статистика сообщества: чёткая типографика и ровная сетка на телефонах */
+.gp-community-strip{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:0}
+.gp-strip-title{grid-column:1/-1;min-height:58px;padding:12px 16px;border-right:0;border-bottom:1px solid #2b3441}
+.gp-strip-title span{font-size:11px;letter-spacing:.1em;line-height:1.35}
+.gp-strip-title b{font-size:16px;line-height:1.35}
+.gp-strip-stat{min-width:0;min-height:76px;padding:14px 16px;gap:5px;border-right:1px solid #2b3441}
+.gp-strip-stat span{font-size:13px;line-height:1.35;color:#aeb8c7}
+.gp-strip-stat strong{font-size:25px;line-height:1.2;letter-spacing:-.02em;font-weight:750;font-variant-numeric:tabular-nums}
+.gp-community-strip [hidden]{display:none!important}
+@media(max-width:750px){
+ .gp-community-strip{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .gp-strip-title{grid-column:1/-1}
+ .gp-strip-stat{min-height:76px;padding:13px 15px;border-top:1px solid #2b3441}
+ .gp-strip-stat:nth-child(2n){border-right:1px solid #2b3441}
+ .gp-strip-stat:nth-child(2n+1){border-right:0}
+}
+@media(max-width:390px){
+ .gp-strip-title b{font-size:15px}
+ .gp-strip-stat span{font-size:12px}
+ .gp-strip-stat strong{font-size:23px}
+}
 .gp-community-strip{display:flex!important}
 .gp-community-strip [hidden]{display:none!important}
 .gp-open-test-note{display:flex;align-items:center;gap:12px;padding:13px 16px;margin:0 0 18px;background:#11161f;border:1px solid #303947;border-left:3px solid #9b7aff;border-radius:7px;color:#f2f3f5}
