@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#090b12">
 <title>GhostPlay — Рейтинговые матчи и турниры Standoff 2 и Brawl Stars</title>
 <meta name="description" content="Играй рейтинговые матчи 1×1 и 2×2, собирай клан, участвуй в турнирах и поднимай Elo в Standoff 2 и Brawl Stars.">
-<meta property="og:title" content="GhostPlay Community">
+<meta property="og:title" content="GhostPlay — рейтинговые матчи">
 <meta property="og:description" content="Рейтинговые матчи, кланы и турниры по Standoff 2 и Brawl Stars.">
 <meta property="og:url" content="https://ghostplay.ru/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GhostPlay">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="GhostPlay Community">
+<meta name="twitter:title" content="GhostPlay — рейтинговые матчи">
 <meta name="twitter:description" content="Рейтинговые матчи, кланы и турниры по Standoff 2 и Brawl Stars.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2988,13 +2988,13 @@ function tournamentPrizeRows(t){
  if(t.game==="standoff2"&&gold.some(v=>Number(v)>0))rows.push('<div class="gp-prize-column"><b>Золото Standoff 2</b>'+gold.map((v,i)=>Number(v)>0?'<p>'+labels[i]+' <strong>'+Number(v).toLocaleString("ru-RU")+' G</strong></p>':"").join("")+'</div>');
  if(t.game==="brawlstars"&&gems.some(v=>Number(v)>0))rows.push('<div class="gp-prize-column"><b>Гемы Brawl Stars</b>'+gems.map((v,i)=>Number(v)>0?'<p>'+labels[i]+' <strong>'+Number(v).toLocaleString("ru-RU")+' 💎</strong></p>':"").join("")+'</div>');
  if(coins.some(v=>Number(v)>0))rows.push('<div class="gp-prize-column"><b>GC-коины игроку</b>'+coins.map((v,i)=>Number(v)>0?'<p>'+labels[i]+' <strong><span class="gp-gc-mark">GC</span> '+Number(v).toLocaleString("ru-RU")+'</strong></p>':"").join("")+'</div>');
- return rows.length?'<section class="gp-tournament-prizes"><h3>🏆 Призы турнира</h3><div class="gp-prize-grid">'+rows.join("")+'</div>'+(Number(t.prize_participation)>0?'<p class="gp-prize-participation">Бонус за участие игроку<br><strong><span class="gp-gc-mark">GC</span> '+Number(t.prize_participation).toLocaleString("ru-RU")+'</strong></p>':"")+'</section>':"";
+ return rows.length?'<section class="gp-tournament-prizes"><h3>Призы турнира</h3><div class="gp-prize-grid">'+rows.join("")+'</div>'+(Number(t.prize_participation)>0?'<p class="gp-prize-participation">Бонус за участие игроку<br><strong><span class="gp-gc-mark">GC</span> '+Number(t.prize_participation).toLocaleString("ru-RU")+'</strong></p>':"")+'</section>':"";
 }
 function tournamentPublicExtras(t){
  let out="";
  if(t.sponsor_url)out+='<a class="btn secondary gp-tournament-sponsor" href="'+esc(t.sponsor_url)+'" target="_blank" rel="noopener noreferrer">↗ '+esc(t.sponsor_name||"Спонсор")+'</a>';
  if(t.rules)out+='<div class="gp-tournament-rules-text">'+esc(t.rules).split(String.fromCharCode(10)).join("<br>")+"</div>";
- if(t.winner1||t.winner2||t.winner3||t.winners_photo){out+='<div class="item"><h3>🏆 Итоги турнира</h3>';
+ if(t.winner1||t.winner2||t.winner3||t.winners_photo){out+='<div class="item"><h3>Итоги турнира</h3>';
  if(t.winner1)out+='<p>🥇 1-е место: <b>'+esc(t.winner1)+"</b></p>";
  if(t.winner2)out+='<p>🥈 2-е место: <b>'+esc(t.winner2)+"</b></p>";
  if(t.winner3)out+='<p>🥉 3-е место: <b>'+esc(t.winner3)+"</b></p>";
