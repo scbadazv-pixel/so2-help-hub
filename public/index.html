@@ -4315,6 +4315,45 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
 .gp-game-launcher:after{display:none!important;content:none!important}
 .gp-game-index{display:none!important}
 .gp-game-launcher{background-image:none!important}
+
+/* Финальная коррекция карточек игр на главной */
+#page-home .gp-game-launcher,
+#page-home .gp-game-launcher:hover,
+#page-home .gp-game-launcher:focus,
+#page-home .gp-game-launcher:active{
+  appearance:none!important;
+  -webkit-appearance:none!important;
+  background:#121923!important;
+  background-image:none!important;
+  box-shadow:none!important;
+  clip-path:none!important;
+}
+#page-home .gp-game-launcher::before,
+#page-home .gp-game-launcher::after{
+  content:none!important;
+  display:none!important;
+  width:0!important;
+  height:0!important;
+  border:0!important;
+  background:none!important;
+  box-shadow:none!important;
+}
+#page-home .gp-game-launcher .gp-open-mode-icon{
+  display:inline-block!important;
+  width:12px!important;
+  height:12px!important;
+  min-width:12px!important;
+  max-width:12px!important;
+  flex:0 0 12px!important;
+  vertical-align:middle!important;
+}
+#page-home .gp-game-launcher>span:last-child b{
+  display:inline-flex!important;
+  align-items:center!important;
+  gap:5px!important;
+  font-size:11px!important;
+}
+#page-home .gp-game-launcher>strong{font-size:25px!important}
 </style>
 </body>
 </html>
