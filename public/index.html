@@ -1309,8 +1309,32 @@ img{max-width:100%;height:auto}
          clone.style.setProperty("width",sourceWidth+"px","important");
          clone.style.setProperty("max-width","none","important");
          clone.style.setProperty("min-width",sourceWidth+"px","important");
-         clone.style.setProperty("min-height",sourceHeight+"px","important");
-         clone.style.setProperty("height",sourceHeight+"px","important");
+         clone.style.setProperty("min-height","98px","important");
+         clone.style.setProperty("height","auto","important");
+         clone.style.setProperty("max-height","none","important");
+         clone.style.setProperty("overflow","hidden","important");
+         var exportCenter=clone.querySelector(".gp-fb-center");
+         var exportTrack=clone.querySelector(".gp-fb-track");
+         if(exportCenter){
+          exportCenter.style.setProperty("flex","1 1 0%","important");
+          exportCenter.style.setProperty("width","0","important");
+          exportCenter.style.setProperty("min-width","0","important");
+          exportCenter.style.setProperty("overflow","hidden","important");
+         }
+         if(exportTrack){
+          exportTrack.style.setProperty("min-height","58px","important");
+          exportTrack.style.setProperty("height","58px","important");
+         }
+         clone.querySelectorAll(".gp-fb-title,.gp-fb-sub").forEach(function(el){
+          el.style.setProperty("white-space","normal","important");
+          el.style.setProperty("overflow-wrap","anywhere","important");
+          el.style.setProperty("word-break","normal","important");
+          el.style.setProperty("max-width","100%","important");
+         });
+         clone.querySelectorAll(".gp-fb-slide").forEach(function(el){
+          el.style.setProperty("inset","0","important");
+          el.style.setProperty("width","100%","important");
+         });
          clone.style.setProperty("margin","0","important");
          clone.style.setProperty("display","block","important");
          clone.style.setProperty("position","absolute","important");
@@ -1327,7 +1351,9 @@ img{max-width:100%;height:auto}
          var rect=clone.getBoundingClientRect();
          if(!rect.width||!rect.height)throw new Error("Копия баннера не отрисована: "+Math.round(rect.width)+"×"+Math.round(rect.height));
          if(clone.offsetWidth<1||clone.offsetHeight<1)throw new Error("Неверный размер копии: "+clone.offsetWidth+"×"+clone.offsetHeight);
-         var outputWidth=sourceWidth*2,outputHeight=sourceHeight*2;
+         var exportHeight=Math.max(98,Math.ceil(rect.height));
+         clone.style.setProperty("height",exportHeight+"px","important");
+         var outputWidth=sourceWidth*2,outputHeight=exportHeight*2;
          stage="инициализация GIF";
          var gif=new GIF({workers:1,quality:1,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
          var cloneSlides=Array.from(clone.querySelectorAll(".gp-fb-slide"));
@@ -1337,7 +1363,7 @@ img{max-width:100%;height:auto}
           cloneSlides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
           await wait(100);
           stage="захват кадра "+(frame+1)+"/"+total;
-          var canvas=await capture(clone,sourceWidth,sourceHeight);
+          var canvas=await capture(clone,sourceWidth,exportHeight);
           if(!canvas||!canvas.width||!canvas.height)throw new Error("Пустой кадр: "+(canvas&&canvas.width)+"×"+(canvas&&canvas.height)+"; размер DOM "+Math.round(clone.getBoundingClientRect().width)+"×"+Math.round(clone.getBoundingClientRect().height));
           var frameCanvas=document.createElement("canvas");
           frameCanvas.width=outputWidth;frameCanvas.height=outputHeight;
