@@ -2163,6 +2163,12 @@ async function handleAuthState(user){
     window.ghostplayLastStatsPoll=now;
     loadCommunityStats();
    }
+   if(activePage==="page-clans"&&now-(window.ghostplayLastClanPoll||0)>=45000&&!document.querySelector(".clan-edit-modal")&&!document.activeElement?.matches("#clanSearch,#brawlClanSearch")){
+    window.ghostplayLastClanPoll=now;
+    const brawlClansVisible=$("brawlClansPanel")&&!$("brawlClansPanel").classList.contains("hidden");
+    const searchBox=$(brawlClansVisible?"brawlClanSearch":"clanSearch"),searchValue=searchBox?.value||"";
+    (async()=>{try{await (brawlClansVisible?loadBrawlClans():loadClans());if(searchBox&&searchValue){searchBox.value=searchValue;searchBox.dispatchEvent(new Event("input",{bubbles:true}));}}catch(e){console.warn("GhostPlay: обновление списка кланов не удалось",e)}})();
+   }
    if(activePage==="page-matches"){loadMatches();loadRankedReportsForMe("standoff2",selectedMatchMode,"stPendingRankedReports");}
    else if(activePage==="page-brawl-matches"){loadBrawlMatches();loadRankedReportsForMe("brawlstars",selectedBrawlMatchMode,"brPendingRankedReports");}
    else if(activePage==="page-messages"){
