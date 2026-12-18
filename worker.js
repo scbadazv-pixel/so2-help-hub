@@ -1243,6 +1243,9 @@ async function handle(request, env) {
 
   if (path === "/api/news" && method === "GET") {
     await ensureNewsEngagement(db);
+    const welcomeTitle = "GhostPlay открыт для теста";
+    const welcomeContent = "GhostPlay открыт для теста! Уже можно искать соперников и играть 1×1 и 2×2 в Standoff 2 и Brawl Stars. Скоро проведём первый турнир. Нашёл баг? Напиши в поддержку — поможешь нам сделать площадку лучше.";
+    await run(db, "INSERT INTO news (title, content, author, image_url, active) SELECT ?, ?, ?, NULL, 1 WHERE NOT EXISTS (SELECT 1 FROM news WHERE title = ?)", welcomeTitle, welcomeContent, "GhostPlay", welcomeTitle);
     const news = await all(db, `
       SELECT n.id, n.title, n.content, n.content AS body, n.image_url, n.created_at,
         (SELECT COUNT(*) FROM news_comments c WHERE c.news_id=n.id) AS comments_count,
