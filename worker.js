@@ -1247,9 +1247,12 @@ async function handle(request, env) {
     const welcomeContent = "GhostPlay открыт для теста! Уже можно искать соперников и играть 1×1 и 2×2 в Standoff 2 и Brawl Stars. Скоро проведём первый турнир. Нашёл баг? Напиши в поддержку — поможешь нам сделать площадку лучше.";
     // Одноразовая миграция: удаление приветственного поста не создаст его повторно.
     await run(db, "CREATE TABLE IF NOT EXISTS app_migrations (migration_key TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    // Одноразовая миграция v2: гарантируем наличие активной приветственной новости.
+    // Сначала активируем уже существующий пост или создаём его, затем фиксируем миграцию.
     await db.batch([
-      db.prepare("INSERT OR IGNORE INTO app_migrations(migration_key) VALUES(?)").bind("welcome_news_open_beta_v1"),
-      db.prepare("INSERT INTO news (title, content, author, image_url, active) SELECT ?, ?, ?, NULL, 1 WHERE changes() > 0 AND NOT EXISTS (SELECT 1 FROM news WHERE title = ?)").bind(welcomeTitle, welcomeContent, "GhostPlay", welcomeTitle)
+      db.prepare("UPDATE news SET active=1 WHERE title=? AND NOT EXISTS (SELECT 1 FROM app_migrations WHERE migration_key=?)").bind(welcomeTitle, "welcome_news_open_beta_v2"),
+      db.prepare("INSERT INTO news (title, content, author, image_url, active) SELECT ?, ?, ?, NULL, 1 WHERE NOT EXISTS (SELECT 1 FROM app_migrations WHERE migration_key=?) AND NOT EXISTS (SELECT 1 FROM news WHERE title=?)").bind(welcomeTitle, welcomeContent, "GhostPlay", "welcome_news_open_beta_v2", welcomeTitle),
+      db.prepare("INSERT OR IGNORE INTO app_migrations(migration_key) VALUES(?)").bind("welcome_news_open_beta_v2")
     ]);
     const news = await all(db, `
       SELECT n.id, n.title, n.content, n.content AS body, n.image_url, n.created_at,
