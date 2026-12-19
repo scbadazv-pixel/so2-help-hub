@@ -1302,7 +1302,6 @@ img{max-width:100%;height:auto}
         var slides=Array.from(root.querySelectorAll(".gp-fb-slide"));
         if(!slides.length)return;
         var previous=slides.map(function(x){return x.classList.contains("active");});
-        var originalRootId=root.id;
         var oldText=btn.textContent;
         var stage="запуск";
         var exportClone=null;
@@ -1317,9 +1316,9 @@ img{max-width:100%;height:auto}
          stage="подготовка копии баннера";
          var clone=root.cloneNode(true);
          exportClone=clone;
-         // Убираем конфликт одинаковых ID: html2canvas/html2pdf иначе может захватить исходный элемент вместо копии.
-         root.id="gp-final-banner-source";
-         clone.id="gp-final-banner";
+         // Export copy has a private ID; never rename or restyle the live banner.
+         clone.id="gp-banner-export-clone";
+         clone.querySelectorAll("style").forEach(function(style){style.textContent=style.textContent.replace(/#gp-final-banner/g,"#gp-banner-export-clone");});
          // Independent HD layout for the downloaded file; do not change the live banner.
          var sourceWidth=960;
          var sourceHeight=240;
@@ -1444,7 +1443,6 @@ img{max-width:100%;height:auto}
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          alert("Не удалось создать баннер ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
         }finally{
-         if(root&&originalRootId)root.id=originalRootId;
          btn.disabled=false;btn.textContent=oldText;
         }
        };
