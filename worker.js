@@ -3155,6 +3155,8 @@ async function handle(request, env) {
       const opened = await run(db, "UPDATE ghostplay_settings SET setting_value='1' WHERE setting_key='battlepass_open' AND setting_value='0'");
       bpIsOpen = true;
       if (opened.meta?.changes) {
+        // Consume the scheduled opening date so a later manual close cannot be undone by this old date.
+        await run(db, "UPDATE ghostplay_settings SET setting_value='' WHERE setting_key='battlepass_opens_at'");
         await notifyAllTelegram(db, env, "Battle Pass открыт!", "Новый доступ к Battle Pass уже открыт. Заходи в GhostPlay, выполняй задания и продвигайся по уровням!");
       }
     }
@@ -4397,8 +4399,11 @@ async function handle(request, env) {
     if (path === "/api/admin/battlepass/settings" && method === "POST") {
       const data = await body(request);
       const isOpen = data.is_open === true;
-      const opensAt = String(data.opens_at || "").trim();
+      let opensAt = String(data.opens_at || "").trim();
       if (opensAt && (!Number.isFinite(Date.parse(opensAt)) || opensAt.length > 40)) return error("Укажи корректную дату и время открытия");
+      // A past date is not a valid future schedule. When an admin closes the pass,
+      // discard stale/expired dates so the public GET endpoint cannot reopen it again.
+      if (!isOpen && (!opensAt || Date.parse(opensAt) <= Date.now())) opensAt = "";
       await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
       const previous = await one(db, "SELECT setting_value FROM ghostplay_settings WHERE setting_key='battlepass_open'");
       const wasOpen = previous?.setting_value !== "0";
