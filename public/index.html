@@ -3251,10 +3251,10 @@ document.querySelectorAll("[data-profile-tab]").forEach(b=>b.onclick=()=>{docume
 function openProfileSettings(){showPage("profile");$("profileSettingsArea").classList.remove("hidden");$("settings-overview")?.classList.add("hidden");$("profilePageTitle").textContent="Настройки";}
 let gpProfileEditReturnScroll=0,gpProfileEditReturnPending=false;document.querySelectorAll("[data-open-profile-edit]").forEach(b=>b.addEventListener("click",()=>{gpProfileEditReturnScroll=window.scrollY||0;gpProfileEditReturnPending=true;openProfileSettings();openSettingsPanel("profile");$("profileUsername")?.focus({preventScroll:true});}));
 if($("profileTopSettingsBtn"))$("profileTopSettingsBtn").onclick=openProfileSettings;
-function openAvatarPicker(){const picker=document.createElement("input");picker.type="file";picker.accept="image/*";picker.addEventListener("change",()=>{const file=picker.files?.[0];if(!file)return;const target=$("avatarFile");if(!target)return;try{const transfer=new DataTransfer();transfer.items.add(file);target.files=transfer.files;target.dispatchEvent(new Event("change",{bubbles:true}));const label=document.querySelector(".profile-photo-field label");if(label)label.textContent="Выбрано: "+file.name;toast("Фото выбрано. Нажми «Сохранить профиль».")}catch(e){toast("Не удалось выбрать фото. Попробуй ещё раз.")}});picker.click()}
+let gpPendingAvatarFile=null;function queueAvatarProfileSave(file){gpPendingAvatarFile=file;const label=document.querySelector(".profile-photo-field label");if(label)label.textContent="Выбрано: "+file.name+" · сохраняем…";closeAvatarPicker();const save=$("saveProfileBtn");if(save)setTimeout(()=>save.click(),0);else toast("Фото выбрано, но кнопка сохранения профиля не найдена.");}function openAvatarPicker(){const picker=document.createElement("input");picker.type="file";picker.accept="image/*";picker.addEventListener("change",()=>{const file=picker.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){toast("Выбери изображение");return}queueAvatarProfileSave(file)});picker.click()}
 function closeAvatarPicker(){$("gpAvatarPicker")?.classList.add("hidden")}
 document.querySelectorAll("[data-avatar-picker-close]").forEach(b=>b.addEventListener("click",closeAvatarPicker));
-document.querySelectorAll("[data-avatar-source]").forEach(b=>b.addEventListener("click",()=>{const source=b.dataset.avatarSource;const picker=document.createElement("input");picker.type="file";picker.accept=source==="file"?"*/*":"image/*";if(source==="camera")picker.setAttribute("capture","environment");picker.addEventListener("change",()=>{const file=picker.files?.[0];if(!file)return;if(source!=="file"&&!file.type.startsWith("image/")){toast("Выбери изображение");return}const target=$("avatarFile");if(target){try{const transfer=new DataTransfer();transfer.items.add(file);target.files=transfer.files;target.dispatchEvent(new Event("change",{bubbles:true}));}catch(e){toast("Не удалось выбрать файл. Попробуй ещё раз.");return}}closeAvatarPicker();const label=document.querySelector(".profile-photo-field label");if(label)label.textContent="Выбрано: "+file.name;});picker.click()}));
+document.querySelectorAll("[data-avatar-source]").forEach(b=>b.addEventListener("click",()=>{const source=b.dataset.avatarSource;const picker=document.createElement("input");picker.type="file";picker.accept=source==="file"?"*/*":"image/*";if(source==="camera")picker.setAttribute("capture","environment");picker.addEventListener("change",()=>{const file=picker.files?.[0];if(!file)return;if(source!=="file"&&!file.type.startsWith("image/")){toast("Выбери изображение");return}queueAvatarProfileSave(file)});picker.click()}));
 $("profileCardAvatar")?.addEventListener("click",openAvatarPicker);$("profileAvatarEditBtn")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAvatarPicker()});
 $("profileCardAvatar")?.setAttribute("role","button");$("profileCardAvatar")?.setAttribute("tabindex","0");$("profileCardAvatar")?.setAttribute("aria-label","Изменить фотографию профиля");
 $("profileCardAvatar")?.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAvatarPicker()}});
@@ -3344,13 +3344,13 @@ if($("saveProfileBtn"))$("saveProfileBtn").onclick=async()=>{
    if(!allowed[link.title]?.includes(host))throw new Error("Это не ссылка на "+link.title+". Проверь адрес.");
   }
   const data={username:$("profileUsername").value.trim(),bio:$("profileBio").value,social_links:socialLinks};
-  const file=$("avatarFile").files[0];
+  const file=gpPendingAvatarFile||$("avatarFile").files?.[0]||null;
   if(file){
    if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");
    const compressed=await compressImage(file);
    data.avatar_data=compressed;
   }
-  const d=await post("/api/profile",data);me={...me,user:d.user};updateIdentity();toast("Профиль сохранён");
+  const d=await post("/api/profile",data);me={...me,user:d.user};gpPendingAvatarFile=null;if($("avatarFile"))$("avatarFile").value="";updateIdentity();toast("Профиль сохранён");
  }catch(e){toast(e.message)}
 };
 function compressImage(file){
@@ -4485,6 +4485,49 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
  display:none!important;
  content:none!important;
 }
+
+/* GhostPlay tablet layout: keep chat columns readable and prevent one-letter wrapping */
+@media (min-width:751px) and (max-width:1100px){
+  #page-messages .chat-workspace{
+    grid-template-columns:minmax(245px,.82fr) minmax(0,1.18fr)!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  #page-messages .chat-list-panel,
+  #page-messages .chat-main-panel,
+  #page-messages .chat-message-area,
+  #page-messages #groupChatBox,
+  #page-messages .chat-scroll{
+    min-width:0!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+  }
+  #page-messages .msg{
+    min-width:0!important;
+    max-width:100%!important;
+    overflow-wrap:break-word!important;
+    word-break:normal!important;
+  }
+  #page-messages .msg-meta b,
+  #page-messages .msg-content{
+    min-width:0!important;
+    overflow-wrap:break-word!important;
+    word-break:normal!important;
+  }
+  #page-messages .chat-compose{
+    min-width:0!important;
+    gap:8px!important;
+  }
+  #page-messages .chat-compose input{
+    min-width:0!important;
+    flex:1 1 120px!important;
+  }
+  #page-messages .chat-compose .btn{
+    flex:0 0 auto!important;
+    white-space:nowrap!important;
+  }
+}
+
 </style>
 </body>
 </html>
