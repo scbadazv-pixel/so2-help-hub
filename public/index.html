@@ -1339,10 +1339,26 @@ img{max-width:100%;height:auto}
          if(exportCenter){
           exportCenter.style.setProperty("grid-column","2","important");
           exportCenter.style.setProperty("grid-row","1","important");
+          exportCenter.style.setProperty("display","flex","important");
+          exportCenter.style.setProperty("flex-direction","column","important");
+          exportCenter.style.setProperty("justify-content","center","important");
+          exportCenter.style.setProperty("align-items","flex-start","important");
           exportCenter.style.setProperty("width","100%","important");
           exportCenter.style.setProperty("min-width","0","important");
+          exportCenter.style.setProperty("max-width","100%","important");
           exportCenter.style.setProperty("overflow","visible","important");
+          exportCenter.style.setProperty("text-align","left","important");
          }
+         var exportTrack=clone.querySelector(".gp-fb-track");
+         if(exportTrack){
+          exportTrack.style.setProperty("position","relative","important");
+          exportTrack.style.setProperty("display","block","important");
+          exportTrack.style.setProperty("width","100%","important");
+          exportTrack.style.setProperty("min-width","0","important");
+          exportTrack.style.setProperty("min-height","78px","important");
+          exportTrack.style.setProperty("overflow","visible","important");
+         }
+         var exportIcon=clone.querySelector(".gp-fb-icon");
          var exportIcon=clone.querySelector(".gp-fb-icon");
          if(exportIcon){
           exportIcon.style.setProperty("grid-column","1","important");
@@ -1358,9 +1374,10 @@ img{max-width:100%;height:auto}
           exportButton.style.setProperty("font-size","20px","important");
           exportButton.style.setProperty("padding","16px 22px","important");
          }
-         clone.querySelectorAll(".gp-fb-brand").forEach(function(el){el.style.setProperty("font-size","18px","important");});
-         clone.querySelectorAll(".gp-fb-title").forEach(function(el){el.style.setProperty("font-size","28px","important");el.style.setProperty("line-height","1.2","important");});
-         clone.querySelectorAll(".gp-fb-sub").forEach(function(el){el.style.setProperty("font-size","20px","important");el.style.setProperty("line-height","1.3","important");});
+         clone.querySelectorAll(".gp-fb-brand").forEach(function(el){el.style.setProperty("display","block","important");el.style.setProperty("width","100%","important");el.style.setProperty("font-size","18px","important");el.style.setProperty("line-height","1.15","important");el.style.setProperty("margin","0 0 7px","important");});
+         clone.querySelectorAll(".gp-fb-title").forEach(function(el){el.style.setProperty("display","block","important");el.style.setProperty("width","100%","important");el.style.setProperty("font-size","28px","important");el.style.setProperty("line-height","1.2","important");el.style.setProperty("margin","0 0 5px","important");el.style.setProperty("font-weight","800","important");});
+         clone.querySelectorAll(".gp-fb-sub").forEach(function(el){el.style.setProperty("display","block","important");el.style.setProperty("width","100%","important");el.style.setProperty("font-size","18px","important");el.style.setProperty("line-height","1.25","important");el.style.setProperty("margin","0","important");});
+         clone.querySelectorAll(".gp-fb-title,.gp-fb-sub").forEach(function(el){
          clone.querySelectorAll(".gp-fb-title,.gp-fb-sub").forEach(function(el){
           el.style.setProperty("white-space","normal","important");
           el.style.setProperty("overflow-wrap","normal","important");
@@ -1368,8 +1385,15 @@ img{max-width:100%;height:auto}
           el.style.setProperty("max-width","100%","important");
          });
          clone.querySelectorAll(".gp-fb-slide").forEach(function(el){
+          el.style.setProperty("position","absolute","important");
           el.style.setProperty("inset","0","important");
           el.style.setProperty("width","100%","important");
+          el.style.setProperty("min-width","0","important");
+          el.style.setProperty("display","flex","important");
+          el.style.setProperty("flex-direction","column","important");
+          el.style.setProperty("justify-content","center","important");
+          el.style.setProperty("align-items","flex-start","important");
+          el.style.setProperty("white-space","normal","important");
          });
          clone.style.setProperty("margin","0","important");
          clone.style.setProperty("display","grid","important");
