@@ -1165,8 +1165,8 @@ img{max-width:100%;height:auto}
      <div class="bp-season-mark">30 <small>УРОВНЕЙ</small></div>
     </div>
 
-    <div id="battlepassClosedNotice" class="card hidden bp-closed-notice"></div>
-    <div class="bp-track-card bp-free-card">
+    <div id="battlepassClosedNotice" class="card bp-closed-notice"><div style="font-size:24px">⏳</div><h2>Проверяем доступ к Battle Pass…</h2><p class="muted">Загружаем актуальное состояние пропуска.</p></div>
+    <div class="bp-track-card bp-free-card hidden">
      <div class="bp-track-top"><div><span class="bp-track-kicker">ДОСТУПЕН ВСЕМ</span><h2>Бесплатный пропуск</h2></div><span class="bp-track-symbol">★</span></div>
      <div class="bp-progress-meta"><span id="bpFreeLevel">Уровень 0 / 30</span><b id="bpFreeXp">0 / 300 XP</b></div>
      <div class="bp-xp-track"><i id="bpFreeFill"></i></div>
@@ -1176,7 +1176,7 @@ img{max-width:100%;height:auto}
      </div>
     </div>
 
-    <div class="bp-track-card bp-premium-card">
+    <div class="bp-track-card bp-premium-card hidden">
      <div class="bp-track-top"><div><span class="bp-track-kicker">ЭКСКЛЮЗИВНАЯ ВЕТКА</span><h2>Premium-пропуск</h2></div><span class="bp-track-symbol">◆</span></div>
      <div class="bp-premium-status"><span class="bp-premium-dot"></span><span id="premiumStatus">Заблокирован</span></div>
      <div class="bp-progress-meta"><span id="bpPremiumLevel">Уровень 0 / 30</span><b id="bpPremiumXp">0 / 300 XP</b></div>
@@ -1191,7 +1191,7 @@ img{max-width:100%;height:auto}
      </div>
     </div>
 
-    <div class="bp-submissions-card">
+    <div class="bp-submissions-card hidden">
      <button class="btn secondary" id="toggleMySubmissions" type="button" aria-expanded="false">📋 Мои задания</button>
      <div id="mySubmissionsPanel" class="hidden" style="margin-top:14px">
       <h2>Мои отправленные задания</h2>
