@@ -1332,10 +1332,10 @@ img{max-width:100%;height:auto}
          clone.style.setProperty("overflow","hidden","important");
          var exportCenter=clone.querySelector(".gp-fb-center");
          if(exportCenter){
-          exportCenter.style.setProperty("flex","1 1 0%","important");
-          exportCenter.style.setProperty("width","0","important");
+          exportCenter.style.setProperty("flex","initial","important");
+          exportCenter.style.setProperty("width","auto","important");
           exportCenter.style.setProperty("min-width","0","important");
-          exportCenter.style.setProperty("overflow","hidden","important");
+          exportCenter.style.setProperty("overflow","visible","important");
          }
          clone.querySelectorAll(".gp-fb-title,.gp-fb-sub").forEach(function(el){
           el.style.setProperty("white-space","normal","important");
@@ -1348,7 +1348,7 @@ img{max-width:100%;height:auto}
           el.style.setProperty("width","100%","important");
          });
          clone.style.setProperty("margin","0","important");
-         clone.style.setProperty("display","flex","important");
+         clone.style.setProperty("display",getComputedStyle(root).display||"flex","important");
          clone.style.setProperty("position","absolute","important");
          clone.style.setProperty("left","0","important");
          clone.style.setProperty("top","0","important");
@@ -1443,7 +1443,7 @@ img{max-width:100%;height:auto}
        #gp-final-banner .gp-fb-sub{font-size:12px;font-weight:500;line-height:1.3;color:#cbd5e1}
        #gp-final-banner .gp-fb-btn{position:relative;z-index:1;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:10px 18px;border-radius:999px;background:linear-gradient(90deg,#7c3aed,#9333ea,#a855f7);border:1px solid rgba(233,213,255,.35);color:#fff;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap;box-shadow:0 0 20px rgba(147,51,234,.65);transition:transform .2s ease,filter .2s ease,box-shadow .2s ease}
        #gp-final-banner .gp-fb-btn:hover{transform:translateY(-1px) scale(1.03);filter:brightness(1.1);box-shadow:0 0 26px rgba(168,85,247,.85)}
-       @media(max-width:600px){#gp-final-banner{min-height:116px;padding:12px 10px;gap:8px;max-width:100%}#gp-final-banner .gp-fb-icon{width:42px;height:42px;border-radius:12px}#gp-final-banner .gp-fb-icon svg{width:30px;height:19px}#gp-final-banner .gp-fb-center{flex:1 1 0%;min-width:0;overflow:visible}#gp-final-banner .gp-fb-brand{font-size:9px;letter-spacing:.16em}#gp-final-banner .gp-fb-track{min-height:64px}#gp-final-banner .gp-fb-slide{overflow:visible}#gp-final-banner .gp-fb-title{font-size:12px;line-height:1.2;overflow-wrap:normal;word-break:normal}#gp-final-banner .gp-fb-sub{font-size:9px;line-height:1.25;overflow-wrap:normal;word-break:normal}#gp-final-banner .gp-fb-btn{padding:6px 8px;font-size:9px;gap:3px}}
+       @media(max-width:600px){#gp-final-banner{display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;min-height:132px;padding:14px 12px;gap:8px 10px;max-width:100%;overflow:hidden}#gp-final-banner .gp-fb-icon{grid-column:1;grid-row:1 / 3;width:46px;height:46px;border-radius:12px;align-self:center}#gp-final-banner .gp-fb-icon svg{width:32px;height:20px}#gp-final-banner .gp-fb-center{grid-column:2;grid-row:1;min-width:0;width:auto;overflow:visible}#gp-final-banner .gp-fb-brand{font-size:10px;letter-spacing:.16em;margin-bottom:4px}#gp-final-banner .gp-fb-track{min-height:48px;width:100%;overflow:visible}#gp-final-banner .gp-fb-slide{overflow:visible;inset:0}#gp-final-banner .gp-fb-title{font-size:clamp(11px,3.2vw,14px);line-height:1.2;white-space:normal;overflow-wrap:normal;word-break:normal}#gp-final-banner .gp-fb-sub{font-size:clamp(9px,2.6vw,11px);line-height:1.25;white-space:normal;overflow-wrap:normal;word-break:normal}#gp-final-banner .gp-fb-btn{grid-column:2;grid-row:2;justify-self:end;align-self:center;padding:7px 12px;font-size:10px;gap:4px}}
        @media(prefers-reduced-motion:reduce){#gp-final-banner,#gp-final-banner:after{animation:none!important}#gp-final-banner .gp-fb-slide{transition:none}}
       </style>
       <div class="gp-fb-icon" aria-hidden="true">
