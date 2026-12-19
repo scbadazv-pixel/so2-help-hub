@@ -1287,12 +1287,16 @@ img{max-width:100%;height:auto}
         });
        };
        var capture=function(root,width,height){
+        // Capture at the export's exact viewport. Using the phone's real viewport here
+        // made html2canvas reflow the 960px export copy and then stretch it into the GIF.
         var worker=window.html2pdf().set({
          margin:0,
-         html2canvas:{scale:2,width:width,height:height,x:0,y:0,backgroundColor:"#130824",useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:Math.max(width,document.documentElement.clientWidth||0),windowHeight:Math.max(height,document.documentElement.clientHeight||0)}
+         html2canvas:{scale:2,width:width,height:height,x:0,y:0,backgroundColor:"#130824",useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:width,windowHeight:height}
         }).from(root).toCanvas();
         return worker.get("canvas").then(function(canvas){
-         if(!canvas||!canvas.width||!canvas.height)throw new Error("html2pdf не вернул canvas из Worker: "+String(canvas));
+         if(!canvas||!canvas.width||!canvas.height)throw new Error("Не удалось получить кадр баннера: "+(canvas&&canvas.width)+"×"+(canvas&&canvas.height));
+         var ratio=canvas.width/canvas.height,expected=width/height;
+         if(Math.abs(ratio-expected)>0.015)throw new Error("Неверные пропорции кадра: "+canvas.width+"×"+canvas.height+" вместо "+width+"×"+height);
          return canvas;
         });
        };
