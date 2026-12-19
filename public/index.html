@@ -1317,16 +1317,30 @@ img{max-width:100%;height:auto}
          await loadLocal("/gif.js","GIF");
          if(!window.GIF)throw new Error("Библиотека GIF не загрузилась");
          stage="подготовка точной копии баннера";
-         var liveRect=root.getBoundingClientRect();
-         var sourceWidth=Math.round(liveRect.width);
-         var sourceHeight=Math.round(liveRect.height);
-         if(sourceWidth<100||sourceHeight<40)throw new Error("Не удалось определить размер баннера на странице: "+sourceWidth+"×"+sourceHeight);
+         // Export at the banner's desktop design size so phone media rules cannot shrink it.
+         var sourceWidth=560;
+         var sourceHeight=98;
          var clone=root.cloneNode(true);
          exportClone=clone;
-         // Keep the live banner's own responsive CSS, grid, typography, glow and GP mark.
-         // Only the root ID and physical dimensions are isolated for a pixel-faithful export.
          clone.id="gp-banner-export-clone";
-         clone.querySelectorAll("style").forEach(function(style){style.textContent=style.textContent.replace(/#gp-final-banner/g,"#gp-banner-export-clone");});
+         clone.querySelectorAll("style").forEach(function(style){
+          var css=style.textContent.replace(/#gp-final-banner/g,"#gp-banner-export-clone");
+          // Remove only the mobile compact layout from this export copy.
+          var marker="@media(max-width:520px)";
+          var pos=css.indexOf(marker);
+          while(pos!==-1){
+           var open=css.indexOf("{",pos),depth=0,close=-1;
+           if(open<0)break;
+           for(var ci=open;ci<css.length;ci++){
+            if(css[ci]==="{")depth++;
+            else if(css[ci]==="}"&&--depth===0){close=ci;break;}
+           }
+           if(close<0)break;
+           css=css.slice(0,pos)+css.slice(close+1);
+           pos=css.indexOf(marker);
+          }
+          style.textContent=css;
+         });
          clone.style.setProperty("width",sourceWidth+"px","important");
          clone.style.setProperty("min-width",sourceWidth+"px","important");
          clone.style.setProperty("max-width","none","important");
