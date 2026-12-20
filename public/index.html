@@ -1341,16 +1341,20 @@ img{max-width:100%;height:auto}
           ctx.beginPath();ctx.moveTo(radius,0);ctx.lineTo(1920-radius,0);ctx.quadraticCurveTo(1920,0,1920,radius);ctx.lineTo(1920,672-radius);ctx.quadraticCurveTo(1920,672,1920-radius,672);ctx.lineTo(radius,672);ctx.quadraticCurveTo(0,672,0,672-radius);ctx.lineTo(0,radius);ctx.quadraticCurveTo(0,0,radius,0);ctx.closePath();ctx.clip();
           ctx.drawImage(rendered[index],0,0,1920,672);
           if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,0,1920,672);ctx.globalAlpha=1;}
-          // Мягкий световой блик проходит по баннеру циклически несколько раз.
-          var shimmerPeriod=2800,phase=((elapsed||0)%shimmerPeriod)/shimmerPeriod;
-          var x=-420+phase*2760;
-          var shine=ctx.createLinearGradient(x-180,0,x+180,0);
-          shine.addColorStop(0,"rgba(255,255,255,0)");
-          shine.addColorStop(.42,"rgba(216,180,254,0)");
-          shine.addColorStop(.5,"rgba(255,255,255,.25)");
-          shine.addColorStop(.58,"rgba(216,180,254,0)");
-          shine.addColorStop(1,"rgba(255,255,255,0)");
-          ctx.globalCompositeOperation="screen";ctx.fillStyle=shine;ctx.fillRect(0,0,1920,672);
+          // Одна узкая светящаяся полоска ездит слева направо и обратно по всей ширине.
+          var phase=((elapsed||0)%2400)/2400;
+          var travel=phase<.5?phase*2:2-phase*2;
+          var x=travel*1920;
+          var trail=ctx.createLinearGradient(x-70,0,x+70,0);
+          trail.addColorStop(0,"rgba(192,132,252,0)");
+          trail.addColorStop(.5,"rgba(192,132,252,.22)");
+          trail.addColorStop(1,"rgba(192,132,252,0)");
+          ctx.globalCompositeOperation="screen";
+          ctx.fillStyle=trail;ctx.fillRect(x-70,0,140,672);
+          ctx.shadowColor="#e9d5ff";ctx.shadowBlur=22;
+          ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=3;
+          ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,672);ctx.stroke();
+          ctx.shadowBlur=0;
           ctx.restore();
          };
          var fps=120,hold=1800,fade=180,total=slides.length*hold+(slides.length-1)*fade;
