@@ -1287,15 +1287,15 @@ img{max-width:100%;height:auto}
         });
        };
        var capture=function(root,width,height){
-        // Render the exact live-banner dimensions at 3x. Never reflow or stretch the design.
+        // Export on a fixed landscape canvas; mobile viewport styles must not crush the downloaded artwork.
         var worker=window.html2pdf().set({
          margin:0,
-         html2canvas:{scale:3,width:width,height:height,x:0,y:0,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:window.innerWidth,windowHeight:window.innerHeight}
+         html2canvas:{scale:3,width:width,height:height,x:0,y:0,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:560,windowHeight:98}
         }).from(root).toCanvas();
         return worker.get("canvas").then(function(canvas){
          if(!canvas||!canvas.width||!canvas.height)throw new Error("Не удалось получить кадр баннера: "+(canvas&&canvas.width)+"×"+(canvas&&canvas.height));
-         var ratio=canvas.width/canvas.height,expected=width/height;
-         if(Math.abs(ratio-expected)>0.01)throw new Error("Экспорт исказил пропорции: "+canvas.width+"×"+canvas.height+" вместо "+width+"×"+height);
+         var expectedWidth=width*3,expectedHeight=height*3;
+         if(canvas.width!==expectedWidth||canvas.height!==expectedHeight)throw new Error("Неверный размер кадра: "+canvas.width+"×"+canvas.height+"; ожидалось "+expectedWidth+"×"+expectedHeight);
          return canvas;
         });
        };
@@ -1317,39 +1317,22 @@ img{max-width:100%;height:auto}
          await loadLocal("/gif.js","GIF");
          if(!window.GIF)throw new Error("Библиотека GIF не загрузилась");
          stage="подготовка точной копии баннера";
-         // Match the exact on-screen banner size, including its mobile layout.
-         var sourceRect=root.getBoundingClientRect();
-         var sourceWidth=Math.round(sourceRect.width);
-         var sourceHeight=Math.round(sourceRect.height);
-         if(sourceWidth<1||sourceHeight<1)throw new Error("Не удалось определить размер исходного баннера");
+         // Keep the downloadable artwork in its intended 560×98 landscape layout on every device.
+         var sourceWidth=560,sourceHeight=98;
          var clone=root.cloneNode(true);
          exportClone=clone;
          clone.id="gp-banner-export-clone";
          clone.querySelectorAll("style").forEach(function(style){
           style.textContent=style.textContent.replace(/#gp-final-banner/g,"#gp-banner-export-clone");
          });
-         clone.style.setProperty("width",sourceWidth+"px","important");
-         clone.style.setProperty("min-width",sourceWidth+"px","important");
-         clone.style.setProperty("max-width",sourceWidth+"px","important");
-         clone.style.setProperty("height",sourceHeight+"px","important");
-         clone.style.setProperty("min-height",sourceHeight+"px","important");
-         clone.style.setProperty("max-height",sourceHeight+"px","important");
-         clone.style.setProperty("animation","none","important");
-         clone.style.setProperty("margin","0","important");
-         clone.style.setProperty("position","fixed","important");
-         clone.style.setProperty("left","0","important");
-         clone.style.setProperty("top","0","important");
-         clone.style.setProperty("z-index","2147483647","important");
-         clone.style.setProperty("opacity","1","important");
-         clone.style.setProperty("visibility","visible","important");
-         clone.style.setProperty("transform","none","important");
-         clone.style.setProperty("pointer-events","none","important");
-         clone.style.setProperty("box-sizing","border-box","important");
+         var exportStyle=document.createElement("style");
+         exportStyle.textContent="#gp-banner-export-clone{width:560px!important;min-width:560px!important;max-width:560px!important;height:98px!important;min-height:98px!important;max-height:98px!important;padding:14px 18px!important;grid-template-columns:56px minmax(0,1fr) auto!important;gap:12px!important;animation:none!important;box-sizing:border-box!important;margin:0!important;position:fixed!important;left:0!important;top:0!important;z-index:2147483647!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:none!important}#gp-banner-export-clone:after{animation:none!important}#gp-banner-export-clone .gp-fb-icon{width:56px!important;height:56px!important;border-radius:16px!important}#gp-banner-export-clone .gp-fb-icon svg{width:44px!important;height:28px!important}#gp-banner-export-clone .gp-fb-center{grid-column:2!important;grid-row:1!important}#gp-banner-export-clone .gp-fb-brand{font-size:11px!important;letter-spacing:.2em!important}#gp-banner-export-clone .gp-fb-track{min-height:44px!important}#gp-banner-export-clone .gp-fb-title{font-size:18px!important;line-height:1.2!important;overflow-wrap:normal!important;word-break:normal!important}#gp-banner-export-clone .gp-fb-sub{font-size:12px!important;line-height:1.3!important;overflow-wrap:normal!important;word-break:normal!important}#gp-banner-export-clone .gp-fb-btn{grid-column:3!important;grid-row:1!important;font-size:13px!important;padding:10px 18px!important;gap:6px!important}#gp-banner-export-clone .gp-fb-slide{transition:none!important}";
+         document.head.appendChild(exportStyle);
+         clone.appendChild(exportStyle);
          document.body.appendChild(clone);
          await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
          var rect=clone.getBoundingClientRect();
-         if(!rect.width||!rect.height)throw new Error("Копия баннера не отрисована: "+Math.round(rect.width)+"×"+Math.round(rect.height));
-         if(clone.offsetWidth<1||clone.offsetHeight<1)throw new Error("Неверный размер копии: "+clone.offsetWidth+"×"+clone.offsetHeight);
+         if(Math.round(rect.width)!==sourceWidth||Math.round(rect.height)!==sourceHeight)throw new Error("Неверный размер экспортного макета: "+Math.round(rect.width)+"×"+Math.round(rect.height)+"; ожидалось 560×98");
          var exportHeight=sourceHeight;
          var outputScale=3;
          var outputWidth=sourceWidth*outputScale,outputHeight=exportHeight*outputScale;
@@ -1376,7 +1359,7 @@ img{max-width:100%;height:auto}
            ctx.drawImage(canvas,0,0);
           }
           stage="добавление кадра "+(frame+1)+"/"+total;
-          gif.addFrame(frameCanvas,{delay:125,copy:true});
+          gif.addFrame(frameCanvas,{delay:750,copy:true});
           if(frame%2===0)btn.textContent="Подготовка баннера… "+Math.round((frame+1)/total*100)+"%";
          }
          clone.remove();exportClone=null;
@@ -1408,7 +1391,7 @@ img{max-width:100%;height:auto}
           setTimeout(function(){URL.revokeObjectURL(url);},60000);
          }
         }catch(error){
-         if(exportClone&&exportClone.parentNode)exportClone.remove();
+         if(exportClone&&exportClone.parentNode)exportClone.remove();\n         var staleExportStyle=document.querySelector("style[data-gp-banner-export]");if(staleExportStyle)staleExportStyle.remove();
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          alert("Не удалось создать баннер ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
         }finally{
