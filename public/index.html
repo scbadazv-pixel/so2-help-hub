@@ -1391,7 +1391,8 @@ img{max-width:100%;height:auto}
           setTimeout(function(){URL.revokeObjectURL(url);},60000);
          }
         }catch(error){
-         if(exportClone&&exportClone.parentNode)exportClone.remove();\n         var staleExportStyle=document.querySelector("style[data-gp-banner-export]");if(staleExportStyle)staleExportStyle.remove();
+         if(exportClone&&exportClone.parentNode)exportClone.remove();
+         var staleExportStyle=document.querySelector("style[data-gp-banner-export]");if(staleExportStyle)staleExportStyle.remove();
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          alert("Не удалось создать баннер ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
         }finally{
