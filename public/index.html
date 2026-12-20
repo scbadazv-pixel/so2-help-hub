@@ -4476,3 +4476,29 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
 </style>
 </body>
 </html>
+<style>
+
+/* Compact ranked-mode badge on tablet and phone for both games */
+#page-matches .match-page-head,
+#page-brawl-matches .match-page-head{align-items:flex-start;min-width:0}
+#page-matches .match-live-pill,
+#page-brawl-matches .match-live-pill{
+ display:inline-flex!important;align-items:center;justify-content:center;
+ align-self:flex-start!important;flex:0 0 auto!important;
+ width:max-content!important;max-width:100%;min-width:0!important;
+ min-height:0!important;height:auto!important;
+ padding:6px 9px!important;border-radius:999px!important;
+ font-size:9px!important;line-height:1.25!important;
+ letter-spacing:.08em!important;white-space:nowrap!important;
+ box-sizing:border-box!important
+}
+@media(min-width:751px) and (max-width:1100px){
+ #page-matches .match-page-head,#page-brawl-matches .match-page-head{gap:12px}
+ #page-matches .match-live-pill,#page-brawl-matches .match-live-pill{padding:6px 8px!important;font-size:8px!important}
+}
+@media(max-width:750px){
+ #page-matches .match-page-head,#page-brawl-matches .match-page-head{flex-direction:column;align-items:flex-start}
+ #page-matches .match-live-pill,#page-brawl-matches .match-live-pill{align-self:flex-start!important}
+}
+
+</style>
