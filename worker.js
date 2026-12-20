@@ -2625,7 +2625,7 @@ async function handle(request, env) {
     for(const n of notifications){
       if(n.kind==="direct_message"&&n.sender_uid)continue;
       if(String(n.title||"").toLowerCase().includes("личное сообщение")){
-        const match=String(n.body||"").match(/^Тебе написал\\s+(.+?)\\.?$/i);
+        const match=String(n.body||"").match(/^Тебе написал\s+(.+?)\.?$/i);
         if(match){
           const sender=await one(db,"SELECT uid FROM users WHERE lower(username)=lower(?) LIMIT 1",match[1].trim());
           if(sender){n.kind="direct_message";n.sender_uid=sender.uid;}
