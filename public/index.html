@@ -1843,7 +1843,9 @@ function updateIdentity(){
  const u=profile();
  const name=u.username||currentUser?.displayName||"Игрок";
  const photo=String(u.photo_url||currentUser?.photoURL||"");
- const avatarFallback='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="48" fill="#292342"/><circle cx="48" cy="36" r="17" fill="#a78bfa"/><path d="M17 86c3-19 15-29 31-29s28 10 31 29" fill="#a78bfa"/></svg>');
+ const avatarInitial=(()=>{const value=String(name||"Игрок").trim()||"И";try{if(typeof Intl!=="undefined"&&Intl.Segmenter)return [...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(value)][0].segment;}catch{}return Array.from(value)[0]||"И";})();
+ const avatarLabel=avatarInitial.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+ const avatarFallback='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="48" fill="#292342"/><text x="48" y="52" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="46" font-weight="700" fill="#c4b5fd">'+avatarLabel+'</text></svg>');
  setText("headerName",name);setText("homeName",name);setText("profileHeading",name);
  setText("profileEmail",currentUser?.email||"");
  setText("profileBioView",u.bio||"");
