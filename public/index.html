@@ -1318,69 +1318,61 @@ img{max-width:100%;height:auto}
         if(!root)return;
         var slides=Array.from(root.querySelectorAll(".gp-fb-slide"));
         if(!slides.length)return;
-        var oldText=btn.textContent,stage="подготовка";
-        btn.disabled=true;btn.textContent="Подготовка баннера…";
+        var oldText=btn.textContent,stage="подготовка",recorder=null,stream=null,raf=0;
+        btn.disabled=true;btn.textContent="Подготовка видео…";
         try{
-         stage="загрузка GIF-кодировщика";
-         await loadLocal("/gif.js","GIF");
-         var scale=3,width=1200*scale,height=420*scale;
-         stage="инициализация анимации";
-         var gif=new GIF({workers:1,quality:1,workerScript:"/gif.worker.js",width:width,height:height,repeat:0});
+         var types=["video/mp4;codecs=avc1.42E01E","video/mp4"];
+         var mime=types.find(function(t){return window.MediaRecorder&&MediaRecorder.isTypeSupported(t);});
+         if(!mime)throw new Error("Браузер не поддерживает создание MP4. Обнови Safari или Chrome.");
+         var rendered=[];
          for(var i=0;i<slides.length;i++){
           var title=slides[i].querySelector(".gp-fb-title"),subtitle=slides[i].querySelector(".gp-fb-sub");
           if(!title||!subtitle)throw new Error("Не найден текст слайда "+(i+1));
-          stage="отрисовка слайда "+(i+1)+" из "+slides.length;
-          var canvas=await renderBannerFrame(title.textContent.trim(),subtitle.textContent.trim(),scale);
-          gif.addFrame(canvas,{delay:2200,copy:true});
-          btn.textContent="Подготовка баннера… "+Math.round((i+1)/slides.length*75)+"%";
+          rendered.push(await renderBannerFrame(title.textContent.trim(),subtitle.textContent.trim(),2));
+          btn.textContent="Подготовка видео… "+Math.round((i+1)/slides.length*25)+"%";
          }
-         stage="сборка GIF";
-         var blob=await new Promise(function(resolve,reject){
-          gif.on("finished",resolve);gif.on("abort",function(){reject(new Error("Создание GIF отменено"));});
-          try{gif.render();}catch(e){reject(e);}
+         var canvas=document.createElement("canvas");canvas.width=1920;canvas.height=1080;
+         var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas недоступен");
+         var draw=function(index,next,alpha){
+          var bg=ctx.createLinearGradient(0,0,1920,1080);bg.addColorStop(0,"#24113d");bg.addColorStop(.55,"#130824");bg.addColorStop(1,"#0b0615");
+          ctx.fillStyle=bg;ctx.fillRect(0,0,1920,1080);
+          var glow=ctx.createRadialGradient(260,540,20,260,540,850);glow.addColorStop(0,"rgba(139,44,245,.25)");glow.addColorStop(1,"rgba(139,44,245,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,1920,1080);
+          var w=1920,h=672,y=204;
+          ctx.drawImage(rendered[index],0,y,w,h);
+          if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,y,w,h);ctx.globalAlpha=1;}
+         };
+         var fps=120,hold=2600,fade=1100,total=slides.length*hold+(slides.length-1)*fade;
+         draw(0,null,0);stream=canvas.captureStream(fps);
+         if(!window.MediaRecorder||!MediaRecorder.isTypeSupported(mime))throw new Error("MP4 MediaRecorder недоступен");
+         recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:14000000});
+         var chunks=[];recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+         var done=new Promise(function(resolve,reject){recorder.onstop=resolve;recorder.onerror=function(e){reject(e.error||new Error("Ошибка записи"));};});
+         recorder.start(250);stage="запись MP4";var start=performance.now();
+         await new Promise(function(resolve){
+          var frame=function(now){
+           var elapsed=now-start,cycle=hold+fade,idx=Math.min(slides.length-1,Math.floor(elapsed/cycle)),within=elapsed-idx*cycle;
+           if(idx>=slides.length-1)draw(slides.length-1,null,0);
+           else if(within<hold)draw(idx,null,0);
+           else{var t=Math.min(1,(within-hold)/fade);t=t*t*(3-2*t);draw(idx,idx+1,t);}
+           btn.textContent="Запись видео… "+Math.min(99,Math.round(elapsed/total*100))+"%";
+           if(elapsed<total)raf=requestAnimationFrame(frame);else resolve();
+          };raf=requestAnimationFrame(frame);
          });
-         var url=URL.createObjectURL(blob);
-         var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-         if(isIOS){
-          var overlay=document.createElement("div");
-          overlay.style.cssText="position:fixed;inset:0;z-index:999999;background:rgba(8,4,16,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;text-align:center;font:16px -apple-system,BlinkMacSystemFont,sans-serif";
-          var note=document.createElement("p");note.textContent="Баннер готов. Нажми кнопку ниже и выбери «Сохранить в Фото» или «Сохранить в Файлы».";note.style.cssText="line-height:1.5;margin:0;max-width:520px;font-size:17px";
-          var save=document.createElement("button");save.type="button";save.textContent="Поделиться / сохранить GIF";save.style.cssText="width:min(92vw,420px);min-height:58px;padding:14px 22px;border:0;border-radius:16px;background:linear-gradient(135deg,#9847f4,#7628d8);color:#fff;font-weight:800;font-size:17px";
-          save.addEventListener("click",async function(){
-           try{
-            var file=new File([blob],"ghostplay-banner.gif",{type:"image/gif"});
-            if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-              await navigator.share({files:[file],title:"Баннер GhostPlay"});
-              overlay.remove();URL.revokeObjectURL(url);
-             }else{
-              overlay.remove();
-              var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";document.body.appendChild(a);a.click();a.remove();
-              setTimeout(function(){URL.revokeObjectURL(url);},120000);
-             }
-            }catch(e){
-             if(!e||e.name!=="AbortError"){
-              overlay.remove();
-              var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";document.body.appendChild(a);a.click();a.remove();
-              setTimeout(function(){URL.revokeObjectURL(url);},120000);
-             }
-            }
-          });
-          var close=document.createElement("button");close.type="button";close.textContent="Вернуться в GhostPlay";close.style.cssText="width:min(92vw,420px);min-height:52px;padding:12px 18px;border:1px solid rgba(192,132,252,.25);border-radius:16px;background:#302044;color:#fff;font-weight:700;font-size:16px";
-          close.addEventListener("click",function(){overlay.remove();URL.revokeObjectURL(url);});
-          overlay.append(note,save,close);document.body.appendChild(overlay);
-         }else{
-          var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";document.body.appendChild(a);a.click();a.remove();
-          setTimeout(function(){URL.revokeObjectURL(url);},120000);
-         }
-         btn.textContent="Баннер готов";
+         cancelAnimationFrame(raf);recorder.stop();await done;stream.getTracks().forEach(function(t){t.stop();});
+         var blob=new Blob(chunks,{type:"video/mp4"});if(!blob.size)throw new Error("Видео получилось пустым");
+         var url=URL.createObjectURL(blob),file=new File([blob],"ghostplay-banner.mp4",{type:"video/mp4"});
+         if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+          try{await navigator.share({files:[file],title:"Баннер GhostPlay"});}
+          catch(e){if(!e||e.name!=="AbortError"){var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.mp4";document.body.appendChild(a);a.click();a.remove();}}
+         }else{var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.mp4";document.body.appendChild(a);a.click();a.remove();}
+         setTimeout(function(){URL.revokeObjectURL(url);},120000);btn.textContent="Видео MP4 готово";
         }catch(error){
-         alert("Не удалось создать баннер ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
-        }finally{
-         btn.disabled=false;
-         if(btn.textContent!=="Баннер готов")btn.textContent=oldText;
-        }
+         if(recorder&&recorder.state!=="inactive")try{recorder.stop();}catch(e){}
+         if(stream)stream.getTracks().forEach(function(t){t.stop();});
+         alert("Не удалось создать видео ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
+        }finally{if(raf)cancelAnimationFrame(raf);btn.disabled=false;if(btn.textContent!=="Видео MP4 готово")btn.textContent=oldText;}
        };
-       btn.textContent="⬇ Скачать анимированный баннер";
+       btn.textContent="⬇ Скачать видео MP4";
        btn.addEventListener("click",download);
       })();
      </script>
