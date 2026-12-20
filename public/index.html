@@ -1346,7 +1346,6 @@ img{max-width:100%;height:auto}
           gif.on("abort",function(){reject(new Error("Создание GIF отменено"));});
           try{gif.render();}catch(e){reject(e);}
          });
-         slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          var url=URL.createObjectURL(blob);
          var isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
          if(isIOS){
@@ -1367,8 +1366,6 @@ img{max-width:100%;height:auto}
           setTimeout(function(){URL.revokeObjectURL(url);},60000);
          }
         }catch(error){
-         if(exportClone&&exportClone.parentNode)exportClone.remove();
-         var staleExportStyle=document.querySelector("style[data-gp-banner-export]");if(staleExportStyle)staleExportStyle.remove();
          slides.forEach(function(slide,index){slide.classList.toggle("active",previous[index]);});
          alert("Не удалось создать баннер ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
         }finally{
