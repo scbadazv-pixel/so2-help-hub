@@ -1298,7 +1298,7 @@ img{max-width:100%;height:auto}
          '<rect x="10" y="10" width="1180" height="400" rx="42" fill="url(#bg)" stroke="#c084fc" stroke-opacity=".8" stroke-width="3"/>'+
          '<rect x="12" y="12" width="1176" height="396" rx="40" fill="url(#glow)"/><rect x="12" y="12" width="1176" height="396" rx="40" fill="url(#grid)"/>'+
          '<rect x="76" y="104" width="212" height="212" rx="48" fill="url(#tile)" stroke="#d8b4fe" stroke-opacity=".9" stroke-width="3" filter="url(#softGlow)"/>'+
-         '<g transform="translate(100 155) scale(.86)"><path fill="#fff" d="M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z"/><path fill="#8B2CF5" d="M104 16H155C173.5 16 184 26.5 180.5 43.5L178.5 53C175 70 160.5 80 142 80H111.5L106.5 103L83 115L99.5 39H143C151.5 39 156.5 42.5 155 50.5L154 55C152.5 62 146.5 65 138 65H114.5L118 49H100.5L104 16Z"/></g>'+
+         '<g transform="translate(100 155) scale(.86)"><path fill="#fff" d="M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z"/><text x="99" y="104" fill="none" stroke="#8B2CF5" stroke-width="10" stroke-linejoin="round" font-family="Arial,sans-serif" font-size="104" font-weight="900">P</text></g>'+
          '<text x="340" y="137" fill="#c084fc" font-family="Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="6">GHOSTPLAY</text>'+
          '<text x="340" y="218" fill="#fff" font-family="Arial,sans-serif" font-size="49" font-weight="800" textLength="455" lengthAdjust="spacingAndGlyphs">'+safeTitle+'</text>'+
          '<text x="340" y="274" fill="#d5c9e6" font-family="Arial,sans-serif" font-size="27" font-weight="500" textLength="455" lengthAdjust="spacingAndGlyphs">'+safeSubtitle+'</text>'+
@@ -4496,12 +4496,12 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
 #page-matches .match-live-pill,
 #page-brawl-matches .match-live-pill{
  display:inline-flex!important;align-items:center;justify-content:center;
- align-self:flex-start!important;flex:0 0 auto!important;
- width:max-content!important;max-width:100%;min-width:0!important;
+ align-self:flex-start!important;flex:0 0 auto!important;flex-grow:0!important;
+ width:fit-content!important;max-width:max-content!important;min-width:0!important;
  min-height:0!important;height:auto!important;
- padding:6px 9px!important;border-radius:999px!important;
- font-size:9px!important;line-height:1.25!important;
- letter-spacing:.08em!important;white-space:nowrap!important;
+ padding:5px 8px!important;border-radius:999px!important;
+ font-size:9px!important;line-height:1.2!important;
+ letter-spacing:.06em!important;white-space:nowrap!important;
  box-sizing:border-box!important
 }
 @media(min-width:751px) and (max-width:1100px){
