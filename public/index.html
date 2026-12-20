@@ -1331,7 +1331,7 @@ img{max-width:100%;height:auto}
           if(!title||!subtitle)throw new Error("Не найден текст слайда "+(i+1));
           stage="отрисовка слайда "+(i+1)+" из "+slides.length;
           var canvas=await renderBannerFrame(title.textContent.trim(),subtitle.textContent.trim(),scale);
-          gif.addFrame(canvas,{delay:5000,copy:true});
+          gif.addFrame(canvas,{delay:3500,copy:true});
           btn.textContent="Подготовка баннера… "+Math.round((i+1)/slides.length*75)+"%";
          }
          stage="сборка GIF";
@@ -1349,9 +1349,21 @@ img{max-width:100%;height:auto}
           save.addEventListener("click",async function(){
            try{
             var file=new File([blob],"ghostplay-banner.gif",{type:"image/gif"});
-            if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]})))await navigator.share({files:[file],title:"Баннер GhostPlay"});
-            else{var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";a.click();}
-           }catch(e){if(!e||e.name!=="AbortError"){var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";a.click();}}
+            if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+              await navigator.share({files:[file],title:"Баннер GhostPlay"});
+              overlay.remove();URL.revokeObjectURL(url);
+             }else{
+              overlay.remove();
+              var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";document.body.appendChild(a);a.click();a.remove();
+              setTimeout(function(){URL.revokeObjectURL(url);},120000);
+             }
+            }catch(e){
+             if(!e||e.name!=="AbortError"){
+              overlay.remove();
+              var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.gif";document.body.appendChild(a);a.click();a.remove();
+              setTimeout(function(){URL.revokeObjectURL(url);},120000);
+             }
+            }
           });
           var close=document.createElement("button");close.type="button";close.textContent="Вернуться в GhostPlay";close.style.cssText="width:min(92vw,420px);min-height:52px;padding:12px 18px;border:1px solid rgba(192,132,252,.25);border-radius:16px;background:#302044;color:#fff;font-weight:700;font-size:16px";
           close.addEventListener("click",function(){overlay.remove();URL.revokeObjectURL(url);});
