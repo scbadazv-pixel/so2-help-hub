@@ -1295,7 +1295,8 @@ img{max-width:100%;height:auto}
          '<linearGradient id="cta"><stop stop-color="#7134d5"/><stop offset=".55" stop-color="#9333ea"/><stop offset="1" stop-color="#a855f7"/></linearGradient>'+
          '<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#a855f7" stroke-opacity=".10" stroke-width="1"/></pattern>'+
          '<filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+
-         '<rect x="0" y="0" width="1200" height="420" fill="url(#bg)"/>'+
+         '<defs><clipPath id="bannerClip"><rect x="0" y="0" width="1200" height="420" rx="38"/></clipPath></defs>'+
+         '<g clip-path="url(#bannerClip)"><rect x="0" y="0" width="1200" height="420" fill="url(#bg)"/>'+
          '<rect x="0" y="0" width="1200" height="420" fill="url(#glow)"/><rect x="0" y="0" width="1200" height="420" fill="url(#grid)"/>'+
          '<rect x="76" y="104" width="212" height="212" rx="48" fill="url(#tile)" filter="url(#softGlow)"/>'+
          '<g transform="translate(91 153) scale(.95)"><path fill-rule="evenodd" clip-rule="evenodd" d="M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z" fill="#FFFFFF"/><path fill-rule="evenodd" clip-rule="evenodd" d="M104 16H155C173.5 16 184 26.5 180.5 43.5L178.5 53C175 70 160.5 80 142 80H111.5L106.5 103L83 115L99.5 39L104 16Z M119 38H143C150 38 154 41.5 152.5 49L151.5 53C150 60 145 63 137.5 63H114.5L119 38Z" fill="#8B2CF5"/></g>'+
@@ -1303,7 +1304,7 @@ img{max-width:100%;height:auto}
          '<text x="340" y="218" fill="#fff" font-family="Arial,sans-serif" font-size="49" font-weight="800" textLength="455" lengthAdjust="spacingAndGlyphs">'+safeTitle+'</text>'+
          '<text x="340" y="274" fill="#d5c9e6" font-family="Arial,sans-serif" font-size="27" font-weight="500" textLength="455" lengthAdjust="spacingAndGlyphs">'+safeSubtitle+'</text>'+
          '<rect x="850" y="164" width="280" height="92" rx="46" fill="url(#cta)" filter="url(#softGlow)"/>'+
-         '<text x="990" y="222" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="29" font-weight="800">ghostplay.ru  →</text></svg>';
+         '<text x="990" y="222" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="29" font-weight="800">ghostplay.ru  →</text></g></svg>';
         var imageUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
         try{
          var img=new Image();
@@ -1333,16 +1334,27 @@ img{max-width:100%;height:auto}
          }
          var canvas=document.createElement("canvas");canvas.width=1920;canvas.height=672;
          var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas недоступен");
-         var draw=function(index,next,alpha){
-          var bg=ctx.createLinearGradient(0,0,1920,672);bg.addColorStop(0,"#24113d");bg.addColorStop(.55,"#130824");bg.addColorStop(1,"#0b0615");
-          ctx.fillStyle=bg;ctx.fillRect(0,0,1920,1080);
-          var glow=ctx.createRadialGradient(260,330,20,260,330,700);glow.addColorStop(0,"rgba(139,44,245,.25)");glow.addColorStop(1,"rgba(139,44,245,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,1920,672);
-          var w=1920,h=672,y=0;
-          ctx.drawImage(rendered[index],0,y,w,h);
-          if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,y,w,h);ctx.globalAlpha=1;}
+         var draw=function(index,next,alpha,elapsed){
+          ctx.fillStyle="#090510";ctx.fillRect(0,0,1920,672);
+          ctx.save();
+          var radius=62;
+          ctx.beginPath();ctx.moveTo(radius,0);ctx.lineTo(1920-radius,0);ctx.quadraticCurveTo(1920,0,1920,radius);ctx.lineTo(1920,672-radius);ctx.quadraticCurveTo(1920,672,1920-radius,672);ctx.lineTo(radius,672);ctx.quadraticCurveTo(0,672,0,672-radius);ctx.lineTo(0,radius);ctx.quadraticCurveTo(0,0,radius,0);ctx.closePath();ctx.clip();
+          ctx.drawImage(rendered[index],0,0,1920,672);
+          if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,0,1920,672);ctx.globalAlpha=1;}
+          // Мягкий световой блик проходит по баннеру циклически несколько раз.
+          var shimmerPeriod=2800,phase=((elapsed||0)%shimmerPeriod)/shimmerPeriod;
+          var x=-420+phase*2760;
+          var shine=ctx.createLinearGradient(x-180,0,x+180,0);
+          shine.addColorStop(0,"rgba(255,255,255,0)");
+          shine.addColorStop(.42,"rgba(216,180,254,0)");
+          shine.addColorStop(.5,"rgba(255,255,255,.25)");
+          shine.addColorStop(.58,"rgba(216,180,254,0)");
+          shine.addColorStop(1,"rgba(255,255,255,0)");
+          ctx.globalCompositeOperation="screen";ctx.fillStyle=shine;ctx.fillRect(0,0,1920,672);
+          ctx.restore();
          };
          var fps=120,hold=1800,fade=180,total=slides.length*hold+(slides.length-1)*fade;
-         draw(0,null,0);stream=canvas.captureStream(fps);
+         draw(0,null,0,0);stream=canvas.captureStream(fps);
          if(!window.MediaRecorder||!MediaRecorder.isTypeSupported(mime))throw new Error("MP4 MediaRecorder недоступен");
          recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:14000000});
          var chunks=[];recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
@@ -1351,9 +1363,9 @@ img{max-width:100%;height:auto}
          await new Promise(function(resolve){
           var frame=function(now){
            var elapsed=now-start,cycle=hold+fade,idx=Math.min(slides.length-1,Math.floor(elapsed/cycle)),within=elapsed-idx*cycle;
-           if(idx>=slides.length-1)draw(slides.length-1,null,0);
-           else if(within<hold)draw(idx,null,0);
-           else{var t=Math.min(1,(within-hold)/fade);t=t*t*(3-2*t);draw(idx,idx+1,t);}
+           if(idx>=slides.length-1)draw(slides.length-1,null,0,elapsed);
+           else if(within<hold)draw(idx,null,0,elapsed);
+           else{var t=Math.min(1,(within-hold)/fade);t=t*t*(3-2*t);draw(idx,idx+1,t,elapsed);}
            btn.textContent="Запись видео… "+Math.min(99,Math.round(elapsed/total*100))+"%";
            if(elapsed<total)raf=requestAnimationFrame(frame);else resolve();
           };raf=requestAnimationFrame(frame);
