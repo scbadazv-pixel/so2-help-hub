@@ -1843,6 +1843,7 @@ function updateIdentity(){
  const u=profile();
  const name=u.username||currentUser?.displayName||"Игрок";
  const photo=String(u.photo_url||currentUser?.photoURL||"");
+ const avatarFallback='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="48" fill="#292342"/><circle cx="48" cy="36" r="17" fill="#a78bfa"/><path d="M17 86c3-19 15-29 31-29s28 10 31 29" fill="#a78bfa"/></svg>');
  setText("headerName",name);setText("homeName",name);setText("profileHeading",name);
  setText("profileEmail",currentUser?.email||"");
  setText("profileBioView",u.bio||"");
@@ -1852,8 +1853,7 @@ function updateIdentity(){
  const customView=$("profileCustomLinksView");if(customView){customView.innerHTML="";customLinks.forEach(link=>{const a=document.createElement("a");a.href=link.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=link.title;customView.appendChild(a)})}
  renderProfileLinkInputs(customLinks);
  setText("profileElo",u.elo??500);setText("profileWins",u.wins??0);setText("profileLosses",u.losses??0);
- ["headerAvatar","homeAvatar","profileAvatar"].forEach(id=>{const img=$(id);if(!img)return;if(photo)img.src=photo;else img.removeAttribute("src")});
- if($("profileCardAvatar")){if(photo)$("profileCardAvatar").src=photo;else $("profileCardAvatar").removeAttribute("src")}
+ ["headerAvatar","homeAvatar","profileAvatar","profileCardAvatar"].forEach(id=>{const img=$(id);if(!img)return;img.onerror=()=>{img.onerror=null;img.src=avatarFallback};img.src=photo||avatarFallback});
  const wallpaper=String(u.profile_wallpaper||"");applyProfileWallpaper(document.querySelector("#page-profile .profile-cover"),wallpaper);const wallpaperPreview=$("profileWallpaperPreview");if(wallpaperPreview)wallpaperPreview.style.backgroundImage=wallpaper?'url("'+wallpaper+'")':'linear-gradient(125deg,#17152b,#222044 58%,#38265b)';
  $("profileOwnerBadge").classList.toggle("hidden",!me?.isAdmin);
  setText("profileGamesCount",u.games_played??0);
