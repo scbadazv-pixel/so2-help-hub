@@ -427,6 +427,8 @@ async function ensureNotificationsTable(db) {
     read_at TEXT
   )`);
   await run(db, "CREATE INDEX IF NOT EXISTS idx_notifications_uid_id ON notifications(uid,id)");
+  try { await run(db, "ALTER TABLE notifications ADD COLUMN kind TEXT NOT NULL DEFAULT ''"); } catch (_) {}
+  try { await run(db, "ALTER TABLE notifications ADD COLUMN sender_uid TEXT"); } catch (_) {}
 }
 async function ensureMediaSubmissionTitle(db) {
   try { await run(db, "ALTER TABLE media_submissions ADD COLUMN title TEXT NOT NULL DEFAULT ''"); } catch (_) {}
@@ -2507,7 +2509,7 @@ async function handle(request, env) {
       receiver,
       content
     );
-    await notifyUser(db,env,receiver,"Новое личное сообщение","Тебе написал "+(user.username||"игрок"));
+    await ensureNotificationsTable(db);await run(db,"INSERT INTO notifications(uid,title,body,kind,sender_uid) VALUES(?,?,?,?,?)",receiver,"Новое личное сообщение","Тебе написал "+(user.username||"игрок"),"direct_message",uid);
 
     return response({ ok: true });
   }
