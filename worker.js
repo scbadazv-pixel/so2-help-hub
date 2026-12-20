@@ -2621,7 +2621,17 @@ async function handle(request, env) {
   // УВЕДОМЛЕНИЯ
   if(path==="/api/notifications"&&method==="GET"){
     await ensureNotificationsTable(db);
-    const notifications=await all(db,"SELECT id,title,body,created_at,read_at FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 30",uid);
+    const notifications=await all(db,"SELECT id,title,body,created_at,read_at,kind,sender_uid FROM notifications WHERE uid=? ORDER BY id DESC LIMIT 30",uid);
+    for(const n of notifications){
+      if(n.kind==="direct_message"&&n.sender_uid)continue;
+      if(String(n.title||"").toLowerCase().includes("личное сообщение")){
+        const match=String(n.body||"").match(/^Тебе написал\\s+(.+?)\\.?$/i);
+        if(match){
+          const sender=await one(db,"SELECT uid FROM users WHERE lower(username)=lower(?) LIMIT 1",match[1].trim());
+          if(sender){n.kind="direct_message";n.sender_uid=sender.uid;}
+        }
+      }
+    }
     return response({ok:true,notifications});
   }
   if(path==="/api/notifications/read"&&method==="POST"){
