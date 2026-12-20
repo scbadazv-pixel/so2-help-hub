@@ -3185,7 +3185,7 @@ async function loadNotifications(){
  }catch(e){list.innerHTML=gpLoadError(e.message||"Не удалось загрузить уведомления.","notifications")}
 }
 if($("notificationsBtn"))$("notificationsBtn").onclick=()=>{if($("notificationsPanel").classList.contains("hidden"))loadNotifications();else $("notificationsPanel").classList.add("hidden")};
-if($("notificationsList"))$("notificationsList").onclick=async e=>{const item=e.target.closest("[data-notification-kind]");if(!item)return;if(item.dataset.notificationKind==="direct_message"&&item.dataset.notificationSender){$("notificationsPanel").classList.add("hidden");try{const p=await api("/api/users/profile?uid="+encodeURIComponent(item.dataset.notificationSender));await showPage("chats");await openDirectChat(item.dataset.notificationSender,p.user?.username||"Игрок");}catch(err){toast("Не удалось открыть переписку: "+err.message)}}};
+if($("notificationsList"))$("notificationsList").onclick=async e=>{const item=e.target.closest("[data-notification-kind]");if(!item)return;if(item.dataset.notificationKind==="direct_message"&&item.dataset.notificationSender){$("notificationsPanel").classList.add("hidden");try{const p=await api("/api/users/profile?uid="+encodeURIComponent(item.dataset.notificationSender));await showPage("messages");await openDirectChat(item.dataset.notificationSender,p.user?.username||"Игрок");}catch(err){toast("Не удалось открыть переписку: "+err.message)}}};
 if($("closeNotificationsBtn"))$("closeNotificationsBtn").onclick=()=>$("notificationsPanel").classList.add("hidden");
 document.addEventListener("click",e=>{if(!e.target.closest(".top-notifications-wrap"))$("notificationsPanel")?.classList.add("hidden")});
 
