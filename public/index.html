@@ -185,6 +185,9 @@ input::placeholder,textarea::placeholder{color:var(--muted)}
 .top-notifications-panel>.row{margin-bottom:8px}
 .top-notifications-list{max-height:330px;overflow:auto}
 .top-notifications-list .item{font-size:13px}
+ .top-notifications-list .notification-item{display:block;width:100%;box-sizing:border-box;text-align:left;cursor:pointer;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;font:inherit}
+ .top-notifications-list .notification-item:active{border-color:var(--accent)}
+ .top-notifications-list .notification-item p{overflow-wrap:anywhere}
 .top-notifications-list .item p{margin:5px 0}
 @media(max-width:600px){
  .topbar{padding:0 9px;gap:7px}
