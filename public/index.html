@@ -3315,8 +3315,10 @@ if($("saveProfileBtn"))$("saveProfileBtn").onclick=async()=>{
   const data={username:$("profileUsername").value.trim(),bio:$("profileBio").value,social_links:socialLinks};
   const file=gpPendingAvatarFile||$("avatarFile").files?.[0]||null;
   if(file){
-   if(file.size>2*1024*1024)throw new Error("Фото должно быть меньше 2 МБ");
+   if(!file.type.startsWith("image/"))throw new Error("Выбери изображение");
+   if(file.size>15*1024*1024)throw new Error("Фото слишком большое. Максимальный размер исходного файла — 15 МБ");
    const compressed=await compressImage(file);
+   if(compressed.length>300000)throw new Error("Не удалось сжать фото до нужного размера. Выбери другое изображение");
    data.avatar_data=compressed;
   }
   const d=await post("/api/profile",data);me={...me,user:d.user};gpPendingAvatarFile=null;if($("avatarFile"))$("avatarFile").value="";updateIdentity();toast("Профиль сохранён");
