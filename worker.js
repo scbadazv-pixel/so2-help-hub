@@ -2457,20 +2457,21 @@ async function handle(request, env) {
 
     const messages = other
       ? await all(db, `
-          SELECT * FROM messages
-          WHERE (sender_uid = ? AND receiver_uid = ?)
-             OR (sender_uid = ? AND receiver_uid = ?)
-          ORDER BY id ASC
+          SELECT m.*,u.username,u.photo_url
+          FROM messages m JOIN users u ON u.uid=m.sender_uid
+          WHERE (m.sender_uid = ? AND m.receiver_uid = ?)
+             OR (m.sender_uid = ? AND m.receiver_uid = ?)
+          ORDER BY m.id ASC
           LIMIT 200
         `, uid, other, other, uid)
       : await all(db, `
-          SELECT * FROM messages
-          WHERE sender_uid = ? OR receiver_uid = ?
-          ORDER BY id DESC
+          SELECT m.* FROM messages m
+          WHERE m.sender_uid = ? OR m.receiver_uid = ?
+          ORDER BY m.id DESC
           LIMIT 100
         `, uid, uid);
 
-    return response({ ok: true, messages });
+    return response({ ok: true, messages: other ? await decorateChatMessages(db,"direct",messages,uid) : messages });
   }
 
   if (path === "/api/messages" && method === "POST") {
@@ -2634,10 +2635,11 @@ async function handle(request, env) {
     await ensureChatExtras(db);
     const data=await body(request),type=String(data.chat_type||""),messageId=Number(data.message_id),reaction=String(data.reaction||"");
     const allowed=["👍","❤️","😂","🔥","😮","👏"];
-    if(!messageId||!allowed.includes(reaction)||!["group","clan","custom"].includes(type))return error("Некорректная реакция");
+    if(!messageId||!allowed.includes(reaction)||!["group","clan","custom","direct"].includes(type))return error("Некорректная реакция");
     if(type==="group"){await ensureGroupChatTable(db);const room=String(data.room||"");if(!["general","team","offtopic","beginners","clan-search","player-search"].includes(room)||!await one(db,"SELECT id FROM group_chat_messages_v2 WHERE id=? AND room=?",messageId,room))return error("Сообщение не найдено",404);}
     if(type==="clan"){const member=await one(db,"SELECT clan_id FROM clan_members WHERE uid=?",uid);if(!member||!await one(db,"SELECT id FROM clan_chat_messages WHERE id=? AND clan_id=?",messageId,member.clan_id))return error("Сообщение не найдено",404);}
     if(type==="custom"){const id=Number(data.chat_id),member=await one(db,"SELECT uid FROM custom_chat_members WHERE chat_id=? AND uid=?",id,uid);if(!member||!await one(db,"SELECT id FROM custom_chat_messages WHERE id=? AND chat_id=?",messageId,id))return error("Сообщение не найдено",404);}
+    if(type==="direct"){const other=String(data.other_uid||"");const message=await one(db,"SELECT id FROM messages WHERE id=? AND ((sender_uid=? AND receiver_uid=?) OR (sender_uid=? AND receiver_uid=?))",messageId,uid,other,other,uid);if(!other||!message)return error("Сообщение не найдено",404);}
     const existing=await one(db,"SELECT reaction FROM chat_message_reactions WHERE chat_type=? AND message_id=? AND uid=?",type,messageId,uid);
     if(existing?.reaction===reaction)await run(db,"DELETE FROM chat_message_reactions WHERE chat_type=? AND message_id=? AND uid=?",type,messageId,uid);
     else await run(db,"INSERT INTO chat_message_reactions(chat_type,message_id,uid,reaction) VALUES(?,?,?,?) ON CONFLICT(chat_type,message_id,uid) DO UPDATE SET reaction=excluded.reaction,created_at=CURRENT_TIMESTAMP",type,messageId,uid,reaction);
