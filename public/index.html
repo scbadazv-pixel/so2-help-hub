@@ -1289,11 +1289,11 @@ img{max-width:100%;height:auto}
        var renderBannerFrame=async function(title,subtitle,scale){
         var safeTitle=xml(title),safeSubtitle=xml(subtitle);
         var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(1200*scale)+'" height="'+(420*scale)+'" viewBox="0 0 1200 420">'+
-         '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101c32"/><stop offset=".55" stop-color="#081321"/><stop offset="1" stop-color="#050b14"/></linearGradient>'+
-         '<radialGradient id="glow"><stop stop-color="#2563eb" stop-opacity=".30"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></radialGradient>'+
-         '<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#18365c"/><stop offset="1" stop-color="#091727"/></linearGradient>'+
-         '<linearGradient id="cta"><stop stop-color="#174a86"/><stop offset=".55" stop-color="#2563a8"/><stop offset="1" stop-color="#3284c7"/></linearGradient>'+
-         '<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#60a5fa" stroke-opacity=".08" stroke-width="1"/></pattern>'+
+         '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#24113d"/><stop offset=".55" stop-color="#130824"/><stop offset="1" stop-color="#0b0615"/></linearGradient>'+
+         '<radialGradient id="glow"><stop stop-color="#8b2cf5" stop-opacity=".38"/><stop offset="1" stop-color="#8b2cf5" stop-opacity="0"/></radialGradient>'+
+         '<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35175a"/><stop offset="1" stop-color="#10071f"/></linearGradient>'+
+         '<linearGradient id="cta"><stop stop-color="#7134d5"/><stop offset=".55" stop-color="#9333ea"/><stop offset="1" stop-color="#a855f7"/></linearGradient>'+
+         '<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#a855f7" stroke-opacity=".10" stroke-width="1"/></pattern>'+
          '<filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+
          '<rect x="0" y="0" width="1200" height="420" fill="url(#bg)"/>'+
          '<rect x="0" y="0" width="1200" height="420" fill="url(#glow)"/><rect x="0" y="0" width="1200" height="420" fill="url(#grid)"/>'+
@@ -1334,14 +1334,14 @@ img{max-width:100%;height:auto}
          var canvas=document.createElement("canvas");canvas.width=1920;canvas.height=672;
          var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas недоступен");
          var draw=function(index,next,alpha){
-          var bg=ctx.createLinearGradient(0,0,1920,672);bg.addColorStop(0,"#101c32");bg.addColorStop(.55,"#081321");bg.addColorStop(1,"#050b14");
+          var bg=ctx.createLinearGradient(0,0,1920,672);bg.addColorStop(0,"#24113d");bg.addColorStop(.55,"#130824");bg.addColorStop(1,"#0b0615");
           ctx.fillStyle=bg;ctx.fillRect(0,0,1920,1080);
-          var glow=ctx.createRadialGradient(260,330,20,260,330,700);glow.addColorStop(0,"rgba(37,99,235,.22)");glow.addColorStop(1,"rgba(37,99,235,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,1920,672);
+          var glow=ctx.createRadialGradient(260,330,20,260,330,700);glow.addColorStop(0,"rgba(139,44,245,.25)");glow.addColorStop(1,"rgba(139,44,245,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,1920,672);
           var w=1920,h=672,y=0;
           ctx.drawImage(rendered[index],0,y,w,h);
           if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,y,w,h);ctx.globalAlpha=1;}
          };
-         var fps=120,hold=2300,fade=450,total=slides.length*hold+(slides.length-1)*fade;
+         var fps=120,hold=1800,fade=180,total=slides.length*hold+(slides.length-1)*fade;
          draw(0,null,0);stream=canvas.captureStream(fps);
          if(!window.MediaRecorder||!MediaRecorder.isTypeSupported(mime))throw new Error("MP4 MediaRecorder недоступен");
          recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:14000000});
