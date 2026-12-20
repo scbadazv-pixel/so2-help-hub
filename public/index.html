@@ -4461,6 +4461,71 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
  content:none!important;
 }
 
+/* Telegram-style chat: scroll messages inside the conversation, not the whole page */
+#page-messages .chat-workspace.chat-room-open{
+  height:min(76dvh,760px)!important;
+  min-height:570px!important;
+  overflow:hidden!important;
+}
+#page-messages .chat-workspace.chat-room-open .chat-main-panel{
+  min-height:0!important;
+  height:100%!important;
+  overflow:hidden!important;
+}
+#page-messages .chat-workspace.chat-room-open .chat-message-area{
+  min-height:0!important;
+  flex:1 1 auto!important;
+  overflow:hidden!important;
+}
+#page-messages .chat-workspace.chat-room-open .chat-message-area #groupChatBox,
+#page-messages .chat-workspace.chat-room-open .chat-message-area .chat-scroll{
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  flex:1 1 auto!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scroll-behavior:smooth;
+}
+#page-messages .chat-workspace.chat-room-open .chat-compose{
+  flex:0 0 auto!important;
+  margin-top:10px!important;
+}
+@media(max-width:750px){
+  #page-messages .chat-workspace.chat-room-open{
+    height:calc(100dvh - 255px)!important;
+    min-height:360px!important;
+    max-height:760px!important;
+    overflow:hidden!important;
+  }
+  #page-messages .chat-workspace.chat-room-open .chat-main-panel{
+    height:100%!important;
+    min-height:0!important;
+  }
+  #page-messages .chat-workspace.chat-room-open .chat-message-area{
+    height:calc(100% - 68px)!important;
+    min-height:0!important;
+    padding:8px 0!important;
+    overflow:hidden!important;
+  }
+  #page-messages .chat-workspace.chat-room-open .chat-message-area #groupChatBox,
+  #page-messages .chat-workspace.chat-room-open .chat-message-area .chat-scroll{
+    min-height:0!important;
+    max-height:none!important;
+    height:auto!important;
+    flex:1 1 0!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain;
+    -webkit-overflow-scrolling:touch;
+    touch-action:pan-y;
+  }
+  #page-messages .chat-workspace.chat-room-open .chat-compose{
+    padding:0 2px max(8px,env(safe-area-inset-bottom))!important;
+  }
+}
+
 /* GhostPlay tablet layout: keep chat columns readable and prevent one-letter wrapping */
 @media (min-width:751px) and (max-width:1100px){
   #page-messages .chat-workspace{
