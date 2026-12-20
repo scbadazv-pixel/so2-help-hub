@@ -1289,20 +1289,20 @@ img{max-width:100%;height:auto}
        var renderBannerFrame=async function(title,subtitle,scale){
         var safeTitle=xml(title),safeSubtitle=xml(subtitle);
         var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(1200*scale)+'" height="'+(420*scale)+'" viewBox="0 0 1200 420">'+
-         '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#24113d"/><stop offset=".55" stop-color="#130824"/><stop offset="1" stop-color="#0b0615"/></linearGradient>'+
-         '<radialGradient id="glow"><stop stop-color="#8b2cf5" stop-opacity=".38"/><stop offset="1" stop-color="#8b2cf5" stop-opacity="0"/></radialGradient>'+
-         '<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35175a"/><stop offset="1" stop-color="#10071f"/></linearGradient>'+
-         '<linearGradient id="cta"><stop stop-color="#7134d5"/><stop offset=".55" stop-color="#9333ea"/><stop offset="1" stop-color="#a855f7"/></linearGradient>'+
-         '<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#a855f7" stroke-opacity=".10" stroke-width="1"/></pattern>'+
+         '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101c32"/><stop offset=".55" stop-color="#081321"/><stop offset="1" stop-color="#050b14"/></linearGradient>'+
+         '<radialGradient id="glow"><stop stop-color="#2563eb" stop-opacity=".30"/><stop offset="1" stop-color="#2563eb" stop-opacity="0"/></radialGradient>'+
+         '<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#18365c"/><stop offset="1" stop-color="#091727"/></linearGradient>'+
+         '<linearGradient id="cta"><stop stop-color="#174a86"/><stop offset=".55" stop-color="#2563a8"/><stop offset="1" stop-color="#3284c7"/></linearGradient>'+
+         '<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#60a5fa" stroke-opacity=".08" stroke-width="1"/></pattern>'+
          '<filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+
-         '<rect x="10" y="10" width="1180" height="400" rx="42" fill="url(#bg)" stroke="#c084fc" stroke-opacity=".8" stroke-width="3"/>'+
-         '<rect x="12" y="12" width="1176" height="396" rx="40" fill="url(#glow)"/><rect x="12" y="12" width="1176" height="396" rx="40" fill="url(#grid)"/>'+
-         '<rect x="76" y="104" width="212" height="212" rx="48" fill="url(#tile)" stroke="#d8b4fe" stroke-opacity=".9" stroke-width="3" filter="url(#softGlow)"/>'+
+         '<rect x="0" y="0" width="1200" height="420" fill="url(#bg)"/>'+
+         '<rect x="0" y="0" width="1200" height="420" fill="url(#glow)"/><rect x="0" y="0" width="1200" height="420" fill="url(#grid)"/>'+
+         '<rect x="76" y="104" width="212" height="212" rx="48" fill="url(#tile)" filter="url(#softGlow)"/>'+
          '<g transform="translate(91 153) scale(.95)"><path fill-rule="evenodd" clip-rule="evenodd" d="M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z" fill="#FFFFFF"/><path fill-rule="evenodd" clip-rule="evenodd" d="M104 16H155C173.5 16 184 26.5 180.5 43.5L178.5 53C175 70 160.5 80 142 80H111.5L106.5 103L83 115L99.5 39L104 16Z M119 38H143C150 38 154 41.5 152.5 49L151.5 53C150 60 145 63 137.5 63H114.5L119 38Z" fill="#8B2CF5"/></g>'+
          '<text x="340" y="137" fill="#c084fc" font-family="Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="6">GHOSTPLAY</text>'+
          '<text x="340" y="218" fill="#fff" font-family="Arial,sans-serif" font-size="49" font-weight="800" textLength="455" lengthAdjust="spacingAndGlyphs">'+safeTitle+'</text>'+
          '<text x="340" y="274" fill="#d5c9e6" font-family="Arial,sans-serif" font-size="27" font-weight="500" textLength="455" lengthAdjust="spacingAndGlyphs">'+safeSubtitle+'</text>'+
-         '<rect x="850" y="164" width="280" height="92" rx="46" fill="url(#cta)" stroke="#e9d5ff" stroke-opacity=".72" stroke-width="2" filter="url(#softGlow)"/>'+
+         '<rect x="850" y="164" width="280" height="92" rx="46" fill="url(#cta)" filter="url(#softGlow)"/>'+
          '<text x="990" y="222" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="29" font-weight="800">ghostplay.ru  →</text></svg>';
         var imageUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
         try{
@@ -1331,17 +1331,17 @@ img{max-width:100%;height:auto}
           rendered.push(await renderBannerFrame(title.textContent.trim(),subtitle.textContent.trim(),2));
           btn.textContent="Подготовка видео… "+Math.round((i+1)/slides.length*25)+"%";
          }
-         var canvas=document.createElement("canvas");canvas.width=1920;canvas.height=1080;
+         var canvas=document.createElement("canvas");canvas.width=1920;canvas.height=672;
          var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas недоступен");
          var draw=function(index,next,alpha){
-          var bg=ctx.createLinearGradient(0,0,1920,1080);bg.addColorStop(0,"#24113d");bg.addColorStop(.55,"#130824");bg.addColorStop(1,"#0b0615");
+          var bg=ctx.createLinearGradient(0,0,1920,672);bg.addColorStop(0,"#101c32");bg.addColorStop(.55,"#081321");bg.addColorStop(1,"#050b14");
           ctx.fillStyle=bg;ctx.fillRect(0,0,1920,1080);
-          var glow=ctx.createRadialGradient(260,540,20,260,540,850);glow.addColorStop(0,"rgba(139,44,245,.25)");glow.addColorStop(1,"rgba(139,44,245,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,1920,1080);
-          var w=1920,h=672,y=204;
+          var glow=ctx.createRadialGradient(260,330,20,260,330,700);glow.addColorStop(0,"rgba(37,99,235,.22)");glow.addColorStop(1,"rgba(37,99,235,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,1920,672);
+          var w=1920,h=672,y=0;
           ctx.drawImage(rendered[index],0,y,w,h);
           if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,y,w,h);ctx.globalAlpha=1;}
          };
-         var fps=120,hold=2600,fade=1100,total=slides.length*hold+(slides.length-1)*fade;
+         var fps=120,hold=2300,fade=450,total=slides.length*hold+(slides.length-1)*fade;
          draw(0,null,0);stream=canvas.captureStream(fps);
          if(!window.MediaRecorder||!MediaRecorder.isTypeSupported(mime))throw new Error("MP4 MediaRecorder недоступен");
          recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:14000000});
