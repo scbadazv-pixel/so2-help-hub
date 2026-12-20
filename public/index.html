@@ -1288,28 +1288,35 @@ img{max-width:100%;height:auto}
        var xml=function(value){return String(value).replace(/[&<>"]/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch];});};
        var renderBannerFrame=async function(title,subtitle,scale){
         var safeTitle=xml(title),safeSubtitle=xml(subtitle);
-        var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(1200*scale)+'" height="'+(420*scale)+'" viewBox="0 0 1200 420">'+
-         '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#24113d"/><stop offset=".55" stop-color="#130824"/><stop offset="1" stop-color="#0b0615"/></linearGradient>'+
-         '<radialGradient id="glow"><stop stop-color="#8b2cf5" stop-opacity=".38"/><stop offset="1" stop-color="#8b2cf5" stop-opacity="0"/></radialGradient>'+
-         '<linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35175a"/><stop offset="1" stop-color="#10071f"/></linearGradient>'+
-         '<linearGradient id="cta"><stop stop-color="#7134d5"/><stop offset=".55" stop-color="#9333ea"/><stop offset="1" stop-color="#a855f7"/></linearGradient>'+
-         '<pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#a855f7" stroke-opacity=".10" stroke-width="1"/></pattern>'+
-         '<filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+
-         '<defs><clipPath id="bannerClip"><rect x="0" y="0" width="1200" height="420" rx="38"/></clipPath></defs>'+
-         '<g clip-path="url(#bannerClip)"><rect x="0" y="0" width="1200" height="420" fill="url(#bg)"/>'+
-         '<rect x="0" y="0" width="1200" height="420" fill="url(#glow)"/><rect x="0" y="0" width="1200" height="420" fill="url(#grid)"/>'+
-         '<rect x="76" y="104" width="212" height="212" rx="48" fill="url(#tile)" filter="url(#softGlow)"/>'+
-         '<g transform="translate(91 153) scale(.95)"><path fill-rule="evenodd" clip-rule="evenodd" d="M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z" fill="#FFFFFF"/><path fill-rule="evenodd" clip-rule="evenodd" d="M104 16H155C173.5 16 184 26.5 180.5 43.5L178.5 53C175 70 160.5 80 142 80H111.5L106.5 103L83 115L99.5 39L104 16Z M119 38H143C150 38 154 41.5 152.5 49L151.5 53C150 60 145 63 137.5 63H114.5L119 38Z" fill="#8B2CF5"/></g>'+
-         '<text x="340" y="137" fill="#c084fc" font-family="Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="6">GHOSTPLAY</text>'+
-         '<text x="340" y="218" fill="#fff" font-family="Arial,sans-serif" font-size="49" font-weight="800" textLength="455" lengthAdjust="spacingAndGlyphs">'+safeTitle+'</text>'+
-         '<text x="340" y="274" fill="#d5c9e6" font-family="Arial,sans-serif" font-size="27" font-weight="500" textLength="455" lengthAdjust="spacingAndGlyphs">'+safeSubtitle+'</text>'+
-         '<rect x="850" y="164" width="280" height="92" rx="46" fill="url(#cta)" filter="url(#softGlow)"/>'+
-         '<text x="990" y="222" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="29" font-weight="800">ghostplay.ru  →</text></g></svg>';
+        // Экспорт повторяет компактный макет gp-final-banner на странице, а не отдельный широкий шаблон.
+        var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(560*scale)+'" height="'+(98*scale)+'" viewBox="0 0 560 98">'+
+         '<defs>'+
+         '<radialGradient id="bgGlow" cx="12%" cy="50%" r="75%"><stop stop-color="#8b2cf5" stop-opacity=".34"/><stop offset="1" stop-color="#8b2cf5" stop-opacity="0"/></radialGradient>'+
+         '<linearGradient id="bgSheen" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".05"/><stop offset=".48" stop-color="#fff" stop-opacity=".01"/><stop offset=".485" stop-color="#fff" stop-opacity="0"/></linearGradient>'+
+         '<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#a855f7" stroke-opacity=".07" stroke-width="1"/></pattern>'+
+         '<linearGradient id="iconBg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1e0c3c"/><stop offset=".72" stop-color="#0f0620"/><stop offset="1" stop-color="#291152"/></linearGradient>'+
+         '<linearGradient id="cta" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#7c3aed"/><stop offset=".55" stop-color="#9333ea"/><stop offset="1" stop-color="#a855f7"/></linearGradient>'+
+         '<filter id="outerGlow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>'+
+         '<filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
+         '<clipPath id="clip"><rect width="560" height="98" rx="20"/></clipPath></defs>'+
+         '<g clip-path="url(#clip)">'+
+         '<rect width="560" height="98" rx="20" fill="#130824"/>'+
+         '<rect width="560" height="98" fill="url(#bgGlow)"/><rect width="560" height="98" fill="url(#bgSheen)"/><rect width="560" height="98" fill="url(#grid)"/>'+
+         '<rect x="1" y="1" width="558" height="96" rx="19" fill="none" stroke="#c084fc" stroke-opacity=".72" stroke-width="1.5"/>'+
+         '<rect x="3" y="3" width="554" height="92" rx="17" fill="none" stroke="#8b2cf5" stroke-opacity=".2" stroke-width="8" filter="url(#outerGlow)"/>'+
+         '<rect x="18" y="21" width="56" height="56" rx="16" fill="url(#iconBg)" stroke="#d8b4fe" stroke-opacity=".8" stroke-width="1.5" filter="url(#softGlow)"/>'+
+         '<g transform="translate(22.5 34.5) scale(.25)"><path fill-rule="evenodd" clip-rule="evenodd" d="M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z" fill="#FFFFFF"/><path fill-rule="evenodd" clip-rule="evenodd" d="M104 16H155C173.5 16 184 26.5 180.5 43.5L178.5 53C175 70 160.5 80 142 80H111.5L106.5 103L83 115L99.5 39L104 16Z M119 38H143C150 38 154 41.5 152.5 49L151.5 53C150 60 145 63 137.5 63H114.5L119 38Z" fill="#8B2CF5"/></g>'+
+         '<text x="86" y="32" fill="#c084fc" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="2.2">GHOSTPLAY</text>'+
+         '<text x="86" y="59" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="18" font-weight="800">'+safeTitle+'</text>'+
+         '<text x="86" y="77" fill="#cbd5e1" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="500">'+safeSubtitle+'</text>'+
+         '<rect x="393" y="29" width="149" height="40" rx="20" fill="url(#cta)" stroke="#e9d5ff" stroke-opacity=".35" filter="url(#softGlow)"/>'+
+         '<text x="467.5" y="54" text-anchor="middle" fill="#fff" font-family="Inter,Arial,sans-serif" font-size="13" font-weight="700">ghostplay.ru  →</text>'+
+         '</g></svg>';
         var imageUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
         try{
          var img=new Image();
          await new Promise(function(resolve,reject){img.onload=resolve;img.onerror=function(){reject(new Error("Не удалось отрисовать кадр баннера"));};img.src=imageUrl;});
-         var canvas=document.createElement("canvas");canvas.width=1200*scale;canvas.height=420*scale;
+         var canvas=document.createElement("canvas");canvas.width=560*scale;canvas.height=98*scale;
          var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas недоступен");
          ctx.drawImage(img,0,0,canvas.width,canvas.height);return canvas;
         }finally{URL.revokeObjectURL(imageUrl);}
@@ -1332,15 +1339,15 @@ img{max-width:100%;height:auto}
           rendered.push(await renderBannerFrame(title.textContent.trim(),subtitle.textContent.trim(),2));
           btn.textContent="Подготовка видео… "+Math.round((i+1)/slides.length*25)+"%";
          }
-         var canvas=document.createElement("canvas");canvas.width=1920;canvas.height=672;
+         var canvas=document.createElement("canvas");canvas.width=1680;canvas.height=294;
          var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas недоступен");
          var draw=function(index,next,alpha,elapsed){
-          ctx.fillStyle="#090510";ctx.fillRect(0,0,1920,672);
+          ctx.clearRect(0,0,1680,294);
           ctx.save();
-          var radius=62;
-          ctx.beginPath();ctx.moveTo(radius,0);ctx.lineTo(1920-radius,0);ctx.quadraticCurveTo(1920,0,1920,radius);ctx.lineTo(1920,672-radius);ctx.quadraticCurveTo(1920,672,1920-radius,672);ctx.lineTo(radius,672);ctx.quadraticCurveTo(0,672,0,672-radius);ctx.lineTo(0,radius);ctx.quadraticCurveTo(0,0,radius,0);ctx.closePath();ctx.clip();
-          ctx.drawImage(rendered[index],0,0,1920,672);
-          if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,0,1920,672);ctx.globalAlpha=1;}
+          var radius=60;
+          ctx.beginPath();ctx.moveTo(radius,0);ctx.lineTo(1680-radius,0);ctx.quadraticCurveTo(1680,0,1680,radius);ctx.lineTo(1680,294-radius);ctx.quadraticCurveTo(1680,294,1680-radius,294);ctx.lineTo(radius,294);ctx.quadraticCurveTo(0,294,0,294-radius);ctx.lineTo(0,radius);ctx.quadraticCurveTo(0,0,radius,0);ctx.closePath();ctx.clip();
+          ctx.drawImage(rendered[index],0,0,1680,294);
+          if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,0,1680,294);ctx.globalAlpha=1;}
           ctx.restore();
          };
          var fps=120,hold=1800,fade=180,total=slides.length*hold+(slides.length-1)*fade;
