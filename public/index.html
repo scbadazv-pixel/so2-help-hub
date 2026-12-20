@@ -1290,7 +1290,7 @@ img{max-width:100%;height:auto}
         // Render the exact live-banner dimensions at 3x. Never reflow or stretch the design.
         var worker=window.html2pdf().set({
          margin:0,
-         html2canvas:{scale:3,width:width,height:height,x:0,y:0,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:width,windowHeight:height}
+         html2canvas:{scale:3,width:width,height:height,x:0,y:0,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:window.innerWidth,windowHeight:window.innerHeight}
         }).from(root).toCanvas();
         return worker.get("canvas").then(function(canvas){
          if(!canvas||!canvas.width||!canvas.height)throw new Error("Не удалось получить кадр баннера: "+(canvas&&canvas.width)+"×"+(canvas&&canvas.height));
@@ -1317,36 +1317,24 @@ img{max-width:100%;height:auto}
          await loadLocal("/gif.js","GIF");
          if(!window.GIF)throw new Error("Библиотека GIF не загрузилась");
          stage="подготовка точной копии баннера";
-         // Export at the banner's desktop design size so phone media rules cannot shrink it.
-         var sourceWidth=560;
-         var sourceHeight=98;
+         // Match the exact on-screen banner size, including its mobile layout.
+         var sourceRect=root.getBoundingClientRect();
+         var sourceWidth=Math.round(sourceRect.width);
+         var sourceHeight=Math.round(sourceRect.height);
+         if(sourceWidth<1||sourceHeight<1)throw new Error("Не удалось определить размер исходного баннера");
          var clone=root.cloneNode(true);
          exportClone=clone;
          clone.id="gp-banner-export-clone";
          clone.querySelectorAll("style").forEach(function(style){
-          var css=style.textContent.replace(/#gp-final-banner/g,"#gp-banner-export-clone");
-          // Remove only the mobile compact layout from this export copy.
-          var marker="@media(max-width:520px)";
-          var pos=css.indexOf(marker);
-          while(pos!==-1){
-           var open=css.indexOf("{",pos),depth=0,close=-1;
-           if(open<0)break;
-           for(var ci=open;ci<css.length;ci++){
-            if(css[ci]==="{")depth++;
-            else if(css[ci]==="}"&&--depth===0){close=ci;break;}
-           }
-           if(close<0)break;
-           css=css.slice(0,pos)+css.slice(close+1);
-           pos=css.indexOf(marker);
-          }
-          style.textContent=css;
+          style.textContent=style.textContent.replace(/#gp-final-banner/g,"#gp-banner-export-clone");
          });
          clone.style.setProperty("width",sourceWidth+"px","important");
          clone.style.setProperty("min-width",sourceWidth+"px","important");
-         clone.style.setProperty("max-width","none","important");
+         clone.style.setProperty("max-width",sourceWidth+"px","important");
          clone.style.setProperty("height",sourceHeight+"px","important");
          clone.style.setProperty("min-height",sourceHeight+"px","important");
          clone.style.setProperty("max-height",sourceHeight+"px","important");
+         clone.style.setProperty("animation","none","important");
          clone.style.setProperty("margin","0","important");
          clone.style.setProperty("position","fixed","important");
          clone.style.setProperty("left","0","important");
