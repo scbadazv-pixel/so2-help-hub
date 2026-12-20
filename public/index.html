@@ -2848,7 +2848,7 @@ setText("mediaBalance",Number(d.balance||0)+" GC");setText("mediaReferralCount",
    setText("mediaMonthEarned",Number(d.earnings?.month_total||0)+" GC");setText("mediaContentEarned",Number(d.earnings?.content_total||0)+" GC");setText("mediaReferralEarned",Number(d.earnings?.referral_total||0)+" GC");
    if($("mediaAvatar"))$("mediaAvatar").src=profile().photo_url||currentUser?.photoURL||"";
    $("mediaReferralLink").value=d.referralLink||"";
-   if($("mediaShareText"))$("mediaShareText").value="Играю в GhostPlay — турниры по Standoff 2 и Brawl Stars, рейтинговые матчи, кланы, общение и Battle Pass! Присоединяйся к игровому сообществу: "+(d.referralLink||location.origin)+"\\n\\nПри регистрации через Google введи мой пригласительный код — тогда ты получишь 20 GC-коинов, и мне тоже начислят 20 GC-коинов.";
+   if($("mediaShareText"))$("mediaShareText").value="Играю в GhostPlay — турниры по Standoff 2 и Brawl Stars, рейтинговые матчи, кланы, общение и Battle Pass! Присоединяйся к игровому сообществу: "+(d.referralLink||location.origin)+"\n\nПри регистрации через Google введи мой пригласительный код — тогда ты получишь 20 GC-коинов, и мне тоже начислят 20 GC-коинов.";
    if($("copyMediaShareText"))$("copyMediaShareText").onclick=async()=>{try{await navigator.clipboard.writeText($("mediaShareText").value);toast("Текст приглашения скопирован")}catch{toast("Не удалось скопировать текст")}};
    renderMediaAssets(d.referralLink||"");
    const used=(d.codes||[]).filter(c=>c.used).length;setText("mediaCodesUsed",used+" / 10");
