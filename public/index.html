@@ -1286,83 +1286,59 @@ img{max-width:100%;height:auto}
          document.head.appendChild(script);
         });
        };
-       var capture=function(root,width,height){
-        // Export on a fixed landscape canvas; mobile viewport styles must not crush the downloaded artwork.
-        var worker=window.html2pdf().set({
-         margin:0,
-         html2canvas:{scale:3,width:width,height:height,x:0,y:0,backgroundColor:null,useCORS:true,allowTaint:false,logging:false,imageTimeout:15000,removeContainer:true,scrollX:0,scrollY:0,windowWidth:560,windowHeight:98}
-        }).from(root).toCanvas();
-        return worker.get("canvas").then(function(canvas){
-         if(!canvas||!canvas.width||!canvas.height)throw new Error("Не удалось получить кадр баннера: "+(canvas&&canvas.width)+"×"+(canvas&&canvas.height));
-         var expectedWidth=width*3,expectedHeight=height*3;
-         if(canvas.width!==expectedWidth||canvas.height!==expectedHeight)throw new Error("Неверный размер кадра: "+canvas.width+"×"+canvas.height+"; ожидалось "+expectedWidth+"×"+expectedHeight);
-         return canvas;
-        });
+       var renderBannerFrame=async function(title,subtitle,width,height,scale){
+        var svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(width*scale)+'" height="'+(height*scale)+'" viewBox="0 0 560 98">'+
+         '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#211039"/><stop offset=".58" stop-color="#130824"/><stop offset="1" stop-color="#10071f"/></linearGradient>'+
+         '<radialGradient id="glow"><stop stop-color="#8b2cf5" stop-opacity=".42"/><stop offset="1" stop-color="#8b2cf5" stop-opacity="0"/></radialGradient>'+
+         '<linearGradient id="icon" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#29134a"/><stop offset="1" stop-color="#0f0620"/></linearGradient>'+
+         '<linearGradient id="cta"><stop stop-color="#7c3aed"/><stop offset=".55" stop-color="#9333ea"/><stop offset="1" stop-color="#a855f7"/></linearGradient>'+
+         '<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M18 0H0V18" fill="none" stroke="#a855f7" stroke-opacity=".09" stroke-width="1"/></pattern>'+
+         '<filter id="shadow" x="-30%" y="-50%" width="160%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+
+         '<rect x="1" y="1" width="558" height="96" rx="19" fill="url(#bg)" stroke="#c084fc" stroke-opacity=".72" stroke-width="1.5"/>'+
+         '<rect x="2" y="2" width="556" height="94" rx="18" fill="url(#glow)"/><rect x="2" y="2" width="556" height="94" rx="18" fill="url(#grid)"/>'+
+         '<rect x="13" y="21" width="56" height="56" rx="16" fill="url(#icon)" stroke="#d8b4fe" stroke-opacity=".85" filter="url(#shadow)"/>'+
+         '<g transform="translate(17 33) scale(.25)"><path fill="#fff" d="M95 16H47C29.5 16 17 27.5 13.5 45L9.5 65C6 82.5 15.5 94 33 94H78L88 47H47L43.5 63H65L62.5 76H37C29 76 25.5 71 27.5 61L30.5 47C32.5 37 38 33 46 33H91.5L95 16Z"/><path fill="#8B2CF5" d="M104 16H155C173.5 16 184 26.5 180.5 43.5L178.5 53C175 70 160.5 80 142 80H111.5L106.5 103L83 115L99.5 39H143C151.5 39 156.5 42.5 155 50.5L154 55C152.5 62 146.5 65 138 65H114.5L118 49H100.5L104 16Z"/></g>'+
+         '<text x="84" y="29" fill="#c084fc" font-family="Arial,sans-serif" font-size="11" font-weight="800" letter-spacing="2.1">GHOSTPLAY</text>'+
+         '<text x="84" y="54" fill="#fff" font-family="Arial,sans-serif" font-size="18" font-weight="800">'+title+'</text>'+
+         '<text x="84" y="72" fill="#cbd5e1" font-family="Arial,sans-serif" font-size="12" font-weight="500">'+subtitle+'</text>'+
+         '<rect x="414" y="31" width="130" height="36" rx="18" fill="url(#cta)" stroke="#e9d5ff" stroke-opacity=".45" filter="url(#shadow)"/>'+
+         '<text x="479" y="53.5" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="13" font-weight="700">ghostplay.ru  →</text></svg>';
+        var imageUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
+        try{
+         var img=new Image();
+         await new Promise(function(resolve,reject){img.onload=resolve;img.onerror=function(){reject(new Error("Не удалось отрисовать SVG-кадр"));};img.src=imageUrl;});
+         var canvas=document.createElement("canvas");canvas.width=width*scale;canvas.height=height*scale;
+         var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas недоступен");
+         ctx.drawImage(img,0,0,canvas.width,canvas.height);return canvas;
+        }finally{URL.revokeObjectURL(imageUrl);}
        };
        var download=async function(){
         var root=document.getElementById("gp-final-banner");
         if(!root)return;
         var slides=Array.from(root.querySelectorAll(".gp-fb-slide"));
         if(!slides.length)return;
-        var previous=slides.map(function(x){return x.classList.contains("active");});
         var oldText=btn.textContent;
         var stage="запуск";
-        var exportClone=null;
-        btn.disabled=true;
-        btn.textContent="Подготовка баннера…";
+        btn.disabled=true;btn.textContent="Подготовка баннера…";
         try{
-         stage="загрузка библиотеки захвата";
-         await loadLocal("/html2pdf.bundle.min.js","html2pdf");
          stage="загрузка GIF-кодировщика";
          await loadLocal("/gif.js","GIF");
          if(!window.GIF)throw new Error("Библиотека GIF не загрузилась");
-         stage="подготовка точной копии баннера";
-         // Keep the downloadable artwork in its intended 560×98 landscape layout on every device.
-         var sourceWidth=560,sourceHeight=98;
-         var clone=root.cloneNode(true);
-         exportClone=clone;
-         clone.id="gp-banner-export-clone";
-         clone.querySelectorAll("style").forEach(function(style){
-          style.textContent=style.textContent.replace(/#gp-final-banner/g,"#gp-banner-export-clone");
-         });
-         var exportStyle=document.createElement("style");
-         exportStyle.textContent="#gp-banner-export-clone{width:560px!important;min-width:560px!important;max-width:560px!important;height:98px!important;min-height:98px!important;max-height:98px!important;padding:14px 18px!important;grid-template-columns:56px minmax(0,1fr) auto!important;gap:12px!important;animation:none!important;box-sizing:border-box!important;margin:0!important;position:fixed!important;left:0!important;top:0!important;z-index:2147483647!important;opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:none!important}#gp-banner-export-clone:after{animation:none!important}#gp-banner-export-clone .gp-fb-icon{width:56px!important;height:56px!important;border-radius:16px!important}#gp-banner-export-clone .gp-fb-icon svg{width:44px!important;height:28px!important}#gp-banner-export-clone .gp-fb-center{grid-column:2!important;grid-row:1!important}#gp-banner-export-clone .gp-fb-brand{font-size:11px!important;letter-spacing:.2em!important}#gp-banner-export-clone .gp-fb-track{min-height:44px!important}#gp-banner-export-clone .gp-fb-title{font-size:18px!important;line-height:1.2!important;overflow-wrap:normal!important;word-break:normal!important}#gp-banner-export-clone .gp-fb-sub{font-size:12px!important;line-height:1.3!important;overflow-wrap:normal!important;word-break:normal!important}#gp-banner-export-clone .gp-fb-btn{grid-column:3!important;grid-row:1!important;font-size:13px!important;padding:10px 18px!important;gap:6px!important}#gp-banner-export-clone .gp-fb-slide{transition:none!important}";
-         document.head.appendChild(exportStyle);
-         clone.appendChild(exportStyle);
-         document.body.appendChild(clone);
-         await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
-         var rect=clone.getBoundingClientRect();
-         if(Math.round(rect.width)!==sourceWidth||Math.round(rect.height)!==sourceHeight)throw new Error("Неверный размер экспортного макета: "+Math.round(rect.width)+"×"+Math.round(rect.height)+"; ожидалось 560×98");
-         var exportHeight=sourceHeight;
-         var outputScale=3;
-         var outputWidth=sourceWidth*outputScale,outputHeight=exportHeight*outputScale;
+         var sourceWidth=560,sourceHeight=98,outputScale=3;
+         var outputWidth=sourceWidth*outputScale,outputHeight=sourceHeight*outputScale;
          stage="инициализация GIF";
          var gif=new GIF({workers:1,quality:1,workerScript:"/gif.worker.js",width:outputWidth,height:outputHeight,repeat:0});
-         var cloneSlides=Array.from(clone.querySelectorAll(".gp-fb-slide"));
-         var perSlide=4,total=perSlide*cloneSlides.length;
+         var perSlide=4,total=perSlide*slides.length;
          for(var frame=0;frame<total;frame++){
           var slideIndex=Math.floor(frame/perSlide);
-          cloneSlides.forEach(function(slide,index){slide.classList.toggle("active",index===slideIndex);});
-          await wait(100);
-          stage="захват кадра "+(frame+1)+"/"+total;
-          var canvas=await capture(clone,sourceWidth,exportHeight);
-          if(!canvas||!canvas.width||!canvas.height)throw new Error("Пустой кадр: "+(canvas&&canvas.width)+"×"+(canvas&&canvas.height)+"; размер DOM "+Math.round(clone.getBoundingClientRect().width)+"×"+Math.round(clone.getBoundingClientRect().height));
-          var frameCanvas=document.createElement("canvas");
-          frameCanvas.width=outputWidth;frameCanvas.height=outputHeight;
-          var ctx=frameCanvas.getContext("2d");
-          ctx.clearRect(0,0,outputWidth,outputHeight);
-          if(canvas.width!==outputWidth||canvas.height!==outputHeight){
-           var actualRatio=canvas.width/canvas.height,outputRatio=outputWidth/outputHeight;
-           if(Math.abs(actualRatio-outputRatio)>0.01)throw new Error("Кадр GIF имеет неверные пропорции: "+canvas.width+"×"+canvas.height);
-           ctx.drawImage(canvas,0,0,canvas.width,canvas.height,0,0,outputWidth,outputHeight);
-          }else{
-           ctx.drawImage(canvas,0,0);
-          }
-          stage="добавление кадра "+(frame+1)+"/"+total;
-          gif.addFrame(frameCanvas,{delay:750,copy:true});
-          if(frame%2===0)btn.textContent="Подготовка баннера… "+Math.round((frame+1)/total*100)+"%";
+          var title=slides[slideIndex].querySelector(".gp-fb-title");
+          var subtitle=slides[slideIndex].querySelector(".gp-fb-sub");
+          if(!title||!subtitle)throw new Error("В баннере отсутствует текст слайда "+(slideIndex+1));
+          stage="отрисовка слайда "+(slideIndex+1)+"/"+slides.length;
+          var canvas=await renderBannerFrame(title.textContent.trim(),subtitle.textContent.trim(),sourceWidth,sourceHeight,outputScale);
+          gif.addFrame(canvas,{delay:750,copy:true});
+          btn.textContent="Подготовка баннера… "+Math.round((frame+1)/total*100)+"%";
          }
-         clone.remove();exportClone=null;
          stage="сборка GIF";
          btn.textContent="Сборка GIF…";
          var blob=await new Promise(function(resolve,reject){
