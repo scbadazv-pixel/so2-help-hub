@@ -3778,7 +3778,7 @@ async function handle(request, env) {
     return response({ok:true});
   }
   if(path==="/api/referrals/claim"&&method==="POST"){
-    if(auth.provider!=="firebase"||!auth.firebaseProviders.includes("google.com"))return error("Для получения реферальных бонусов необходимо войти через Google. Авторизация только через Telegram не поддерживается для начисления бонусов.",403);
+    if(auth.provider!=="firebase"||!auth.firebaseProviders.some(p=>p==="google.com"||p==="password"))return error("Для реферальных бонусов войди через Google или Email.",403);
     const data=await body(request),code=String(data.code||"").trim().toUpperCase();
     if(!code)return error("Реферальный код не указан");
     const invite=await one(db,"SELECT id,uid FROM invites WHERE code=?",code);
@@ -3842,10 +3842,14 @@ async function handle(request, env) {
     const row=await one(db,"SELECT id,used FROM media_codes WHERE code=?",code);
     if(!row)return error("Код не найден");
     if(row.used)return error("Этот код уже использован");
-    const claimed=await run(db,"UPDATE media_codes SET used=1,used_by=?,used_at=CURRENT_TIMESTAMP WHERE id=? AND used=0",uid,row.id);
-    if(!claimed.meta?.changes)return error("Код уже активирован другим игроком");
-    await run(db,"UPDATE users SET is_premium=1 WHERE uid=?",uid);
-    return response({ok:true});
+    const claimed=await db.batch([
+      db.prepare("UPDATE media_codes SET used=1,used_by=?,used_at=CURRENT_TIMESTAMP WHERE id=? AND used=0").bind(uid,row.id),
+      db.prepare("UPDATE users SET is_premium=1 WHERE uid=? AND changes()>0").bind(uid)
+    ]);
+    if(!claimed?.[0]?.meta?.changes)return error("Код уже активирован другим игроком");
+    if(!claimed?.[1]?.meta?.changes)return error("Не удалось активировать Премиум. Обратись в поддержку.",500);
+    await notifyUser(db,env,uid,"Premium Battle Pass активирован","Промокод успешно применён. Премиум-ветка Battle Pass открыта.");
+    return response({ok:true,premium:true});
   }
 
   // АДМИНИСТРАТИВНЫЕ МАРШРУТЫ
