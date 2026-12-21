@@ -1009,6 +1009,7 @@ img{max-width:100%;height:auto}
    <button class="gp-game-launcher gp-game-so2" data-page="matches"><strong>Standoff 2</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим </b></span></button>
    <button class="gp-game-launcher gp-game-brawl" data-page="brawl-matches"><strong>Brawl Stars</strong><span>Рейтинговые матчи 1×1 и 2×2 <b>Открыть режим </b></span></button>
   </div>
+  <section class="gp-home-block gp-home-tournaments"><div class="gp-block-heading"><h2>Турниры</h2><button class="gp-inline-link" type="button" data-page="tournaments">Все</button></div><div id="homeTournamentsList" class="gp-home-tournament-list"><div class="muted small">Загрузка турниров…</div></div></section>
   <div class="gp-community-strip">
    <div class="gp-strip-title"><span>СООБЩЕСТВО</span><b>Сейчас в цифрах</b></div>
    <button class="gp-strip-stat" type="button" data-community-stat="online" id="statOnlineWrap" hidden><span>Онлайн</span><strong id="statOnline">0</strong></button>
@@ -1059,6 +1060,7 @@ img{max-width:100%;height:auto}
     <section class="page" id="page-tournaments">
      <div class="row space gp-tournaments-heading"><h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v4a4 4 0 0 1-8 0zM8 5H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 0v5m-4 4h8m-6-4h4"/></svg>Турниры</h1></div>
      <div class="clan-tabs gp-tournament-game-tabs"><button class="btn" type="button" data-tournament-tab="standoff2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.9 5l-1 4a2 2 0 0 1-3.2 1.1L14 16H10l-2.7 2.1A2 2 0 0 1 4.1 17l-1-4A4 4 0 0 1 7 8Z"/><path d="M8 10.5v5M5.5 13h5M16 11.5h.01M18 14.5h.01"/></svg>Standoff 2</button><button class="btn secondary" type="button" data-tournament-tab="brawlstars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 14.4 8l5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 8.7 9.6 8z"/><circle cx="12" cy="12" r="9"/></svg>Brawl Stars</button></div>
+     <div class="clan-tabs gp-tournament-status-tabs"><button class="btn active" type="button" data-tournament-status="open">Открытые турниры</button><button class="btn secondary" type="button" data-tournament-status="finished">Прошедшие турниры</button></div>
      <div id="tournamentsList" class="empty">Пока нет турниров.</div>
     </section>
     <section class="page" id="page-matches">
@@ -2240,8 +2242,14 @@ async function loadHomePromoBanner(){
  try{const data=await api("/api/home-banner");if(!data.active||!data.image_url||!data.link_url){banner.classList.add("hidden");return;}image.src=data.image_url;banner.href=data.link_url;banner.classList.remove("hidden");}
  catch(e){banner.classList.add("hidden");}
 }
+async function loadHomeTournaments(){
+ const box=$("homeTournamentsList");if(!box)return;
+ try{const d=await api("/api/tournaments?game=all"),items=(d.tournaments||[]).filter(t=>t.status==="open").slice(0,3);
+ box.innerHTML=items.map(t=>'<article class="gp-home-tournament-item"><div><b>'+esc(t.title||t.name||"Турнир") +'</b><span>'+esc(t.game==="brawlstars"?"Brawl Stars":"Standoff 2")+' · '+(t.mode==="5v5"?"5 на 5":t.mode==="2v2"?"2 на 2":"1 на 1")+' · Регистрация открыта</span></div><button class="gp-inline-link" type="button" data-page="tournaments">К турниру</button></article>').join("")||'<div class="muted small">Сейчас нет турниров с открытой регистрацией.</div>';
+ }catch(e){box.innerHTML='<div class="muted small">Не удалось загрузить турниры.</div>'}
+}
 async function loadHome(){
- await Promise.allSettled([loadCommunityStats(),loadNews(),loadBattlepass(),loadHomePromoBanner()]);
+ await Promise.allSettled([loadCommunityStats(),loadNews(),loadBattlepass(),loadHomePromoBanner(),loadHomeTournaments()]);
 }
 
 const communityStatTitles={online:"Игроки онлайн",registered:"Зарегистрированные игроки",withdrawals:"Одобренные выводы",clans:"Кланы GhostPlay"};
@@ -3037,6 +3045,7 @@ document.querySelectorAll("[data-search-action]").forEach(b=>b.onclick=()=>{
  if(action==="support"){showPage("profile");$("settings-overview")?.classList.add("hidden");$("profileSettingsArea")?.classList.remove("hidden");if($("profilePageTitle"))$("profilePageTitle").textContent="Настройки";openSettingsPanel("support");if($("profileSupportContact"))$("profileSupportContact").value=profile()?.email||"";return;}
 });
 let activeTournamentGame="standoff2";
+ let activeTournamentStatus="open";
 /* GC initials replace the old purple coin dot in tournament prizes */
 function tournamentPrizeRows(t){
  const rows=[];
@@ -3108,11 +3117,12 @@ function renderTournamentBracket(matches,mode){
   }).join("")+'</div></section>';
  }).join("")+'</div></div>';
 }
-async function renderTournamentList(targetId,game){
+async function renderTournamentList(targetId,game,statusFilter){
  const target=$(targetId);if(!target)return;
  try{
   const d=await api("/api/tournaments?game="+encodeURIComponent(game));
-  const tournaments=d.tournaments||[];
+  const allTournaments=d.tournaments||[];
+  const tournaments=statusFilter==="finished"?allTournaments.filter(t=>t.status==="finished"):statusFilter==="open"?allTournaments.filter(t=>t.status==="open"||t.status==="bracket"):allTournaments;
   const savedTournamentViews=new Map([...target.querySelectorAll("[data-tournament-card]")].map(card=>[String(card.dataset.tournamentCard),card.querySelector("[data-tournament-view].active")?.dataset.tournamentView||"bracket"]));
   target.innerHTML=tournaments.map(t=>{
    const prizes=tournamentPrizeRows(t);
@@ -3200,8 +3210,10 @@ async function renderTournamentList(targetId,game){
 async function loadTournaments(){
  document.querySelectorAll("[data-tournament-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tournamentTab===activeTournamentGame));
  document.querySelectorAll("[data-tournament-tab]").forEach(b=>b.classList.toggle("secondary",b.dataset.tournamentTab!==activeTournamentGame));
- await renderTournamentList("tournamentsList",activeTournamentGame);
+ document.querySelectorAll("[data-tournament-status]").forEach(b=>{const active=b.dataset.tournamentStatus===activeTournamentStatus;b.classList.toggle("active",active);b.classList.toggle("secondary",!active)});
+ await renderTournamentList("tournamentsList",activeTournamentGame,activeTournamentStatus);
 }
+document.querySelectorAll("[data-tournament-status]").forEach(b=>b.onclick=()=>{activeTournamentStatus=b.dataset.tournamentStatus;loadTournaments()});
 document.querySelectorAll("[data-tournament-tab]").forEach(b=>b.onclick=()=>{activeTournamentGame=b.dataset.tournamentTab;loadTournaments()});
 document.querySelectorAll("[data-tournament-game]").forEach(b=>b.addEventListener("click",()=>{activeTournamentGame=b.dataset.tournamentGame;loadTournaments()}));
 let notificationKnownIds=new Set();
@@ -4143,6 +4155,7 @@ if(!window.gpMatchQueueHeartbeat){window.gpMatchQueueHeartbeat=setInterval(()=>{
 #page-admin .card>h2:not(:has(svg))::before{content:"";display:block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:#a78bfa;box-shadow:0 0 0 4px #a78bfa22}
 #page-admin .card{min-width:0}
 @media(max-width:750px){#page-messages .chat-list-panel .chat-room{grid-template-columns:42px minmax(0,1fr) auto!important;column-gap:11px!important;min-height:62px!important;padding:8px!important}#page-messages .chat-list-panel .chat-room>.chat-room-icon{width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important}}
+.gp-home-tournaments{margin:18px 0}.gp-home-tournaments .gp-block-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.gp-home-tournament-list{display:grid;gap:10px}.gp-home-tournament-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.gp-home-tournament-item>div{display:grid;gap:5px;min-width:0}.gp-home-tournament-item span{font-size:13px;color:var(--muted)}.gp-tournament-status-tabs{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}.gp-tournament-status-tabs button.active{border-color:#9b7aff;background:#30234a;color:#fff}@media(max-width:600px){.gp-home-tournament-item{align-items:flex-start;flex-direction:column}.gp-home-tournament-item button{align-self:flex-end}}
 </style>
 
 <style id="gp-top-tournament-icons-v2">
