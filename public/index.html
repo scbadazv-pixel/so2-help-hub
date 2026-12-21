@@ -3248,11 +3248,18 @@ async function queueAvatarProfileSave(file){
   const compressed=await compressImage(file);
   const username=String(me?.user?.username||$("profileUsername")?.value||"").trim();
   if(username.length<2)throw new Error("Сначала укажи ник в профиле.");
-  const result=await post("/api/profile",{username,avatar_data:compressed});
-  me={...me,user:result.user};
+  await post("/api/profile",{username,avatar_data:compressed});
+  // Re-read the authenticated profile from D1 before showing a success message.
+  // This prevents a false-positive toast when the write response is stale or incomplete.
+  const verified=await api("/api/me");
+  const savedPhoto=String(verified?.user?.photo_url||"");
+  if(!savedPhoto||savedPhoto!==compressed)throw new Error("Сервер не подтвердил сохранение новой фотографии. Попробуй ещё раз.");
+  me=verified;
   gpPendingAvatarFile=null;
   if($("avatarFile"))$("avatarFile").value="";
   updateIdentity();
+  const mediaAvatar=$("mediaAvatar");
+  if(mediaAvatar)mediaAvatar.src=savedPhoto;
   toast("Фотография профиля обновлена");
  }catch(error){
   toast(error?.message||"Не удалось загрузить фотографию. Попробуй ещё раз.");
