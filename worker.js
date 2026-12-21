@@ -1082,6 +1082,19 @@ async function handle(request, env) {
   if (path === "/api/profile" && method === "POST") {
     const data = await body(request);
 
+    // Avatar-only upload must not depend on profile form fields or social-link validation.
+    if (Object.prototype.hasOwnProperty.call(data, "avatar_data")) {
+      const avatar = String(data.avatar_data || "");
+      if (avatar.length > 300000) return error("Фото слишком большое. Выбери другое.");
+      if (!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
+        return error("Не удалось обработать фото. Выбери JPG, PNG или WebP.");
+      }
+      const saved = await run(db, "UPDATE users SET photo_url = ? WHERE uid = ?", avatar, uid);
+      if (!saved.meta?.changes) return error("Не удалось сохранить фотографию профиля. Попробуй войти снова.", 404);
+      const updated = await one(db, "SELECT * FROM users WHERE uid = ?", uid);
+      return response({ ok: true, user: publicUser(updated) });
+    }
+
     const username = String(
       data.username ??
       data.displayName ??
