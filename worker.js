@@ -577,6 +577,8 @@ async function ensureNewsEngagement(db) {
   await run(db, "CREATE INDEX IF NOT EXISTS idx_news_comments_news ON news_comments(news_id, id)");
   await run(db, "CREATE TABLE IF NOT EXISTS news_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT, news_id INTEGER NOT NULL, uid TEXT NOT NULL, reaction TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(news_id, uid))");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_news_reactions_news ON news_reactions(news_id)");
+  await run(db, "CREATE TABLE IF NOT EXISTS news_comment_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT, comment_id INTEGER NOT NULL, uid TEXT NOT NULL, emoji TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(comment_id, uid))");
+  await run(db, "CREATE INDEX IF NOT EXISTS idx_news_comment_reactions_comment ON news_comment_reactions(comment_id)");
 }
 
 async function ensureMediaPartnerCodes(db, partnerUid) {
