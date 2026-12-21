@@ -2294,7 +2294,7 @@ async function submitRankedReport(prefix,game,mode){
  const teammate=$(prefix+"ReportTeammate").value.trim(),opponent=$(prefix+"ReportOpponent").value.trim(),opponent2=$(prefix+"ReportOpponent2").value.trim(),file=$(prefix+"ReportProof").files[0];
  if(!opponent||!$(prefix+"ReportScore1").value||!$(prefix+"ReportScore2").value||!file)throw new Error("Укажи ник соперника из игры, счёт и приложи скриншот");
  if(mode==="2v2"&&(!teammate||!opponent2))throw new Error("Для 2×2 укажи игровые ники напарника и обоих соперников");
- if(!file.type.startsWith("image/"))throw new Error("Выбери изображение");
+ if(!file.type.startsWith("image/")&&!/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name||""))throw new Error("Выбери фотографию JPG, PNG или другого поддерживаемого формата");
  const proof=await compressNewsImage(file);if(proof.length>1800000)throw new Error("Скриншот слишком большой. Выбери другое изображение");
  await post("/api/ranked/report",{game,mode,teammate_uid:teammate,opponent_uid:opponent,opponent2_uid:opponent2,score1:Number($(prefix+"ReportScore1").value),score2:Number($(prefix+"ReportScore2").value),proof_data:proof});
  toast("Результат отправлен на проверку администрации");$(prefix+"ReportProof").value="";$(prefix+"ReportScore1").value="";$(prefix+"ReportScore2").value="";
@@ -3337,21 +3337,37 @@ if($("saveProfileBtn"))$("saveProfileBtn").onclick=async()=>{
 };
 function compressImage(file){
  return new Promise((resolve,reject)=>{
+  if(!file) return reject(new Error("Сначала выбери фотографию"));
   const reader=new FileReader();
-  reader.onerror=reject;
+  reader.onerror=()=>reject(new Error("Не удалось прочитать фотографию. Попробуй выбрать её ещё раз."));
   reader.onload=()=>{
    const img=new Image();
-   img.onerror=reject;
+   img.onerror=()=>reject(new Error(/heic|heif/i.test(file.name||"")||/heic|heif/i.test(file.type||"")?"Формат HEIC пока не удалось открыть в этом браузере. На iPhone выбери фото в формате JPEG или сделай снимок в режиме «Наиболее совместимый».":"Не удалось открыть это изображение. Попробуй выбрать фотографию JPG или PNG."));
    img.onload=()=>{
-    const canvas=document.createElement("canvas");
-    const scale=Math.min(1,320/Math.max(img.width,img.height));
-    canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-    canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-    resolve(canvas.toDataURL("image/jpeg",.45));
+    try{
+     if(!img.naturalWidth||!img.naturalHeight)throw new Error("У фотографии не удалось определить размер.");
+     const canvas=document.createElement("canvas");
+     const ctx=canvas.getContext("2d");
+     if(!ctx)throw new Error("Браузер не смог подготовить фотографию.");
+     const maxSides=[512,420,360,320,256,192];
+     const qualities=[.78,.68,.58,.48,.38,.3];
+     for(const maxSide of maxSides){
+      const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      for(const quality of qualities){
+       const result=canvas.toDataURL("image/jpeg",quality);
+       if(result.length<=290000)return resolve(result);
+      }
+     }
+     reject(new Error("Не удалось уменьшить фотографию до нужного размера. Выбери другое фото."));
+    }catch(error){reject(error instanceof Error?error:new Error("Ошибка обработки фотографии."))}
    };
    img.src=reader.result;
   };
-  reader.readAsDataURL(file);
+  try{reader.readAsDataURL(file)}catch(error){reject(new Error("Не удалось прочитать файл фотографии."))}
  });
 }
 
