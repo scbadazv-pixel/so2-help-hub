@@ -959,6 +959,98 @@ img{max-width:100%;height:auto}
 .home-actions button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important}
 </style>
 <style id="gp-search-shortcut-icons">.search-shortcut .search-shortcut-icon{display:inline-flex!important;flex:0 0 30px!important;width:30px!important;height:30px!important;align-items:center!important;justify-content:center!important;color:#b69aff!important;border-radius:9px;background:rgba(182,154,255,.10)}.search-shortcut .search-shortcut-icon svg{display:block!important;width:21px!important;height:21px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}.search-shortcut b{font-weight:600}</style>
+
+<style id="gp-independent-identity-20261221">
+/* GhostPlay: independent graphite + electric violet identity.
+   Functional markup, API calls, account data and game-specific pink Standoff 2 area stay untouched. */
+:root{
+ color-scheme:dark;
+ --bg:#101114;
+ --panel:#191a20;
+ --panel2:#22242c;
+ --text:#f4f4f7;
+ --muted:#a0a1ad;
+ --line:#30323b;
+ --field:#121318;
+ --chat:#121318;
+ --nav:#191a20;
+ --accent:#a855f7;
+ --accent-soft:rgba(168,85,247,.14);
+ --accent-border:rgba(168,85,247,.42);
+ --accent-contrast:#fff;
+}
+:root[data-theme="dark"]{
+ --bg:#101114;--panel:#191a20;--panel2:#22242c;--text:#f4f4f7;
+ --muted:#a0a1ad;--line:#30323b;--field:#121318;--chat:#121318;--nav:#191a20;
+ --accent:#a855f7;--accent-soft:rgba(168,85,247,.14);--accent-border:rgba(168,85,247,.42);
+}
+body{background:var(--bg);color:var(--text)}
+.topbar{background:rgba(25,26,32,.96);border-bottom:1px solid #34313d;box-shadow:0 8px 26px #0002;backdrop-filter:blur(14px)}
+.logo span:last-child{color:#c084fc!important}
+.sidebar{background:#17181e;border-color:#30313a}
+.sidebar button{border-radius:11px;transition:background .16s,border-color .16s,color .16s}
+.sidebar button.active,.sidebar button:hover{background:linear-gradient(100deg,rgba(168,85,247,.18),rgba(168,85,247,.045));color:#e9d5ff;box-shadow:inset 2px 0 #c084fc}
+.card,.login-card,.settings-tile,.clan-empty-panel{
+ background:linear-gradient(145deg,#1b1c23 0%,#17181e 100%);
+ border:1px solid #30313b;border-radius:16px;
+ box-shadow:0 8px 24px rgba(0,0,0,.13);
+}
+.card h2{letter-spacing:-.25px}
+.stat,.item,.clan-metric,.clan-tool,.settings-icon,.settings-coming{
+ background:#22232b;border-color:#353640;border-radius:12px;
+}
+.item{box-shadow:0 3px 12px #0002}
+.btn:not(.secondary):not(.danger):not(.green){
+ background:linear-gradient(135deg,#9333ea,#a855f7 58%,#c084fc);
+ color:#fff;border:1px solid #c084fc55;
+ box-shadow:0 5px 16px rgba(168,85,247,.17);
+}
+.btn:not(.secondary):not(.danger):not(.green):hover{filter:brightness(1.1);box-shadow:0 7px 20px rgba(168,85,247,.25)}
+.btn.secondary,.choice-btn,.admin-collapse-toggle{
+ background:#252630;border:1px solid #393944;color:#e7e5ed;border-radius:11px;
+}
+.btn.danger{background:#512b36;border:1px solid #874254}
+input,textarea,select{background:#121318;border:1px solid #373640;border-radius:11px;color:#f4f4f7}
+input:focus,textarea:focus,select:focus{border-color:#c084fc;box-shadow:0 0 0 3px rgba(168,85,247,.13)}
+.pill{background:rgba(168,85,247,.13);border:1px solid rgba(192,132,252,.32);color:#e9d5ff;border-radius:999px}
+.home-hero,.gp-home-masthead{
+ background:radial-gradient(ellipse at 86% 12%,rgba(168,85,247,.18),transparent 34%),linear-gradient(120deg,#20202a,#171820 65%,#21192b);
+ border:1px solid #494052;border-left:3px solid #c084fc;border-radius:19px;
+}
+.home-hero .eyebrow,.gp-home-overline{color:#d8b4fe}
+.home-hero h1,.gp-home-masthead h1 span{color:#f4eaff}
+.home-hero:after{background:rgba(168,85,247,.18)}
+.home-stat,.home-pass{background:linear-gradient(145deg,#22232c,#191a21);border:1px solid #363440;border-radius:14px}
+.home-tile,.settings-tile,.search-shortcut{background:#1b1c23;border:1px solid #343540;border-radius:14px}
+.home-tile:hover,.settings-tile:hover,.search-shortcut:hover{border-color:#a855f7}
+.home-progress i{background:linear-gradient(90deg,#9333ea,#c084fc)}
+.mobile-nav{background:rgba(25,26,32,.97);border-top:1px solid #35313d;box-shadow:0 -8px 25px #0005;backdrop-filter:blur(16px)}
+.mobile-nav button.active{color:#d8b4fe;background:rgba(168,85,247,.12)}
+.msg.mine{background:rgba(168,85,247,.19);border:1px solid rgba(192,132,252,.3)}
+#chatBox,#communityChatBox,#groupChatBox{background:#121318;border:1px solid #30313b;border-radius:13px}
+#toast{background:#252630;border:1px solid #4b4058;border-radius:13px}
+.owner-badge{background:rgba(168,85,247,.14);border-color:rgba(192,132,252,.4);color:#d8b4fe}
+.settings-icon{color:#d8b4fe}
+.gp-home-index{border-color:#665078;background:repeating-linear-gradient(135deg,#ffffff07 0 1px,transparent 1px 9px)}
+.gp-home-index span{color:#d8b4fe}
+.clan-cover{background:radial-gradient(circle at 85% 15%,rgba(168,85,247,.22),transparent 36%),linear-gradient(130deg,#1a1b23,#24212e 68%,#30213b);border-color:#51435e}
+#clanList>.item{background:linear-gradient(145deg,#1d1e26,#25212e)!important;border-color:#484052!important}
+.clan-extra-meta span{background:rgba(168,85,247,.13);border-color:rgba(192,132,252,.3)}
+.clan-tag{color:#e9d5ff;background:rgba(168,85,247,.16);border-color:rgba(192,132,252,.35)}
+/* Keep the Standoff 2 section's established pink accent intact. */
+#page-standoff2{--accent:#ec4899;--accent-soft:rgba(236,72,153,.14);--accent-border:rgba(236,72,153,.38)}
+#page-standoff2 .btn:not(.secondary):not(.danger):not(.green){background:linear-gradient(135deg,#db2777,#ec4899);border-color:#f472b655}
+#page-standoff2 .pill{background:rgba(236,72,153,.13);border-color:rgba(236,72,153,.35);color:#fbcfe8}
+/* Keep the site on its coherent identity; hide the old per-user accent palette. */
+.settings-colors,.color-choice{display:none!important}
+@media(max-width:750px){
+ .topbar{background:rgba(25,26,32,.98)}
+ .card{border-radius:14px}
+ .home-hero,.gp-home-masthead{border-radius:16px}
+ .mobile-nav{min-height:66px}
+}
+</style>
+
 </head>
 <body>
 
