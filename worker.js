@@ -2943,26 +2943,51 @@ async function handle(request, env) {
   if(path==="/api/group-chats/rooms"&&method==="GET"){
     await ensureGroupChatTable(db);
     await run(db,"CREATE TABLE IF NOT EXISTS game_chat_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT NOT NULL UNIQUE,game TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    for(const [column,definition] of [["is_private","INTEGER NOT NULL DEFAULT 0"],["invite_code","TEXT"]]){const cols=new Set((await all(db,"PRAGMA table_info(game_chat_rooms)")).map(x=>x.name));if(!cols.has(column))await run(db,"ALTER TABLE game_chat_rooms ADD COLUMN "+column+" "+definition);}
+    await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_game_chat_invite_code ON game_chat_rooms(invite_code) WHERE invite_code IS NOT NULL");
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_room_members(room TEXT NOT NULL,uid TEXT NOT NULL,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(room,uid))");
+
     const game=String(url.searchParams.get("game")||"");
     if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Игра не найдена");
-    return response({ok:true,rooms:await all(db,"SELECT room,game,name,category,description,owner_uid,created_at FROM game_chat_rooms WHERE game=? ORDER BY id DESC",game)});
+    const rooms=await all(db,"SELECT r.room,r.game,r.name,r.category,r.description,r.owner_uid,r.created_at,r.is_private FROM game_chat_rooms r WHERE r.game=? AND (r.is_private=0 OR EXISTS(SELECT 1 FROM game_chat_room_members m WHERE m.room=r.room AND m.uid=?)) ORDER BY r.id DESC",game,uid);
+    return response({ok:true,rooms});
   }
   if(path==="/api/group-chats/rooms"&&method==="POST"){
     await ensureGroupChatTable(db);
     await run(db,"CREATE TABLE IF NOT EXISTS game_chat_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT NOT NULL UNIQUE,game TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
-    const d=await body(request),game=String(d.game||""),name=String(d.name||"").trim(),category=String(d.category||"general"),description=String(d.description||"").trim().slice(0,120);
+    for(const [column,definition] of [["is_private","INTEGER NOT NULL DEFAULT 0"],["invite_code","TEXT"]]){const cols=new Set((await all(db,"PRAGMA table_info(game_chat_rooms)")).map(x=>x.name));if(!cols.has(column))await run(db,"ALTER TABLE game_chat_rooms ADD COLUMN "+column+" "+definition);}
+    await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_game_chat_invite_code ON game_chat_rooms(invite_code) WHERE invite_code IS NOT NULL");
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_room_members(room TEXT NOT NULL,uid TEXT NOT NULL,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(room,uid))");
+
+    const d=await body(request),game=String(d.game||""),name=String(d.name||"").trim(),category=String(d.category||"general"),description=String(d.description||"").trim().slice(0,120),isPrivate=d.type==="private"||d.is_private===true;
     if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");
     if(name.length<3||name.length>40)return error("Название чата должно содержать от 3 до 40 символов");
     if(!["general","clan-search","player-search","beginners"].includes(category))return error("Выбери категорию");
-    const room="custom_"+crypto.randomUUID().replace(/-/g,"").slice(0,20);
-    await run(db,"INSERT INTO game_chat_rooms(room,game,name,category,description,owner_uid) VALUES(?,?,?,?,?,?)",room,game,name,category,description,uid);
-    return response({ok:true,room,game,category});
+    const room="custom_"+crypto.randomUUID().replace(/-/g,"").slice(0,20),inviteCode=isPrivate?crypto.randomUUID().replace(/-/g,"").slice(0,16).toUpperCase():null;
+    await run(db,"INSERT INTO game_chat_rooms(room,game,name,category,description,owner_uid,is_private,invite_code) VALUES(?,?,?,?,?,?,?,?)",room,game,name,category,description,uid,isPrivate?1:0,inviteCode);
+    await run(db,"INSERT OR IGNORE INTO game_chat_room_members(room,uid) VALUES(?,?)",room,uid);
+    return response({ok:true,room,game,category,is_private:isPrivate,invite_code:inviteCode,invite_url:inviteCode?new URL("/?invite="+encodeURIComponent(inviteCode),url.origin).toString():null});
+  }
+  if(path==="/api/group-chats/join"&&method==="POST"){
+    await ensureGroupChatTable(db);
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT NOT NULL UNIQUE,game TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    for(const [column,definition] of [["is_private","INTEGER NOT NULL DEFAULT 0"],["invite_code","TEXT"]]){const cols=new Set((await all(db,"PRAGMA table_info(game_chat_rooms)")).map(x=>x.name));if(!cols.has(column))await run(db,"ALTER TABLE game_chat_rooms ADD COLUMN "+column+" "+definition);}
+    await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_game_chat_invite_code ON game_chat_rooms(invite_code) WHERE invite_code IS NOT NULL");
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_room_members(room TEXT NOT NULL,uid TEXT NOT NULL,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(room,uid))");
+
+    const d=await body(request),code=String(d.code||"").trim().toUpperCase();
+    if(!code)return error("Введи код приглашения");
+    const room=await one(db,"SELECT room,game,name FROM game_chat_rooms WHERE invite_code=? AND is_private=1",code);
+    if(!room)return error("Приглашение недействительно");
+    await run(db,"INSERT OR IGNORE INTO game_chat_room_members(room,uid) VALUES(?,?)",room.room,uid);
+    return response({ok:true,room:room.room,game:room.game,name:room.name});
   }
   if(path==="/api/group-chats"&&method==="GET"){
     await ensureGroupChatTable(db);
     const room=String(url.searchParams.get("room")||"");
     const fixed=/^(standoff2|oxide|brawlstars|metro_royale)_(general|clan-search|player-search|beginners)$/.test(room);
-    const custom=room.startsWith("custom_")?await one(db,"SELECT room FROM game_chat_rooms WHERE room=?",room):null;
+    const custom=room.startsWith("custom_")?await one(db,"SELECT room,is_private FROM game_chat_rooms WHERE room=?",room):null;
+    if(custom?.is_private){const member=await one(db,"SELECT room FROM game_chat_room_members WHERE room=? AND uid=?",room,uid);if(!member)return error("Это приватный чат. Войди по коду приглашения.",403);}
     const legacy=["general","team","offtopic","beginners","clan-search","player-search","standoff2","oxide","brawlstars","metro_royale"].includes(room);
     if(!fixed&&!custom&&!legacy)return error("Чат не найден",404);
     const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);
@@ -2972,7 +2997,8 @@ async function handle(request, env) {
     await ensureGroupChatTable(db);
     const d=await body(request),room=String(d.room||""),content=String(d.content||"").trim();
     const fixed=/^(standoff2|oxide|brawlstars|metro_royale)_(general|clan-search|player-search|beginners)$/.test(room);
-    const custom=room.startsWith("custom_")?await one(db,"SELECT room FROM game_chat_rooms WHERE room=?",room):null;
+    const custom=room.startsWith("custom_")?await one(db,"SELECT room,is_private FROM game_chat_rooms WHERE room=?",room):null;
+    if(custom?.is_private){const member=await one(db,"SELECT room FROM game_chat_room_members WHERE room=? AND uid=?",room,uid);if(!member)return error("Это приватный чат. Войди по коду приглашения.",403);}
     const legacy=["general","team","offtopic","beginners","clan-search","player-search","standoff2","oxide","brawlstars","metro_royale"].includes(room);
     if(!fixed&&!custom&&!legacy)return error("Чат не найден",404);
     if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");
