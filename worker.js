@@ -984,7 +984,7 @@ async function handle(request, env) {
       const game=String(url.searchParams.get("game")||""),goal=String(url.searchParams.get("goal")||"");
       const where=["p.active=1","p.uid<>?"];const args=[uid];
       if(["standoff2","oxide","brawlstars","metro_royale"].includes(game)){where.push("p.game=?");args.push(game);}
-      if(["match","server","fun"].includes(goal)){where.push("p.goal=?");args.push(goal);}
+      if(["match","server","fun"].includes(goal)){where.push("p.goal=?");args.push(goal);} const mic=String(url.searchParams.get("mic")||""); if(mic==="1"||mic==="0"){where.push("p.mic=?");args.push(Number(mic));}
       const items=await all(db,"SELECT p.*,u.username FROM gp2_lft p JOIN users u ON u.uid=p.uid WHERE "+where.join(" AND ")+" ORDER BY p.updated_at DESC LIMIT 100",...args);
       return response({ok:true,items:items.map(x=>({...x,mic:!!x.mic,goal_label:x.goal==="match"?"Катка":x.goal==="server"?"Сервер":"Фан"}))});
     }
