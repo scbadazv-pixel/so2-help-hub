@@ -618,6 +618,31 @@ async function ensurePlatformV2Tables(db) {
 
 }
 
+async function tryMatchLftQueue(db, game) {
+  const leader=await one(db,"SELECT * FROM gp2_lft_queue WHERE game=? AND status='waiting' ORDER BY created_at ASC,uid ASC LIMIT 1",game);
+  if(!leader)return;
+  const need=Math.max(1,Math.min(50,Number(leader.teammates_count)||1));
+  const others=await all(db,"SELECT * FROM gp2_lft_queue WHERE game=? AND status='waiting' AND uid<>? ORDER BY CASE WHEN goal=? THEN 0 ELSE 1 END,created_at ASC,uid ASC LIMIT 50",game,leader.uid,leader.goal);
+  const group=[leader,...others].slice(0,need+1);
+  if(group.length<need+1)return;
+  const uids=group.map(x=>x.uid),marks=uids.map(()=>"?").join(",");
+  const claim=await run(db,"UPDATE gp2_lft_queue SET status='matching',updated_at=CURRENT_TIMESTAMP WHERE status='waiting' AND uid IN ("+marks+")",...uids);
+  if(Number(claim.meta?.changes||0)!==group.length){
+    await run(db,"UPDATE gp2_lft_queue SET status='waiting' WHERE status='matching' AND uid IN ("+marks+")",...uids);
+    return;
+  }
+  const lobbyId=crypto.randomUUID();
+  try{
+    const statements=[db.prepare("INSERT INTO gp2_lft_lobbies(id,game,goal) VALUES(?,?,?)").bind(lobbyId,leader.game,leader.goal)];
+    for(const member of group)statements.push(db.prepare("INSERT INTO gp2_lft_lobby_members(lobby_id,uid,nickname,game_id,rank,mic,contact) VALUES(?,?,?,?,?,?,?)").bind(lobbyId,member.uid,member.nickname,member.game_id,member.rank,member.mic,member.contact));
+    statements.push(db.prepare("UPDATE gp2_lft_queue SET status='matched',lobby_id=?,updated_at=CURRENT_TIMESTAMP WHERE uid IN ("+marks+") AND status='matching'").bind(lobbyId,...uids));
+    await db.batch(statements);
+  }catch(e){
+    await run(db,"UPDATE gp2_lft_queue SET status='waiting',updated_at=CURRENT_TIMESTAMP WHERE status='matching' AND uid IN ("+marks+")",...uids);
+    throw e;
+  }
+}
+
 async function handle(request, env) {
   if (request.method === "OPTIONS") {
     return new Response(null, {
