@@ -1086,7 +1086,7 @@ async function handle(request, env) {
     if (Object.prototype.hasOwnProperty.call(data, "avatar_data")) {
       const avatar = String(data.avatar_data || "");
       if (avatar.length > 300000) return error("Фото слишком большое. Выбери другое.");
-      if (!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
+      if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(avatar)) {
         return error("Не удалось обработать фото. Выбери JPG, PNG или WebP.");
       }
       const saved = await run(db, "UPDATE users SET photo_url = ? WHERE uid = ?", avatar, uid);
