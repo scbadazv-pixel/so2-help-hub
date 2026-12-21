@@ -611,6 +611,37 @@ async function ensurePlatformV2Tables(db) {
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_bp_submissions(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,uid TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,UNIQUE(task_id,uid))");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournaments(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,game TEXT NOT NULL,mode TEXT NOT NULL,prize TEXT NOT NULL DEFAULT '',rules TEXT NOT NULL DEFAULT '',slots INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,UNIQUE(tournament_id,uid))");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_queue(uid TEXT PRIMARY KEY,game TEXT NOT NULL,goal TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL DEFAULT '',rank TEXT NOT NULL DEFAULT '',mic INTEGER NOT NULL DEFAULT 0,contact TEXT NOT NULL,teammates_count INTEGER NOT NULL DEFAULT 3,status TEXT NOT NULL DEFAULT 'waiting',lobby_id TEXT,claim_token TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db,"CREATE INDEX IF NOT EXISTS idx_gp2_lft_queue_match ON gp2_lft_queue(game,status,created_at)");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_lobbies(id TEXT PRIMARY KEY,game TEXT NOT NULL,goal TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_lobby_members(id INTEGER PRIMARY KEY AUTOINCREMENT,lobby_id TEXT NOT NULL,uid TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL DEFAULT '',rank TEXT NOT NULL DEFAULT '',mic INTEGER NOT NULL DEFAULT 0,contact TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(lobby_id,uid))");
+
+}
+
+async function tryMatchLftQueue(db, game) {
+  const leader=await one(db,"SELECT * FROM gp2_lft_queue WHERE game=? AND status='waiting' ORDER BY created_at ASC,uid ASC LIMIT 1",game);
+  if(!leader)return;
+  const need=Math.max(1,Math.min(50,Number(leader.teammates_count)||1));
+  const others=await all(db,"SELECT * FROM gp2_lft_queue WHERE game=? AND status='waiting' AND uid<>? ORDER BY CASE WHEN goal=? THEN 0 ELSE 1 END,created_at ASC,uid ASC LIMIT 50",game,leader.uid,leader.goal);
+  const group=[leader,...others].slice(0,need+1);
+  if(group.length<need+1)return;
+  const uids=group.map(x=>x.uid),marks=uids.map(()=>"?").join(",");
+  const claimToken=crypto.randomUUID();
+  const claim=await run(db,"UPDATE gp2_lft_queue SET status='matching',claim_token=?,updated_at=CURRENT_TIMESTAMP WHERE status='waiting' AND uid IN ("+marks+")",claimToken,...uids);
+  if(Number(claim.meta?.changes||0)!==group.length){
+    await run(db,"UPDATE gp2_lft_queue SET status='waiting',claim_token=NULL WHERE status='matching' AND claim_token=?",claimToken);
+    return;
+  }
+  const lobbyId=crypto.randomUUID();
+  try{
+    const statements=[db.prepare("INSERT INTO gp2_lft_lobbies(id,game,goal) VALUES(?,?,?)").bind(lobbyId,leader.game,leader.goal)];
+    for(const member of group)statements.push(db.prepare("INSERT INTO gp2_lft_lobby_members(lobby_id,uid,nickname,game_id,rank,mic,contact) VALUES(?,?,?,?,?,?,?)").bind(lobbyId,member.uid,member.nickname,member.game_id,member.rank,member.mic,member.contact));
+    statements.push(db.prepare("UPDATE gp2_lft_queue SET status='matched',lobby_id=?,claim_token=NULL,updated_at=CURRENT_TIMESTAMP WHERE status='matching' AND claim_token=?").bind(lobbyId,claimToken));
+    await db.batch(statements);
+  }catch(e){
+    await run(db,"UPDATE gp2_lft_queue SET status='waiting',claim_token=NULL,updated_at=CURRENT_TIMESTAMP WHERE status='matching' AND claim_token=?",claimToken);
+    throw e;
+  }
 }
 
 async function handle(request, env) {
@@ -999,19 +1030,44 @@ async function handle(request, env) {
   // GhostPlay platform v2 user API.
   if (path.startsWith("/api/v2/")) {
     await ensurePlatformV2Tables(db);
-    if(path==="/api/v2/lft"&&method==="GET"){
-      const game=String(url.searchParams.get("game")||""),goal=String(url.searchParams.get("goal")||"");
-      const where=["p.active=1","p.uid<>?"];const args=[uid];
-      if(["standoff2","oxide","brawlstars","metro_royale"].includes(game)){where.push("p.game=?");args.push(game);}
-      if(["match","server","fun"].includes(goal)){where.push("p.goal=?");args.push(goal);} const mic=String(url.searchParams.get("mic")||""); if(mic==="1"||mic==="0"){where.push("p.mic=?");args.push(Number(mic));}
-      const items=await all(db,"SELECT p.*,u.username FROM gp2_lft p JOIN users u ON u.uid=p.uid WHERE "+where.join(" AND ")+" ORDER BY p.updated_at DESC LIMIT 100",...args);
-      return response({ok:true,items:items.map(x=>({...x,mic:!!x.mic,goal_label:x.goal==="match"?"Катка":x.goal==="server"?"Сервер":"Фан"}))});
+
+    if(path==="/api/v2/lft/queue"&&method==="POST"){
+      const d=await body(request),game=String(d.game||""),goal=String(d.goal||""),nickname=String(d.nickname||"").trim().slice(0,40),gameId=String(d.game_id||"").trim().slice(0,80),rank=String(d.rank||"").trim().slice(0,60),contact=String(d.contact||"").trim().slice(0,120),mic=d.mic==="1"||d.mic===1||d.mic===true,teammates=Math.floor(Number(d.teammates_count));
+      if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game)||!["match","server","fun"].includes(goal))return error("Выбери игру и цель");
+      if(nickname.length<2||contact.length<2)return error("Укажи никнейм и контакт или код лобби");
+      if(!Number.isInteger(teammates)||teammates<1||teammates>50)return error("Количество тиммейтов должно быть от 1 до 50");
+      await run(db,"INSERT INTO gp2_lft_queue(uid,game,goal,nickname,game_id,rank,mic,contact,teammates_count,status,lobby_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'waiting',NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET game=excluded.game,goal=excluded.goal,nickname=excluded.nickname,game_id=excluded.game_id,rank=excluded.rank,mic=excluded.mic,contact=excluded.contact,teammates_count=excluded.teammates_count,status='waiting',lobby_id=NULL,created_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP",uid,game,goal,nickname,gameId,rank,mic?1:0,contact,teammates);
+      await tryMatchLftQueue(db,game);
+      return response({ok:true,status:"waiting"});
     }
-    if(path==="/api/v2/lft"&&method==="POST"){
-      const d=await body(request),game=String(d.game||""),goal=String(d.goal||""),rank=String(d.rank||"").trim().slice(0,60),contact=String(d.contact||"").trim().slice(0,120),description=String(d.description||"").trim().slice(0,500),mic=d.mic==="1"||d.mic===1||d.mic===true;
-      if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game)||!["match","server","fun"].includes(goal))return error("Выбери игру и цель поиска");
-      if(contact.length<2)return error("Укажи контакт или игровой ID");
-      await run(db,"INSERT INTO gp2_lft(uid,game,goal,rank,mic,contact,description) VALUES(?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET game=excluded.game,goal=excluded.goal,rank=excluded.rank,mic=excluded.mic,contact=excluded.contact,description=excluded.description,active=1,updated_at=CURRENT_TIMESTAMP",uid,game,goal,rank,mic?1:0,contact,description);
+    if(path==="/api/v2/lft/queue"&&method==="GET"){
+      let mine=await one(db,"SELECT * FROM gp2_lft_queue WHERE uid=?",uid);
+      if(mine?.status==="waiting"){await tryMatchLftQueue(db,mine.game);mine=await one(db,"SELECT * FROM gp2_lft_queue WHERE uid=?",uid);}
+      if(!mine||mine.status==="cancelled")return response({ok:true,status:"idle"});
+      if(mine.status==="matched"&&mine.lobby_id){
+        const lobby=await one(db,"SELECT * FROM gp2_lft_lobbies WHERE id=? AND status='active'",mine.lobby_id);
+        if(!lobby)return response({ok:true,status:"idle"});
+        const members=await all(db,"SELECT * FROM gp2_lft_lobby_members WHERE lobby_id=? AND active=1 ORDER BY id ASC",mine.lobby_id);
+        return response({ok:true,status:"matched",lobby:{...lobby,goal_label:lobby.goal==="match"?"Катка":lobby.goal==="server"?"Найти сервер":"Просто фан"},members});
+      }
+      if(mine.status==="waiting"||mine.status==="matching"){
+        const found=await one(db,"SELECT COUNT(*) AS n FROM gp2_lft_queue WHERE game=? AND goal=? AND status='waiting' AND uid<>?",mine.game,mine.goal,uid);
+        return response({ok:true,status:"waiting",found:Number(found?.n||0),needed:Number(mine.teammates_count),game:mine.game,goal:mine.goal});
+      }
+      return response({ok:true,status:"idle"});
+    }
+    if(path==="/api/v2/lft/queue/cancel"&&method==="POST"){
+      await run(db,"UPDATE gp2_lft_queue SET status='cancelled',updated_at=CURRENT_TIMESTAMP WHERE uid=? AND status IN ('waiting','matching')",uid);
+      return response({ok:true});
+    }
+    if(path==="/api/v2/lft/lobby/leave"&&method==="POST"){
+      const mine=await one(db,"SELECT lobby_id FROM gp2_lft_queue WHERE uid=? AND status='matched'",uid);
+      if(mine?.lobby_id){
+        await db.batch([
+          db.prepare("UPDATE gp2_lft_lobby_members SET active=0 WHERE lobby_id=? AND uid=?").bind(mine.lobby_id,uid),
+          db.prepare("UPDATE gp2_lft_queue SET status='cancelled',lobby_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE uid=?").bind(uid)
+        ]);
+      }
       return response({ok:true});
     }
     if(path==="/api/v2/lft/report"&&method==="POST"){
