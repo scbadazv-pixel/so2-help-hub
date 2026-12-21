@@ -4739,8 +4739,11 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
  };
  const check=img=>{
   if(!(img instanceof HTMLImageElement)||img.dataset.gpInitialFallback==='1')return;
-  if(!img.getAttribute('src')||img.getAttribute('src')==='')showInitial(img);
-  else if(img.complete&&img.naturalWidth===0)showInitial(img);
+  if(!img.getAttribute('src')||img.getAttribute('src')===''){
+   // Profile avatar is populated asynchronously after /api/me; never replace it before that request finishes.
+   if(img.id==='profileCardAvatar')return;
+   showInitial(img);
+  }else if(img.complete&&img.naturalWidth===0)showInitial(img);
  };
  document.querySelectorAll(selector).forEach(check);
  document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&e.target.matches(selector))showInitial(e.target)},true);
