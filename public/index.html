@@ -3231,10 +3231,49 @@ document.querySelectorAll("[data-profile-tab]").forEach(b=>b.onclick=()=>{docume
 function openProfileSettings(){showPage("profile");$("profileSettingsArea").classList.remove("hidden");$("settings-overview")?.classList.add("hidden");$("profilePageTitle").textContent="Настройки";}
 let gpProfileEditReturnScroll=0,gpProfileEditReturnPending=false;document.querySelectorAll("[data-open-profile-edit]").forEach(b=>b.addEventListener("click",()=>{gpProfileEditReturnScroll=window.scrollY||0;gpProfileEditReturnPending=true;openProfileSettings();openSettingsPanel("profile");$("profileUsername")?.focus({preventScroll:true});}));
 if($("profileTopSettingsBtn"))$("profileTopSettingsBtn").onclick=openProfileSettings;
-let gpPendingAvatarFile=null;function queueAvatarProfileSave(file){gpPendingAvatarFile=file;const label=document.querySelector(".profile-photo-field label");if(label)label.textContent="Выбрано: "+file.name+" · сохраняем…";closeAvatarPicker();const save=$("saveProfileBtn");if(save)setTimeout(()=>save.click(),0);else toast("Фото выбрано, но кнопка сохранения профиля не найдена.");}function openAvatarPicker(){const picker=document.createElement("input");picker.type="file";picker.accept="image/*";picker.addEventListener("change",()=>{const file=picker.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){toast("Выбери изображение");return}queueAvatarProfileSave(file)});picker.click()}
+let gpPendingAvatarFile=null;
+function isAvatarImageFile(file){
+ return !!file && (String(file.type||"").startsWith("image/") || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(String(file.name||"")));
+}
+async function queueAvatarProfileSave(file){
+ if(!isAvatarImageFile(file)){toast("Выбери фотографию в формате JPG, PNG или WebP.");return}
+ closeAvatarPicker();
+ const label=document.querySelector(".profile-photo-field label");
+ const oldLabel=label?.textContent||"Фотография профиля";
+ if(label)label.textContent="Загружаем фотографию…";
+ const editButton=$("profileAvatarEditBtn");
+ if(editButton)editButton.disabled=true;
+ try{
+  if(file.size>15*1024*1024)throw new Error("Фото слишком большое. Максимальный размер исходного файла — 15 МБ.");
+  const compressed=await compressImage(file);
+  const username=String(me?.user?.username||$("profileUsername")?.value||"").trim();
+  if(username.length<2)throw new Error("Сначала укажи ник в профиле.");
+  const result=await post("/api/profile",{username,avatar_data:compressed});
+  me={...me,user:result.user};
+  gpPendingAvatarFile=null;
+  if($("avatarFile"))$("avatarFile").value="";
+  updateIdentity();
+  toast("Фотография профиля обновлена");
+ }catch(error){
+  toast(error?.message||"Не удалось загрузить фотографию. Попробуй ещё раз.");
+ }finally{
+  if(label)label.textContent=oldLabel;
+  if(editButton)editButton.disabled=false;
+ }
+}
+function openAvatarPicker(){
+ const picker=document.createElement("input");
+ picker.type="file";
+ picker.accept="image/*,.heic,.heif";
+ picker.addEventListener("change",()=>{
+  const file=picker.files?.[0];
+  if(file)queueAvatarProfileSave(file);
+ });
+ picker.click();
+}
 function closeAvatarPicker(){$("gpAvatarPicker")?.classList.add("hidden")}
 document.querySelectorAll("[data-avatar-picker-close]").forEach(b=>b.addEventListener("click",closeAvatarPicker));
-document.querySelectorAll("[data-avatar-source]").forEach(b=>b.addEventListener("click",()=>{const source=b.dataset.avatarSource;const picker=document.createElement("input");picker.type="file";picker.accept=source==="file"?"*/*":"image/*";if(source==="camera")picker.setAttribute("capture","environment");picker.addEventListener("change",()=>{const file=picker.files?.[0];if(!file)return;if(source!=="file"&&!file.type.startsWith("image/")){toast("Выбери изображение");return}queueAvatarProfileSave(file)});picker.click()}));
+document.querySelectorAll("[data-avatar-source]").forEach(b=>b.addEventListener("click",()=>{const source=b.dataset.avatarSource;const picker=document.createElement("input");picker.type="file";picker.accept=source==="file"?"*/*":"image/*,.heic,.heif";if(source==="camera")picker.setAttribute("capture","environment");picker.addEventListener("change",()=>{const file=picker.files?.[0];if(!file)return;if(source!=="file"&&!isAvatarImageFile(file)){toast("Выбери изображение");return}queueAvatarProfileSave(file)});picker.click()}));
 $("profileCardAvatar")?.addEventListener("click",openAvatarPicker);$("profileAvatarEditBtn")?.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAvatarPicker()});
 $("profileCardAvatar")?.setAttribute("role","button");$("profileCardAvatar")?.setAttribute("tabindex","0");$("profileCardAvatar")?.setAttribute("aria-label","Изменить фотографию профиля");
 $("profileCardAvatar")?.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openAvatarPicker()}});
