@@ -1254,6 +1254,14 @@ async function handle(request, env) {
     return response({ok:true,amount,rubles:amount/20});
   }
 
+  // Баннер главной страницы — публичное чтение настроек.
+  if (path === "/api/home-banner" && method === "GET") {
+    await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
+    const rows = await all(db, "SELECT setting_key, setting_value FROM ghostplay_settings WHERE setting_key IN ('home_banner_image','home_banner_url','home_banner_active')");
+    const settings = Object.fromEntries(rows.map(row => [row.setting_key, row.setting_value]));
+    return response({ok:true,image_url:settings.home_banner_image||"",link_url:settings.home_banner_url||"",active:settings.home_banner_active==="1"});
+  }
+
   // НОВОСТИ
 
   if (path === "/api/news" && method === "GET") {
@@ -4379,6 +4387,33 @@ async function handle(request, env) {
         ok: true,
         debited: amount
       });
+    }
+
+    if (path === "/api/admin/home-banner" && method === "GET") {
+      await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
+      const rows = await all(db, "SELECT setting_key, setting_value FROM ghostplay_settings WHERE setting_key IN ('home_banner_image','home_banner_url','home_banner_active')");
+      const settings = Object.fromEntries(rows.map(row => [row.setting_key, row.setting_value]));
+      return response({ok:true,image_url:settings.home_banner_image||"",link_url:settings.home_banner_url||"",active:settings.home_banner_active==="1"});
+    }
+
+    if (path === "/api/admin/home-banner" && method === "POST") {
+      const data = await body(request);
+      const link = String(data.link_url||"").trim().slice(0,1000);
+      const active = data.active === true;
+      const image = String(data.image_data||"");
+      if (!link) return error("Укажи ссылку, куда должен вести баннер.");
+      let parsedLink;try{parsedLink=new URL(link);}catch(e){return error("Укажи корректную ссылку.");}
+      if (!["https:","http:"].includes(parsedLink.protocol)) return error("Ссылка должна начинаться с https:// или http://.");
+      await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
+      const existing = await one(db, "SELECT setting_value FROM ghostplay_settings WHERE setting_key='home_banner_image'");
+      if (image && (image.length > 2500000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Изображение не подходит или слишком большое. Выбери JPEG-фото.");
+      if (!image && !existing?.setting_value) return error("Сначала загрузи изображение баннера.");
+      await db.batch([
+        ...(image ? [db.prepare("INSERT INTO ghostplay_settings(setting_key,setting_value) VALUES('home_banner_image',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value").bind(image)] : []),
+        db.prepare("INSERT INTO ghostplay_settings(setting_key,setting_value) VALUES('home_banner_url',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value").bind(link),
+        db.prepare("INSERT INTO ghostplay_settings(setting_key,setting_value) VALUES('home_banner_active',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value").bind(active?"1":"0")
+      ]);
+      return response({ok:true,active});
     }
 
     if (path === "/api/admin/news" && method === "GET") {
