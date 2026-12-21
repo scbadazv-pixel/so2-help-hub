@@ -1366,16 +1366,25 @@ img{max-width:100%;height:auto}
           ctx.drawImage(rendered[index],0,0,1680,294);
           if(next!==null){ctx.globalAlpha=alpha;ctx.drawImage(rendered[next],0,0,1680,294);ctx.globalAlpha=1;}
           ctx.restore();
+          if(manualFrames&&autoTrack&&autoTrack.readyState==="live")try{autoTrack.requestFrame();}catch(e){}
          };
          var fps=30,hold=1800,fade=180,total=slides.length*hold+(slides.length-1)*fade;
-         draw(0,null,0,0);stream=canvas.captureStream(fps);
+         // Android Chrome may miss automatic canvas capture paints; use explicit frame requests when supported.
+         draw(0,null,0,0);
+         var autoStream=canvas.captureStream(0),autoTrack=autoStream&&autoStream.getVideoTracks&&autoStream.getVideoTracks()[0];
+         var manualFrames=!!(autoTrack&&typeof autoTrack.requestFrame==="function");
+         stream=manualFrames?autoStream:canvas.captureStream(fps);
          if(!window.MediaRecorder||!MediaRecorder.isTypeSupported(mime))throw new Error("Запись видео недоступна в этом браузере");
          recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:isAndroid?5000000:9000000});
          var chunks=[];recorder.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
          var done=new Promise(function(resolve,reject){recorder.onstop=resolve;recorder.onerror=function(e){reject(e.error||new Error("Ошибка записи"));};});
          // Give mobile browsers two paint cycles so the canvas has a real frame before recording starts.
          await new Promise(function(resolve){requestAnimationFrame(function(){requestAnimationFrame(resolve);});});
-         recorder.start(1000);stage="запись видео";var start=performance.now();
+         recorder.start(500);
+         stage="запись видео";
+         await new Promise(function(resolve){setTimeout(resolve,250);});
+         if(manualFrames&&autoTrack)try{autoTrack.requestFrame();}catch(e){}
+         var start=performance.now();
          await new Promise(function(resolve){
           var frame=function(now){
            var elapsed=now-start,cycle=hold+fade,idx=Math.min(slides.length-1,Math.floor(elapsed/cycle)),within=elapsed-idx*cycle;
@@ -1389,10 +1398,14 @@ img{max-width:100%;height:auto}
          cancelAnimationFrame(raf);
          // Flush the final recording chunk before stopping; some Android encoders emit data only on requestData/stop.
          if(recorder.state==="recording"&&typeof recorder.requestData==="function")try{recorder.requestData();}catch(e){}
-         await new Promise(function(resolve){setTimeout(resolve,150);});
-         if(recorder.state!=="inactive")recorder.stop();await done;stream.getTracks().forEach(function(t){t.stop();});
+         // Android encoders may need longer to flush the final video chunk.
+         await new Promise(function(resolve){setTimeout(resolve,700);});
+         if(recorder.state!=="inactive")recorder.stop();await done;
+         await new Promise(function(resolve){setTimeout(resolve,250);});
+         stream.getTracks().forEach(function(t){t.stop();});
          var actualMime=recorder.mimeType||mime,videoType=actualMime.split(";")[0],extension=videoType==="video/mp4"?"mp4":"webm";
-         var blob=new Blob(chunks,{type:actualMime});if(!blob.size)throw new Error("Браузер не передал кадры видео. Обнови Chrome и повтори скачивание.");
+         var blob=new Blob(chunks,{type:actualMime});
+         if(!blob.size)throw new Error("Android не сформировал видеопоток. Открой GhostPlay непосредственно в Chrome, а не во встроенном браузере приложения.");
          var url=URL.createObjectURL(blob),file=new File([blob],"ghostplay-banner."+extension,{type:videoType});
          if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
           // On iPhone this opens the native share sheet; choose “Save Video” to add the MP4 to Photos.
