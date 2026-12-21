@@ -882,6 +882,25 @@ async function handle(request, env) {
       const reports = await all(db, "SELECT r.id,p.uid,u.username,'lft' AS kind,p.contact AS title,r.reason AS proof,r.created_at FROM gp2_lft_reports r JOIN gp2_lft p ON p.id=r.profile_id LEFT JOIN users u ON u.uid=p.uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 100");
       return response({ok:true,items:[...media,...tasks,...proofs,...withdrawals,...reports].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))});
     }
+    if (path === "/api/v2/admin/tasks" && method === "GET") {
+      const tasks=await all(db,"SELECT * FROM gp2_bp_tasks ORDER BY active DESC,id DESC LIMIT 200");
+      return response({ok:true,tasks});
+    }
+    if (path === "/api/v2/admin/tasks/update" && method === "POST") {
+      const d=await body(request),id=Number(d.id),title=String(d.title||"").trim().slice(0,100),description=String(d.description||"").trim().slice(0,1000),game=String(d.game||"all"),reward=Math.floor(Number(d.reward));
+      if(!Number.isInteger(id)||id<1||title.length<3||description.length<5)return error("Проверь данные задания");
+      if(!["all","standoff2","oxide","brawlstars","metro_royale"].includes(game)||!Number.isInteger(reward)||reward<1||reward>500)return error("Проверь игру и награду");
+      const r=await run(db,"UPDATE gp2_bp_tasks SET title=?,description=?,game=?,reward=? WHERE id=?",title,description,game,reward,id);
+      if(!r.meta?.changes)return error("Задание не найдено");
+      return response({ok:true});
+    }
+    if (path === "/api/v2/admin/tasks/deactivate" && method === "POST") {
+      const d=await body(request),id=Number(d.id);
+      if(!Number.isInteger(id)||id<1)return error("Некорректное задание");
+      const r=await run(db,"UPDATE gp2_bp_tasks SET active=0 WHERE id=? AND active=1",id);
+      if(!r.meta?.changes)return error("Задание уже отключено или не найдено");
+      return response({ok:true});
+    }
     if (path === "/api/v2/admin/tasks" && method === "POST") {
       const d=await body(request),title=String(d.title||"").trim().slice(0,100),description=String(d.description||"").trim().slice(0,1000),game=String(d.game||"all"),reward=Math.floor(Number(d.reward));
       if(title.length<3||description.length<5)return error("Укажи название и описание задания");
