@@ -1283,8 +1283,8 @@ img{max-width:100%;height:auto}
        <button class="btn secondary block" id="copyMediaShareText" type="button">Скопировать текст приглашения</button>
       </div>
      <div class="gp-banner-download-wrap" style="margin-top:22px;padding-top:4px;">
-      <button class="btn secondary block" id="gpDownloadBanner" type="button">⬇ Скачать баннер HD</button>
-      <p class="muted small">Скачать анимированный баннер GhostPlay в высоком качестве.</p>
+      <button class="btn secondary block" id="gpDownloadBanner" type="button">⬇ Создать видео MP4</button>
+      <p class="muted small">Баннер сохранится как видео. На iPhone в меню отправки выбери «Сохранить видео», чтобы добавить его в Фото.</p>
      </div>
      <script>
       (function(){
@@ -1344,9 +1344,9 @@ img{max-width:100%;height:auto}
         var oldText=btn.textContent,stage="подготовка",recorder=null,stream=null,raf=0;
         btn.disabled=true;btn.textContent="Подготовка видео…";
         try{
-         var types=["video/mp4;codecs=avc1.42E01E","video/mp4"];
+         var types=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
          var mime=types.find(function(t){return window.MediaRecorder&&MediaRecorder.isTypeSupported(t);});
-         if(!mime)throw new Error("Браузер не поддерживает создание MP4. Обнови Safari или Chrome.");
+         if(!mime)throw new Error("Браузер не поддерживает запись видео. Открой GhostPlay в Safari или Chrome.");
          var rendered=[];
          for(var i=0;i<slides.length;i++){
           var title=slides[i].querySelector(".gp-fb-title"),subtitle=slides[i].querySelector(".gp-fb-sub");
@@ -1383,20 +1383,22 @@ img{max-width:100%;height:auto}
           };raf=requestAnimationFrame(frame);
          });
          cancelAnimationFrame(raf);recorder.stop();await done;stream.getTracks().forEach(function(t){t.stop();});
-         var blob=new Blob(chunks,{type:"video/mp4"});if(!blob.size)throw new Error("Видео получилось пустым");
-         var url=URL.createObjectURL(blob),file=new File([blob],"ghostplay-banner.mp4",{type:"video/mp4"});
+         var actualMime=recorder.mimeType||mime,videoType=actualMime.split(";")[0],extension=videoType==="video/mp4"?"mp4":"webm";
+         var blob=new Blob(chunks,{type:actualMime});if(!blob.size)throw new Error("Видео получилось пустым");
+         var url=URL.createObjectURL(blob),file=new File([blob],"ghostplay-banner."+extension,{type:videoType});
          if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-          try{await navigator.share({files:[file],title:"Баннер GhostPlay"});}
-          catch(e){if(!e||e.name!=="AbortError"){var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.mp4";document.body.appendChild(a);a.click();a.remove();}}
-         }else{var a=document.createElement("a");a.href=url;a.download="ghostplay-banner.mp4";document.body.appendChild(a);a.click();a.remove();}
-         setTimeout(function(){URL.revokeObjectURL(url);},120000);btn.textContent="Видео MP4 готово";
+          // On iPhone this opens the native share sheet; choose “Save Video” to add the MP4 to Photos.
+          try{await navigator.share({files:[file],title:"Видео GhostPlay",text:"Анимированный баннер GhostPlay"});}
+          catch(e){if(!e||e.name!=="AbortError"){var a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();}}
+         }else{var a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();}
+         setTimeout(function(){URL.revokeObjectURL(url);},120000);btn.textContent="Видео готово";
         }catch(error){
          if(recorder&&recorder.state!=="inactive")try{recorder.stop();}catch(e){}
          if(stream)stream.getTracks().forEach(function(t){t.stop();});
          alert("Не удалось создать видео ("+stage+"): "+(error&&error.message?error.message:"неизвестная ошибка"));
-        }finally{if(raf)cancelAnimationFrame(raf);btn.disabled=false;if(btn.textContent!=="Видео MP4 готово")btn.textContent=oldText;}
+        }finally{if(raf)cancelAnimationFrame(raf);btn.disabled=false;if(btn.textContent!=="Видео готово")btn.textContent=oldText;}
        };
-       btn.textContent="⬇ Скачать видео MP4";
+       btn.textContent="⬇ Создать видео MP4";
        btn.addEventListener("click",download);
       })();
      </script>
