@@ -576,6 +576,9 @@ async function ensureNewsEngagement(db) {
   await run(db, "CREATE TABLE IF NOT EXISTS news_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, news_id INTEGER NOT NULL, uid TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_news_comments_news ON news_comments(news_id, id)");
   await run(db, "CREATE TABLE IF NOT EXISTS news_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT, news_id INTEGER NOT NULL, uid TEXT NOT NULL, reaction TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(news_id, uid))");
+  // Repair any legacy duplicate rows before enforcing one reaction per user/post.
+  await run(db, "DELETE FROM news_reactions WHERE id NOT IN (SELECT MAX(id) FROM news_reactions GROUP BY news_id, uid)");
+  await run(db, "CREATE UNIQUE INDEX IF NOT EXISTS idx_news_reactions_one_per_user_post ON news_reactions(news_id, uid)");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_news_reactions_news ON news_reactions(news_id)");
   await run(db, "CREATE TABLE IF NOT EXISTS news_comment_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT, comment_id INTEGER NOT NULL, uid TEXT NOT NULL, emoji TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(comment_id, uid))");
   await run(db, "CREATE INDEX IF NOT EXISTS idx_news_comment_reactions_comment ON news_comment_reactions(comment_id)");
@@ -1607,9 +1610,10 @@ async function handle(request, env) {
     if(!Number.isInteger(id)||id<1) return error("Некорректная новость");
     if(!allowed.includes(reaction)) return error("Неизвестная реакция");
     if(!await one(db,"SELECT id FROM news WHERE id=? AND active=1",id)) return error("Новость не найдена",404);
-    const existing=await one(db,"SELECT id,reaction FROM news_reactions WHERE news_id=? AND uid=?",id,uid);
-    if(existing && existing.reaction===reaction) await run(db,"DELETE FROM news_reactions WHERE news_id=? AND uid=?",id,uid);
-    else await run(db,"INSERT INTO news_reactions(news_id,uid,reaction) VALUES(?,?,?) ON CONFLICT(news_id,uid) DO UPDATE SET reaction=excluded.reaction",id,uid,reaction);
+    await db.batch([
+      db.prepare("DELETE FROM news_reactions WHERE news_id=? AND uid=? AND reaction=?").bind(id,uid,reaction),
+      db.prepare("INSERT INTO news_reactions(news_id,uid,reaction) SELECT ?,?,? WHERE changes()=0 ON CONFLICT(news_id,uid) DO UPDATE SET reaction=excluded.reaction").bind(id,uid,reaction)
+    ]);
     const rows=await all(db,"SELECT reaction,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM news_reactions WHERE news_id=? GROUP BY reaction",uid,id);
     const reactions={};
     for(const row of rows) reactions[row.reaction]={count:Number(row.count||0),mine:!!row.mine};
