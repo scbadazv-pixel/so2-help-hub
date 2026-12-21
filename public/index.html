@@ -1865,7 +1865,7 @@ function updateIdentity(){
  const customView=$("profileCustomLinksView");if(customView){customView.innerHTML="";customLinks.forEach(link=>{const a=document.createElement("a");a.href=link.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=link.title;customView.appendChild(a)})}
  renderProfileLinkInputs(customLinks);
  setText("profileElo",u.elo??500);setText("profileWins",u.wins??0);setText("profileLosses",u.losses??0);
- ["headerAvatar","homeAvatar","profileAvatar","profileCardAvatar"].forEach(id=>{const img=$(id);if(!img)return;img.onerror=()=>{img.onerror=null;img.src=avatarFallback};img.src=photo||avatarFallback});
+ ["headerAvatar","homeAvatar","profileAvatar","profileCardAvatar","mediaAvatar"].forEach(id=>{const img=$(id);if(!img)return;img.onerror=()=>{img.onerror=null;img.src=avatarFallback};img.src=photo||avatarFallback});
  const wallpaper=String(u.profile_wallpaper||"");applyProfileWallpaper(document.querySelector("#page-profile .profile-cover"),wallpaper);const wallpaperPreview=$("profileWallpaperPreview");if(wallpaperPreview)wallpaperPreview.style.backgroundImage=wallpaper?'url("'+wallpaper+'")':'linear-gradient(125deg,#17152b,#222044 58%,#38265b)';
  $("profileOwnerBadge").classList.toggle("hidden",!me?.isAdmin);
  setText("profileGamesCount",u.games_played??0);
@@ -4741,7 +4741,7 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
   if(!(img instanceof HTMLImageElement)||img.dataset.gpInitialFallback==='1')return;
   if(!img.getAttribute('src')||img.getAttribute('src')===''){
    // Profile avatar is populated asynchronously after /api/me; never replace it before that request finishes.
-   if(img.id==='profileCardAvatar')return;
+   if(['headerAvatar','homeAvatar','profileAvatar','profileCardAvatar','mediaAvatar'].includes(img.id))return;
    showInitial(img);
   }else if(img.complete&&img.naturalWidth===0)showInitial(img);
  };
