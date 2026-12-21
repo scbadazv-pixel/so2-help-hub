@@ -2985,6 +2985,9 @@ async function handle(request, env) {
   }
   if(path==="/api/group-chats"&&method==="GET"){
     await ensureGroupChatTable(db);
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT NOT NULL UNIQUE,game TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    for(const [column,definition] of [["is_private","INTEGER NOT NULL DEFAULT 0"],["invite_code","TEXT"]]){const cols=new Set((await all(db,"PRAGMA table_info(game_chat_rooms)")).map(x=>x.name));if(!cols.has(column))await run(db,"ALTER TABLE game_chat_rooms ADD COLUMN "+column+" "+definition);}
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_room_members(room TEXT NOT NULL,uid TEXT NOT NULL,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(room,uid))");
     const room=String(url.searchParams.get("room")||"");
     const fixed=/^(standoff2|oxide|brawlstars|metro_royale)_(general|clan-search|player-search|beginners)$/.test(room);
     const custom=room.startsWith("custom_")?await one(db,"SELECT room,is_private FROM game_chat_rooms WHERE room=?",room):null;
@@ -2996,6 +2999,9 @@ async function handle(request, env) {
   }
   if(path==="/api/group-chats"&&method==="POST"){
     await ensureGroupChatTable(db);
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT NOT NULL UNIQUE,game TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    for(const [column,definition] of [["is_private","INTEGER NOT NULL DEFAULT 0"],["invite_code","TEXT"]]){const cols=new Set((await all(db,"PRAGMA table_info(game_chat_rooms)")).map(x=>x.name));if(!cols.has(column))await run(db,"ALTER TABLE game_chat_rooms ADD COLUMN "+column+" "+definition);}
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_room_members(room TEXT NOT NULL,uid TEXT NOT NULL,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(room,uid))");
     const d=await body(request),room=String(d.room||""),content=String(d.content||"").trim();
     const fixed=/^(standoff2|oxide|brawlstars|metro_royale)_(general|clan-search|player-search|beginners)$/.test(room);
     const custom=room.startsWith("custom_")?await one(db,"SELECT room,is_private FROM game_chat_rooms WHERE room=?",room):null;
