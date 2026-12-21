@@ -4406,7 +4406,7 @@ async function handle(request, env) {
       if (!["https:","http:"].includes(parsedLink.protocol)) return error("Ссылка должна начинаться с https:// или http://.");
       await run(db, "CREATE TABLE IF NOT EXISTS ghostplay_settings (setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT '')");
       const existing = await one(db, "SELECT setting_value FROM ghostplay_settings WHERE setting_key='home_banner_image'");
-      if (image && (image.length > 2500000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Изображение не подходит или слишком большое. Выбери JPEG-фото.");
+      if (image && (image.length > 2500000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Изображение не подходит или слишком большое. Выбери JPEG-фото.");
       if (!image && !existing?.setting_value) return error("Сначала загрузи изображение баннера.");
       await db.batch([
         ...(image ? [db.prepare("INSERT INTO ghostplay_settings(setting_key,setting_value) VALUES('home_banner_image',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value").bind(image)] : []),
