@@ -611,7 +611,7 @@ async function ensurePlatformV2Tables(db) {
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_bp_submissions(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,uid TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,UNIQUE(task_id,uid))");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournaments(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,game TEXT NOT NULL,mode TEXT NOT NULL,prize TEXT NOT NULL DEFAULT '',rules TEXT NOT NULL DEFAULT '',slots INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,UNIQUE(tournament_id,uid))");
-  await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_queue(uid TEXT PRIMARY KEY,game TEXT NOT NULL,goal TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL DEFAULT '',rank TEXT NOT NULL DEFAULT '',mic INTEGER NOT NULL DEFAULT 0,contact TEXT NOT NULL,teammates_count INTEGER NOT NULL DEFAULT 3,status TEXT NOT NULL DEFAULT 'waiting',lobby_id TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_queue(uid TEXT PRIMARY KEY,game TEXT NOT NULL,goal TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL DEFAULT '',rank TEXT NOT NULL DEFAULT '',mic INTEGER NOT NULL DEFAULT 0,contact TEXT NOT NULL,teammates_count INTEGER NOT NULL DEFAULT 3,status TEXT NOT NULL DEFAULT 'waiting',lobby_id TEXT,claim_token TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db,"CREATE INDEX IF NOT EXISTS idx_gp2_lft_queue_match ON gp2_lft_queue(game,status,created_at)");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_lobbies(id TEXT PRIMARY KEY,game TEXT NOT NULL,goal TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'active',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_lobby_members(id INTEGER PRIMARY KEY AUTOINCREMENT,lobby_id TEXT NOT NULL,uid TEXT NOT NULL,nickname TEXT NOT NULL,game_id TEXT NOT NULL DEFAULT '',rank TEXT NOT NULL DEFAULT '',mic INTEGER NOT NULL DEFAULT 0,contact TEXT NOT NULL,active INTEGER NOT NULL DEFAULT 1,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(lobby_id,uid))");
@@ -626,19 +626,20 @@ async function tryMatchLftQueue(db, game) {
   const group=[leader,...others].slice(0,need+1);
   if(group.length<need+1)return;
   const uids=group.map(x=>x.uid),marks=uids.map(()=>"?").join(",");
-  const claim=await run(db,"UPDATE gp2_lft_queue SET status='matching',updated_at=CURRENT_TIMESTAMP WHERE status='waiting' AND uid IN ("+marks+")",...uids);
+  const claimToken=crypto.randomUUID();
+  const claim=await run(db,"UPDATE gp2_lft_queue SET status='matching',claim_token=?,updated_at=CURRENT_TIMESTAMP WHERE status='waiting' AND uid IN ("+marks+")",claimToken,...uids);
   if(Number(claim.meta?.changes||0)!==group.length){
-    await run(db,"UPDATE gp2_lft_queue SET status='waiting' WHERE status='matching' AND uid IN ("+marks+")",...uids);
+    await run(db,"UPDATE gp2_lft_queue SET status='waiting',claim_token=NULL WHERE status='matching' AND claim_token=?",claimToken);
     return;
   }
   const lobbyId=crypto.randomUUID();
   try{
     const statements=[db.prepare("INSERT INTO gp2_lft_lobbies(id,game,goal) VALUES(?,?,?)").bind(lobbyId,leader.game,leader.goal)];
     for(const member of group)statements.push(db.prepare("INSERT INTO gp2_lft_lobby_members(lobby_id,uid,nickname,game_id,rank,mic,contact) VALUES(?,?,?,?,?,?,?)").bind(lobbyId,member.uid,member.nickname,member.game_id,member.rank,member.mic,member.contact));
-    statements.push(db.prepare("UPDATE gp2_lft_queue SET status='matched',lobby_id=?,updated_at=CURRENT_TIMESTAMP WHERE uid IN ("+marks+") AND status='matching'").bind(lobbyId,...uids));
+    statements.push(db.prepare("UPDATE gp2_lft_queue SET status='matched',lobby_id=?,claim_token=NULL,updated_at=CURRENT_TIMESTAMP WHERE status='matching' AND claim_token=?").bind(lobbyId,claimToken));
     await db.batch(statements);
   }catch(e){
-    await run(db,"UPDATE gp2_lft_queue SET status='waiting',updated_at=CURRENT_TIMESTAMP WHERE status='matching' AND uid IN ("+marks+")",...uids);
+    await run(db,"UPDATE gp2_lft_queue SET status='waiting',claim_token=NULL,updated_at=CURRENT_TIMESTAMP WHERE status='matching' AND claim_token=?",claimToken);
     throw e;
   }
 }
