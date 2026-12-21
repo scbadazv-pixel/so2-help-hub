@@ -4601,3 +4601,34 @@ main{padding:30px clamp(20px,3vw,48px) 60px;max-width:1500px;margin:0 auto;width
 }
 
 </style>
+
+
+/* GhostPlay: purple wallpaper for the top profile card only */
+#page-profile .profile-cover,
+#page-profile .profile-cover.card{
+  position:relative!important;
+  overflow:hidden!important;
+  isolation:isolate;
+  border:1px solid rgba(151,105,255,.72)!important;
+  border-radius:22px!important;
+  background:
+    radial-gradient(ellipse at 88% 18%,rgba(126,72,255,.38) 0%,rgba(126,72,255,0) 48%),
+    radial-gradient(ellipse at 8% 100%,rgba(54,91,190,.22) 0%,rgba(54,91,190,0) 48%),
+    linear-gradient(125deg,#0b1021 0%,#11132c 48%,#211744 100%)!important;
+  box-shadow:0 10px 32px rgba(8,5,24,.34),inset 0 0 24px rgba(132,91,255,.08)!important;
+}
+#page-profile .profile-cover::before{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:0!important;
+  pointer-events:none!important;
+  background:
+    radial-gradient(circle at 82% 24%,rgba(154,105,255,.20),transparent 36%),
+    linear-gradient(105deg,rgba(7,11,27,.10),rgba(22,14,48,.20))!important;
+}
+#page-profile .profile-cover>*{
+  position:relative;
+  z-index:1;
+}
