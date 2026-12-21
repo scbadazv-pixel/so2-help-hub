@@ -1029,6 +1029,10 @@ async function handle(request, env) {
   const db = env.DB;
   const uid = auth.identity.uid;
   const user = auth.user;
+  // Protect all administrative APIs with the verified server-side admin allowlist.
+  if ((path.startsWith("/api/admin/") || path.startsWith("/api/v2/admin/")) && !isAdmin(uid, env)) {
+    return error("Недостаточно прав", 403);
+  }
   // GhostPlay platform v2 user API.
   if (path.startsWith("/api/v2/")) {
     await ensurePlatformV2Tables(db);
