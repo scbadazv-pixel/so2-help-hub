@@ -603,6 +603,16 @@ async function ensureMediaPartnerCodes(db, partnerUid) {
   await db.batch(statements);
 }
 
+async function ensurePlatformV2Tables(db) {
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL UNIQUE,game TEXT NOT NULL,goal TEXT NOT NULL,rank TEXT NOT NULL DEFAULT '',mic INTEGER NOT NULL DEFAULT 0,contact TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,profile_id INTEGER NOT NULL,reporter_uid TEXT NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(profile_id,reporter_uid))");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_media(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,platform TEXT NOT NULL,url TEXT NOT NULL UNIQUE,comment TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',reward INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_bp_tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,description TEXT NOT NULL,game TEXT NOT NULL DEFAULT 'all',reward INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_bp_submissions(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,uid TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,UNIQUE(task_id,uid))");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournaments(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,game TEXT NOT NULL,mode TEXT NOT NULL,prize TEXT NOT NULL DEFAULT '',rules TEXT NOT NULL DEFAULT '',slots INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,UNIQUE(tournament_id,uid))");
+}
+
 async function handle(request, env) {
   if (request.method === "OPTIONS") {
     return new Response(null, {
@@ -858,6 +868,91 @@ async function handle(request, env) {
     return response({ok:true});
   }
 
+  // GhostPlay platform v2 admin API. Every route is authorized independently on the server.
+  if (path.startsWith("/api/v2/admin/")) {
+    const adminAuth = await requireAdmin(request, env);
+    if (adminAuth.response) return adminAuth.response;
+    const db = env.DB, adminUid = adminAuth.identity.uid;
+    await ensurePlatformV2Tables(db);
+    if (path === "/api/v2/admin/queue" && method === "GET") {
+      const media = await all(db, "SELECT s.id,s.uid,u.username,'media' AS kind,s.platform,s.url,s.comment,s.created_at FROM gp2_media s LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
+      const tasks = await all(db, "SELECT s.id,s.uid,u.username,'battlepass' AS kind,t.title,s.proof,s.created_at FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
+      const proofs = await all(db, "SELECT e.id,e.uid,u.username,'tournament' AS kind,t.title,e.proof,e.created_at FROM gp2_tournament_entries e JOIN gp2_tournaments t ON t.id=e.tournament_id LEFT JOIN users u ON u.uid=e.uid WHERE e.status='pending' ORDER BY e.id DESC LIMIT 100");
+      const withdrawals = await all(db, "SELECT w.id,w.uid,u.username,'withdrawal' AS kind,CAST(w.amount AS TEXT) AS title,w.details AS proof,w.created_at FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid WHERE w.status='pending' ORDER BY w.id DESC LIMIT 100");
+      const reports = await all(db, "SELECT r.id,p.uid,u.username,'lft' AS kind,p.contact AS title,r.reason AS proof,r.created_at FROM gp2_lft_reports r JOIN gp2_lft p ON p.id=r.profile_id LEFT JOIN users u ON u.uid=p.uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 100");
+      return response({ok:true,items:[...media,...tasks,...proofs,...withdrawals,...reports].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))});
+    }
+    if (path === "/api/v2/admin/tasks" && method === "POST") {
+      const d=await body(request),title=String(d.title||"").trim().slice(0,100),description=String(d.description||"").trim().slice(0,1000),game=String(d.game||"all"),reward=Math.floor(Number(d.reward));
+      if(title.length<3||description.length<5)return error("Укажи название и описание задания");
+      if(!["all","standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Неизвестная игра");
+      if(!Number.isInteger(reward)||reward<1||reward>500)return error("Награда должна быть от 1 до 500 GC");
+      const r=await run(db,"INSERT INTO gp2_bp_tasks(title,description,game,reward,created_by) VALUES(?,?,?,?,?)",title,description,game,reward,adminUid);
+      return response({ok:true,id:r.meta?.last_row_id});
+    }
+    if (path === "/api/v2/admin/tournaments" && method === "POST") {
+      const d=await body(request),title=String(d.title||"").trim().slice(0,100),game=String(d.game||""),mode=String(d.mode||"1x1"),prize=String(d.prize||"").trim().slice(0,100),rules=String(d.rules||"").trim().slice(0,4000),slots=Math.floor(Number(d.slots||16));
+      if(title.length<3)return error("Название турнира слишком короткое");
+      if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Неизвестная игра");
+      if(!["1x1","2x2","5x5"].includes(mode))return error("Неизвестный формат");
+      if(!Number.isInteger(slots)||slots<2||slots>256)return error("Количество слотов должно быть от 2 до 256");
+      const r=await run(db,"INSERT INTO gp2_tournaments(title,game,mode,prize,rules,slots,status,created_by) VALUES(?,?,?,?,?,?, 'open', ?)",title,game,mode,prize,rules,slots,adminUid);
+      return response({ok:true,id:r.meta?.last_row_id});
+    }
+    if (path === "/api/v2/admin/review" && method === "POST") {
+      const d=await body(request),kind=String(d.kind||""),id=Number(d.id),decision=String(d.decision||""),reason=String(d.reason||"").trim().slice(0,500),reward=Math.floor(Number(d.reward||0));
+      if(!Number.isInteger(id)||id<1||!["approved","rejected"].includes(decision))return error("Некорректное решение");
+      if(kind==="media"){
+        if(decision==="approved"&&(!Number.isInteger(reward)||reward<0||reward>500))return error("Награда: от 0 до 500 GC");
+        const item=await one(db,"SELECT * FROM gp2_media WHERE id=? AND status='pending'",id);if(!item)return error("Заявка уже обработана",409);
+        const b=await db.batch([
+          db.prepare("UPDATE gp2_media SET status=?,reward=?,reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(decision,decision==="approved"?reward:0,reason,id),
+          db.prepare("UPDATE users SET coins=coins+? WHERE uid=? AND ?='approved' AND changes()>0").bind(reward,item.uid,decision),
+          db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,?,'credit','Награда за публикацию GhostPlay' WHERE changes()>0 AND ?='approved' AND ?>0").bind(item.uid,reward,decision,reward)
+        ]);
+        if(!b[0]?.meta?.changes)return error("Заявка уже обработана",409);
+        await notifyUser(db,env,item.uid,decision==="approved"?"Видео одобрено":"Видео отклонено",decision==="approved"?"Начислено "+reward+" GC.":"Причина: "+(reason||"Не соответствует требованиям"));
+        return response({ok:true});
+      }
+      if(kind==="battlepass"){
+        const item=await one(db,"SELECT s.*,t.title,t.reward FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id WHERE s.id=? AND s.status='pending'",id);if(!item)return error("Заявка уже обработана",409);
+        const b=await db.batch([
+          db.prepare("UPDATE gp2_bp_submissions SET status=?,reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(decision,reason,id),
+          db.prepare("UPDATE users SET coins=coins+? WHERE uid=? AND ?='approved' AND changes()>0").bind(item.reward,item.uid,decision),
+          db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,?,'credit',? WHERE changes()>0 AND ?='approved'").bind(item.uid,item.reward,"Награда Battle Pass: "+item.title,decision)
+        ]);
+        if(!b[0]?.meta?.changes)return error("Заявка уже обработана",409);
+        await notifyUser(db,env,item.uid,decision==="approved"?"Задание Battle Pass принято":"Задание Battle Pass отклонено",decision==="approved"?"Начислено "+item.reward+" GC.":"Причина: "+(reason||"Проверь требования задания"));
+        return response({ok:true,reward:decision==="approved"?item.reward:0});
+      }
+      if(kind==="tournament"){
+        const item=await one(db,"SELECT * FROM gp2_tournament_entries WHERE id=? AND status='pending'",id);if(!item)return error("Регистрация уже обработана",409);
+        const r=await run(db,"UPDATE gp2_tournament_entries SET status=?,reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",decision,reason,id);
+        if(!r.meta?.changes)return error("Регистрация уже обработана",409);
+        await notifyUser(db,env,item.uid,decision==="approved"?"Регистрация подтверждена":"Регистрация отклонена",decision==="approved"?"Ты допущен к турниру.":"Причина: "+(reason||"Проверь требования турнира"));
+        return response({ok:true});
+      }
+      if(kind==="lft"){
+        const report=await one(db,"SELECT profile_id FROM gp2_lft_reports WHERE id=? AND status='pending'",id);if(!report)return error("Жалоба уже обработана",409);
+        await db.batch([db.prepare("UPDATE gp2_lft_reports SET status=? WHERE id=? AND status='pending'").bind(decision,id),db.prepare("UPDATE gp2_lft SET active=0 WHERE id=? AND ?='approved'").bind(report.profile_id,decision)]);
+        return response({ok:true});
+      }
+      if(kind==="withdrawal"){
+        const item=await one(db,"SELECT * FROM wallet_withdrawals WHERE id=? AND status='pending'",id);if(!item)return error("Заявка уже обработана",409);
+        const b=await db.batch([
+          db.prepare("UPDATE wallet_withdrawals SET status=? WHERE id=? AND status='pending'").bind(decision==="approved"?"approved":"rejected",id),
+          db.prepare("UPDATE users SET coins=coins+? WHERE uid=? AND ?='rejected' AND changes()>0").bind(item.amount,item.uid,decision),
+          db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,?,'credit','Возврат по отклонённой заявке на вывод' WHERE changes()>0 AND ?='rejected'").bind(item.uid,item.amount,decision)
+        ]);
+        if(!b[0]?.meta?.changes)return error("Заявка уже обработана",409);
+        await notifyUser(db,env,item.uid,decision==="approved"?"Вывод одобрен":"Вывод отклонён",decision==="approved"?"Заявка №"+id+" одобрена.":"GC возвращены на баланс. "+reason);
+        return response({ok:true});
+      }
+      return error("Неизвестный тип заявки");
+    }
+    return error("Административный маршрут не найден",404);
+  }
+
   // Проверка регистрации отделена от входа: этот маршрут не создаёт профиль.
   if (path === "/api/auth/status" && method === "GET") {
     const checked = await authenticate(request, env);
@@ -882,6 +977,105 @@ async function handle(request, env) {
   const db = env.DB;
   const uid = auth.identity.uid;
   const user = auth.user;
+  // GhostPlay platform v2 user API.
+  if (path.startsWith("/api/v2/")) {
+    await ensurePlatformV2Tables(db);
+    if(path==="/api/v2/lft"&&method==="GET"){
+      const game=String(url.searchParams.get("game")||""),goal=String(url.searchParams.get("goal")||"");
+      const where=["p.active=1","p.uid<>?"];const args=[uid];
+      if(["standoff2","oxide","brawlstars","metro_royale"].includes(game)){where.push("p.game=?");args.push(game);}
+      if(["match","server","fun"].includes(goal)){where.push("p.goal=?");args.push(goal);} const mic=String(url.searchParams.get("mic")||""); if(mic==="1"||mic==="0"){where.push("p.mic=?");args.push(Number(mic));}
+      const items=await all(db,"SELECT p.*,u.username FROM gp2_lft p JOIN users u ON u.uid=p.uid WHERE "+where.join(" AND ")+" ORDER BY p.updated_at DESC LIMIT 100",...args);
+      return response({ok:true,items:items.map(x=>({...x,mic:!!x.mic,goal_label:x.goal==="match"?"Катка":x.goal==="server"?"Сервер":"Фан"}))});
+    }
+    if(path==="/api/v2/lft"&&method==="POST"){
+      const d=await body(request),game=String(d.game||""),goal=String(d.goal||""),rank=String(d.rank||"").trim().slice(0,60),contact=String(d.contact||"").trim().slice(0,120),description=String(d.description||"").trim().slice(0,500),mic=d.mic==="1"||d.mic===1||d.mic===true;
+      if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game)||!["match","server","fun"].includes(goal))return error("Выбери игру и цель поиска");
+      if(contact.length<2)return error("Укажи контакт или игровой ID");
+      await run(db,"INSERT INTO gp2_lft(uid,game,goal,rank,mic,contact,description) VALUES(?,?,?,?,?,?,?) ON CONFLICT(uid) DO UPDATE SET game=excluded.game,goal=excluded.goal,rank=excluded.rank,mic=excluded.mic,contact=excluded.contact,description=excluded.description,active=1,updated_at=CURRENT_TIMESTAMP",uid,game,goal,rank,mic?1:0,contact,description);
+      return response({ok:true});
+    }
+    if(path==="/api/v2/lft/report"&&method==="POST"){
+      const d=await body(request),id=Number(d.id),reason=String(d.reason||"").trim().slice(0,500);
+      if(!Number.isInteger(id)||id<1||reason.length<3)return error("Укажи причину жалобы");
+      const target=await one(db,"SELECT uid FROM gp2_lft WHERE id=? AND active=1",id);if(!target||target.uid===uid)return error("Анкета не найдена");
+      await run(db,"INSERT INTO gp2_lft_reports(profile_id,reporter_uid,reason) VALUES(?,?,?)",id,uid,reason);
+      return response({ok:true});
+    }
+    if(path==="/api/v2/media"&&method==="GET"){
+      const items=await all(db,"SELECT * FROM gp2_media WHERE uid=? ORDER BY id DESC LIMIT 100",uid);
+      return response({ok:true,items:items.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}))});
+    }
+    if(path==="/api/v2/media"&&method==="POST"){
+      const d=await body(request),platform=String(d.platform||"").slice(0,40),link=String(d.url||"").trim(),comment=String(d.comment||"").trim().slice(0,500);
+      let parsed;try{parsed=new URL(link)}catch{return error("Укажи корректную ссылку на видео");}
+      if(!["https:","http:"].includes(parsed.protocol)||!parsed.hostname.includes("."))return error("Укажи корректную ссылку на видео");
+      const duplicate=await one(db,"SELECT id FROM gp2_media WHERE url=? LIMIT 1",link);if(duplicate)return error("Эта ссылка уже отправлялась",409);
+      const count=await one(db,"SELECT COUNT(*) AS n FROM gp2_media WHERE uid=? AND created_at>=datetime('now','-1 day')",uid);if(Number(count?.n||0)>=5)return error("Лимит — 5 заявок в сутки",429);
+      const r=await run(db,"INSERT INTO gp2_media(uid,platform,url,comment) VALUES(?,?,?,?)",uid,platform,link,comment);
+      await notifyGhostPlayAdmins(db,env,"Новая видео-заявка","Пользователь "+(user.username||uid)+" отправил видео: "+link);
+      return response({ok:true,id:r.meta?.last_row_id});
+    }
+    if(path==="/api/v2/battlepass"&&method==="GET"){
+      const tasks=await all(db,"SELECT * FROM gp2_bp_tasks WHERE active=1 ORDER BY id DESC");
+      const submissions=await all(db,"SELECT s.*,t.title FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id WHERE s.uid=? ORDER BY s.id DESC LIMIT 100",uid);
+      return response({ok:true,tasks,submissions:submissions.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}))});
+    }
+    if(path==="/api/v2/battlepass/submit"&&method==="POST"){
+      const d=await body(request),taskId=Number(d.task_id),proof=String(d.proof||"").trim();
+      let parsed;try{parsed=new URL(proof)}catch{return error("Добавь ссылку на подтверждение");}
+      if(!["https:","http:"].includes(parsed.protocol))return error("Некорректная ссылка");
+      const task=await one(db,"SELECT id FROM gp2_bp_tasks WHERE id=? AND active=1",taskId);if(!task)return error("Задание недоступно");
+      const existing=await one(db,"SELECT id,status FROM gp2_bp_submissions WHERE task_id=? AND uid=?",taskId,uid);if(existing&&existing.status!=="rejected")return error("Ты уже отправлял это задание");
+      let submissionId;
+      if(existing){await run(db,"UPDATE gp2_bp_submissions SET proof=?,status='pending',reason='',created_at=CURRENT_TIMESTAMP,reviewed_at=NULL WHERE id=? AND status='rejected'",proof,existing.id);submissionId=existing.id;}
+      else {const r=await run(db,"INSERT INTO gp2_bp_submissions(task_id,uid,proof) VALUES(?,?,?)",taskId,uid,proof);submissionId=r.meta?.last_row_id;}
+      await notifyGhostPlayAdmins(db,env,"Новое выполнение Battle Pass","Пользователь "+(user.username||uid)+" отправил подтверждение задания №"+taskId);
+      return response({ok:true,id:submissionId});
+    }
+    if(path==="/api/v2/tournaments/participants"&&method==="GET"){
+      const id=Number(url.searchParams.get("id"));if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      const items=await all(db,"SELECT u.username,e.status,e.created_at FROM gp2_tournament_entries e JOIN users u ON u.uid=e.uid WHERE e.tournament_id=? AND e.status IN ('approved','pending') ORDER BY e.status DESC,e.id ASC",id);
+      return response({ok:true,items});
+    }
+    if(path==="/api/v2/tournaments"&&method==="GET"){
+      const game=String(url.searchParams.get("game")||""),status=String(url.searchParams.get("status")||"");
+      const where=["1=1"],args=[];if(["standoff2","oxide","brawlstars","metro_royale"].includes(game)){where.push("t.game=?");args.push(game);}if(["open","finished"].includes(status)){where.push("t.status=?");args.push(status);}
+      const rows=await all(db,"SELECT t.*,(SELECT COUNT(*) FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.status IN ('approved','pending')) AS players,EXISTS(SELECT 1 FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.uid=?) AS mine FROM gp2_tournaments t WHERE "+where.join(" AND ")+" ORDER BY CASE t.status WHEN 'open' THEN 0 ELSE 1 END,t.id DESC LIMIT 100",uid,...args);
+      return response({ok:true,items:rows.map(x=>({...x,mine:!!x.mine,status_label:x.status==="open"?"Регистрация открыта":"Завершён"}))});
+    }
+    if(path==="/api/v2/tournaments/register"&&method==="POST"){
+      const d=await body(request),id=Number(d.tournament_id),proof=String(d.proof||"").trim().slice(0,1000),t=await one(db,"SELECT * FROM gp2_tournaments WHERE id=? AND status='open'",id);
+      if(!t)return error("Регистрация закрыта",409);
+      const existing=await one(db,"SELECT id,status FROM gp2_tournament_entries WHERE tournament_id=? AND uid=?",id,uid);if(existing&&existing.status!=="rejected")return error("Ты уже зарегистрирован");
+      const count=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_entries WHERE tournament_id=? AND status IN ('approved','pending')",id);if(Number(count?.n||0)>=Number(t.slots))return error("Свободных мест больше нет",409);
+      let entryId;
+      if(existing){await run(db,"UPDATE gp2_tournament_entries SET proof=?,status='pending',reason='',created_at=CURRENT_TIMESTAMP,reviewed_at=NULL WHERE id=? AND status='rejected'",proof,existing.id);entryId=existing.id;}
+      else {const r=await run(db,"INSERT INTO gp2_tournament_entries(tournament_id,uid,proof,status) VALUES(?,?,?,'pending')",id,uid,proof);entryId=r.meta?.last_row_id;}
+      await notifyGhostPlayAdmins(db,env,"Новая регистрация на турнир", "Пользователь "+(user.username||uid)+" зарегистрировался на турнир «"+t.title+"»");
+      return response({ok:true,id:entryId});
+    }
+    if(path==="/api/v2/wallet"&&method==="GET"){
+      const fresh=await one(db,"SELECT coins FROM users WHERE uid=?",uid),transactions=await all(db,"SELECT id,amount,type,description,created_at FROM transactions WHERE uid=? ORDER BY id DESC LIMIT 100",uid);
+      return response({ok:true,balance:Number(fresh?.coins||0),transactions});
+    }
+    if(path==="/api/v2/wallet/withdraw"&&method==="POST"){
+      const d=await body(request),amount=Math.floor(Number(d.amount)),methodName=String(d.method||""),details=String(d.details||"").trim();
+      if(!Number.isInteger(amount)||amount<500||amount>10000)return error("Вывод доступен от 500 до 10 000 GC");
+      if(!["sbp","card"].includes(methodName)||details.length<8||details.length>80)return error("Проверь способ и реквизиты");
+      await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,amount INTEGER NOT NULL,method TEXT NOT NULL,details TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const batch=await db.batch([
+        db.prepare("UPDATE users SET coins=coins-? WHERE uid=? AND coins>=?").bind(amount,uid,amount),
+        db.prepare("INSERT INTO wallet_withdrawals(uid,amount,method,details) SELECT ?,?,?,? WHERE changes()>0").bind(uid,amount,methodName,details),
+        db.prepare("INSERT INTO transactions(uid,amount,type,description) SELECT ?,?,'debit','Заявка на вывод GC-коинов' WHERE changes()>0").bind(uid,-amount)
+      ]);
+      if(!batch?.[0]?.meta?.changes)return error("Недостаточно GC-коинов на балансе",409);
+      await notifyGhostPlayAdmins(db,env,"Новая заявка на вывод","Пользователь "+(user.username||uid)+" запросил "+amount+" GC");
+      return response({ok:true});
+    }
+    return error("Маршрут платформы не найден",404);
+  }
+
 
   if (path === "/api/ideas" && method === "POST") {
     const ipLimit = await enforceIpRateLimit(db, request, "ideas", 10, 600);
