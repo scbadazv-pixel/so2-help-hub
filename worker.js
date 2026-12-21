@@ -1026,10 +1026,17 @@ async function handle(request, env) {
       let parsed;try{parsed=new URL(proof)}catch{return error("Добавь ссылку на подтверждение");}
       if(!["https:","http:"].includes(parsed.protocol))return error("Некорректная ссылка");
       const task=await one(db,"SELECT id FROM gp2_bp_tasks WHERE id=? AND active=1",taskId);if(!task)return error("Задание недоступно");
-      const existing=await one(db,"SELECT id FROM gp2_bp_submissions WHERE task_id=? AND uid=? AND status IN ('pending','approved')",taskId,uid);if(existing)return error("Ты уже отправлял это задание");
-      const r=await run(db,"INSERT INTO gp2_bp_submissions(task_id,uid,proof) VALUES(?,?,?)",taskId,uid,proof);
+      const existing=await one(db,"SELECT id,status FROM gp2_bp_submissions WHERE task_id=? AND uid=?",taskId,uid);if(existing&&existing.status!=="rejected")return error("Ты уже отправлял это задание");
+      let submissionId;
+      if(existing){await run(db,"UPDATE gp2_bp_submissions SET proof=?,status='pending',reason='',created_at=CURRENT_TIMESTAMP,reviewed_at=NULL WHERE id=? AND status='rejected'",proof,existing.id);submissionId=existing.id;}
+      else {const r=await run(db,"INSERT INTO gp2_bp_submissions(task_id,uid,proof) VALUES(?,?,?)",taskId,uid,proof);submissionId=r.meta?.last_row_id;}
       await notifyGhostPlayAdmins(db,env,"Новое выполнение Battle Pass","Пользователь "+(user.username||uid)+" отправил подтверждение задания №"+taskId);
-      return response({ok:true,id:r.meta?.last_row_id});
+      return response({ok:true,id:submissionId});
+    }
+    if(path==="/api/v2/tournaments/participants"&&method==="GET"){
+      const id=Number(url.searchParams.get("id"));if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      const items=await all(db,"SELECT u.username,e.status,e.created_at FROM gp2_tournament_entries e JOIN users u ON u.uid=e.uid WHERE e.tournament_id=? AND e.status IN ('approved','pending') ORDER BY e.status DESC,e.id ASC",id);
+      return response({ok:true,items});
     }
     if(path==="/api/v2/tournaments"&&method==="GET"){
       const game=String(url.searchParams.get("game")||""),status=String(url.searchParams.get("status")||"");
@@ -1040,11 +1047,13 @@ async function handle(request, env) {
     if(path==="/api/v2/tournaments/register"&&method==="POST"){
       const d=await body(request),id=Number(d.tournament_id),proof=String(d.proof||"").trim().slice(0,1000),t=await one(db,"SELECT * FROM gp2_tournaments WHERE id=? AND status='open'",id);
       if(!t)return error("Регистрация закрыта",409);
-      const existing=await one(db,"SELECT id FROM gp2_tournament_entries WHERE tournament_id=? AND uid=?",id,uid);if(existing)return error("Ты уже зарегистрирован");
+      const existing=await one(db,"SELECT id,status FROM gp2_tournament_entries WHERE tournament_id=? AND uid=?",id,uid);if(existing&&existing.status!=="rejected")return error("Ты уже зарегистрирован");
       const count=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_entries WHERE tournament_id=? AND status IN ('approved','pending')",id);if(Number(count?.n||0)>=Number(t.slots))return error("Свободных мест больше нет",409);
-      const r=await run(db,"INSERT INTO gp2_tournament_entries(tournament_id,uid,proof,status) VALUES(?,?,?,'pending')",id,uid,proof);
+      let entryId;
+      if(existing){await run(db,"UPDATE gp2_tournament_entries SET proof=?,status='pending',reason='',created_at=CURRENT_TIMESTAMP,reviewed_at=NULL WHERE id=? AND status='rejected'",proof,existing.id);entryId=existing.id;}
+      else {const r=await run(db,"INSERT INTO gp2_tournament_entries(tournament_id,uid,proof,status) VALUES(?,?,?,'pending')",id,uid,proof);entryId=r.meta?.last_row_id;}
       await notifyGhostPlayAdmins(db,env,"Новая регистрация на турнир", "Пользователь "+(user.username||uid)+" зарегистрировался на турнир «"+t.title+"»");
-      return response({ok:true,id:r.meta?.last_row_id});
+      return response({ok:true,id:entryId});
     }
     if(path==="/api/v2/wallet"&&method==="GET"){
       const fresh=await one(db,"SELECT coins FROM users WHERE uid=?",uid),transactions=await all(db,"SELECT id,amount,type,description,created_at FROM transactions WHERE uid=? ORDER BY id DESC LIMIT 100",uid);
