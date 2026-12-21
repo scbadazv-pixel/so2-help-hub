@@ -875,10 +875,12 @@ async function handle(request, env) {
     const db = env.DB, adminUid = adminAuth.identity.uid;
     await ensurePlatformV2Tables(db);
     if (path === "/api/v2/admin/queue" && method === "GET") {
-      const media = await all(db, "SELECT s.id,s.uid,u.username,s.platform AS kind,s.url,s.comment,s.created_at FROM gp2_media s LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
+      const media = await all(db, "SELECT s.id,s.uid,u.username,'media' AS kind,s.platform,s.url,s.comment,s.created_at FROM gp2_media s LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
       const tasks = await all(db, "SELECT s.id,s.uid,u.username,'battlepass' AS kind,t.title,s.proof,s.created_at FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
-      const proofs = await all(db, "SELECT e.id,e.uid,u.username,'tournament' AS kind,t.title,e.proof,e.created_at FROM gp2_tournament_entries e JOIN tournaments t ON t.id=e.tournament_id LEFT JOIN users u ON u.uid=e.uid WHERE e.status='pending' ORDER BY e.id DESC LIMIT 100");
-      return response({ok:true,items:[...media,...tasks,...proofs].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))});
+      const proofs = await all(db, "SELECT e.id,e.uid,u.username,'tournament' AS kind,t.title,e.proof,e.created_at FROM gp2_tournament_entries e JOIN gp2_tournaments t ON t.id=e.tournament_id LEFT JOIN users u ON u.uid=e.uid WHERE e.status='pending' ORDER BY e.id DESC LIMIT 100");
+      const withdrawals = await all(db, "SELECT w.id,w.uid,u.username,'withdrawal' AS kind,CAST(w.amount AS TEXT) AS title,w.details AS proof,w.created_at FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid WHERE w.status='pending' ORDER BY w.id DESC LIMIT 100");
+      const reports = await all(db, "SELECT r.id,p.uid,u.username,'lft' AS kind,p.contact AS title,r.reason AS proof,r.created_at FROM gp2_lft_reports r JOIN gp2_lft p ON p.id=r.profile_id LEFT JOIN users u ON u.uid=p.uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 100");
+      return response({ok:true,items:[...media,...tasks,...proofs,...withdrawals,...reports].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))});
     }
     if (path === "/api/v2/admin/tasks" && method === "POST") {
       const d=await body(request),title=String(d.title||"").trim().slice(0,100),description=String(d.description||"").trim().slice(0,1000),game=String(d.game||"all"),reward=Math.floor(Number(d.reward));
@@ -928,6 +930,11 @@ async function handle(request, env) {
         const r=await run(db,"UPDATE gp2_tournament_entries SET status=?,reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",decision,reason,id);
         if(!r.meta?.changes)return error("Регистрация уже обработана",409);
         await notifyUser(db,env,item.uid,decision==="approved"?"Регистрация подтверждена":"Регистрация отклонена",decision==="approved"?"Ты допущен к турниру.":"Причина: "+(reason||"Проверь требования турнира"));
+        return response({ok:true});
+      }
+      if(kind==="lft"){
+        const report=await one(db,"SELECT profile_id FROM gp2_lft_reports WHERE id=? AND status='pending'",id);if(!report)return error("Жалоба уже обработана",409);
+        await db.batch([db.prepare("UPDATE gp2_lft_reports SET status=? WHERE id=? AND status='pending'").bind(decision,id),db.prepare("UPDATE gp2_lft SET active=0 WHERE id=? AND ?='approved'").bind(report.profile_id,decision)]);
         return response({ok:true});
       }
       if(kind==="withdrawal"){
@@ -1010,7 +1017,7 @@ async function handle(request, env) {
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if(path==="/api/v2/battlepass"&&method==="GET"){
-      const tasks=await all(db,"SELECT * FROM gp2_bp_tasks WHERE active=1 AND (game='all' OR game IN (SELECT game FROM gp2_lft WHERE uid=?)) ORDER BY id DESC",uid);
+      const tasks=await all(db,"SELECT * FROM gp2_bp_tasks WHERE active=1 ORDER BY id DESC");
       const submissions=await all(db,"SELECT s.*,t.title FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id WHERE s.uid=? ORDER BY s.id DESC LIMIT 100",uid);
       return response({ok:true,tasks,submissions:submissions.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}))});
     }
