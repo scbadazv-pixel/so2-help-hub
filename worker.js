@@ -4701,6 +4701,35 @@ async function handle(request, env) {
       return response({ ok: true });
     }
 
+    if (path === "/api/admin/news/update" && method === "POST") {
+      const data = await body(request), id = Number(data.id);
+      const title = String(data.title || "").trim().slice(0, 120);
+      const content = String(data.content || "").trim().slice(0, 5000);
+      const image = String(data.image_data || "");
+      if (!Number.isInteger(id) || id < 1) return error("Некорректная новость");
+      if (!title || !content) return error("Заполни заголовок и текст");
+      if (image && (image.length > 2500000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Фото не подходит или слишком большое");
+      const result = await run(db, image
+        ? "UPDATE news SET title=?,content=?,image_url=? WHERE id=?"
+        : "UPDATE news SET title=?,content=? WHERE id=?",
+        ...(image ? [title,content,image,id] : [title,content,id]));
+      if (!result.meta?.changes) return error("Новость не найдена",404);
+      return response({ok:true});
+    }
+
+    if (path === "/api/admin/news/comments/delete" && method === "POST") {
+      await ensureNewsEngagement(db);
+      const data = await body(request), id = Number(data.id);
+      if (!Number.isInteger(id) || id < 1) return error("Некорректный комментарий");
+      const exists = await one(db,"SELECT id FROM news_comments WHERE id=?",id);
+      if (!exists) return error("Комментарий не найден",404);
+      await db.batch([
+        db.prepare("DELETE FROM news_comment_reactions WHERE comment_id=?").bind(id),
+        db.prepare("DELETE FROM news_comments WHERE id=?").bind(id)
+      ]);
+      return response({ok:true});
+    }
+
     if (path === "/api/admin/news/deactivate" && method === "POST") {
       const data = await body(request);
       const id = Number(data.id);
@@ -4714,8 +4743,16 @@ async function handle(request, env) {
       const data = await body(request);
       const id = Number(data.id);
       if (!Number.isInteger(id) || id < 1) return error("Некорректная новость");
-      const result = await run(db, "DELETE FROM news WHERE id = ?", id);
-      if (!result.meta?.changes) return error("Новость не найдена");
+      await ensureNewsEngagement(db);
+      const exists = await one(db,"SELECT id FROM news WHERE id=?",id);
+      if (!exists) return error("Новость не найдена");
+      await db.batch([
+        db.prepare("DELETE FROM news_comment_reactions WHERE comment_id IN (SELECT id FROM news_comments WHERE news_id=?)").bind(id),
+        db.prepare("DELETE FROM news_comments WHERE news_id=?").bind(id),
+        db.prepare("DELETE FROM news_reactions WHERE news_id=?").bind(id),
+        db.prepare("DELETE FROM news_likes WHERE news_id=?").bind(id),
+        db.prepare("DELETE FROM news WHERE id=?").bind(id)
+      ]);
       return response({ ok: true });
     }
 
