@@ -2939,9 +2939,50 @@ async function handle(request, env) {
     await run(db,"UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE uid=? AND read_at IS NULL",uid);
     return response({ok:true});
   }
-  // ТРИ ОБЩИХ ЧАТА
-  if(path==="/api/group-chats"&&method==="GET"){await ensureGroupChatTable(db);const room=String(url.searchParams.get("room")||"general");if(!["general","team","offtopic","beginners","clan-search","player-search","standoff2","oxide","brawlstars","metro_royale"].includes(room))return error("Чат не найден");const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);return response({ok:true,messages:await decorateChatMessages(db,"group",messages.reverse(),uid)});}
-  if(path==="/api/group-chats"&&method==="POST"){await ensureGroupChatTable(db);const data=await body(request),room=String(data.room||"general"),content=String(data.content||"").trim();if(!["general","team","offtopic","beginners","clan-search","player-search","standoff2","oxide","brawlstars","metro_royale"].includes(room))return error("Чат не найден");if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");const chatLimit=await enforceChatRateLimit(db,uid,"group",content);if(chatLimit)return error(chatLimit,429);const replyId=Number(data.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room):null;if(replyId&&!original)return error("Сообщение для ответа не найдено",404);const result=await run(db,"INSERT INTO group_chat_messages_v2(room,uid,content) VALUES(?,?,?)",room,uid,content);const messageId=Number(result.meta?.last_row_id||0);if(original)await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});return response({ok:true});}
+  // USER-CREATED ROOMS + GAME CATEGORY ROOMS
+  if(path==="/api/group-chats/rooms"&&method==="GET"){
+    await ensureGroupChatTable(db);
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT NOT NULL UNIQUE,game TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const game=String(url.searchParams.get("game")||"");
+    if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Игра не найдена");
+    return response({ok:true,rooms:await all(db,"SELECT room,game,name,category,description,owner_uid,created_at FROM game_chat_rooms WHERE game=? ORDER BY id DESC",game)});
+  }
+  if(path==="/api/group-chats/rooms"&&method==="POST"){
+    await ensureGroupChatTable(db);
+    await run(db,"CREATE TABLE IF NOT EXISTS game_chat_rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,room TEXT NOT NULL UNIQUE,game TEXT NOT NULL,name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const d=await body(request),game=String(d.game||""),name=String(d.name||"").trim(),category=String(d.category||"general"),description=String(d.description||"").trim().slice(0,120);
+    if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");
+    if(name.length<3||name.length>40)return error("Название чата должно содержать от 3 до 40 символов");
+    if(!["general","clan-search","player-search","beginners"].includes(category))return error("Выбери категорию");
+    const room="custom_"+crypto.randomUUID().replace(/-/g,"").slice(0,20);
+    await run(db,"INSERT INTO game_chat_rooms(room,game,name,category,description,owner_uid) VALUES(?,?,?,?,?,?)",room,game,name,category,description,uid);
+    return response({ok:true,room,game,category});
+  }
+  if(path==="/api/group-chats"&&method==="GET"){
+    await ensureGroupChatTable(db);
+    const room=String(url.searchParams.get("room")||"");
+    const fixed=/^(standoff2|oxide|brawlstars|metro_royale)_(general|clan-search|player-search|beginners)$/.test(room);
+    const custom=room.startsWith("custom_")?await one(db,"SELECT room FROM game_chat_rooms WHERE room=?",room):null;
+    const legacy=["general","team","offtopic","beginners","clan-search","player-search","standoff2","oxide","brawlstars","metro_royale"].includes(room);
+    if(!fixed&&!custom&&!legacy)return error("Чат не найден",404);
+    const messages=await all(db,"SELECT m.id,m.uid,m.content,m.created_at,u.username,u.photo_url FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.room=? ORDER BY m.id DESC LIMIT 100",room);
+    return response({ok:true,messages:await decorateChatMessages(db,"group",messages.reverse(),uid)});
+  }
+  if(path==="/api/group-chats"&&method==="POST"){
+    await ensureGroupChatTable(db);
+    const d=await body(request),room=String(d.room||""),content=String(d.content||"").trim();
+    const fixed=/^(standoff2|oxide|brawlstars|metro_royale)_(general|clan-search|player-search|beginners)$/.test(room);
+    const custom=room.startsWith("custom_")?await one(db,"SELECT room FROM game_chat_rooms WHERE room=?",room):null;
+    const legacy=["general","team","offtopic","beginners","clan-search","player-search","standoff2","oxide","brawlstars","metro_royale"].includes(room);
+    if(!fixed&&!custom&&!legacy)return error("Чат не найден",404);
+    if(!content||content.length>1000)return error("Сообщение должно быть от 1 до 1000 символов");
+    const chatLimit=await enforceChatRateLimit(db,uid,"group",content);if(chatLimit)return error(chatLimit,429);
+    const replyId=Number(d.reply_to_id||0),original=replyId?await one(db,"SELECT m.id,m.content,u.username FROM group_chat_messages_v2 m JOIN users u ON u.uid=m.uid WHERE m.id=? AND m.room=?",replyId,room):null;
+    if(replyId&&!original)return error("Сообщение для ответа не найдено",404);
+    const result=await run(db,"INSERT INTO group_chat_messages_v2(room,uid,content) VALUES(?,?,?)",room,uid,content),messageId=Number(result.meta?.last_row_id||0);
+    if(original)await saveChatReply(db,"group",messageId,{id:original.id,username:original.username,content:original.content});
+    return response({ok:true});
+  }
 
   if(path==="/api/chat/reaction"&&method==="POST"){
     await ensureChatExtras(db);
