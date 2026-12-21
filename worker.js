@@ -239,7 +239,7 @@ async function authenticate(request, env) {
 
 function adminUidList(env) {
   return String(env?.ADMIN_UIDS || "")
-    .split(/[,;\\n\\r]+/)
+    .split(/[,;\s]+/)
     .map(value => value.trim().replace(/^["']|["']$/g, ""))
     .filter(Boolean);
 }
