@@ -613,6 +613,7 @@ async function ensurePlatformV2Tables(db) {
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_lft_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,profile_id INTEGER NOT NULL,reporter_uid TEXT NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(profile_id,reporter_uid))");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_media(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,platform TEXT NOT NULL,url TEXT NOT NULL UNIQUE,comment TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',reward INTEGER NOT NULL DEFAULT 0,reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_bp_tasks(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,description TEXT NOT NULL,game TEXT NOT NULL DEFAULT 'all',reward INTEGER NOT NULL,active INTEGER NOT NULL DEFAULT 1,created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  {const cols=new Set((await all(db,"PRAGMA table_info(gp2_bp_tasks)")).map(x=>x.name));if(!cols.has("track"))await run(db,"ALTER TABLE gp2_bp_tasks ADD COLUMN track TEXT NOT NULL DEFAULT 'free'");}
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_bp_submissions(id INTEGER PRIMARY KEY AUTOINCREMENT,task_id INTEGER NOT NULL,uid TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,UNIQUE(task_id,uid))");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournaments(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,game TEXT NOT NULL,mode TEXT NOT NULL,prize TEXT NOT NULL DEFAULT '',rules TEXT NOT NULL DEFAULT '',slots INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
   await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_entries(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,proof TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,UNIQUE(tournament_id,uid))");
@@ -938,11 +939,11 @@ async function handle(request, env) {
       return response({ok:true});
     }
     if (path === "/api/v2/admin/tasks" && method === "POST") {
-      const d=await body(request),title=String(d.title||"").trim().slice(0,100),description=String(d.description||"").trim().slice(0,1000),game=String(d.game||"all"),reward=Math.floor(Number(d.reward));
+      const d=await body(request),title=String(d.title||"").trim().slice(0,100),description=String(d.description||"").trim().slice(0,1000),game=String(d.game||"all"),reward=Math.floor(Number(d.reward)),track=d.track==="premium"?"premium":"free";
       if(title.length<3||description.length<5)return error("Укажи название и описание задания");
       if(!["all","standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Неизвестная игра");
       if(!Number.isInteger(reward)||reward<1||reward>500)return error("Награда должна быть от 1 до 500 GC");
-      const r=await run(db,"INSERT INTO gp2_bp_tasks(title,description,game,reward,created_by) VALUES(?,?,?,?,?)",title,description,game,reward,adminUid);
+      const r=await run(db,"INSERT INTO gp2_bp_tasks(title,description,game,reward,created_by,track) VALUES(?,?,?,?,?,?)",title,description,game,reward,adminUid,track);
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if (path === "/api/v2/admin/tournaments" && method === "POST") {
@@ -1101,15 +1102,15 @@ async function handle(request, env) {
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if(path==="/api/v2/battlepass"&&method==="GET"){
-      const tasks=await all(db,"SELECT * FROM gp2_bp_tasks WHERE active=1 ORDER BY id DESC");
-      const submissions=await all(db,"SELECT s.*,t.title FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id WHERE s.uid=? ORDER BY s.id DESC LIMIT 100",uid);
-      return response({ok:true,tasks,submissions:submissions.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}))});
+      const tasks=await all(db,"SELECT * FROM gp2_bp_tasks WHERE active=1 AND (COALESCE(track,'free')='free' OR ?=1) ORDER BY id DESC",user.is_premium?1:0);
+      const submissions=await all(db,"SELECT s.*,t.title,t.track FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id WHERE s.uid=? ORDER BY s.id DESC LIMIT 100",uid);
+      return response({ok:true,tasks,submissions:submissions.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"})),premium:!!user.is_premium});
     }
     if(path==="/api/v2/battlepass/submit"&&method==="POST"){
       const d=await body(request),taskId=Number(d.task_id),proof=String(d.proof||"").trim();
       let parsed;try{parsed=new URL(proof)}catch{return error("Добавь ссылку на подтверждение");}
       if(!["https:","http:"].includes(parsed.protocol))return error("Некорректная ссылка");
-      const task=await one(db,"SELECT id FROM gp2_bp_tasks WHERE id=? AND active=1",taskId);if(!task)return error("Задание недоступно");
+      const task=await one(db,"SELECT id,track FROM gp2_bp_tasks WHERE id=? AND active=1",taskId);if(!task)return error("Задание недоступно");if(task.track==="premium"&&!user.is_premium)return error("Это задание доступно только в Премиум-ветке",403);
       const existing=await one(db,"SELECT id,status FROM gp2_bp_submissions WHERE task_id=? AND uid=?",taskId,uid);if(existing&&existing.status!=="rejected")return error("Ты уже отправлял это задание");
       let submissionId;
       if(existing){await run(db,"UPDATE gp2_bp_submissions SET proof=?,status='pending',reason='',created_at=CURRENT_TIMESTAMP,reviewed_at=NULL WHERE id=? AND status='rejected'",proof,existing.id);submissionId=existing.id;}
