@@ -13,6 +13,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Build local Firebase SDK
+        run: |
+          npm install --no-audit --no-fund
+          npm run build:firebase
+
       - name: Deploy Worker and static assets
         uses: cloudflare/wrangler-action@v3
         env:
