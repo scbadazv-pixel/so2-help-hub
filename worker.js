@@ -717,6 +717,7 @@ async function handle(request, env) {
     try {
       upstream = await fetch("https://www.gstatic.com/" + assetPath, {
         headers: { "Accept": "application/javascript, text/javascript, */*" },
+        signal: AbortSignal.timeout(8000),
         cf: { cacheTtl: 604800, cacheEverything: true }
       });
     } catch (fetchError) {
