@@ -1492,9 +1492,10 @@ async function handle(request, env) {
         TikTok: ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"],
         YouTube: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
         Telegram: ["t.me", "www.t.me", "telegram.me", "www.telegram.me"],
+        VK: ["vk.com", "www.vk.com", "m.vk.com"],
         Twitch: ["twitch.tv", "www.twitch.tv"]
       };
-      if (!Array.isArray(socialLinks) || socialLinks.length > 4) return error("Можно добавить не более 4 ссылок");
+      if (!Array.isArray(socialLinks) || socialLinks.length > 5) return error("Можно добавить не более 5 ссылок");
       const usedPlatforms = new Set();
       socialLinks = socialLinks.map(link => {
         const title = String(link?.title || "").trim();
