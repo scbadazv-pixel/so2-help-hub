@@ -1045,6 +1045,7 @@ async function handle(request, env) {
       const d=await body(request),game=String(d.game||""),goal=String(d.goal||""),nickname=String(d.nickname||"").trim().slice(0,40),gameId=String(d.game_id||"").trim().slice(0,80),rank=String(d.rank||"").trim().slice(0,60),contact=String(d.contact||"").trim().slice(0,120),mic=d.mic==="1"||d.mic===1||d.mic===true,teammates=Math.floor(Number(d.teammates_count));
       if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game)||!["match","server","fun"].includes(goal))return error("Выбери игру и цель");
       if(nickname.length<2||contact.length<2)return error("Укажи никнейм и контакт или код лобби");
+      if(gameId.length<1)return error("Укажите игровой ID, чтобы продолжить");
       if(!Number.isInteger(teammates)||teammates<1||teammates>50)return error("Количество тиммейтов должно быть от 1 до 50");
       await run(db,"INSERT INTO gp2_lft_queue(uid,game,goal,nickname,game_id,rank,mic,contact,teammates_count,status,lobby_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,'waiting',NULL,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET game=excluded.game,goal=excluded.goal,nickname=excluded.nickname,game_id=excluded.game_id,rank=excluded.rank,mic=excluded.mic,contact=excluded.contact,teammates_count=excluded.teammates_count,status='waiting',lobby_id=NULL,created_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP",uid,game,goal,nickname,gameId,rank,mic?1:0,contact,teammates);
       await tryMatchLftQueue(db,game);
