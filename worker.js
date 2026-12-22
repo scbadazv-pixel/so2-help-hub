@@ -356,7 +356,9 @@ async function requireUser(request, env) {
 async function requireAdmin(request, env) {
   const auth = await requireUser(request, env);
 
-  if (auth.response) return auth;
+  // Любой запрос к админскому API без действительной авторизации и серверного
+  // UID из ADMIN_UIDS получает 403. Клиентские роли и localStorage не учитываются.
+  if (auth.response) return { response: error("Недостаточно прав", 403) };
 
   if (!isAdmin(auth.identity.uid, env)) {
     return { response: error("Недостаточно прав", 403) };
@@ -1076,7 +1078,8 @@ async function handle(request, env) {
     return response({ ok: true, registered: !!registered, provider: checked.provider || "firebase" });
   }
 
-  const auth = await requireUser(request, env);
+  const adminApiRequest = path === "/api/admin" || path.startsWith("/api/admin/") || path === "/api/v2/admin" || path.startsWith("/api/v2/admin/");
+  const auth = adminApiRequest ? await requireAdmin(request, env) : await requireUser(request, env);
 
   if (auth.response) return auth.response;
 
@@ -1410,6 +1413,7 @@ async function handle(request, env) {
     return response({
       ok: true,
       user: {...publicUser(user),profile_wallpaper:wallpaper?.image_data||""},
+      role: isAdmin(uid, env) ? "admin" : "user",
       isAdmin: isAdmin(uid, env),
       is_admin: isAdmin(uid, env),
       adminConfigPresent: adminUidList(env).length > 0,
