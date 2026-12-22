@@ -356,7 +356,7 @@ async function loadCommunityUsers(){
   const users=communityTab==="online"?online:registered;
   host.innerHTML=users.length?users.map(u=>{
    const name=esc(u.username||"Игрок"),avatar=u.photo_url?'<img class="community-user-avatar" src="'+esc(u.photo_url)+'" alt="" loading="lazy">':'<div class="community-user-avatar" aria-hidden="true" style="display:grid;place-items:center;font-weight:800">GP</div>';
-   return '<article class="community-user">'+avatar+'<div class="community-user-main"><strong>'+name+'</strong><small>Рейтинг: '+Number(u.elo||500).toLocaleString("ru-RU")+'</small></div>'+(communityTab==="online"?'<span class="community-user-status online">● Онлайн</span>':'<span class="community-user-status">Участник</span>')+'</article>';
+   return '<article class="community-user">'+avatar+'<div class="community-user-main"><strong>'+name+'</strong></div>'+(communityTab==="online"?'<span class="community-user-status online">● Онлайн</span>':'<span class="community-user-status">Участник</span>')+'</article>';
   }).join(""):'<div class="empty">'+(communityTab==="online"?"Сейчас никого нет онлайн.":"Пока нет зарегистрированных участников.")+'</div>';
  }catch(e){host.innerHTML='<div class="empty">Не удалось загрузить список. Попробуй обновить.</div>'}
 }
