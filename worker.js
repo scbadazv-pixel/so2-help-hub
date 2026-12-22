@@ -1431,8 +1431,7 @@ async function handle(request, env) {
       }
       const saved = await run(db, "UPDATE users SET photo_url = ? WHERE uid = ?", avatar, uid);
       if (!saved.meta?.changes) return error("Не удалось сохранить фотографию профиля. Попробуй войти снова.", 404);
-      const updated = await one(db, "SELECT * FROM users WHERE uid = ?", uid);
-      return response({ ok: true, user: publicUser(updated) });
+      return response({ ok: true, photo_url: avatar });
     }
 
     const username = String(
