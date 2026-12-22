@@ -267,13 +267,14 @@ function renderProfile(){
 
  withProfileElement("profileAvatar",avatar=>{
   avatar.replaceChildren();avatar.textContent=initial;avatar.style.backgroundImage="none";
+  avatar.style.position="relative";avatar.style.overflow="hidden";
   const photo=String(user.photo_url||currentUser?.photoURL||currentUser?.photo_url||"").trim();
   if(!photo)return;
   const image=document.createElement("img");image.alt="Аватар профиля";image.loading="eager";image.decoding="async";
-  image.style.cssText="display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit";
+  image.style.cssText="position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:inherit;z-index:1";
   image.onerror=()=>{image.remove();avatar.textContent=initial;avatar.classList.add("avatar-image-fallback")};
-  image.onload=()=>{avatar.textContent=""};
-  image.src=photo;avatar.appendChild(image);
+  image.onload=()=>{avatar.textContent="";avatar.classList.remove("avatar-image-fallback")};
+  avatar.appendChild(image);image.src=photo;
  });
  try{renderProfileSocialLinks()}catch(error){console.warn("GhostPlay social links render skipped",error)}
 }
