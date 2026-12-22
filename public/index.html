@@ -85,10 +85,27 @@
 <div class="card"><h3>Заявки на модерацию</h3><div id="adminQueue"></div></div></section>
 </main></div><nav class="bottom" id="bottomNav"></nav></div><div id="toast" class="toast hidden"></div>
 <script>
+window.__gpShowBootFailure=function(reason){
+ const loader=document.getElementById("bootLoader");
+ if(!loader||loader.classList.contains("hidden"))return;
+ const safe=String(reason||"Неизвестная ошибка").slice(0,240);
+ loader.innerHTML='<div class="brand">GHOST<span>PLAY</span></div><p style="max-width:320px;text-align:center;line-height:1.6">Не удалось запустить авторизацию GhostPlay.</p><p style="max-width:320px;text-align:center;line-height:1.5;font-size:12px;color:#e98b8b;overflow-wrap:anywhere"></p><button type="button" onclick="location.reload()" style="border:1px solid #633039;border-radius:10px;background:#e50914;color:#fff;padding:12px 18px;font-weight:800">Обновить страницу</button>';
+ const detail=loader.querySelector("p:nth-of-type(2)");if(detail)detail.textContent=safe;
+};
+window.addEventListener("error",function(e){
+ if(!document.getElementById("bootLoader")?.classList.contains("hidden")){
+  window.__gpShowBootFailure(e.message||("Не загрузился файл: "+(e.filename||"скрипт")));
+ }
+},true);
+window.addEventListener("unhandledrejection",function(e){
+ if(!document.getElementById("bootLoader")?.classList.contains("hidden")){
+  const r=e.reason;window.__gpShowBootFailure(r?.message||r?.code||String(r||"Ошибка Promise"));
+ }
+});
 window.__gpBootWatchdog=setTimeout(()=>{
  const loader=document.getElementById("bootLoader");
  if(!loader||loader.classList.contains("hidden"))return;
- loader.innerHTML='<div class="brand">GHOST<span>PLAY</span></div><p style="max-width:320px;text-align:center;line-height:1.6">Не удалось подключиться к модулю авторизации. Проверь интернет и обнови страницу.</p><button type="button" onclick="location.reload()" style="border:1px solid #633039;border-radius:10px;background:#e50914;color:#fff;padding:12px 18px;font-weight:800">Обновить страницу</button>';
+ window.__gpShowBootFailure("Модуль не сообщил о завершении запуска за 12 секунд. Проверь соединение и доступность Firebase SDK.");
 },12000);
 </script>
 <script type="module">
