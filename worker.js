@@ -419,18 +419,15 @@ async function ensureUserBlocks(db) {
 
 
 async function ensureShopTables(db) {
- await run(db,`CREATE TABLE IF NOT EXISTS gp_shop_settings(id INTEGER PRIMARY KEY CHECK(id=1),payment_details TEXT NOT NULL DEFAULT '',payment_instructions TEXT NOT NULL DEFAULT '',updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
- await run(db,"INSERT OR IGNORE INTO gp_shop_settings(id,payment_details,payment_instructions) VALUES(1,'','')");
- await run(db,`CREATE TABLE IF NOT EXISTS gp_shop_products(id INTEGER PRIMARY KEY AUTOINCREMENT,game TEXT NOT NULL CHECK(game IN ('standoff2','oxide','metro_royale')),title TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',price_rub INTEGER NOT NULL CHECK(price_rub>0),stock INTEGER NOT NULL DEFAULT 0 CHECK(stock>=0),servers TEXT NOT NULL DEFAULT '',image_data TEXT NOT NULL DEFAULT '',active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
- await run(db,`CREATE TABLE IF NOT EXISTS gp_shop_orders(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,product_id INTEGER,product_title TEXT NOT NULL,game TEXT NOT NULL,price_rub INTEGER NOT NULL,player_id TEXT NOT NULL,nickname TEXT NOT NULL DEFAULT '',server TEXT NOT NULL DEFAULT '',comment TEXT NOT NULL DEFAULT '',receipt_data TEXT NOT NULL,avatar_data TEXT NOT NULL DEFAULT '',status TEXT NOT NULL DEFAULT 'pending',admin_comment TEXT NOT NULL DEFAULT '',request_key TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(uid,request_key))`);
+ await run(db,`CREATE TABLE IF NOT EXISTS gp_shop_products(id INTEGER PRIMARY KEY AUTOINCREMENT,game TEXT NOT NULL CHECK(game IN ('standoff2','oxide','metro_royale')),title TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',price_rub INTEGER NOT NULL CHECK(price_rub>0),stock INTEGER NOT NULL DEFAULT 0 CHECK(stock>=0),servers TEXT NOT NULL DEFAULT '',image_data TEXT NOT NULL DEFAULT '',funpay_url TEXT NOT NULL DEFAULT '',active INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
+ try { await run(db,"ALTER TABLE gp_shop_products ADD COLUMN funpay_url TEXT NOT NULL DEFAULT ''"); } catch (_) {}
  await run(db,"CREATE INDEX IF NOT EXISTS idx_gp_shop_products_game_active ON gp_shop_products(game,active)");
- await run(db,"CREATE INDEX IF NOT EXISTS idx_gp_shop_orders_uid_id ON gp_shop_orders(uid,id)");
- await run(db,"CREATE INDEX IF NOT EXISTS idx_gp_shop_orders_status_id ON gp_shop_orders(status,id)");
- await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_gp_shop_pending_uid_product ON gp_shop_orders(uid,product_id) WHERE status='pending'");
+ // Drop the former checkout, uploaded receipts/avatars and order queue, including stored personal data.
+ await run(db,"DROP TABLE IF EXISTS gp_shop_orders");
+ await run(db,"DROP TABLE IF EXISTS gp_shop_settings");
 }
 function shopImageValid(value,required=true){const s=String(value||"");if(!s)return !required;if(s.length>760000)return false;return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s)}
 function shopServers(value){return String(value||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30)}
-
 async function ensureNotificationsTable(db) {
   await run(db, `CREATE TABLE IF NOT EXISTS notifications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -922,31 +919,23 @@ async function handle(request, env) {
 
   if(path.startsWith("/api/admin/shop/")){
     const a=await requireAdmin(request,env);if(a.response)return a.response;if(method!=="GET"&&method!=="HEAD"){const origin=request.headers.get("Origin")||"";if(!ALLOWED_ORIGINS.has(origin))return error("Запрос отклонён: недоверенный источник.",403)}const db=env.DB;await ensureShopTables(db);
-    if(path==="/api/admin/shop/settings"&&method==="GET")return response({ok:true,settings:await one(db,"SELECT payment_details,payment_instructions FROM gp_shop_settings WHERE id=1")});
-    if(path==="/api/admin/shop/settings"&&method==="POST"){const d=await body(request);await run(db,"UPDATE gp_shop_settings SET payment_details=?,payment_instructions=?,updated_at=CURRENT_TIMESTAMP WHERE id=1",String(d.payment_details||"").trim().slice(0,1200),String(d.payment_instructions||"").trim().slice(0,1800));return response({ok:true})}
     if(path==="/api/admin/shop/products"&&method==="GET")return response({ok:true,products:await all(db,"SELECT * FROM gp_shop_products ORDER BY id DESC")});
     if(path==="/api/admin/shop/products"&&method==="POST"){
-      const d=await body(request),id=Math.floor(Number(d.id||0)),game=String(d.game||""),title=String(d.title||"").trim().slice(0,100),category=String(d.category||"").trim().slice(0,60),description=String(d.description||"").trim().slice(0,500),price=Math.floor(Number(d.price_rub)),stock=Math.floor(Number(d.stock)),servers=String(d.servers||"").trim().slice(0,500),img=String(d.image_data||""),active=d.active===false||d.active===0?0:1;
+      const d=await body(request),id=Math.floor(Number(d.id||0)),game=String(d.game||""),title=String(d.title||"").trim().slice(0,100),category=String(d.category||"").trim().slice(0,60),description=String(d.description||"").trim().slice(0,500),price=Math.floor(Number(d.price_rub)),stock=Number(d.stock)>0?1:0,servers=shopServers(d.servers).join(", ").slice(0,500),img=String(d.image_data||""),funpay=String(d.funpay_url||"").trim().slice(0,500),active=d.active===false||d.active===0?0:1;
       if(!["standoff2","oxide","metro_royale"].includes(game))return error("Магазин недоступен для этой игры");
-      if(title.length<2||!category||!Number.isInteger(price)||price<1||price>10000000||!Number.isInteger(stock)||stock<0||stock>100000)return error("Проверь название, категорию, цену и наличие");
+      if(title.length<2||!category||!Number.isInteger(price)||price<1||price>10000000)return error("Проверь название, категорию и цену");
       if(game==="oxide"&&!servers)return error("Для Oxide укажи доступные серверы");
+      let parsed;try{parsed=new URL(funpay)}catch(_){return error("Укажи корректную ссылку на лот FunPay")}
+      if(parsed.protocol!=="https:"||!(parsed.hostname==="funpay.com"||parsed.hostname.endsWith(".funpay.com")))return error("Ссылка должна вести на HTTPS-страницу funpay.com");
       if(img&&!shopImageValid(img,false))return error("Изображение товара не прошло проверку или слишком большое");
-      if(id){if(!await one(db,"SELECT id FROM gp_shop_products WHERE id=?",id))return error("Товар не найден",404);await run(db,"UPDATE gp_shop_products SET game=?,title=?,category=?,description=?,price_rub=?,stock=?,servers=?,image_data=CASE WHEN ?='' THEN image_data ELSE ? END,active=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",game,title,category,description,price,stock,servers,img,img,active,id)}
-      else{if(!shopImageValid(img,true))return error("Добавь изображение товара");await run(db,"INSERT INTO gp_shop_products(game,title,category,description,price_rub,stock,servers,image_data,active) VALUES(?,?,?,?,?,?,?,?,?)",game,title,category,description,price,stock,servers,img,active)}
+      if(id){if(!await one(db,"SELECT id FROM gp_shop_products WHERE id=?",id))return error("Товар не найден",404);await run(db,"UPDATE gp_shop_products SET game=?,title=?,category=?,description=?,price_rub=?,stock=?,servers=?,funpay_url=?,image_data=CASE WHEN ?='' THEN image_data ELSE ? END,active=?,updated_at=CURRENT_TIMESTAMP WHERE id=?",game,title,category,description,price,stock,servers,funpay,img,img,active,id)}
+      else{if(!shopImageValid(img,true))return error("Добавь изображение товара");await run(db,"INSERT INTO gp_shop_products(game,title,category,description,price_rub,stock,servers,image_data,funpay_url,active) VALUES(?,?,?,?,?,?,?,?,?,?)",game,title,category,description,price,stock,servers,img,funpay,active)}
       return response({ok:true});
     }
-    if(path==="/api/admin/shop/products/delete"&&method==="POST"){const d=await body(request),id=Math.floor(Number(d.id));if(!id)return error("Некорректный товар");const used=await one(db,"SELECT COUNT(*) AS n FROM gp_shop_orders WHERE product_id=?",id);if(Number(used?.n||0))await run(db,"UPDATE gp_shop_products SET active=0,stock=0,updated_at=CURRENT_TIMESTAMP WHERE id=?",id);else await run(db,"DELETE FROM gp_shop_products WHERE id=?",id);return response({ok:true,archived:Number(used?.n||0)>0})}
-    if(path==="/api/admin/shop/orders"&&method==="GET"){const offset=Math.max(0,Math.floor(Number(url.searchParams.get("offset")||0)));const rows=await all(db,"SELECT o.*,u.username FROM gp_shop_orders o LEFT JOIN users u ON u.uid=o.uid ORDER BY o.id DESC LIMIT 16 OFFSET ?",offset);return response({ok:true,orders:rows.slice(0,15),hasMore:rows.length>15,offset})}
-    if(path==="/api/admin/shop/orders/status"&&method==="POST"){
-      const d=await body(request),id=Math.floor(Number(d.id)),status=String(d.status||""),comment=String(d.comment||"").trim().slice(0,500);if(!id||!["completed","rejected"].includes(status))return error("Некорректный статус заказа");
-      const item=await one(db,"SELECT * FROM gp_shop_orders WHERE id=?",id);if(!item)return error("Заказ не найден",404);if(item.status!=="pending")return error("Заказ уже закрыт",409);
-      const stmts=[db.prepare("UPDATE gp_shop_orders SET status=?,admin_comment=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,comment,id)];if(status==="rejected"&&item.product_id)stmts.push(db.prepare("UPDATE gp_shop_products SET stock=stock+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND changes()>0").bind(item.product_id));const res=await db.batch(stmts);if(!res[0]?.meta?.changes)return error("Заказ уже обработан",409);
-      await notifyUser(db,env,item.uid,status==="completed"?"Покупка выполнена":"Покупка отклонена","Заказ №"+id+" · "+item.product_title+(comment?"\nКомментарий: "+comment:""));return response({ok:true});
-    }
-    return error("Маршрут магазина не найден",404);
+    if(path==="/api/admin/shop/products/delete"&&method==="POST"){const d=await body(request),id=Math.floor(Number(d.id));if(!id)return error("Некорректный товар");await run(db,"DELETE FROM gp_shop_products WHERE id=?",id);return response({ok:true})}
+    return error("Маршрут витрины не найден",404);
   }
-
-  // GhostPlay platform v2 admin API. Every route is authorized independently on the server.
+// GhostPlay platform v2 admin API. Every route is authorized independently on the server.
   if (path.startsWith("/api/v2/admin/")) {
     const adminAuth = await requireAdmin(request, env);
     if (adminAuth.response) return adminAuth.response;
@@ -2965,24 +2954,8 @@ async function handle(request, env) {
 
   if(path==="/api/shop/catalog"&&method==="GET"){
     await ensureShopTables(db);const game=String(url.searchParams.get("game")||"");if(!["standoff2","oxide","metro_royale"].includes(game))return error("Магазин недоступен для этой игры");
-    return response({ok:true,products:await all(db,"SELECT id,game,title,category,description,price_rub,stock,servers,image_data FROM gp_shop_products WHERE game=? AND active=1 ORDER BY id DESC",game),settings:await one(db,"SELECT payment_details,payment_instructions FROM gp_shop_settings WHERE id=1")});
+    return response({ok:true,products:await all(db,"SELECT id,game,title,category,description,price_rub,stock,servers,image_data,funpay_url FROM gp_shop_products WHERE game=? AND active=1 ORDER BY id DESC",game)});
   }
-  if(path==="/api/shop/orders"&&method==="GET"){await ensureShopTables(db);return response({ok:true,orders:await all(db,"SELECT id,product_title,game,price_rub,player_id,nickname,server,comment,avatar_data,status,admin_comment,created_at,updated_at FROM gp_shop_orders WHERE uid=? ORDER BY id DESC LIMIT 100",uid)})}
-  if(path==="/api/shop/orders"&&method==="POST"){
-    await ensureShopTables(db);const d=await body(request),pid=Math.floor(Number(d.product_id)),player=String(d.player_id||"").trim().slice(0,100),nick=String(d.nickname||"").trim().slice(0,60),server=String(d.server||"").trim().slice(0,80),comment=String(d.comment||"").trim().slice(0,500),receipt=String(d.receipt_data||""),avatar=String(d.avatar_data||""),key=String(d.request_key||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80);
-    if(!pid||player.length<2)return error("Укажи игровой ID или ник");if(!shopImageValid(receipt,true))return error("Прикрепи чек об оплате (JPEG, PNG или WebP до 550 КБ)");if(!key)return error("Обнови страницу и повтори отправку заказа");
-    const p=await one(db,"SELECT * FROM gp_shop_products WHERE id=? AND active=1",pid);if(!p)return error("Товар больше не доступен",404);
-    const paymentReady=await one(db,"SELECT payment_details FROM gp_shop_settings WHERE id=1");if(!String(paymentReady?.payment_details||"").trim())return error("Магазин временно не принимает заказы: реквизиты ещё не настроены.",503);
-    if(p.game==="standoff2"&&(nick.length<2||!shopImageValid(avatar,true)))return error("Для Standoff 2 укажи никнейм и прикрепи аватарку");
-    if(p.game==="oxide"){const list=shopServers(p.servers);if(!server||(!list.includes("Любой сервер")&&!list.includes(server)))return error("Выбери сервер из списка товара")}
-    const recent=await one(db,"SELECT COUNT(*) AS n FROM gp_shop_orders WHERE uid=? AND created_at>=datetime('now','-10 minutes')",uid);if(Number(recent?.n||0)>=5)return error("Слишком много заявок. Попробуй через 10 минут.",429);
-    const dup=await one(db,"SELECT id FROM gp_shop_orders WHERE uid=? AND product_id=? AND created_at>=datetime('now','-45 seconds')",uid,pid);if(dup)return error("Похожая заявка уже отправлена. Проверь «Мои покупки».",409);
-    const prior=await one(db,"SELECT id FROM gp_shop_orders WHERE uid=? AND request_key=?",uid,key);if(prior)return response({ok:true,id:prior.id,duplicate:true});
-    const reserve=await run(db,"UPDATE gp_shop_products SET stock=stock-1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=1 AND stock>0",pid);if(!reserve.meta?.changes)return error("Товар закончился. Обнови каталог.",409);
-    try{const ins=await run(db,"INSERT INTO gp_shop_orders(uid,product_id,product_title,game,price_rub,player_id,nickname,server,comment,receipt_data,avatar_data,request_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",uid,p.id,p.title,p.game,p.price_rub,player,nick,server,comment,receipt,avatar,key);return response({ok:true,id:ins.meta?.last_row_id})}
-    catch(e){await run(db,"UPDATE gp_shop_products SET stock=stock+1,updated_at=CURRENT_TIMESTAMP WHERE id=?",pid);if(String(e?.message||"").includes("UNIQUE")){const x=await one(db,"SELECT id FROM gp_shop_orders WHERE uid=? AND request_key=?",uid,key);if(x)return response({ok:true,id:x.id,duplicate:true});const pending=await one(db,"SELECT id FROM gp_shop_orders WHERE uid=? AND product_id=? AND status='pending'",uid,pid);if(pending)return error("У тебя уже есть незавершённый заказ на этот товар.",409)}throw e}
-  }
-
   // УВЕДОМЛЕНИЯ
   if(path==="/api/notifications"&&method==="GET"){
     await ensureNotificationsTable(db);
