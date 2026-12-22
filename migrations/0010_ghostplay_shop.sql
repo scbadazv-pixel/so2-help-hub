@@ -42,3 +42,5 @@ CREATE TABLE IF NOT EXISTS gp_shop_orders (
 );
 CREATE INDEX IF NOT EXISTS idx_gp_shop_orders_uid_id ON gp_shop_orders(uid,id);
 CREATE INDEX IF NOT EXISTS idx_gp_shop_orders_status_id ON gp_shop_orders(status,id);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gp_shop_pending_uid_product ON gp_shop_orders(uid,product_id) WHERE status='pending';
