@@ -3078,10 +3078,9 @@ async function handle(request, env) {
     await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_game_chat_invite_code ON game_chat_rooms(invite_code) WHERE invite_code IS NOT NULL");
     await run(db,"CREATE TABLE IF NOT EXISTS game_chat_room_members(room TEXT NOT NULL,uid TEXT NOT NULL,joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(room,uid))");
 
-    const d=await body(request),game=String(d.game||""),name=String(d.name||"").trim(),category=String(d.category||"general"),description=String(d.description||"").trim().slice(0,120),isPrivate=d.type==="private"||d.is_private===true;
+    const d=await body(request),game=String(d.game||""),name=String(d.name||"").trim(),category="general",description=String(d.description||"").trim().slice(0,120),isPrivate=true;
     if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");
     if(name.length<3||name.length>40)return error("Название чата должно содержать от 3 до 40 символов");
-    if(!["general","clan-search","player-search","beginners"].includes(category))return error("Выбери категорию");
     const room="custom_"+crypto.randomUUID().replace(/-/g,"").slice(0,20),inviteCode=isPrivate?crypto.randomUUID().replace(/-/g,"").slice(0,16).toUpperCase():null;
     await run(db,"INSERT INTO game_chat_rooms(room,game,name,category,description,owner_uid,is_private,invite_code) VALUES(?,?,?,?,?,?,?,?)",room,game,name,category,description,uid,isPrivate?1:0,inviteCode);
     await run(db,"INSERT OR IGNORE INTO game_chat_room_members(room,uid) VALUES(?,?)",room,uid);
