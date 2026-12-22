@@ -996,12 +996,12 @@ async function handle(request, env) {
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if (path === "/api/v2/admin/tournaments" && method === "POST") {
-      const d=await body(request),title=String(d.title||"").trim().slice(0,100),game=String(d.game||""),mode=String(d.mode||"1x1"),prize=String(d.prize||"").trim().slice(0,100),rules=String(d.rules||"").trim().slice(0,4000),slots=Math.floor(Number(d.slots||16));
+      const d=await body(request),title=String(d.title||"").trim().slice(0,100),game=String(d.game||""),mode=String(d.mode||"1x1"),prize=String(d.prize||"").trim().slice(0,100),rules=String(d.rules||"").trim().slice(0,4000),slots=Math.floor(Number(d.slots||16)),coverData=String(d.cover_data||"").slice(0,2200000);
       if(title.length<3)return error("Название турнира слишком короткое");
       if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Неизвестная игра");
       if(!["1x1","2x2","5x5"].includes(mode))return error("Неизвестный формат");
       if(!Number.isInteger(slots)||slots<2||slots>256)return error("Количество слотов должно быть от 2 до 256");
-      const r=await run(db,"INSERT INTO gp2_tournaments(title,game,mode,prize,rules,slots,status,created_by) VALUES(?,?,?,?,?,?, 'open', ?)",title,game,mode,prize,rules,slots,adminUid);
+      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN cover_data TEXT NOT NULL DEFAULT ''")}catch(e){} if(coverData&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(coverData))return error("Некорректная обложка"); const r=await run(db,"INSERT INTO gp2_tournaments(title,game,mode,prize,rules,slots,cover_data,status,created_by) VALUES(?,?,?,?,?,?,?, 'open', ?)",title,game,mode,prize,rules,slots,coverData,adminUid);
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if (path === "/api/v2/admin/review" && method === "POST") {
