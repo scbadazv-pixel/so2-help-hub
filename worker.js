@@ -1494,6 +1494,7 @@ async function handle(request, env) {
       socialLinks = typeof rawLinks === "string" ? JSON.parse(rawLinks || "[]") : rawLinks;
       const allowedHosts = {
         TikTok: ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"],
+        VK: ["vk.com", "www.vk.com", "m.vk.com"],
         YouTube: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
         Telegram: ["t.me", "www.t.me", "telegram.me", "www.telegram.me"],
         VK: ["vk.com", "www.vk.com", "m.vk.com"],
