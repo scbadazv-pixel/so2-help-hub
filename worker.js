@@ -3865,6 +3865,32 @@ async function handle(request, env) {
     const admin = await requireAdmin(request, env);
 
     if (admin.response) return admin.response;
+    
+    if(path==="/api/admin/test-progress/reset"&&method==="POST"){
+      const data=await body(request);
+      if(data.confirm!=="СБРОС")return error("Подтверди сброс",400);
+      const cleared={};
+      for(const table of ["user_achievements","battlepass_submissions","battlepass_level_claims","gp2_bp_submissions"]){
+        const exists=await one(db,"SELECT name FROM sqlite_master WHERE type='table' AND name=?",table);
+        if(!exists)continue;
+        const result=await run(db,"DELETE FROM "+table);
+        cleared[table]=Number(result.meta?.changes||0);
+      }
+      const testRows=await all(db,"SELECT uid,amount,type FROM transactions WHERE lower(COALESCE(description,'')) LIKE '%test%' OR lower(COALESCE(description,'')) LIKE '%тест%'");
+      if(testRows.length){
+        const totals=new Map();
+        for(const row of testRows){
+          const amount=Math.max(0,Number(row.amount)||0);
+          totals.set(row.uid,(totals.get(row.uid)||0)+(row.type==="credit"?amount:row.type==="debit"?-amount:0));
+        }
+        const batch=[];
+        for(const [target,net] of totals)if(net>0)batch.push(db.prepare("UPDATE users SET coins=MAX(0,coins-?) WHERE uid=?").bind(net,target));
+        batch.push(db.prepare("DELETE FROM transactions WHERE lower(COALESCE(description,'')) LIKE '%test%' OR lower(COALESCE(description,'')) LIKE '%тест%'"));
+        await db.batch(batch);
+      }
+      cleared.test_transactions=testRows.length;
+      return response({ok:true,cleared});
+    }
 
     if(path==="/api/admin/match-queue"&&method==="GET"){
       await run(db,`CREATE TABLE IF NOT EXISTS match_queue(uid TEXT PRIMARY KEY,mode TEXT NOT NULL DEFAULT '1v1',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,claim_token TEXT,claim_at TEXT)`);
