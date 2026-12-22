@@ -80,12 +80,16 @@ async function sendTelegramMessage(env, chatId, text) {
   try { await telegramCall(env.TELEGRAM_BOT_TOKEN,"sendMessage",{chat_id:String(chatId),text:String(text||"").slice(0,3900),disable_web_page_preview:true}); return true; }
   catch(e) { console.error("Telegram sendMessage:",e); return false; }
 }
-async function notifyUser(db, env, uid, title, message) {
+async function ensureUserNotificationPrefs(db){await run(db,"CREATE TABLE IF NOT EXISTS user_notification_prefs(uid TEXT PRIMARY KEY,direct_messages INTEGER NOT NULL DEFAULT 1,applications INTEGER NOT NULL DEFAULT 1,statuses INTEGER NOT NULL DEFAULT 1,system_alerts INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")}
+async function notifyUser(db, env, uid, title, message, kind="system_alerts") {
   await ensureNotificationsTable(db);
   await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",uid,title,message);
   if(env?.TELEGRAM_BOT_TOKEN){
-    const link=await one(db,"SELECT chat_id FROM telegram_user_links WHERE uid=?",uid).catch(()=>null);
-    if(link?.chat_id) await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\n"+title+(message?"\n\n"+message:"")).catch(()=>null);
+    await ensureUserNotificationPrefs(db);
+    const prefs=await one(db,"SELECT * FROM user_notification_prefs WHERE uid=?",uid);
+    const enabled=prefs?Number(prefs[kind]??1)!==0:true;
+    const link=enabled?await one(db,"SELECT chat_id FROM telegram_user_links WHERE uid=?",uid).catch(()=>null):null;
+    if(link?.chat_id)await sendTelegramMessage(env,link.chat_id,"🔔 GhostPlay\\n"+title+(message?"\\n\\n"+message:"")).catch(()=>null);
   }
 }
 
@@ -2983,6 +2987,17 @@ async function handle(request, env) {
     await ensureShopTables(db);const game=String(url.searchParams.get("game")||"");if(!["standoff2","oxide","metro_royale"].includes(game))return error("Магазин недоступен для этой игры");
     return response({ok:true,products:await all(db,"SELECT id,game,title,category,description,price_rub,stock,servers,image_data,funpay_url FROM gp_shop_products WHERE game=? AND active=1 ORDER BY id DESC",game)});
   }
+  if(path==="/api/telegram/notifications"&&method==="GET"){
+    await ensureUserNotificationPrefs(db);
+    let prefs=await one(db,"SELECT direct_messages,applications,statuses,system_alerts FROM user_notification_prefs WHERE uid=?",uid);
+    if(!prefs){prefs={direct_messages:1,applications:1,statuses:1,system_alerts:1};await run(db,"INSERT OR IGNORE INTO user_notification_prefs(uid) VALUES(?)",uid)}
+    return response({ok:true,prefs:Object.fromEntries(Object.entries(prefs).map(([k,v])=>[k,!!v]))});
+  }
+  if(path==="/api/telegram/notifications"&&method==="POST"){
+    await ensureUserNotificationPrefs(db);const d=await body(request),keys=["direct_messages","applications","statuses","system_alerts"];
+    await run(db,"INSERT INTO user_notification_prefs(uid,direct_messages,applications,statuses,system_alerts,updated_at) VALUES(?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET direct_messages=excluded.direct_messages,applications=excluded.applications,statuses=excluded.statuses,system_alerts=excluded.system_alerts,updated_at=CURRENT_TIMESTAMP",uid,...keys.map(k=>d[k]===false?0:1));
+    return response({ok:true});
+  }
   // УВЕДОМЛЕНИЯ
   if(path==="/api/notifications"&&method==="GET"){
     await ensureNotificationsTable(db);
@@ -4728,7 +4743,14 @@ async function handle(request, env) {
         pendingBattlepass: pendingBP?.count || 0
       });
     }
-                if (path === "/api/admin/users/search" && method === "GET") {
+                if(path==="/api/admin/users/premium-reset"&&method==="POST"){
+      if(!isAdmin(uid,env))return error("Недостаточно прав",403);
+      const d=await body(request),target=String(d.uid||"").trim();
+      if(!target||target===uid)return error("Некорректный пользователь");
+      await run(db,"UPDATE users SET is_premium=0,premium_pass=0,pass_tier=0,pass_expires_at=NULL,pass_xp=0,pass_level=1,battlepass_xp=0,battlepass_level=1 WHERE uid=?",target);
+      return response({ok:true,uid:target});
+    }
+    if (path === "/api/admin/users/search" && method === "GET") {
       const q = String(url.searchParams.get("q") || "").trim().slice(0, 40);
       if (q.length < 2) return response({ ok: true, users: [] });
       const like = "%" + q + "%";
