@@ -151,6 +151,26 @@ window.__gpBootWatchdog=setTimeout(()=>{
  if(login)login.classList.remove("hidden");
  window.__gpSetFirebaseStatus("Подключаем авторизацию… Если соединение с CDN временно недоступно, GhostPlay продолжит повторные попытки автоматически.");
 },12000);
+// Keep the login controls responsive even while the Firebase SDK is loading.
+document.querySelectorAll("[data-auth-tab]").forEach(function(button){
+ button.addEventListener("click",function(){
+  const tab=button.dataset.authTab;
+  document.getElementById("authLoginPanel")?.classList.toggle("hidden",tab!=="login");
+  document.getElementById("authRegisterPanel")?.classList.toggle("hidden",tab!=="register");
+  document.querySelectorAll(".auth-tab").forEach(function(item){item.classList.toggle("active",item.dataset.authTab===tab)});
+  document.getElementById("loginError")?.classList.add("hidden");
+ });
+});
+document.querySelectorAll("[data-toggle-password]").forEach(function(button){
+ button.addEventListener("click",function(){
+  const field=document.getElementById(button.dataset.togglePassword);
+  if(!field)return;
+  field.type=field.type==="password"?"text":"password";
+  button.textContent=field.type==="password"?"◉":"◎";
+ });
+});
+const telegramLogin=document.getElementById("telegramLogin");
+if(telegramLogin)telegramLogin.addEventListener("click",function(){location.href="/auth/telegram/start?mode=login"});
 </script>
 <script type="module">
 let firebaseModules=null,firebaseAttempt=0;
@@ -448,12 +468,12 @@ $("shopProductForm").onsubmit=async e=>{e.preventDefault();const f=e.target,d=Ob
 $("shopAdminProducts").addEventListener("click",async e=>{const edit=e.target.closest("[data-shop-edit]"),toggle=e.target.closest("[data-shop-toggle]"),del=e.target.closest("[data-shop-delete]");if(edit){const p=shopAdminProducts.find(x=>x.id===Number(edit.dataset.shopEdit));if(!p)return;const f=$("shopProductForm");f.elements.id.value=p.id;f.elements.game.value=p.game;f.elements.category.value=p.category;f.elements.title.value=p.title;f.elements.description.value=p.description;f.elements.price_rub.value=p.price_rub;f.elements.stock.value=Number(p.stock)>0?"1":"0";f.elements.servers.value=p.servers||"";f.elements.funpay_url.value=p.funpay_url||"";$("shopProductServersWrap").classList.toggle("hidden",p.game!=="oxide");shopProductImageData="";$("shopProductPreviewImg").src=p.image_data||"";$("shopProductPreview").classList.toggle("hidden",!p.image_data);$("shopProductCancel").classList.remove("hidden");f.querySelector('button[type="submit"]').textContent="Сохранить изменения";f.scrollIntoView({behavior:"smooth",block:"center"});return}if(toggle){const p=shopAdminProducts.find(x=>x.id===Number(toggle.dataset.shopToggle));if(!p)return;try{await api("/api/admin/shop/products","POST",{...p,active:!p.active,image_data:""});await loadAdminShop();toast(p.active?"Товар скрыт":"Товар опубликован")}catch(err){toast(err.message)}return}if(del){if(!confirm("Удалить товар из каталога?"))return;try{await api("/api/admin/shop/products/delete","POST",{id:Number(del.dataset.shopDelete)});await loadAdminShop();toast("Товар удалён")}catch(err){toast(err.message)}}});
 async function afterLogin(user){currentUser=user;if(window.__gpHeartbeatTimer)clearInterval(window.__gpHeartbeatTimer);const sendGhostPlayHeartbeat=()=>api("/api/heartbeat","POST",{}).catch(()=>{});sendGhostPlayHeartbeat();window.__gpHeartbeatTimer=setInterval(sendGhostPlayHeartbeat,45000);renderProfileHeader(true);$("loginScreen").classList.add("hidden");$("app").classList.remove("hide");$("bootLoader").classList.add("hidden");try{buildNav();await refreshMe();await Promise.all([loadTournaments(),loadLft(),loadMedia()]);const activePage=document.querySelector(".page.active")?.id?.replace(/^page-/,"")||"";if(location.hash==="#admin"&&me?.role==="admin")setPage("admin");else if(!activePage||activePage==="home")setPage("home");await loadNews();await loadNotifications();const referral=new URLSearchParams(location.search).get("ref");if(referral){try{await api("/api/referrals/claim","POST",{code:referral});toast("Реферальный бонус обработан")}catch(e){toast(e.message)}}const invite=new URLSearchParams(location.search).get("invite");if(invite){const joined=await api("/api/group-chats/join","POST",{code:invite});activeChatGame=joined.game;activeChatRoom=joined.room;await loadChatRoomList();await loadGameChat();setPage("chat",{preserveScroll:true})}}catch(e){toast(e.message)}finally{$("bootLoader").classList.add("hidden")}}
 
-$("telegramLogin").onclick=()=>location.href="/auth/telegram/start?mode=login";
+
 function authErrorMessage(e){const c=e?.code||"";if(c.includes("wrong-password")||c.includes("invalid-credential"))return "Неверный email или пароль";if(c.includes("user-not-found"))return "Аккаунт с таким email не найден";if(c.includes("email-already-in-use"))return "Этот email уже зарегистрирован";if(c.includes("weak-password"))return "Пароль должен содержать не менее 6 символов";if(c.includes("invalid-email"))return "Проверь правильность email";if(c.includes("too-many-requests"))return "Слишком много попыток. Попробуй позже";return "Не удалось выполнить вход. Проверь данные и соединение"}
 function authError(m){$("loginError").textContent=m;$("loginError").classList.remove("hidden")}
 function authTab(t){$("authLoginPanel").classList.toggle("hidden",t!=="login");$("authRegisterPanel").classList.toggle("hidden",t!=="register");document.querySelectorAll(".auth-tab").forEach(b=>b.classList.toggle("active",b.dataset.authTab===t));$("loginError").classList.add("hidden")}
-document.querySelectorAll("[data-auth-tab]").forEach(b=>b.addEventListener("click",()=>authTab(b.dataset.authTab)));
-document.querySelectorAll("[data-toggle-password]").forEach(b=>b.addEventListener("click",()=>{const f=$(b.dataset.togglePassword);f.type=f.type==="password"?"text":"password";b.textContent=f.type==="password"?"◉":"◎"}));
+
+
 $("emailLogin").onclick=async()=>{const email=$("email").value.trim(),password=$("password").value;if(!email||!password)return authError("Заполните все поля");try{await signInWithEmailAndPassword(auth,email,password)}catch(e){authError(authErrorMessage(e))}};
 $("emailRegister").onclick=async()=>{const nickname=$("registerNickname").value.trim(),email=$("registerEmail").value.trim(),password=$("registerPassword").value,again=$("registerPasswordAgain").value;if(!nickname||!email||!password||!again)return authError("Заполните все поля");if(nickname.length<2||nickname.length>24)return authError("Никнейм должен содержать от 2 до 24 символов");if(password.length<6)return authError("Пароль должен содержать не менее 6 символов");if(password!==again)return authError("Пароли не совпадают");try{const c=await createUserWithEmailAndPassword(auth,email,password);currentUser=c.user;await updateProfile(c.user,{displayName:nickname});const referral=$("registerReferralCode").value.trim();if(referral){try{await api("/api/referrals/claim","POST",{code:referral})}catch(err){authError(err.message)}}}catch(e){authError(authErrorMessage(e))}};
 $("adminNewsCancel").onclick=resetAdminNewsForm;
