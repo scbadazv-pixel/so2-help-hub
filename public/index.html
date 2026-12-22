@@ -94,7 +94,8 @@ window.__gpBootWatchdog=setTimeout(()=>{
 <script type="module">
 import {initializeApp} from "/__firebase__/firebasejs/11.0.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut} from "/__firebase__/firebasejs/11.0.2/firebase-auth.js";
-clearTimeout(window.__gpBootWatchdog);\nconst firebaseConfig={apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",authDomain:"ghostplay-723db.firebaseapp.com",projectId:"ghostplay-723db",storageBucket:"ghostplay-723db.firebasestorage.app",messagingSenderId:"804316953631",appId:"1:804316953631:web:9289756ba2a8835692a"};
+clearTimeout(window.__gpBootWatchdog);
+const firebaseConfig={apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",authDomain:"ghostplay-723db.firebaseapp.com",projectId:"ghostplay-723db",storageBucket:"ghostplay-723db.firebasestorage.app",messagingSenderId:"804316953631",appId:"1:804316953631:web:9289756ba2a8835692a"};
 const auth=getAuth(initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
 let currentUser=null,me=null,balance=0;
 const $=id=>document.getElementById(id);
