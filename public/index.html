@@ -159,10 +159,18 @@ while(!firebaseModules){
   const appModule=await import("/__firebase__/firebasejs/11.0.2/firebase-app.js");
   const authModule=await import("/__firebase__/firebasejs/11.0.2/firebase-auth.js");
   firebaseModules={...appModule,...authModule};
- }catch(firebaseLoadError){
-  firebaseAttempt++;
-  window.__gpSetFirebaseStatus("Не удалось загрузить Firebase SDK. Повторная попытка №"+firebaseAttempt+"…");
-  await new Promise(resolve=>setTimeout(resolve,Math.min(15000,1200*Math.pow(1.6,Math.min(firebaseAttempt-1,5)))));
+ }catch(proxyLoadError){
+  try{
+   window.__gpSetFirebaseStatus("Основной канал авторизации недоступен. Подключаем резервный канал…");
+   const appModule=await import("https://esm.sh/firebase@11.0.2/app");
+   const authModule=await import("https://esm.sh/firebase@11.0.2/auth");
+   firebaseModules={...appModule,...authModule};
+  }catch(firebaseLoadError){
+   firebaseAttempt++;
+   console.warn("GhostPlay Firebase SDK load attempt failed:",proxyLoadError,firebaseLoadError);
+   window.__gpSetFirebaseStatus("Не удалось подключить авторизацию. Повторная попытка №"+firebaseAttempt+"…");
+   await new Promise(resolve=>setTimeout(resolve,Math.min(15000,1200*Math.pow(1.6,Math.min(firebaseAttempt-1,5)))));
+  }
  }
 }
 const {initializeApp,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut}=firebaseModules;
