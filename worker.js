@@ -1435,7 +1435,11 @@ async function handle(request, env) {
       }
       const saved = await run(db, "UPDATE users SET photo_url = ? WHERE uid = ?", avatar, uid);
       if (!saved.meta?.changes) return error("Не удалось сохранить фотографию профиля. Попробуй войти снова.", 404);
-      return response({ ok: true, photo_url: avatar });
+      const verified = await one(db, "SELECT photo_url FROM users WHERE uid = ?", uid);
+      if (!verified?.photo_url || verified.photo_url !== avatar) {
+        return error("Сервер не смог подтвердить сохранение аватарки. Попробуй ещё раз.", 500);
+      }
+      return response({ ok: true, photo_url: verified.photo_url });
     }
 
     const username = String(
