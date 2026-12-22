@@ -1105,7 +1105,7 @@ async function handle(request, env) {
     if(path==="/api/v2/battlepass"&&method==="GET"){
       const tasks=await all(db,"SELECT * FROM gp2_bp_tasks WHERE active=1 AND (COALESCE(track,'free')='free' OR ?=1) ORDER BY id DESC",user.is_premium?1:0);
       const submissions=await all(db,"SELECT s.*,t.title,t.track FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id WHERE s.uid=? ORDER BY s.id DESC LIMIT 100",uid);
-      return response({ok:true,tasks,submissions:submissions.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"})),premium:!!user.is_premium});
+      return response({ok:true,tasks:tasks.map(t=>({...t,xp_reward:10})),submissions:submissions.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"})),premium:!!user.is_premium});
     }
     if(path==="/api/v2/battlepass/submit"&&method==="POST"){
       const d=await body(request),taskId=Number(d.task_id),proof=String(d.proof||"").trim();
