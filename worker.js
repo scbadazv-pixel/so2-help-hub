@@ -1141,8 +1141,9 @@ async function handle(request, env) {
       return response({ok:true,id:entryId});
     }
     if(path==="/api/v2/wallet"&&method==="GET"){
-      const fresh=await one(db,"SELECT coins FROM users WHERE uid=?",uid),transactions=await all(db,"SELECT id,amount,type,description,created_at FROM transactions WHERE uid=? ORDER BY id DESC LIMIT 100",uid);
-      return response({ok:true,balance:Number(fresh?.coins||0),transactions});
+      await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,amount INTEGER NOT NULL,method TEXT NOT NULL,details TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      const fresh=await one(db,"SELECT coins FROM users WHERE uid=?",uid),transactions=await all(db,"SELECT id,amount,type,description,created_at FROM transactions WHERE uid=? ORDER BY id DESC LIMIT 100",uid),withdrawals=await all(db,"SELECT id,amount,method,status,created_at FROM wallet_withdrawals WHERE uid=? ORDER BY id DESC LIMIT 100",uid);
+      return response({ok:true,balance:Number(fresh?.coins||0),transactions,withdrawals});
     }
     if(path==="/api/v2/wallet/withdraw"&&method==="POST"){
       const d=await body(request),amount=Math.floor(Number(d.amount)),methodName=String(d.method||""),details=String(d.details||"").trim();
