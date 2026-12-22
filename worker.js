@@ -3087,22 +3087,17 @@ async function handle(request, env) {
   // ЛЕНТА
 
   if (path === "/api/feed" && method === "GET") {
+    const game=String(url.searchParams.get("game")||"").trim();
+    if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Укажи корректную игру для ленты",400);
     const posts = await all(db, `
-      SELECT *
-      FROM (
-        SELECT 'user' AS post_type,f.id AS post_id,f.uid,f.content,f.created_at,u.username,u.photo_url,
-          f.game,f.image_url,NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag,
-          (SELECT COUNT(*) FROM feed_comments fc WHERE fc.post_type='user' AND fc.post_id=f.id) AS comments_count
-        FROM feed f JOIN users u ON u.uid=f.uid
-        UNION ALL
-        SELECT 'clan' AS post_type,p.id AS post_id,p.uid,p.content,p.created_at,u.username,u.photo_url,
-          'all' AS game,'' AS image_url,c.id AS clan_id,c.name AS clan_name,c.tag AS clan_tag,
-          (SELECT COUNT(*) FROM feed_comments fc WHERE fc.post_type='clan' AND fc.post_id=p.id) AS comments_count
-        FROM clan_posts p JOIN users u ON u.uid=p.uid JOIN clans c ON c.id=p.clan_id
-      ) AS combined_posts
-      ORDER BY combined_posts.created_at DESC
+      SELECT 'user' AS post_type,f.id AS post_id,f.uid,f.content,f.created_at,u.username,u.photo_url,
+        f.game,f.image_url,NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag,
+        (SELECT COUNT(*) FROM feed_comments fc WHERE fc.post_type='user' AND fc.post_id=f.id) AS comments_count
+      FROM feed f JOIN users u ON u.uid=f.uid
+      WHERE f.game=?
+      ORDER BY f.created_at DESC
       LIMIT 100
-    `);
+    `,game);
     const reactions=await all(db,"SELECT post_type,post_id,emoji,COUNT(*) AS count,MAX(CASE WHEN uid=? THEN 1 ELSE 0 END) AS mine FROM feed_reactions GROUP BY post_type,post_id,emoji",uid);
     const shaped=posts.map(p=>({...p,reactions:reactions.filter(r=>r.post_type===p.post_type&&Number(r.post_id)===Number(p.post_id)).map(r=>({emoji:r.emoji,count:Number(r.count),mine:!!r.mine})),comments:[],commentsLoaded:false,comments_count:Number(p.comments_count||0)}));
     return response({ok:true,posts:shaped});
@@ -3176,7 +3171,7 @@ async function handle(request, env) {
     const game = String(data.game || "all");
     const imageData = String(data.image_data || "");
     if (!content || content.length > 2000) return error("Напиши текст публикации (до 2000 символов)");
-    if (!["all","standoff2","oxide","brawlstars","metro_royale"].includes(game)) return error("Выбери одну из четырёх игр");
+    if (!["standoff2","oxide","brawlstars","metro_royale"].includes(game)) return error("Выбери одну из четырёх игр");
     if (imageData && (imageData.length > 2500000 || !new RegExp("^data:image/jpeg;base64,[A-Za-z0-9+/=]+$").test(imageData))) return error("Фото не подходит или слишком большое. Загрузи JPEG после сжатия.");
     await run(db,"INSERT INTO feed (uid,content,game,image_url) VALUES (?,?,?,?)",uid,content,game,imageData);
     return response({ok:true});
