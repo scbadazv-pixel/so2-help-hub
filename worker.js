@@ -82,6 +82,7 @@ async function sendTelegramMessage(env, chatId, text) {
 }
 async function ensureUserNotificationPrefs(db){await run(db,"CREATE TABLE IF NOT EXISTS user_notification_prefs(uid TEXT PRIMARY KEY,direct_messages INTEGER NOT NULL DEFAULT 1,applications INTEGER NOT NULL DEFAULT 1,statuses INTEGER NOT NULL DEFAULT 1,system_alerts INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")}
 async function notifyUser(db, env, uid, title, message, kind="system_alerts") {
+  const label=String(title||"").toLowerCase();if(label.includes("сообщ")||label.includes("написал"))kind="direct_messages";else if(label.includes("заяв")||label.includes("одобрен")||label.includes("отклон"))kind="applications";else if(label.includes("статус")||label.includes("измен"))kind="statuses";
   await ensureNotificationsTable(db);
   await run(db,"INSERT INTO notifications(uid,title,body) VALUES(?,?,?)",uid,title,message);
   if(env?.TELEGRAM_BOT_TOKEN){
