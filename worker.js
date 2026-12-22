@@ -1497,7 +1497,6 @@ async function handle(request, env) {
         VK: ["vk.com", "www.vk.com", "m.vk.com"],
         YouTube: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
         Telegram: ["t.me", "www.t.me", "telegram.me", "www.telegram.me"],
-        VK: ["vk.com", "www.vk.com", "m.vk.com"],
         Twitch: ["twitch.tv", "www.twitch.tv"]
       };
       if (!Array.isArray(socialLinks) || socialLinks.length > 5) return error("Можно добавить не более 5 ссылок");
