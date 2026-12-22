@@ -171,6 +171,15 @@ document.querySelectorAll("[data-toggle-password]").forEach(function(button){
 });
 const telegramLogin=document.getElementById("telegramLogin");
 if(telegramLogin)telegramLogin.addEventListener("click",function(){location.href="/auth/telegram/start?mode=login"});
+// Render game artwork before the authentication SDK can delay the app module.
+(function(){
+ const games=[["standoff2","Standoff 2","/assets/game-icons/standoff2.webp"],["oxide","Oxide: Survival Island","/assets/game-icons/oxide.webp"],["brawlstars","Brawl Stars","/assets/game-icons/brawl-stars.webp"],["metro_royale","PUBG Mobile: Metro Royale","/assets/game-icons/pubg-metro-royale.webp"]];
+ const art=g=>'<span class="game-art"><img src="'+g[2]+'" alt="'+g[1]+'" loading="eager" decoding="async" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'image-missing\')"><span class="game-image-fallback" aria-hidden="true">'+g[1].slice(0,1)+'</span></span>';
+ const boot=document.getElementById("bootGameIcons");
+ if(boot)boot.innerHTML=games.map(g=>'<div class="boot-game-icon" title="'+g[1]+'">'+art(g)+'</div>').join("");
+ const home=document.getElementById("homeGames");
+ if(home&&!home.children.length)home.innerHTML=games.map(g=>'<button class="game" type="button" data-game="'+g[0]+'">'+art(g)+'<strong>'+g[1]+'</strong></button>').join("");
+})();
 </script>
 <script type="module">
 let firebaseModules=null,firebaseAttempt=0;
@@ -182,9 +191,16 @@ while(!firebaseModules){
  }catch(proxyLoadError){
   try{
    window.__gpSetFirebaseStatus("Основной канал авторизации недоступен. Подключаем резервный канал…");
-   const appModule=await import("https://esm.sh/firebase@11.0.2/app");
-   const authModule=await import("https://esm.sh/firebase@11.0.2/auth");
-   firebaseModules={...appModule,...authModule};
+    let appModule,authModule;
+    try{
+     appModule=await import("https://esm.sh/firebase@11.0.2/app");
+     authModule=await import("https://esm.sh/firebase@11.0.2/auth");
+    }catch(esmError){
+     window.__gpSetFirebaseStatus("Резервный CDN недоступен. Пробуем ещё один канал авторизации…");
+     appModule=await import("https://cdn.jsdelivr.net/npm/firebase@11.0.2/app/+esm");
+     authModule=await import("https://cdn.jsdelivr.net/npm/firebase@11.0.2/auth/+esm");
+    }
+    firebaseModules={...appModule,...authModule};
   }catch(firebaseLoadError){
    firebaseAttempt++;
    console.warn("GhostPlay Firebase SDK load attempt failed:",proxyLoadError,firebaseLoadError);
