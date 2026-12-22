@@ -84,10 +84,17 @@
 </div>
 <div class="card"><h3>Заявки на модерацию</h3><div id="adminQueue"></div></div></section>
 </main></div><nav class="bottom" id="bottomNav"></nav></div><div id="toast" class="toast hidden"></div>
+<script>
+window.__gpBootWatchdog=setTimeout(()=>{
+ const loader=document.getElementById("bootLoader");
+ if(!loader||loader.classList.contains("hidden"))return;
+ loader.innerHTML='<div class="brand">GHOST<span>PLAY</span></div><p style="max-width:320px;text-align:center;line-height:1.6">Не удалось подключиться к модулю авторизации. Проверь интернет и обнови страницу.</p><button type="button" onclick="location.reload()" style="border:1px solid #633039;border-radius:10px;background:#e50914;color:#fff;padding:12px 18px;font-weight:800">Обновить страницу</button>';
+},12000);
+</script>
 <script type="module">
 import {initializeApp} from "/__firebase__/firebasejs/11.0.2/firebase-app.js";
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut} from "/__firebase__/firebasejs/11.0.2/firebase-auth.js";
-const firebaseConfig={apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",authDomain:"ghostplay-723db.firebaseapp.com",projectId:"ghostplay-723db",storageBucket:"ghostplay-723db.firebasestorage.app",messagingSenderId:"804316953631",appId:"1:804316953631:web:9289756ba2a8835692a"};
+clearTimeout(window.__gpBootWatchdog);\nconst firebaseConfig={apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",authDomain:"ghostplay-723db.firebaseapp.com",projectId:"ghostplay-723db",storageBucket:"ghostplay-723db.firebasestorage.app",messagingSenderId:"804316953631",appId:"1:804316953631:web:9289756ba2a8835692a"};
 const auth=getAuth(initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
 let currentUser=null,me=null,balance=0;
 const $=id=>document.getElementById(id);
