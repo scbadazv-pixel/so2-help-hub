@@ -1504,7 +1504,7 @@ async function handle(request, env) {
       socialLinks = socialLinks.map(link => {
         const title = String(link?.title || "").trim();
         const value = String(link?.url || "").trim().slice(0, 500);
-        if (!Object.prototype.hasOwnProperty.call(allowedHosts, title)) throw new Error("Можно добавлять ссылки только на TikTok, YouTube, Telegram и Twitch");
+        if (!Object.prototype.hasOwnProperty.call(allowedHosts, title)) throw new Error("Можно добавлять ссылки только на Telegram, VK, TikTok, YouTube и Twitch");
         if (usedPlatforms.has(title)) throw new Error("Можно добавить только одну ссылку на " + title);
         usedPlatforms.add(title);
         let parsed;
