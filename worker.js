@@ -921,7 +921,7 @@ async function handle(request, env) {
 
 
   if(path.startsWith("/api/admin/shop/")){
-    const a=await requireAdmin(request,env);if(a.response)return a.response;const db=env.DB;await ensureShopTables(db);
+    const a=await requireAdmin(request,env);if(a.response)return a.response;if(method!=="GET"&&method!=="HEAD"){const origin=request.headers.get("Origin")||"";if(!ALLOWED_ORIGINS.has(origin))return error("Запрос отклонён: недоверенный источник.",403)}const db=env.DB;await ensureShopTables(db);
     if(path==="/api/admin/shop/settings"&&method==="GET")return response({ok:true,settings:await one(db,"SELECT payment_details,payment_instructions FROM gp_shop_settings WHERE id=1")});
     if(path==="/api/admin/shop/settings"&&method==="POST"){const d=await body(request);await run(db,"UPDATE gp_shop_settings SET payment_details=?,payment_instructions=?,updated_at=CURRENT_TIMESTAMP WHERE id=1",String(d.payment_details||"").trim().slice(0,1200),String(d.payment_instructions||"").trim().slice(0,1800));return response({ok:true})}
     if(path==="/api/admin/shop/products"&&method==="GET")return response({ok:true,products:await all(db,"SELECT * FROM gp_shop_products ORDER BY id DESC")});
@@ -936,7 +936,7 @@ async function handle(request, env) {
       return response({ok:true});
     }
     if(path==="/api/admin/shop/products/delete"&&method==="POST"){const d=await body(request),id=Math.floor(Number(d.id));if(!id)return error("Некорректный товар");const used=await one(db,"SELECT COUNT(*) AS n FROM gp_shop_orders WHERE product_id=?",id);if(Number(used?.n||0))await run(db,"UPDATE gp_shop_products SET active=0,stock=0,updated_at=CURRENT_TIMESTAMP WHERE id=?",id);else await run(db,"DELETE FROM gp_shop_products WHERE id=?",id);return response({ok:true,archived:Number(used?.n||0)>0})}
-    if(path==="/api/admin/shop/orders"&&method==="GET")return response({ok:true,orders:await all(db,"SELECT o.*,u.username FROM gp_shop_orders o LEFT JOIN users u ON u.uid=o.uid ORDER BY o.id DESC LIMIT 300")});
+    if(path==="/api/admin/shop/orders"&&method==="GET"){const offset=Math.max(0,Math.floor(Number(url.searchParams.get("offset")||0)));const rows=await all(db,"SELECT o.*,u.username FROM gp_shop_orders o LEFT JOIN users u ON u.uid=o.uid ORDER BY o.id DESC LIMIT 16 OFFSET ?",offset);return response({ok:true,orders:rows.slice(0,15),hasMore:rows.length>15,offset})}
     if(path==="/api/admin/shop/orders/status"&&method==="POST"){
       const d=await body(request),id=Math.floor(Number(d.id)),status=String(d.status||""),comment=String(d.comment||"").trim().slice(0,500);if(!id||!["completed","rejected"].includes(status))return error("Некорректный статус заказа");
       const item=await one(db,"SELECT * FROM gp_shop_orders WHERE id=?",id);if(!item)return error("Заказ не найден",404);if(item.status!=="pending")return error("Заказ уже закрыт",409);
