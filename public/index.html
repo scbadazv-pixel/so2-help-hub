@@ -42,11 +42,47 @@
 </main></div><nav class="bottom" id="bottomNav"></nav></div><div id="toast" class="toast hidden"></div>
 <script type="module">
 import {initializeApp} from "/__firebase__/firebasejs/11.0.2/firebase-app.js";
-import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut} from "/__firebase__/firebasejs/11.0.2/firebase-auth.js";
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut} from "/__firebase__/firebasejs/11.0.2/firebase-auth.js";
 const firebaseConfig={apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",authDomain:"ghostplay-723db.firebaseapp.com",projectId:"ghostplay-723db",storageBucket:"ghostplay-723db.firebasestorage.app",messagingSenderId:"804316953631",appId:"1:804316953631:web:9289756ba2a8835692a"};
 const auth=getAuth(initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
 let currentUser=null,me=null,balance=0;
 const $=id=>document.getElementById(id);
+const googleLoginButton=$("googleLogin");
+const showGoogleLoginError=(message)=>{const box=$("loginError");if(box){box.textContent=message;box.classList.remove("hidden")}};
+if(googleLoginButton){
+  googleLoginButton.type="button";
+  googleLoginButton.addEventListener("click",async()=>{
+    if(googleLoginButton.dataset.busy==="1")return;
+    googleLoginButton.dataset.busy="1";
+    const originalText=googleLoginButton.textContent;
+    googleLoginButton.disabled=true;
+    googleLoginButton.textContent="Открываем Google…";
+    const errorBox=$("loginError");if(errorBox)errorBox.classList.add("hidden");
+    try{
+      await signInWithPopup(auth,provider);
+    }catch(error){
+      const code=String(error?.code||"");
+      if(code==="auth/popup-blocked"){
+        try{await signInWithRedirect(auth,provider);return}
+        catch(redirectError){error=redirectError}
+      }
+      const messages={
+        "auth/popup-closed-by-user":"Окно Google было закрыто. Попробуй ещё раз.",
+        "auth/cancelled-popup-request":"Предыдущий запрос входа отменён. Нажми ещё раз.",
+        "auth/unauthorized-domain":"Домен ghostplay.ru не разрешён в настройках Firebase Authentication.",
+        "auth/operation-not-allowed":"Вход через Google отключён в настройках Firebase.",
+        "auth/network-request-failed":"Не удалось связаться с Google. Проверь интернет или попробуй отключить VPN."
+      };
+      showGoogleLoginError(messages[error?.code]||("Не удалось открыть вход через Google ("+(error?.code||"ошибка")+"). Попробуй Safari или Chrome."));
+    }finally{
+      googleLoginButton.dataset.busy="0";
+      googleLoginButton.disabled=false;
+      googleLoginButton.textContent=originalText;
+    }
+  });
+}
+getRedirectResult(auth).catch(error=>showGoogleLoginError("Не удалось завершить вход через Google ("+(error?.code||"ошибка")+"). Попробуй ещё раз."));
+
 const games=[["standoff2","Standoff 2","crosshair","Тактические матчи"],["oxide","Oxide: Survival Island","tree","Выживание и серверы"],["brawlstars","Brawl Stars","star","Командные бои"],["metro_royale","PUBG Mobile: Metro Royale","train","Отдельный режим Metro Royale"]];
 const labels={standoff2:"Standoff 2",oxide:"Oxide: Survival Island",brawlstars:"Brawl Stars",metro_royale:"PUBG Mobile: Metro Royale"};
 const gameDescriptions={standoff2:"Тактические матчи — собирай команду для совместных матчей, находи напарников и участвуй в турнирах Standoff 2.",oxide:"Выживание и серверы — находи игроков для совместного выживания, исследования мира и игры на серверах Oxide.",brawlstars:"Командные бои — собирай союзников, подбирай напарников для командных режимов и участвуй в турнирах Brawl Stars.",metro_royale:"Отдельный режим Metro Royale — ищи отряд, общайся и участвуй в турнирах именно по Metro Royale, отдельно от других режимов PUBG Mobile."};
@@ -110,7 +146,7 @@ $("adminNewsList").querySelectorAll("[data-delete-news]").forEach(b=>b.onclick=a
 
 async function loadAdmin(){if(!me?.isAdmin)return setPage("home");try{await loadAdminNews();const taskData=await api("/api/v2/admin/tasks");$("adminTasks").innerHTML=taskData.tasks.map(t=>'<div class="item"><div class="row"><strong>'+esc(t.title)+'</strong><span class="tag '+(t.active?"green":"")+'">'+(t.active?"Активно":"Отключено")+'</span></div><small class="muted">'+esc(labels[t.game]||"Для всех")+' · '+t.reward+' GC</small><div class="actions"><button class="btn secondary" data-edit-task="'+t.id+'">Изменить</button>'+(t.active?'<button class="btn ghost" data-disable-task="'+t.id+'">Отключить</button>':'')+'</div></div>').join("")||'<div class="empty">Заданий пока нет.</div>'; $("adminTasks").querySelectorAll("[data-edit-task]").forEach(b=>b.onclick=async()=>{const t=taskData.tasks.find(x=>x.id===Number(b.dataset.editTask));const title=prompt("Название задания",t.title);if(title===null)return;const description=prompt("Описание",t.description);if(description===null)return;const reward=Number(prompt("Награда GC",t.reward)||t.reward);try{await api("/api/v2/admin/tasks/update","POST",{id:t.id,title,description,game:t.game,reward});toast("Задание обновлено");loadAdmin()}catch(e){toast(e.message)}});$("adminTasks").querySelectorAll("[data-disable-task]").forEach(b=>b.onclick=async()=>{if(!confirm("Отключить задание?"))return;try{await api("/api/v2/admin/tasks/deactivate","POST",{id:Number(b.dataset.disableTask)});toast("Задание отключено");loadAdmin()}catch(e){toast(e.message)}});const x=await api("/api/v2/admin/queue");$("adminQueue").innerHTML=x.items.length?x.items.map(i=>'<div class="item"><strong>'+esc(i.kind)+' · '+esc(i.username||"Игрок")+'</strong><p>'+esc(i.title||i.url||i.proof||"")+'</p><div class="actions"><button class="btn" data-review="'+i.kind+':'+i.id+':approved">Одобрить</button><button class="btn secondary" data-review="'+i.kind+':'+i.id+':rejected">Отклонить</button></div></div>').join(""):'<div class="empty">Нет заявок на проверку.</div>';$("adminQueue").querySelectorAll("[data-review]").forEach(b=>b.onclick=async()=>{const [kind,id,decision]=b.dataset.review.split(":");let reward=0,reason="";if(decision==="approved"&&kind==="media")reward=Number(prompt("Сумма награды GC (0–500)","100")||0);if(decision==="rejected")reason=prompt("Причина отказа")||"Не соответствует требованиям";try{await api("/api/v2/admin/review","POST",{kind,id:Number(id),decision,reward,reason});toast("Решение сохранено");loadAdmin()}catch(e){toast(e.message)}})}catch(e){$("adminQueue").textContent=e.message}}
 async function afterLogin(user){currentUser=user;$("loginScreen").classList.add("hidden");$("app").classList.remove("hide");buildNav();try{await refreshMe();await Promise.all([loadTournaments(),loadLft(),loadMedia()]);setPage(location.hash==="#admin"&&me?.isAdmin?"admin":"home");await loadNews();await loadNotifications();const referral=new URLSearchParams(location.search).get("ref");if(referral){try{await api("/api/referrals/claim","POST",{code:referral});toast("Реферальный бонус обработан")}catch(e){toast(e.message)}}const invite=new URLSearchParams(location.search).get("invite");if(invite){const joined=await api("/api/group-chats/join","POST",{code:invite});activeChatGame=joined.game;activeChatRoom=joined.room;await loadChatRoomList();await loadGameChat();setPage("chat")}}catch(e){toast(e.message)}}
-$("googleLogin").onclick=async()=>{try{await signInWithPopup(auth,provider)}catch(e){$("loginError").textContent=e.message;$("loginError").classList.remove("hidden")}};
+
 $("telegramLogin").onclick=()=>location.href="/auth/telegram/start?mode=login";
 function authErrorMessage(e){const c=e?.code||"";if(c.includes("wrong-password")||c.includes("invalid-credential"))return "Неверный email или пароль";if(c.includes("user-not-found"))return "Аккаунт с таким email не найден";if(c.includes("email-already-in-use"))return "Этот email уже зарегистрирован";if(c.includes("weak-password"))return "Пароль должен содержать не менее 6 символов";if(c.includes("invalid-email"))return "Проверь правильность email";if(c.includes("too-many-requests"))return "Слишком много попыток. Попробуй позже";return "Не удалось выполнить вход. Проверь данные и соединение"}
 function authError(m){$("loginError").textContent=m;$("loginError").classList.remove("hidden")}
