@@ -3075,6 +3075,9 @@ async function handle(request, env) {
 
   // ЛЕНТА: общие публикации игроков и кланов, реакции и комментарии
   if(path.startsWith("/api/feed")){
+  const feedColumns=new Set((await all(db,"PRAGMA table_info(feed)")).map(column=>column.name));
+  if(!feedColumns.has("game"))await run(db,"ALTER TABLE feed ADD COLUMN game TEXT NOT NULL DEFAULT 'all'");
+  if(!feedColumns.has("image_url"))await run(db,"ALTER TABLE feed ADD COLUMN image_url TEXT NOT NULL DEFAULT ''");
   await run(db,"CREATE TABLE IF NOT EXISTS feed_reactions (id INTEGER PRIMARY KEY AUTOINCREMENT,post_type TEXT NOT NULL,post_id INTEGER NOT NULL,uid TEXT NOT NULL,emoji TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(post_type,post_id,uid))");
   await run(db,"CREATE INDEX IF NOT EXISTS idx_feed_reactions_post ON feed_reactions(post_type,post_id)");
   await run(db,"CREATE TABLE IF NOT EXISTS feed_comments (id INTEGER PRIMARY KEY AUTOINCREMENT,post_type TEXT NOT NULL,post_id INTEGER NOT NULL,uid TEXT NOT NULL,content TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
@@ -3087,12 +3090,12 @@ async function handle(request, env) {
       SELECT *
       FROM (
         SELECT 'user' AS post_type,f.id AS post_id,f.uid,f.content,f.created_at,u.username,u.photo_url,
-          NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag,
+          f.game,f.image_url,NULL AS clan_id,NULL AS clan_name,NULL AS clan_tag,
           (SELECT COUNT(*) FROM feed_comments fc WHERE fc.post_type='user' AND fc.post_id=f.id) AS comments_count
         FROM feed f JOIN users u ON u.uid=f.uid
         UNION ALL
         SELECT 'clan' AS post_type,p.id AS post_id,p.uid,p.content,p.created_at,u.username,u.photo_url,
-          c.id AS clan_id,c.name AS clan_name,c.tag AS clan_tag,
+          'all' AS game,'' AS image_url,c.id AS clan_id,c.name AS clan_name,c.tag AS clan_tag,
           (SELECT COUNT(*) FROM feed_comments fc WHERE fc.post_type='clan' AND fc.post_id=p.id) AS comments_count
         FROM clan_posts p JOIN users u ON u.uid=p.uid JOIN clans c ON c.id=p.clan_id
       ) AS combined_posts
@@ -3169,19 +3172,13 @@ async function handle(request, env) {
   if (path === "/api/feed" && method === "POST") {
     const data = await body(request);
     const content = String(data.content || "").trim();
-
-    if (!content || content.length > 2000) {
-      return error("Некорректная публикация");
-    }
-
-    await run(
-      db,
-      "INSERT INTO feed (uid, content) VALUES (?, ?)",
-      uid,
-      content
-    );
-
-    return response({ ok: true });
+    const game = String(data.game || "all");
+    const imageUrl = String(data.image_url || "").trim();
+    if (!content || content.length > 2000) return error("Напиши текст публикации (до 2000 символов)");
+    if (!["all","standoff2","oxide","brawlstars","metro_royale"].includes(game)) return error("Выбери одну из четырёх игр");
+    if (imageUrl && (imageUrl.length > 1500 || !/^https:\/\//i.test(imageUrl))) return error("Для изображения укажи ссылку HTTPS");
+    await run(db,"INSERT INTO feed (uid,content,game,image_url) VALUES (?,?,?,?)",uid,content,game,imageUrl);
+    return response({ok:true});
   }
 
   // ТУРНИРЫ
@@ -3870,27 +3867,30 @@ async function handle(request, env) {
     if(path==="/api/admin/test-progress/reset"&&method==="POST"){
       const data=await body(request);
       if(data.confirm!=="СБРОС")return error("Подтверди сброс",400);
-      const cleared={};
-      for(const table of ["user_achievements","battlepass_submissions","battlepass_level_claims","gp2_bp_submissions"]){
+      const cleared={},verifiedEmpty={};
+      const progressTables=["user_achievements","battlepass_submissions","battlepass_level_claims","gp2_bp_submissions"];
+      for(const table of progressTables){
         const exists=await one(db,"SELECT name FROM sqlite_master WHERE type='table' AND name=?",table);
-        if(!exists)continue;
+        if(!exists){cleared[table]=0;verifiedEmpty[table]=true;continue;}
         const result=await run(db,"DELETE FROM "+table);
         cleared[table]=Number(result.meta?.changes||0);
+        const remaining=await one(db,"SELECT COUNT(*) AS count FROM "+table);
+        verifiedEmpty[table]=Number(remaining?.count||0)===0;
       }
       const testRows=await all(db,"SELECT uid,amount,type FROM transactions WHERE lower(COALESCE(description,'')) LIKE '%test%' OR lower(COALESCE(description,'')) LIKE '%тест%'");
-      if(testRows.length){
-        const totals=new Map();
-        for(const row of testRows){
-          const amount=Math.max(0,Number(row.amount)||0);
-          totals.set(row.uid,(totals.get(row.uid)||0)+(row.type==="credit"?amount:row.type==="debit"?-amount:0));
-        }
-        const batch=[];
-        for(const [target,net] of totals)if(net>0)batch.push(db.prepare("UPDATE users SET coins=MAX(0,coins-?) WHERE uid=?").bind(net,target));
-        batch.push(db.prepare("DELETE FROM transactions WHERE lower(COALESCE(description,'')) LIKE '%test%' OR lower(COALESCE(description,'')) LIKE '%тест%'"));
-        await db.batch(batch);
+      const totals=new Map();
+      for(const row of testRows){
+        const amount=Math.max(0,Number(row.amount)||0);
+        totals.set(row.uid,(totals.get(row.uid)||0)+(row.type==="credit"?amount:row.type==="debit"?-amount:0));
       }
+      const batch=[];
+      for(const [target,net] of totals)if(net!==0)batch.push(db.prepare("UPDATE users SET coins=MAX(0,coins-?) WHERE uid=?").bind(net,target));
+      batch.push(db.prepare("DELETE FROM transactions WHERE lower(COALESCE(description,'')) LIKE '%test%' OR lower(COALESCE(description,'')) LIKE '%тест%'"));
+      await db.batch(batch);
       cleared.test_transactions=testRows.length;
-      return response({ok:true,cleared});
+      const remainingTests=await one(db,"SELECT COUNT(*) AS count FROM transactions WHERE lower(COALESCE(description,'')) LIKE '%test%' OR lower(COALESCE(description,'')) LIKE '%тест%'");
+      verifiedEmpty.test_transactions=Number(remainingTests?.count||0)===0;
+      return response({ok:true,scope:"progress_records_all_accounts_and_test_labelled_transactions",cleared,verifiedEmpty,verified:Object.values(verifiedEmpty).every(Boolean)});
     }
 
     if(path==="/api/admin/match-queue"&&method==="GET"){
