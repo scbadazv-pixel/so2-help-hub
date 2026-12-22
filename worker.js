@@ -1103,7 +1103,9 @@ async function handle(request, env) {
 
   if (auth.response) return auth.response;
 
-  if(path==="/api/community/search"&&method==="GET"){const q=String(url.searchParams.get("q")||"").trim().slice(0,40);if(q.length<2)return response({ok:true,users:[]});const like="%"+q+"%";const users=await all(env.DB,"SELECT uid,username,photo_url FROM users WHERE is_banned=0 AND username LIKE ? COLLATE NOCASE ORDER BY username COLLATE NOCASE LIMIT 30",like);return response({ok:true,users})}\n\n  // CSRF-защита: браузерные изменения данных разрешены только с доверенных Origin.
+  if(path==="/api/community/search"&&method==="GET"){const q=String(url.searchParams.get("q")||"").trim().slice(0,40);if(q.length<2)return response({ok:true,users:[]});const like="%"+q+"%";const users=await all(env.DB,"SELECT uid,username,photo_url FROM users WHERE is_banned=0 AND username LIKE ? COLLATE NOCASE ORDER BY username COLLATE NOCASE LIMIT 30",like);return response({ok:true,users})}
+
+  // CSRF-защита: браузерные изменения данных разрешены только с доверенных Origin.
   // Это особенно важно для Telegram-сессий, которые авторизуются HttpOnly-cookie.
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
     const origin = request.headers.get("Origin") || "";
