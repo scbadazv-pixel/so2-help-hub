@@ -249,6 +249,13 @@ function isAdmin(uid, env) {
 }
 
 async function ensureUser(db, identity) {
+  await run(db,"CREATE TABLE IF NOT EXISTS app_migrations (migration_key TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  const profilePassMigration=await one(db,"SELECT migration_key FROM app_migrations WHERE migration_key='profile_pass_nickname_fields_v1'");
+  if(!profilePassMigration){
+    const cols=[["nickname_updated_at","TEXT"],["my_games","TEXT NOT NULL DEFAULT '[]'"],["premium_pass","INTEGER NOT NULL DEFAULT 0"],["pass_tier","INTEGER NOT NULL DEFAULT 0"],["pass_expires_at","TEXT"],["pass_xp","INTEGER NOT NULL DEFAULT 0"],["pass_level","INTEGER NOT NULL DEFAULT 1"],["battlepass_xp","INTEGER NOT NULL DEFAULT 0"],["battlepass_level","INTEGER NOT NULL DEFAULT 1"]];
+    for(const [name,type] of cols){try{await run(db,"ALTER TABLE users ADD COLUMN "+name+" "+type)}catch(_){}}
+    await run(db,"INSERT OR IGNORE INTO app_migrations(migration_key) VALUES('profile_pass_nickname_fields_v1')");
+  }
   const username =
     identity.name ||
     identity.email.split("@")[0] ||
@@ -524,6 +531,13 @@ function publicUser(user) {
     bio: user.bio || "",
     telegram_url: user.telegram_url || "",
     social_links: user.social_links || "[]",
+    my_games: user.my_games || "[]",
+    nickname_updated_at: user.nickname_updated_at || null,
+    premium_pass: !!(user.premium_pass || user.is_premium),
+    pass_tier: Number(user.pass_tier || 0),
+    pass_expires_at: user.pass_expires_at || null,
+    pass_xp: Number(user.pass_xp || user.battlepass_xp || 0),
+    pass_level: Number(user.pass_level || user.battlepass_level || 1),
     elo: user.elo,
     wins: user.wins,
     losses: user.losses,
@@ -1417,6 +1431,18 @@ async function handle(request, env) {
     if (username.length < 2 || username.length > 24) {
       return error("Имя должно содержать от 2 до 24 символов");
     }
+    const nicknameChanged=username.toLowerCase()!==String(user.username||"").trim().toLowerCase();
+    if(nicknameChanged){
+      const current=await one(db,"SELECT nickname_updated_at FROM users WHERE uid=?",uid);
+      if(current?.nickname_updated_at){
+        const elapsed=Date.now()-new Date(String(current.nickname_updated_at).replace(" ","T")+"Z").getTime();
+        const cooldown=7*24*60*60*1000;
+        if(Number.isFinite(elapsed)&&elapsed<cooldown){
+          const remaining=Math.ceil((cooldown-elapsed)/1000);
+          return error("Ник можно изменить через "+Math.floor(remaining/86400)+" дн. "+Math.floor((remaining%86400)/3600)+" ч.",409);
+        }
+      }
+    }
     const duplicateUsername = await one(db, "SELECT uid FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) AND uid <> ? LIMIT 1", username, uid);
     if (duplicateUsername) return error("Этот ник уже занят. Выбери другой.");
 
@@ -1440,6 +1466,7 @@ async function handle(request, env) {
     }
 
     const bio = String(data.bio ?? user.bio ?? "").trim().slice(0, 300);
+    let myGames=[];try{const raw=data.my_games??user.my_games??"[]";myGames=Array.isArray(raw)?raw:JSON.parse(raw||"[]")}catch(_){};myGames=[...new Set(myGames.map(x=>String(x)).filter(x=>["standoff2","oxide","brawlstars","metro_royale"].includes(x)))].slice(0,4);const myGamesJson=JSON.stringify(myGames);const nicknameStamp=nicknameChanged?new Date().toISOString().replace("T"," ").replace("Z",""):(user.nickname_updated_at||null);
     const telegram = String(data.telegram_url ?? user.telegram_url ?? "").trim().slice(0, 300);
     const validLink = value => !value || /^https:\/\//i.test(value);
     if (!validLink(telegram)) return error("Ссылка Telegram должна начинаться с https://");
@@ -1474,15 +1501,15 @@ async function handle(request, env) {
     const socialLinksJson = JSON.stringify(socialLinks);
     let profileUpdate;
     if (avatar !== null) {
-      profileUpdate = await run(db, `UPDATE users SET username = ?, photo_url = ?, bio = ?, telegram_url = ?, social_links = ?
+      profileUpdate = await run(db, `UPDATE users SET username = ?, photo_url = ?, bio = ?, telegram_url = ?, social_links = ?, my_games = ?, nickname_updated_at = ?
         WHERE uid = ? AND NOT EXISTS (SELECT 1 FROM users other
           WHERE LOWER(TRIM(other.username)) = LOWER(TRIM(?)) AND other.uid <> ?)`,
-        username, avatar || null, bio, telegram, socialLinksJson, uid, username, uid);
+        username, avatar || null, bio, telegram, socialLinksJson, myGamesJson, nicknameStamp, uid, username, uid);
     } else {
-      profileUpdate = await run(db, `UPDATE users SET username = ?, bio = ?, telegram_url = ?, social_links = ?
+      profileUpdate = await run(db, `UPDATE users SET username = ?, bio = ?, telegram_url = ?, social_links = ?, my_games = ?, nickname_updated_at = ?
         WHERE uid = ? AND NOT EXISTS (SELECT 1 FROM users other
           WHERE LOWER(TRIM(other.username)) = LOWER(TRIM(?)) AND other.uid <> ?)`,
-        username, bio, telegram, socialLinksJson, uid, username, uid);
+        username, bio, telegram, socialLinksJson, myGamesJson, nicknameStamp, uid, username, uid);
     }
     if (!profileUpdate.meta?.changes) {
       const current = await one(db, "SELECT uid FROM users WHERE uid = ?", uid);
@@ -3907,7 +3934,13 @@ async function handle(request, env) {
       const deleteForUsers=async(table,key,extra="")=>{if(!await tableExists(table)){cleared[table]=0;verifiedEmpty[table]=true;return}const condition=extra?" AND "+extra:"";let total=0;for(let i=0;i<targets.length;i+=80){const chunk=targets.slice(i,i+80).map(x=>x.uid),marks=chunk.map(()=>"?").join(",");const r=await run(db,"DELETE FROM "+table+" WHERE "+key+" IN ("+marks+")"+condition,...chunk);total+=Number(r.meta?.changes||0)}cleared[table]=total;let remainingCount=0;for(let i=0;i<targets.length;i+=80){const chunk=targets.slice(i,i+80).map(x=>x.uid),marks=chunk.map(()=>"?").join(",");const remaining=await one(db,"SELECT COUNT(*) AS count FROM "+table+" WHERE "+key+" IN ("+marks+")"+condition,...chunk);remainingCount+=Number(remaining?.count||0)}verifiedEmpty[table]=remainingCount===0};
       if(categories.includes("achievements")){await deleteForUsers("user_achievements","uid");await deleteForUsers("featured_achievements","uid")}
       if(categories.includes("tasks")){await deleteForUsers("gp2_bp_submissions","uid");await deleteForUsers("battlepass_submissions","uid")}
-      if(categories.includes("bp_xp")){await deleteForUsers("battlepass_submissions","uid","status='approved'");await deleteForUsers("gp2_bp_submissions","uid","status='approved'");await deleteForUsers("battlepass_level_claims","uid")}
+      if(categories.includes("bp_xp")){
+        await deleteForUsers("battlepass_submissions","uid","status='approved'");
+        await deleteForUsers("gp2_bp_submissions","uid","status='approved'");
+        await deleteForUsers("battlepass_level_claims","uid");
+        for(let i=0;i<targets.length;i+=80){const chunk=targets.slice(i,i+80).map(x=>x.uid),marks=chunk.map(()=>"?").join(",");await run(db,"UPDATE users SET is_premium=0,premium_pass=0,pass_tier=0,pass_expires_at=NULL,pass_xp=0,pass_level=1,battlepass_xp=0,battlepass_level=1 WHERE uid IN ("+marks+")",...chunk)}
+        cleared.premium_pass=targets.length;verifiedEmpty.premium_pass=true;
+      }
       if(categories.includes("balance")){let changed=0;for(let i=0;i<targets.length;i+=80){const chunk=targets.slice(i,i+80).map(x=>x.uid),marks=chunk.map(()=>"?").join(",");const r=await run(db,"UPDATE users SET coins=0 WHERE uid IN ("+marks+")",...chunk);changed+=Number(r.meta?.changes||0)}cleared.balance_users=changed;let remainingBalance=0;for(let i=0;i<targets.length;i+=80){const chunk=targets.slice(i,i+80).map(x=>x.uid),marks=chunk.map(()=>"?").join(",");const remaining=await one(db,"SELECT COUNT(*) AS count FROM users WHERE uid IN ("+marks+") AND COALESCE(coins,0)<>0",...chunk);remainingBalance+=Number(remaining?.count||0)}verifiedEmpty.balance=remainingBalance===0}
       if(categories.includes("history"))await deleteForUsers("transactions","uid");
       return response({ok:true,target:target==="all"?"all":targets[0].uid,target_count:targets.length,categories,cleared,verifiedEmpty,verified:Object.values(verifiedEmpty).every(Boolean)});
