@@ -182,33 +182,7 @@ if(telegramLogin)telegramLogin.addEventListener("click",function(){location.href
 })();
 </script>
 <script type="module">
-let firebaseModules=null,firebaseAttempt=0;
-while(!firebaseModules){
- try{
-  const appModule=await import("/__firebase__/firebasejs/11.0.2/firebase-app.js");
-  const authModule=await import("/__firebase__/firebasejs/11.0.2/firebase-auth.js");
-  firebaseModules={...appModule,...authModule};
- }catch(proxyLoadError){
-  try{
-   window.__gpSetFirebaseStatus("Основной канал авторизации недоступен. Подключаем резервный канал…");
-    let appModule,authModule;
-    try{
-     appModule=await import("https://esm.sh/firebase@11.0.2/app");
-     authModule=await import("https://esm.sh/firebase@11.0.2/auth");
-    }catch(esmError){
-     window.__gpSetFirebaseStatus("Резервный CDN недоступен. Пробуем ещё один канал авторизации…");
-     appModule=await import("https://cdn.jsdelivr.net/npm/firebase@11.0.2/app/+esm");
-     authModule=await import("https://cdn.jsdelivr.net/npm/firebase@11.0.2/auth/+esm");
-    }
-    firebaseModules={...appModule,...authModule};
-  }catch(firebaseLoadError){
-   firebaseAttempt++;
-   console.warn("GhostPlay Firebase SDK load attempt failed:",proxyLoadError,firebaseLoadError);
-   window.__gpSetFirebaseStatus("Не удалось подключить авторизацию. Повторная попытка №"+firebaseAttempt+"…");
-   await new Promise(resolve=>setTimeout(resolve,Math.min(15000,1200*Math.pow(1.6,Math.min(firebaseAttempt-1,5)))));
-  }
- }
-}
+import * as firebaseModules from "/assets/firebase-sdk.js";
 const {initializeApp,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut}=firebaseModules;
 window.__gpSetFirebaseStatus("Проверяем сохранённую сессию…");const firebaseConfig={apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",authDomain:"ghostplay-723db.firebaseapp.com",projectId:"ghostplay-723db",storageBucket:"ghostplay-723db.firebasestorage.app",messagingSenderId:"804316953631",appId:"1:804316953631:web:9289756ba2a8835692a"};
 const auth=getAuth(initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
