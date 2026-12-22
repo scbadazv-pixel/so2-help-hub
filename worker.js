@@ -3173,11 +3173,11 @@ async function handle(request, env) {
     const data = await body(request);
     const content = String(data.content || "").trim();
     const game = String(data.game || "all");
-    const imageUrl = String(data.image_url || "").trim();
+    const imageData = String(data.image_data || "");
     if (!content || content.length > 2000) return error("Напиши текст публикации (до 2000 символов)");
     if (!["all","standoff2","oxide","brawlstars","metro_royale"].includes(game)) return error("Выбери одну из четырёх игр");
-    if (imageUrl && (imageUrl.length > 1500 || !/^https:\/\//i.test(imageUrl))) return error("Для изображения укажи ссылку HTTPS");
-    await run(db,"INSERT INTO feed (uid,content,game,image_url) VALUES (?,?,?,?)",uid,content,game,imageUrl);
+    if (imageData && (imageData.length > 2500000 || !new RegExp("^data:image/jpeg;base64,[A-Za-z0-9+/=]+$").test(imageData))) return error("Фото не подходит или слишком большое. Загрузи JPEG после сжатия.");
+    await run(db,"INSERT INTO feed (uid,content,game,image_url) VALUES (?,?,?,?)",uid,content,game,imageData);
     return response({ok:true});
   }
 
@@ -3864,6 +3864,23 @@ async function handle(request, env) {
 
     if (admin.response) return admin.response;
     
+    if(path==="/api/admin/users/reset-progress"&&method==="POST"){
+      const data=await body(request),target=String(data.uid||"").trim(),categories=Array.isArray(data.categories)?[...new Set(data.categories.map(x=>String(x)))]:[];
+      const allowed=new Set(["achievements","bp_xp","tasks","balance","history"]);
+      if(data.confirm!=="СБРОС")return error("Подтверди сброс",400);
+      if(!target||!categories.length||categories.some(x=>!allowed.has(x)))return error("Выбери пользователя и корректные пункты сброса",400);
+      const targets=target==="all"?await all(db,"SELECT uid FROM users ORDER BY uid"):await all(db,"SELECT uid FROM users WHERE uid=?",target);
+      if(!targets.length)return error("Пользователь не найден",404);
+      const cleared={},verifiedEmpty={};
+      const tableExists=async table=>!!(await one(db,"SELECT name FROM sqlite_master WHERE type='table' AND name=?",table));
+      const deleteForUsers=async(table,key)=>{if(!await tableExists(table)){cleared[table]=0;verifiedEmpty[table]=true;return}let total=0;for(let i=0;i<targets.length;i+=80){const chunk=targets.slice(i,i+80).map(x=>x.uid),marks=chunk.map(()=>"?").join(",");const r=await run(db,"DELETE FROM "+table+" WHERE "+key+" IN ("+marks+")",...chunk);total+=Number(r.meta?.changes||0)}cleared[table]=total;const remaining=await one(db,"SELECT COUNT(*) AS count FROM "+table+" WHERE "+key+" IN ("+targets.map(()=>"?").join(",")+")",...targets.map(x=>x.uid));verifiedEmpty[table]=Number(remaining?.count||0)===0};
+      if(categories.includes("achievements")){await deleteForUsers("user_achievements","uid");await deleteForUsers("featured_achievements","uid")}
+      if(categories.includes("tasks")){await deleteForUsers("gp2_bp_submissions","uid");await deleteForUsers("battlepass_submissions","uid")}
+      if(categories.includes("bp_xp")){await deleteForUsers("battlepass_submissions","uid");await deleteForUsers("gp2_bp_submissions","uid");await deleteForUsers("battlepass_level_claims","uid")}
+      if(categories.includes("balance")){let changed=0;for(let i=0;i<targets.length;i+=80){const chunk=targets.slice(i,i+80).map(x=>x.uid),marks=chunk.map(()=>"?").join(",");const r=await run(db,"UPDATE users SET coins=0 WHERE uid IN ("+marks+")",...chunk);changed+=Number(r.meta?.changes||0)}cleared.balance_users=changed;const remaining=await one(db,"SELECT COUNT(*) AS count FROM users WHERE uid IN ("+targets.map(()=>"?").join(",")+") AND COALESCE(coins,0)<>0",...targets.map(x=>x.uid));verifiedEmpty.balance=Number(remaining?.count||0)===0}
+      if(categories.includes("history"))await deleteForUsers("transactions","uid");
+      return response({ok:true,target:target==="all"?"all":targets[0].uid,target_count:targets.length,categories,cleared,verifiedEmpty,verified:Object.values(verifiedEmpty).every(Boolean)});
+    }
     if(path==="/api/admin/test-progress/reset"&&method==="POST"){
       const data=await body(request);
       if(data.confirm!=="СБРОС")return error("Подтверди сброс",400);
