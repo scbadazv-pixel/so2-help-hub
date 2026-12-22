@@ -266,15 +266,19 @@ function renderProfile(){
  withProfileElement("profileBioDisplay",el=>{el.textContent=String(user.bio||"").trim()||"Пока ничего не рассказано."});
 
  withProfileElement("profileAvatar",avatar=>{
-  avatar.replaceChildren();avatar.textContent=initial;avatar.style.backgroundImage="none";
+  avatar.replaceChildren();avatar.style.backgroundImage="none";
   avatar.style.position="relative";avatar.style.overflow="hidden";
+  const fallback=document.createElement("span");
+  fallback.textContent=initial;
+  fallback.style.cssText="position:relative;z-index:0";
+  avatar.appendChild(fallback);
   const photo=String(user.photo_url||currentUser?.photoURL||currentUser?.photo_url||"").trim();
   if(!photo)return;
   const image=document.createElement("img");image.alt="Аватар профиля";image.loading="eager";image.decoding="async";
   image.style.cssText="position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:inherit;z-index:1";
-  image.onerror=()=>{image.remove();avatar.textContent=initial;avatar.classList.add("avatar-image-fallback")};
-  image.onload=()=>{avatar.textContent="";avatar.classList.remove("avatar-image-fallback")};
-  avatar.appendChild(image);image.src=photo;
+  image.onerror=()=>{image.remove();fallback.textContent=initial;avatar.classList.add("avatar-image-fallback")};
+  image.onload=()=>{fallback.remove();avatar.classList.remove("avatar-image-fallback")};
+  image.src=photo;avatar.appendChild(image);
  });
  try{renderProfileSocialLinks()}catch(error){console.warn("GhostPlay social links render skipped",error)}
 }
