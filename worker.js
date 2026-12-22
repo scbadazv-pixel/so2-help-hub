@@ -713,18 +713,27 @@ async function handle(request, env) {
         console.warn("Firebase SDK edge-cache read failed:", cacheError);
       }
     }
-    let upstream;
-    try {
-      upstream = await fetch("https://www.gstatic.com/" + assetPath, {
-        headers: { "Accept": "application/javascript, text/javascript, */*" },
-        signal: AbortSignal.timeout(8000),
-        cf: { cacheTtl: 604800, cacheEverything: true }
-      });
-    } catch (fetchError) {
-      console.error("Firebase SDK upstream fetch failed:", fetchError);
-      return new Response("Firebase SDK временно недоступен. Повтори загрузку страницы.", {
-        status: 502,
-        headers: { ...SECURITY_HEADERS, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "5" }
+    let upstream,lastFetchError=null;
+    for(let attempt=1;attempt<=2;attempt++){
+      try{
+        upstream=await fetch("https://www.gstatic.com/"+assetPath,{
+          headers:{"Accept":"application/javascript, text/javascript, */*"},
+          signal:AbortSignal.timeout(8000),
+          cf:{cacheTtl:604800,cacheEverything:true}
+        });
+        if(upstream.ok)break;
+        lastFetchError=new Error("gstatic returned "+upstream.status);
+      }catch(fetchError){
+        lastFetchError=fetchError;
+        console.warn("Firebase SDK upstream attempt "+attempt+" failed:",fetchError);
+      }
+      if(attempt<2)await new Promise(resolve=>setTimeout(resolve,300));
+    }
+    if(!upstream?.ok){
+      console.error("Firebase SDK upstream fetch failed:",lastFetchError);
+      return new Response("Firebase SDK временно недоступен. Повтори загрузку страницы.",{
+        status:502,
+        headers:{...SECURITY_HEADERS,"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store","Retry-After":"3"}
       });
     }
     if (!upstream.ok) {
