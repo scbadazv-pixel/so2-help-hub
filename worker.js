@@ -1360,7 +1360,7 @@ async function handle(request, env) {
 
   // ПРОФИЛЬ
 
-  if (path === "/api/profile" && method === "POST") {
+  if ((path === "/api/profile" || path === "/api/profile/settings") && method === "POST") {
     const data = await body(request);
 
     // Avatar-only upload must not depend on profile form fields or social-link validation.
@@ -3739,7 +3739,7 @@ async function handle(request, env) {
       WHERE uid=? AND amount>0
         AND description IN ('Бонус за приглашённого игрока','Награда GHOSTPLAY MEDIA за публикацию')`,uid);
     const referralLink=invite?.code?new URL("/?ref="+encodeURIComponent(invite.code),url.origin).toString():"";
-    return response({ok:true,application,partner:!!partner,partnerInfo:{referral_code:invite?.code||""},codes,submissions,referrals,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings});
+    return response({ok:true,application,partner:!!partner,inviteCode:invite?.code||"",partnerInfo:{referral_code:invite?.code||""},codes,submissions,referrals,referralCount:referralCount?.count||0,referralLink,balance:user.coins||0,earnings});
   }
   if(path==="/api/media/requests"&&method==="POST"){
     const partner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
