@@ -426,6 +426,7 @@ async function ensureShopTables(db) {
  await run(db,"CREATE INDEX IF NOT EXISTS idx_gp_shop_products_game_active ON gp_shop_products(game,active)");
  await run(db,"CREATE INDEX IF NOT EXISTS idx_gp_shop_orders_uid_id ON gp_shop_orders(uid,id)");
  await run(db,"CREATE INDEX IF NOT EXISTS idx_gp_shop_orders_status_id ON gp_shop_orders(status,id)");
+ await run(db,"CREATE UNIQUE INDEX IF NOT EXISTS idx_gp_shop_pending_uid_product ON gp_shop_orders(uid,product_id) WHERE status='pending'");
 }
 function shopImageValid(value,required=true){const s=String(value||"");if(!s)return !required;if(s.length>760000)return false;return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(s)}
 function shopServers(value){return String(value||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30)}
@@ -939,7 +940,7 @@ async function handle(request, env) {
     if(path==="/api/admin/shop/orders/status"&&method==="POST"){
       const d=await body(request),id=Math.floor(Number(d.id)),status=String(d.status||""),comment=String(d.comment||"").trim().slice(0,500);if(!id||!["completed","rejected"].includes(status))return error("Некорректный статус заказа");
       const item=await one(db,"SELECT * FROM gp_shop_orders WHERE id=?",id);if(!item)return error("Заказ не найден",404);if(item.status!=="pending")return error("Заказ уже закрыт",409);
-      const stmts=[db.prepare("UPDATE gp_shop_orders SET status=?,admin_comment=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,comment,id)];if(status==="rejected"&&item.product_id)stmts.push(db.prepare("UPDATE gp_shop_products SET stock=stock+1,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(item.product_id));const res=await db.batch(stmts);if(!res[0]?.meta?.changes)return error("Заказ уже обработан",409);
+      const stmts=[db.prepare("UPDATE gp_shop_orders SET status=?,admin_comment=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'").bind(status,comment,id)];if(status==="rejected"&&item.product_id)stmts.push(db.prepare("UPDATE gp_shop_products SET stock=stock+1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND changes()>0").bind(item.product_id));const res=await db.batch(stmts);if(!res[0]?.meta?.changes)return error("Заказ уже обработан",409);
       await notifyUser(db,env,item.uid,status==="completed"?"Покупка выполнена":"Покупка отклонена","Заказ №"+id+" · "+item.product_title+(comment?"\nКомментарий: "+comment:""));return response({ok:true});
     }
     return error("Маршрут магазина не найден",404);
@@ -2971,6 +2972,7 @@ async function handle(request, env) {
     await ensureShopTables(db);const d=await body(request),pid=Math.floor(Number(d.product_id)),player=String(d.player_id||"").trim().slice(0,100),nick=String(d.nickname||"").trim().slice(0,60),server=String(d.server||"").trim().slice(0,80),comment=String(d.comment||"").trim().slice(0,500),receipt=String(d.receipt_data||""),avatar=String(d.avatar_data||""),key=String(d.request_key||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80);
     if(!pid||player.length<2)return error("Укажи игровой ID или ник");if(!shopImageValid(receipt,true))return error("Прикрепи чек об оплате (JPEG, PNG или WebP до 550 КБ)");if(!key)return error("Обнови страницу и повтори отправку заказа");
     const p=await one(db,"SELECT * FROM gp_shop_products WHERE id=? AND active=1",pid);if(!p)return error("Товар больше не доступен",404);
+    const paymentReady=await one(db,"SELECT payment_details FROM gp_shop_settings WHERE id=1");if(!String(paymentReady?.payment_details||"").trim())return error("Магазин временно не принимает заказы: реквизиты ещё не настроены.",503);
     if(p.game==="standoff2"&&(nick.length<2||!shopImageValid(avatar,true)))return error("Для Standoff 2 укажи никнейм и прикрепи аватарку");
     if(p.game==="oxide"){const list=shopServers(p.servers);if(!server||(!list.includes("Любой сервер")&&!list.includes(server)))return error("Выбери сервер из списка товара")}
     const recent=await one(db,"SELECT COUNT(*) AS n FROM gp_shop_orders WHERE uid=? AND created_at>=datetime('now','-10 minutes')",uid);if(Number(recent?.n||0)>=5)return error("Слишком много заявок. Попробуй через 10 минут.",429);
@@ -2978,7 +2980,7 @@ async function handle(request, env) {
     const prior=await one(db,"SELECT id FROM gp_shop_orders WHERE uid=? AND request_key=?",uid,key);if(prior)return response({ok:true,id:prior.id,duplicate:true});
     const reserve=await run(db,"UPDATE gp_shop_products SET stock=stock-1,updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=1 AND stock>0",pid);if(!reserve.meta?.changes)return error("Товар закончился. Обнови каталог.",409);
     try{const ins=await run(db,"INSERT INTO gp_shop_orders(uid,product_id,product_title,game,price_rub,player_id,nickname,server,comment,receipt_data,avatar_data,request_key) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",uid,p.id,p.title,p.game,p.price_rub,player,nick,server,comment,receipt,avatar,key);return response({ok:true,id:ins.meta?.last_row_id})}
-    catch(e){await run(db,"UPDATE gp_shop_products SET stock=stock+1,updated_at=CURRENT_TIMESTAMP WHERE id=?",pid);if(String(e?.message||"").includes("UNIQUE")){const x=await one(db,"SELECT id FROM gp_shop_orders WHERE uid=? AND request_key=?",uid,key);if(x)return response({ok:true,id:x.id,duplicate:true})}throw e}
+    catch(e){await run(db,"UPDATE gp_shop_products SET stock=stock+1,updated_at=CURRENT_TIMESTAMP WHERE id=?",pid);if(String(e?.message||"").includes("UNIQUE")){const x=await one(db,"SELECT id FROM gp_shop_orders WHERE uid=? AND request_key=?",uid,key);if(x)return response({ok:true,id:x.id,duplicate:true});const pending=await one(db,"SELECT id FROM gp_shop_orders WHERE uid=? AND product_id=? AND status='pending'",uid,pid);if(pending)return error("У тебя уже есть незавершённый заказ на этот товар.",409)}throw e}
   }
 
   // УВЕДОМЛЕНИЯ
