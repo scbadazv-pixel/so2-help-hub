@@ -4747,7 +4747,9 @@ async function handle(request, env) {
       if(!isAdmin(uid,env))return error("Недостаточно прав",403);
       const d=await body(request),target=String(d.uid||"").trim();
       if(!target||target===uid)return error("Некорректный пользователь");
+      if(d.confirm!=="СБРОС ПАССА")return error("Подтверди сброс Премиум-пасса",400);
       await run(db,"UPDATE users SET is_premium=0,premium_pass=0,pass_tier=0,pass_expires_at=NULL,pass_xp=0,pass_level=1,battlepass_xp=0,battlepass_level=1 WHERE uid=?",target);
+      await run(db,"UPDATE media_codes SET used=0,used_by=NULL,used_at=NULL WHERE used_by=?",target);
       return response({ok:true,uid:target});
     }
     if (path === "/api/admin/users/search" && method === "GET") {
