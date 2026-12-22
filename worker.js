@@ -932,7 +932,7 @@ async function handle(request, env) {
   // Публичные списки сообщества: только ник, аватар и рейтинг.
   if (path === "/api/community/users" && method === "GET") {
     const online = await all(env.DB, `
-      SELECT username, photo_url, elo
+      SELECT uid, username, photo_url
       FROM users
       WHERE is_banned = 0
         AND last_seen >= datetime('now', '-90 seconds')
@@ -940,7 +940,7 @@ async function handle(request, env) {
       LIMIT 100
     `);
     const registered = await all(env.DB, `
-      SELECT username, photo_url, elo
+      SELECT uid, username, photo_url
       FROM users
       WHERE is_banned = 0
       ORDER BY rowid DESC
