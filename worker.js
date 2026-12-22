@@ -929,6 +929,26 @@ async function handle(request, env) {
     });
   }
 
+  // Публичные списки сообщества: только ник, аватар и рейтинг.
+  if (path === "/api/community/users" && method === "GET") {
+    const online = await all(env.DB, `
+      SELECT username, photo_url, elo
+      FROM users
+      WHERE is_banned = 0
+        AND last_seen >= datetime('now', '-90 seconds')
+      ORDER BY last_seen DESC
+      LIMIT 100
+    `);
+    const registered = await all(env.DB, `
+      SELECT username, photo_url, elo
+      FROM users
+      WHERE is_banned = 0
+      ORDER BY rowid DESC
+      LIMIT 100
+    `);
+    return response({ok:true,online,registered});
+  }
+
   // Публичная форма поддержки доступна до входа/регистрации.
   if (path === "/api/support" && method === "POST") {
     const data = await body(request);
