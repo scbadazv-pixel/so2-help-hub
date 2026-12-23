@@ -3994,7 +3994,7 @@ async function handle(request, env) {
 
     if (admin.response) return admin.response;
 
-    const banRoute = path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/(ban|unban)$/);
+    const banRoute = path.match(/^\/api\/admin\/users\/([^/]+)\/(ban|unban)$/);
     if (banRoute && method === "POST") {
       let target;
       try { target = decodeURIComponent(banRoute[1]).trim(); }
