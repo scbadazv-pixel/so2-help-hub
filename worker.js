@@ -912,7 +912,11 @@ async function handle(request, env) {
     for (const [key, value] of Object.entries(SECURITY_HEADERS)) assetHeaders.set(key, value);
     // Keep the application shell fresh on mobile Safari after deployments.
     if ((assetHeaders.get("Content-Type") || "").includes("text/html")) {
-      assetHeaders.set("Cache-Control", "no-store, max-age=0");
+      assetHeaders.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+      assetHeaders.set("CDN-Cache-Control", "no-store");
+      assetHeaders.set("Cloudflare-CDN-Cache-Control", "no-store");
+      assetHeaders.set("Pragma", "no-cache");
+      assetHeaders.set("Expires", "0");
     }
     return new Response(assetResponse.body, {
       status: assetResponse.status,
