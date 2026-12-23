@@ -132,40 +132,24 @@ let currentUser=null,me=null,balance=0;
 const $=id=>document.getElementById(id);
 function withProfileElement(id,update){const el=$(id);if(!el)return null;try{return update(el)}catch(error){console.warn("GhostPlay profile element skipped:",id,error);return null}}
 function renderProfileHeader(visible=true){withProfileElement("headerProfileButton",el=>el.classList.toggle("hidden",!visible));}
-const googleLoginButton=$("googleLogin");
 const showGoogleLoginError=(message)=>{const box=$("loginError");if(box){box.textContent=message;box.classList.remove("hidden")}};
-if(googleLoginButton){
-  googleLoginButton.type="button";
-  googleLoginButton.addEventListener("click",async()=>{
-    if(googleLoginButton.dataset.busy==="1")return;
-    googleLoginButton.dataset.busy="1";
-    const originalText=googleLoginButton.textContent;
-    googleLoginButton.disabled=true;
-    googleLoginButton.textContent="Открываем Google…";
-    const errorBox=$("loginError");if(errorBox)errorBox.classList.add("hidden");
-    try{
-      await signInWithPopup(auth,provider);
-    }catch(error){
-      const code=String(error?.code||"");
-      if(code==="auth/popup-blocked"){
-        try{await signInWithRedirect(auth,provider);return}
-        catch(redirectError){error=redirectError}
-      }
-      const messages={
-        "auth/popup-closed-by-user":"Окно Google было закрыто. Попробуй ещё раз.",
-        "auth/cancelled-popup-request":"Предыдущий запрос входа отменён. Нажми ещё раз.",
-        "auth/unauthorized-domain":"Домен ghostplay.ru не разрешён в настройках Firebase Authentication.",
-        "auth/operation-not-allowed":"Вход через Google отключён в настройках Firebase.",
-        "auth/network-request-failed":"Не удалось связаться с Google. Проверь интернет или попробуй отключить VPN."
-      };
-      showGoogleLoginError(messages[error?.code]||("Не удалось открыть вход через Google ("+(error?.code||"ошибка")+"). Попробуй Safari или Chrome."));
-    }finally{
-      googleLoginButton.dataset.busy="0";
-      googleLoginButton.disabled=false;
-      googleLoginButton.textContent=originalText;
+window.__gpGoogleSignIn=async()=>{
+  const codeMessages={
+    "auth/popup-closed-by-user":"Окно Google было закрыто. Попробуй ещё раз.",
+    "auth/cancelled-popup-request":"Предыдущий запрос входа отменён. Нажми ещё раз.",
+    "auth/unauthorized-domain":"Домен ghostplay.ru не разрешён в настройках Firebase Authentication.",
+    "auth/operation-not-allowed":"Вход через Google отключён в настройках Firebase.",
+    "auth/network-request-failed":"Не удалось связаться с Google. Проверь интернет или попробуй отключить VPN."
+  };
+  try{await signInWithPopup(auth,provider)}
+  catch(error){
+    if(error?.code==="auth/popup-blocked"){
+      try{await signInWithRedirect(auth,provider);return}
+      catch(redirectError){error=redirectError}
     }
-  });
-}
+    showGoogleLoginError(codeMessages[error?.code]||("Не удалось открыть вход через Google ("+(error?.code||"ошибка")+"). Попробуй Safari или Chrome."));
+  }
+};
 getRedirectResult(auth).catch(error=>showGoogleLoginError("Не удалось завершить вход через Google ("+(error?.code||"ошибка")+"). Попробуй ещё раз."));
 
 const games=[["standoff2","Standoff 2","crosshair","Тактические матчи"],["oxide","Oxide: Survival Island","tree","Выживание и серверы"],["brawlstars","Brawl Stars","star","Командные бои"],["metro_royale","PUBG Mobile: Metro Royale","train","Отдельный режим Metro Royale"]];
