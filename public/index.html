@@ -137,7 +137,7 @@ const firebaseModules = window.GhostPlayFirebase;
 const {initializeApp,getApp,getApps,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut}=firebaseModules;
 window.__gpSetFirebaseStatus("Проверяем сохранённую сессию…");const firebaseConfig={apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",authDomain:"ghostplay-723db.firebaseapp.com",projectId:"ghostplay-723db",storageBucket:"ghostplay-723db.firebasestorage.app",messagingSenderId:"804316953631",appId:"1:804316953631:web:9289756ba2a8835692a"};
 const auth=getAuth(getApps().length?getApp():initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
-window.__gpGoogleSignIn=async()=>{provider.setCustomParameters({prompt:"select_account"});if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){await signInWithRedirect(auth,provider);return}await signInWithPopup(auth,provider)};
+window.__gpGoogleSignIn=async()=>{provider.setCustomParameters({prompt:"select_account"});try{return await signInWithPopup(auth,provider)}catch(error){const code=error?.code||"";if(code==="auth/popup-blocked"||code==="auth/operation-not-supported-in-this-environment"||code==="auth/web-storage-unsupported"){await signInWithRedirect(auth,provider);return}throw error}};
 let currentUser=null,me=null,balance=0;
 const $=id=>document.getElementById(id);
 function withProfileElement(id,update){const el=$(id);if(!el)return null;try{return update(el)}catch(error){console.warn("GhostPlay profile element skipped:",id,error);return null}}
