@@ -79,6 +79,11 @@ document.querySelectorAll("[data-toggle-password]").forEach(function(button){
   button.textContent=field.type==="password"?"◉":"◎";
  });
 });
+const telegramError=new URLSearchParams(location.search).get("telegram_error");
+if(telegramError){
+ const box=document.getElementById("loginError");
+ if(box){box.textContent="Не удалось войти через Telegram: "+telegramError;box.classList.remove("hidden")}
+}
 const telegramLogin=document.getElementById("telegramLogin");
 if(telegramLogin)telegramLogin.addEventListener("click",function(){const mode=document.getElementById("authRegisterPanel")?.classList.contains("hidden")?"login":"register";location.href="/auth/telegram/start?mode="+mode});
 // Render game artwork before the authentication SDK can delay the app module.
