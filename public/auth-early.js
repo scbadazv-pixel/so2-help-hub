@@ -44,7 +44,8 @@ window.__gpBootWatchdog=setTimeout(()=>{
    if(error){error.textContent="Модуль авторизации Firebase не запустился. Обнови страницу и попробуй ещё раз.";error.classList.remove("hidden")}
    return false;
   }
-  Promise.resolve().then(function(){return window.__gpGoogleSignIn()}).catch(function(e){
+  let operation;try{operation=window.__gpGoogleSignIn()}catch(e){operation=Promise.reject(e)}
+  Promise.resolve(operation).catch(function(e){
    if(error){error.textContent="Ошибка входа Google: "+(e?.code||e?.message||"неизвестная ошибка");error.classList.remove("hidden")}
   }).finally(function(){
    googleButton.disabled=false;googleButton.dataset.busy="0";googleButton.textContent=original;
@@ -79,7 +80,7 @@ document.querySelectorAll("[data-toggle-password]").forEach(function(button){
  });
 });
 const telegramLogin=document.getElementById("telegramLogin");
-if(telegramLogin)telegramLogin.addEventListener("click",function(){location.href="/auth/telegram/start?mode=login"});
+if(telegramLogin)telegramLogin.addEventListener("click",function(){const mode=document.getElementById("authRegisterPanel")?.classList.contains("hidden")?"login":"register";location.href="/auth/telegram/start?mode="+mode});
 // Render game artwork before the authentication SDK can delay the app module.
 (function(){
  const games=[["standoff2","Standoff 2","/assets/game-icons/standoff2.webp"],["oxide","Oxide: Survival Island","/assets/game-icons/oxide.webp"],["brawlstars","Brawl Stars","/assets/game-icons/brawl-stars.webp"],["metro_royale","PUBG Mobile: Metro Royale","/assets/game-icons/pubg-metro-royale.webp"]];
