@@ -896,6 +896,40 @@ async function handle(request, env) {
     return response({ok:true});
   }
 
+  // Temporary safe diagnostic: tests whether the configured Firebase API key can reach Identity Toolkit.
+  // Uses a deliberately invalid token; a valid API key should return INVALID_ID_TOKEN (HTTP 400).
+  if (path === "/api/diagnostics/firebase-key" && method === "GET") {
+    if (!env.FIREBASE_API_KEY) return response({ ok: false, code: "MISSING_FIREBASE_API_KEY" }, 503);
+    try {
+      const probe = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken: "ghostplay-diagnostic-invalid-token" })
+        }
+      );
+      const payload = await probe.json().catch(() => ({}));
+      const code = payload?.error?.message || "UNKNOWN_ERROR";
+      const accepted = probe.status === 400 && code === "INVALID_ID_TOKEN";
+      console.info("Firebase API key diagnostic", JSON.stringify({
+        httpStatus: probe.status,
+        code,
+        keyAcceptedByIdentityToolkit: accepted
+      }));
+      return response({
+        ok: accepted,
+        httpStatus: probe.status,
+        code,
+        diagnosis: accepted
+          ? "API key accepted by Identity Toolkit; investigate the user ID token."
+          : "Identity Toolkit rejected the API key or its project/API restrictions."
+      }, accepted ? 200 : 502);
+    } catch {
+      return response({ ok: false, code: "IDENTITY_TOOLKIT_UNREACHABLE" }, 502);
+    }
+  }
+
   if (path === "/api/auth/session" && method === "GET") {
     const checked = await authenticate(request, env);
     if (checked.error) return response({ ok: true, authenticated: false });
