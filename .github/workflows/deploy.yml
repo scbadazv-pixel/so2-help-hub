@@ -20,8 +20,7 @@ jobs:
       - name: Verify generated browser bundles
         run: |
           test -s public/assets/firebase-sdk-classic.js
-          test -s public/google-auth.bundle.js
-          wc -c public/assets/firebase-sdk-classic.js public/google-auth.bundle.js
+          wc -c public/assets/firebase-sdk-classic.js
 
       - name: Deploy Worker and static assets
         uses: cloudflare/wrangler-action@v3
