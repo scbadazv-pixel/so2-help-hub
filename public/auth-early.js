@@ -26,6 +26,30 @@ window.__gpBootWatchdog=setTimeout(()=>{
  if(login)login.classList.remove("hidden");
  window.__gpSetFirebaseStatus("Подключаем авторизацию… Если соединение с CDN временно недоступно, GhostPlay продолжит повторные попытки автоматически.");
 },12000);
+
+ // Google button is wired before the Firebase module loads, so taps never silently do nothing.
+ const googleButton=document.getElementById("googleLogin");
+ if(googleButton){
+  googleButton.type="button";
+  googleButton.addEventListener("click",function(){
+   if(googleButton.dataset.busy==="1")return;
+   const original=googleButton.textContent;
+   googleButton.dataset.busy="1";
+   googleButton.disabled=true;
+   googleButton.textContent="Подключаем Google…";
+   const error=document.getElementById("loginError");
+   if(error)error.classList.add("hidden");
+   if(typeof window.__gpGoogleSignIn!=="function"){
+    googleButton.disabled=false;googleButton.dataset.busy="0";googleButton.textContent=original;
+    if(error){error.textContent="Модуль авторизации Firebase не запустился. Обнови страницу и попробуй ещё раз.";error.classList.remove("hidden")}
+    return;
+   }
+   Promise.resolve(window.__gpGoogleSignIn()).finally(function(){
+    googleButton.disabled=false;googleButton.dataset.busy="0";googleButton.textContent=original;
+   });
+  });
+ }
+
 // Keep the login controls responsive even while the Firebase SDK is loading.
 document.querySelectorAll("[data-auth-tab]").forEach(function(button){
  button.addEventListener("click",function(){
