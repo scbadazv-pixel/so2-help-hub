@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:firebase": "esbuild firebase-entry.js --bundle --format=iife --global-name=window.GhostPlayFirebase --target=es2020 --outfile=public/assets/firebase-sdk-classic.js"
+    "build:firebase": "esbuild firebase-entry.js --bundle --format=iife --target=es2020 --outfile=public/assets/firebase-sdk-classic.js"
   },
   "dependencies": {
     "firebase": "11.0.2"
