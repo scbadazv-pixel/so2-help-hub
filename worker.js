@@ -821,8 +821,7 @@ async function handle(request, env) {
         photo: String(claims.picture || "").slice(0, 1000)
       };
       const existing = await one(env.DB, "SELECT uid FROM users WHERE uid = ?", identity.uid);
-      if (saved.mode === "login" && !existing) throw new Error("Аккаунт Telegram ещё не зарегистрирован. Если Telegram уже привязан в профиле Google, проверь привязку и попробуй снова.");
-      if (saved.mode === "register" && existing) throw new Error("Этот Telegram уже привязан или зарегистрирован. Выбери «Вход».");
+      // Telegram is a single sign-in/sign-up flow: reuse an existing account or create it on first authorization.
       if (!existing) {
         const duplicate = await one(env.DB, "SELECT uid FROM users WHERE LOWER(TRIM(username)) = LOWER(TRIM(?)) LIMIT 1", identity.name);
         if (duplicate) throw new Error("Ник из Telegram уже занят. Измени имя пользователя в Telegram и повтори регистрацию.");
