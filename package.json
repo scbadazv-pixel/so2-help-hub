@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:firebase": "esbuild firebase-entry.js --bundle --format=esm --target=es2020 --outfile=public/assets/firebase-sdk.js && esbuild google-auth-entry.js --bundle --format=esm --target=es2020 --outfile=public/google-auth.bundle.js"
+    "build:firebase": "esbuild firebase-entry.js --bundle --format=esm --target=es2020 --outfile=public/assets/firebase-sdk.js && esbuild google-auth-entry.js --bundle --format=iife --target=es2020 --outfile=public/google-auth.bundle.js"
   },
   "dependencies": {
     "firebase": "11.0.2"
