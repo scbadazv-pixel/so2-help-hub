@@ -1,0 +1,57 @@
+window.__gpSetFirebaseStatus=function(message){
+ const status=document.getElementById("firebaseConnectionStatus");
+ if(status){status.textContent=String(message||"");status.classList.toggle("hidden",!message)}
+};
+window.__gpShowBootFailure=function(reason){
+ const login=document.getElementById("loginScreen");
+ if(login)login.classList.remove("hidden");
+ window.__gpSetFirebaseStatus("Подключение временно задерживается. Повторяем попытку… "+String(reason||"").slice(0,140));
+};
+window.addEventListener("error",function(e){
+ // Ignore failed images and other resource loads: they must not replace the game-icon loader.
+ if(e.target&&e.target!==window)return;
+ if(!document.getElementById("bootLoader")?.classList.contains("hidden")){
+  window.__gpShowBootFailure(e.message||("Ошибка запуска: "+(e.filename||"скрипт")));
+ }
+},true);
+window.addEventListener("unhandledrejection",function(e){
+ if(!document.getElementById("bootLoader")?.classList.contains("hidden")){
+  const r=e.reason;window.__gpShowBootFailure(r?.message||r?.code||String(r||"Ошибка Promise"));
+ }
+});
+window.__gpBootWatchdog=setTimeout(()=>{
+ const loader=document.getElementById("bootLoader"),login=document.getElementById("loginScreen");
+ if(!loader||loader.classList.contains("hidden"))return;
+ loader.classList.add("hidden");
+ if(login)login.classList.remove("hidden");
+ window.__gpSetFirebaseStatus("Подключаем авторизацию… Если соединение с CDN временно недоступно, GhostPlay продолжит повторные попытки автоматически.");
+},12000);
+// Keep the login controls responsive even while the Firebase SDK is loading.
+document.querySelectorAll("[data-auth-tab]").forEach(function(button){
+ button.addEventListener("click",function(){
+  const tab=button.dataset.authTab;
+  document.getElementById("authLoginPanel")?.classList.toggle("hidden",tab!=="login");
+  document.getElementById("authRegisterPanel")?.classList.toggle("hidden",tab!=="register");
+  document.querySelectorAll(".auth-tab").forEach(function(item){item.classList.toggle("active",item.dataset.authTab===tab)});
+  document.getElementById("loginError")?.classList.add("hidden");
+ });
+});
+document.querySelectorAll("[data-toggle-password]").forEach(function(button){
+ button.addEventListener("click",function(){
+  const field=document.getElementById(button.dataset.togglePassword);
+  if(!field)return;
+  field.type=field.type==="password"?"text":"password";
+  button.textContent=field.type==="password"?"◉":"◎";
+ });
+});
+const telegramLogin=document.getElementById("telegramLogin");
+if(telegramLogin)telegramLogin.addEventListener("click",function(){location.href="/auth/telegram/start?mode=login"});
+// Render game artwork before the authentication SDK can delay the app module.
+(function(){
+ const games=[["standoff2","Standoff 2","/assets/game-icons/standoff2.webp"],["oxide","Oxide: Survival Island","/assets/game-icons/oxide.webp"],["brawlstars","Brawl Stars","/assets/game-icons/brawl-stars.webp"],["metro_royale","PUBG Mobile: Metro Royale","/assets/game-icons/pubg-metro-royale.webp"]];
+ const art=g=>'<span class="game-art"><img src="'+g[2]+'" alt="'+g[1]+'" loading="eager" decoding="async" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'image-missing\')"><span class="game-image-fallback" aria-hidden="true">'+g[1].slice(0,1)+'</span></span>';
+ const boot=document.getElementById("bootGameIcons");
+ if(boot)boot.innerHTML=games.map(g=>'<div class="boot-game-icon" title="'+g[1]+'">'+art(g)+'</div>').join("");
+ const home=document.getElementById("homeGames");
+ if(home&&!home.children.length)home.innerHTML=games.map(g=>'<button class="game" type="button" data-game="'+g[0]+'">'+art(g)+'<strong>'+g[1]+'</strong></button>').join("");
+})();
