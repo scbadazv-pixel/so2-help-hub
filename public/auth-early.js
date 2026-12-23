@@ -27,27 +27,34 @@ window.__gpBootWatchdog=setTimeout(()=>{
  window.__gpSetFirebaseStatus("Подключаем авторизацию… Если соединение с CDN временно недоступно, GhostPlay продолжит повторные попытки автоматически.");
 },12000);
 
- // Google button is wired before the Firebase module loads, so taps never silently do nothing.
+ // Direct inline handler survives DOM replacement and runs at the button itself.
+ window.__gpHandleGoogleClick=function(event){
+  if(event){event.preventDefault();event.stopPropagation();}
+  const googleButton=document.getElementById("googleLogin");
+  if(!googleButton||googleButton.dataset.busy==="1")return false;
+  const original=googleButton.dataset.originalText||"Продолжить через Google";
+  googleButton.dataset.originalText=original;
+  googleButton.dataset.busy="1";
+  googleButton.disabled=true;
+  googleButton.textContent="Подключаем Google…";
+  const error=document.getElementById("loginError");
+  if(error)error.classList.add("hidden");
+  if(typeof window.__gpGoogleSignIn!=="function"){
+   googleButton.disabled=false;googleButton.dataset.busy="0";googleButton.textContent=original;
+   if(error){error.textContent="Модуль авторизации Firebase не запустился. Обнови страницу и попробуй ещё раз.";error.classList.remove("hidden")}
+   return false;
+  }
+  Promise.resolve().then(function(){return window.__gpGoogleSignIn()}).catch(function(e){
+   if(error){error.textContent="Ошибка входа Google: "+(e?.code||e?.message||"неизвестная ошибка");error.classList.remove("hidden")}
+  }).finally(function(){
+   googleButton.disabled=false;googleButton.dataset.busy="0";googleButton.textContent=original;
+  });
+  return false;
+ };
  const googleButton=document.getElementById("googleLogin");
  if(googleButton){
   googleButton.type="button";
-  googleButton.addEventListener("click",function(){
-   if(googleButton.dataset.busy==="1")return;
-   const original=googleButton.textContent;
-   googleButton.dataset.busy="1";
-   googleButton.disabled=true;
-   googleButton.textContent="Подключаем Google…";
-   const error=document.getElementById("loginError");
-   if(error)error.classList.add("hidden");
-   if(typeof window.__gpGoogleSignIn!=="function"){
-    googleButton.disabled=false;googleButton.dataset.busy="0";googleButton.textContent=original;
-    if(error){error.textContent="Модуль авторизации Firebase не запустился. Обнови страницу и попробуй ещё раз.";error.classList.remove("hidden")}
-    return;
-   }
-   Promise.resolve(window.__gpGoogleSignIn()).finally(function(){
-    googleButton.disabled=false;googleButton.dataset.busy="0";googleButton.textContent=original;
-   });
-  });
+  googleButton.setAttribute("onclick","return window.__gpHandleGoogleClick(event)");
  }
 
 // Keep the login controls responsive even while the Firebase SDK is loading.
