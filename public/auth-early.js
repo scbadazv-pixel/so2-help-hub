@@ -8,10 +8,22 @@ window.__gpShowBootFailure=function(reason){
  window.__gpSetFirebaseStatus("Подключение временно задерживается. Повторяем попытку… "+String(reason||"").slice(0,140));
 };
 window.addEventListener("error",function(e){
- // Ignore failed images and other resource loads: they must not replace the game-icon loader.
- if(e.target&&e.target!==window)return;
- if(!document.getElementById("bootLoader")?.classList.contains("hidden")){
-  window.__gpShowBootFailure(e.message||("Ошибка запуска: "+(e.filename||"скрипт")));
+ // Report Firebase bundle load failures separately from ordinary image/resource errors.
+ if(e.target&&e.target!==window){
+  if(e.target.tagName==="SCRIPT"&&String(e.target.src||"").includes("firebase-sdk-classic.js")){
+   window.__gpFirebaseBootError="Не удалось загрузить Firebase SDK (/assets/firebase-sdk-classic.js). Проверь доступность файла и повтори загрузку.";
+   window.__gpSetFirebaseStatus(window.__gpFirebaseBootError);
+   const box=document.getElementById("loginError");if(box){box.textContent=window.__gpFirebaseBootError;box.classList.remove("hidden")}
+  }
+  return;
+ }
+ const message=(e.message||"Ошибка выполнения JavaScript")+(e.filename?" ("+e.filename.split("/").pop()+":"+e.lineno+")":"");
+ window.__gpFirebaseBootError="Ошибка запуска GhostPlay: "+message;
+ if(!document.getElementById("bootLoader")?.classList.contains("hidden"))window.__gpShowBootFailure(message);
+ const login=document.getElementById("loginScreen");
+ if(login&&!login.classList.contains("hidden")){
+  window.__gpSetFirebaseStatus(window.__gpFirebaseBootError);
+  const box=document.getElementById("loginError");if(box){box.textContent=window.__gpFirebaseBootError;box.classList.remove("hidden")}
  }
 },true);
 window.addEventListener("unhandledrejection",function(e){
@@ -41,7 +53,7 @@ window.__gpBootWatchdog=setTimeout(()=>{
   if(error)error.classList.add("hidden");
   if(typeof window.__gpGoogleSignIn!=="function"){
    googleButton.disabled=false;googleButton.dataset.busy="0";googleButton.textContent=original;
-   if(error){error.textContent="Модуль авторизации Firebase не запустился. Обнови страницу и попробуй ещё раз.";error.classList.remove("hidden")}
+   if(error){error.textContent=window.__gpFirebaseBootError||"Firebase SDK загружен, но функция входа не создана. Проверь ошибку запуска основного скрипта.";error.classList.remove("hidden")}
    return false;
   }
   let operation;try{operation=window.__gpGoogleSignIn()}catch(e){operation=Promise.reject(e)}
