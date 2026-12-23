@@ -123,33 +123,17 @@
 <div class="card"><h3>Заявки на модерацию</h3><div id="adminQueue"></div></div></section>
 </main></div><nav class="bottom" id="bottomNav"></nav></div><div id="toast" class="toast hidden"></div>
 <script src="/auth-early.js?v=20261223e" defer></script>
+<script type="module" src="/google-auth.js?v=20261223a"></script>
 <script type="module">
-import * as firebaseModules from "/assets/firebase-sdk.js?v=20261223b";
-const {initializeApp,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut}=firebaseModules;
+import * as firebaseModules from "/assets/firebase-sdk.js?v=20261223c";
+const {initializeApp,getApp,getApps,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,signOut}=firebaseModules;
 window.__gpSetFirebaseStatus("Проверяем сохранённую сессию…");const firebaseConfig={apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",authDomain:"ghostplay-723db.firebaseapp.com",projectId:"ghostplay-723db",storageBucket:"ghostplay-723db.firebasestorage.app",messagingSenderId:"804316953631",appId:"1:804316953631:web:9289756ba2a8835692a"};
-const auth=getAuth(initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
+const auth=getAuth(getApps().length?getApp():initializeApp(firebaseConfig)),provider=new GoogleAuthProvider();
 let currentUser=null,me=null,balance=0;
 const $=id=>document.getElementById(id);
 function withProfileElement(id,update){const el=$(id);if(!el)return null;try{return update(el)}catch(error){console.warn("GhostPlay profile element skipped:",id,error);return null}}
 function renderProfileHeader(visible=true){withProfileElement("headerProfileButton",el=>el.classList.toggle("hidden",!visible));}
-const showGoogleLoginError=(message)=>{const box=$("loginError");if(box){box.textContent=message;box.classList.remove("hidden")}};
-window.__gpGoogleSignIn=async()=>{
-  const codeMessages={
-    "auth/popup-closed-by-user":"Окно Google было закрыто. Попробуй ещё раз.",
-    "auth/cancelled-popup-request":"Предыдущий запрос входа отменён. Нажми ещё раз.",
-    "auth/unauthorized-domain":"Домен ghostplay.ru не разрешён в настройках Firebase Authentication.",
-    "auth/operation-not-allowed":"Вход через Google отключён в настройках Firebase.",
-    "auth/network-request-failed":"Не удалось связаться с Google. Проверь интернет или попробуй отключить VPN."
-  };
-  try{await signInWithPopup(auth,provider)}
-  catch(error){
-    if(error?.code==="auth/popup-blocked"){
-      try{await signInWithRedirect(auth,provider);return}
-      catch(redirectError){error=redirectError}
-    }
-    showGoogleLoginError(codeMessages[error?.code]||("Не удалось открыть вход через Google ("+(error?.code||"ошибка")+"). Попробуй Safari или Chrome."));
-  }
-};
+// Google sign-in is initialized independently in /google-auth.js.
 getRedirectResult(auth).catch(error=>showGoogleLoginError("Не удалось завершить вход через Google ("+(error?.code||"ошибка")+"). Попробуй ещё раз."));
 
 const games=[["standoff2","Standoff 2","crosshair","Тактические матчи"],["oxide","Oxide: Survival Island","tree","Выживание и серверы"],["brawlstars","Brawl Stars","star","Командные бои"],["metro_royale","PUBG Mobile: Metro Royale","train","Отдельный режим Metro Royale"]];
