@@ -1,48 +1,55 @@
-import * as firebaseModules from "/assets/firebase-sdk.js?v=20261223c";
-const {
-  initializeApp, getApp, getApps, getAuth, GoogleAuthProvider,
-  signInWithPopup, signInWithRedirect
-}=firebaseModules;
-const button=document.getElementById("googleLogin");
-const errorBox=document.getElementById("loginError");
-const showError=message=>{
-  if(errorBox){errorBox.textContent=message;errorBox.classList.remove("hidden");}
-};
-try{
+const errorBox=()=>document.getElementById("loginError");
+function showError(message){
+ const box=errorBox();
+ if(box){box.textContent=String(message);box.classList.remove("hidden");}
+ const status=document.getElementById("firebaseConnectionStatus");
+ if(status){status.textContent=String(message);status.classList.remove("hidden");}
+}
+window.__gpGoogleAuthReady=false;
+window.__gpGoogleSignIn=null;
+(async()=>{
+ try{
+  const firebaseModules=await import("/assets/firebase-sdk.js?v=20261223d");
+  const {initializeApp,getApp,getApps,getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect}=firebaseModules;
   const config={
-    apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",
-    authDomain:"ghostplay-723db.firebaseapp.com",
-    projectId:"ghostplay-723db",
-    storageBucket:"ghostplay-723db.firebasestorage.app",
-    messagingSenderId:"804316953631",
-    appId:"1:804316953631:web:9289756ba2a8835692a"
+   apiKey:"AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo",
+   authDomain:"ghostplay-723db.firebaseapp.com",
+   projectId:"ghostplay-723db",
+   storageBucket:"ghostplay-723db.firebasestorage.app",
+   messagingSenderId:"804316953631",
+   appId:"1:804316953631:web:9289756ba2a8835692a"
   };
   const app=getApps().length?getApp():initializeApp(config);
   const auth=getAuth(app);
   const provider=new GoogleAuthProvider();
   provider.setCustomParameters({prompt:"select_account"});
   window.__gpGoogleSignIn=async()=>{
-    try{
-      await signInWithPopup(auth,provider);
-    }catch(error){
-      if(error?.code==="auth/popup-blocked"){
-        await signInWithRedirect(auth,provider);
-        return;
-      }
-      const messages={
-        "auth/unauthorized-domain":"Домен ghostplay.ru не добавлен в разрешённые домены Firebase Authentication.",
-        "auth/operation-not-allowed":"В Firebase Console отключён вход через Google.",
-        "auth/network-request-failed":"Не удалось связаться с Firebase/Google. Проверь соединение.",
-        "auth/popup-closed-by-user":"Окно Google было закрыто до завершения входа.",
-        "auth/cancelled-popup-request":"Запрос входа отменён. Нажми кнопку ещё раз."
-      };
-      showError(messages[error?.code]||("Ошибка Google: "+(error?.code||error?.message||"неизвестная ошибка")));
-      throw error;
+   try{
+    // On iPhone, use a top-level redirect rather than a popup that the in-app browser may block.
+    if(/iPhone|iPad|iPod/i.test(navigator.userAgent)){
+     await signInWithRedirect(auth,provider);
+     return;
     }
+    await signInWithPopup(auth,provider);
+   }catch(error){
+    const messages={
+     "auth/unauthorized-domain":"Домен ghostplay.ru не добавлен в разрешённые домены Firebase Authentication.",
+     "auth/operation-not-allowed":"В Firebase Console отключён вход через Google.",
+     "auth/network-request-failed":"Не удалось связаться с Firebase/Google. Проверь соединение.",
+     "auth/popup-blocked":"Браузер заблокировал окно Google. Разреши всплывающие окна или открой сайт в Safari.",
+     "auth/popup-closed-by-user":"Окно Google было закрыто до завершения входа.",
+     "auth/cancelled-popup-request":"Запрос входа отменён. Нажми кнопку ещё раз."
+    };
+    showError(messages[error?.code]||("Ошибка Google: "+(error?.code||error?.message||"неизвестная ошибка")));
+    throw error;
+   }
   };
   window.__gpGoogleAuthReady=true;
-}catch(error){
+  const status=document.getElementById("firebaseConnectionStatus");
+  if(status)status.classList.add("hidden");
+ }catch(error){
   window.__gpGoogleAuthReady=false;
-  showError("Не удалось загрузить модуль Google: "+(error?.message||"ошибка загрузки Firebase SDK"));
+  showError("Не загрузился модуль Google/Firebase: "+(error?.message||error?.code||"проверь соединение и сборку SDK"));
   console.error("GhostPlay Google auth bootstrap failed",error);
-}
+ }
+})();
