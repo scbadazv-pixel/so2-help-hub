@@ -207,7 +207,17 @@ async function authenticate(request, env) {
   }
 
   if (!result.ok) {
-    const code = data?.error?.message || "UNKNOWN_ERROR";
+    const apiError = data?.error || {};
+    const code = apiError.message || "UNKNOWN_ERROR";
+    const reasons = [
+      ...(Array.isArray(apiError.errors) ? apiError.errors.map(item => item?.reason).filter(Boolean) : []),
+      ...(Array.isArray(apiError.details) ? apiError.details.map(item => item?.reason || item?.["@type"]).filter(Boolean) : [])
+    ];
+    const diagnostic = [
+      `HTTP ${result.status}`,
+      apiError.status || "",
+      ...reasons
+    ].filter(Boolean).join("; ");
 
     const messages = {
       INVALID_ID_TOKEN: "Firebase отклонил токен. Проверь передачу токена с сайта.",
@@ -217,8 +227,15 @@ async function authenticate(request, env) {
       PROJECT_NOT_FOUND: "Firebase не нашёл проект. Проверь настройки проекта."
     };
 
+    console.error("Firebase accounts:lookup rejected", JSON.stringify({
+      httpStatus: result.status,
+      status: apiError.status || "",
+      message: code,
+      reasons
+    }));
+
     return {
-      error: messages[code] || `Firebase отклонил авторизацию: ${code}`
+      error: messages[code] || `Firebase отклонил авторизацию: ${code} [${diagnostic || "нет дополнительных сведений"}]`
     };
   }
 
