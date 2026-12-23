@@ -1,5 +1,8 @@
 name: Deploy GhostPlay to Cloudflare
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
@@ -17,6 +20,17 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run build:firebase
+      - name: Save Firebase SDK asset for manual deployments
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f public/assets/firebase-sdk-classic.js
+          if git diff --cached --quiet; then
+            echo "Firebase SDK asset is already up to date"
+          else
+            git commit -m "Build Firebase SDK asset [skip ci]"
+            git push origin HEAD:main
+          fi
       - name: Embed Firebase SDK into the deployable HTML asset
         run: |
           node --input-type=module <<'NODE'
