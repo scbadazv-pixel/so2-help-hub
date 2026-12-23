@@ -824,6 +824,7 @@ async function handle(request, env) {
       if (!/^[0-9]+$/.test(telegramId)) throw new Error("Telegram не вернул числовой ID профиля. Повтори вход через Telegram.");
       // Match the Bot API ID saved when the user linked Telegram to their Google profile.
       await ensureTelegramLinkTables(env.DB);
+      await ensureUserBanColumns(env.DB);
       const linkedAccount = await one(env.DB, "SELECT uid FROM telegram_user_links WHERE telegram_id = ? OR chat_id = ? LIMIT 1", telegramId, telegramId).catch(() => null);
       const identity = {
         uid: linkedAccount?.uid || ("telegram:" + telegramSub), email: "",
@@ -839,7 +840,7 @@ async function handle(request, env) {
         await ensureUser(env.DB, identity);
       }
       const user = await one(env.DB, "SELECT is_banned, ban_reason FROM users WHERE uid = ?", identity.uid);
-      if (user?.is_banned) throw new Error("Аккаунт GhostPlay заблокирован. Причина: " + (String(user.ban_reason || "").trim() || "Причина не указана администрацией"));
+      if (user?.is_banned) throw new Error("Аккаунт заблокирован. Причина: " + (String(user.ban_reason || "").trim() || "Причина не указана администрацией"));
       const sessionToken = randomToken(48), tokenHash = await sha256Base64Url(sessionToken);
       const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30;
       await run(env.DB, "INSERT INTO auth_sessions(token_hash,uid,provider,expires_at) VALUES(?,?,'telegram',?)", tokenHash, identity.uid, expiresAt);
