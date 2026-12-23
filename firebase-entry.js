@@ -1,4 +1,4 @@
-export { initializeApp } from "firebase/app";
+export { initializeApp, getApp, getApps } from "firebase/app";
 export {
   getAuth,
   onAuthStateChanged,
