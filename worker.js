@@ -253,8 +253,18 @@ function isAdmin(uid, env) {
   return adminUidList(env).includes(String(uid || "").trim());
 }
 
+async function ensureUserBanColumns(db) {
+  await run(db, "CREATE TABLE IF NOT EXISTS app_migrations (migration_key TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  const done = await one(db, "SELECT migration_key FROM app_migrations WHERE migration_key = ?", "user_ban_columns_v1");
+  if (done) return;
+  try { await run(db, "ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+  try { await run(db, "ALTER TABLE users ADD COLUMN ban_reason TEXT"); } catch (_) {}
+  await run(db, "INSERT OR IGNORE INTO app_migrations(migration_key) VALUES(?)", "user_ban_columns_v1");
+}
+
 async function ensureUser(db, identity) {
   await run(db,"CREATE TABLE IF NOT EXISTS app_migrations (migration_key TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  await ensureUserBanColumns(db);
   const profilePassMigration=await one(db,"SELECT migration_key FROM app_migrations WHERE migration_key='profile_pass_nickname_fields_v1'");
   if(!profilePassMigration){
     const cols=[["nickname_updated_at","TEXT"],["my_games","TEXT NOT NULL DEFAULT '[]'"],["premium_pass","INTEGER NOT NULL DEFAULT 0"],["pass_tier","INTEGER NOT NULL DEFAULT 0"],["pass_expires_at","TEXT"],["pass_xp","INTEGER NOT NULL DEFAULT 0"],["pass_level","INTEGER NOT NULL DEFAULT 1"],["battlepass_xp","INTEGER NOT NULL DEFAULT 0"],["battlepass_level","INTEGER NOT NULL DEFAULT 1"]];
@@ -341,7 +351,7 @@ async function requireUser(request, env) {
   if (user.is_banned) {
     const reason = String(user.ban_reason || "").trim() || "Причина не указана администрацией";
     return {
-      response: error("Ваш аккаунт GhostPlay заблокирован. Причина: " + reason, 403)
+      response: error("Аккаунт заблокирован. Причина: " + reason, 403)
     };
   }
 
@@ -871,7 +881,9 @@ async function handle(request, env) {
   if (path === "/api/auth/session" && method === "GET") {
     const checked = await authenticate(request, env);
     if (checked.error) return response({ ok: true, authenticated: false });
-    const user = await one(env.DB, "SELECT uid, username, photo_url FROM users WHERE uid = ?", checked.identity.uid);
+    await ensureUserBanColumns(env.DB);
+    const user = await one(env.DB, "SELECT uid, username, photo_url, is_banned, ban_reason FROM users WHERE uid = ?", checked.identity.uid);
+    if (user?.is_banned) return error("Аккаунт заблокирован. Причина: " + (String(user.ban_reason || "").trim() || "Причина не указана администрацией"), 403);
     return response({ ok: true, authenticated: !!user, user: user ? { uid: user.uid, username: user.username, photo_url: user.photo_url, provider: checked.provider || "firebase" } : null });
   }
 
@@ -1097,7 +1109,9 @@ async function handle(request, env) {
   if (path === "/api/auth/status" && method === "GET") {
     const checked = await authenticate(request, env);
     if (checked.error) return error(checked.error, 401);
-    const registered = await one(env.DB, "SELECT uid FROM users WHERE uid = ?", checked.identity.uid);
+    await ensureUserBanColumns(env.DB);
+    const registered = await one(env.DB, "SELECT uid, is_banned, ban_reason FROM users WHERE uid = ?", checked.identity.uid);
+    if (registered?.is_banned) return error("Аккаунт заблокирован. Причина: " + (String(registered.ban_reason || "").trim() || "Причина не указана администрацией"), 403);
     return response({ ok: true, registered: !!registered, provider: checked.provider || "firebase" });
   }
 
@@ -3979,6 +3993,24 @@ async function handle(request, env) {
     const admin = await requireAdmin(request, env);
 
     if (admin.response) return admin.response;
+
+    const banRoute = path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/(ban|unban)$/);
+    if (banRoute && method === "POST") {
+      let target;
+      try { target = decodeURIComponent(banRoute[1]).trim(); }
+      catch (_) { return error("Некорректный UID игрока", 400); }
+      if (!target || target === admin.identity.uid) return error("Нельзя заблокировать этот аккаунт", 400);
+      const targetUser = await one(db, "SELECT uid FROM users WHERE uid = ?", target);
+      if (!targetUser) return error("Игрок не найден", 404);
+      const banned = banRoute[2] === "ban";
+      let reason = "Нарушение правил GhostPlay";
+      if (banned) {
+        const data = await body(request);
+        reason = String(data.reason || reason).trim().slice(0, 300) || reason;
+      }
+      await run(db, "UPDATE users SET is_banned = ?, ban_reason = ? WHERE uid = ?", banned ? 1 : 0, banned ? reason : null, target);
+      return response({ ok: true, uid: target, is_banned: banned, ban_reason: banned ? reason : null });
+    }
     
     if(path==="/api/admin/users/reset-progress"&&method==="POST"){
       const data=await body(request),target=String(data.uid||"").trim(),categories=Array.isArray(data.categories)?[...new Set(data.categories.map(x=>String(x)))]:[];
