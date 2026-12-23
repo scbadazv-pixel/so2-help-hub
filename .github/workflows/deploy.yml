@@ -17,10 +17,26 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run build:firebase
-      - name: Verify generated browser bundles
+      - name: Embed Firebase SDK into the deployable HTML asset
         run: |
-          test -s public/assets/firebase-sdk-classic.js
-          wc -c public/assets/firebase-sdk-classic.js
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from "node:fs";
+          const bundle = readFileSync("public/assets/firebase-sdk-classic.js", "utf8");
+          const htmlPath = "public/index.html";
+          const html = readFileSync(htmlPath, "utf8");
+          const externalScript = /<script src="\\/assets\\/firebase-sdk-classic\\.js\\?v=[^"]+"><\\/script>/;
+          if (!externalScript.test(html)) {
+            throw new Error("Firebase SDK script tag was not found in public/index.html");
+          }
+          if (bundle.includes("</script")) {
+            throw new Error("Firebase SDK bundle contains a closing script tag");
+          }
+          writeFileSync(htmlPath, html.replace(externalScript, "<script>\\n" + bundle + "\\n</script>"));
+          console.log("Embedded Firebase SDK:", bundle.length, "characters");
+          NODE
+          grep -q 'globalThis.GhostPlayFirebase' public/index.html
+          ! grep -q 'src="/assets/firebase-sdk-classic.js' public/index.html
+          wc -c public/index.html
 
       - name: Deploy Worker and static assets
         uses: cloudflare/wrangler-action@v3
