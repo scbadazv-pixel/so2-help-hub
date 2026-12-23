@@ -51,11 +51,14 @@ window.__gpBootWatchdog=setTimeout(()=>{
   });
   return false;
  };
+ // Capture at document level so the button still works if another script replaces it.
+ document.addEventListener("click",function(event){
+  const target=event.target;
+  const button=target&&target.closest?target.closest("#googleLogin"):null;
+  if(button)window.__gpHandleGoogleClick(event);
+ },true);
  const googleButton=document.getElementById("googleLogin");
- if(googleButton){
-  googleButton.type="button";
-  googleButton.setAttribute("onclick","return window.__gpHandleGoogleClick(event)");
- }
+ if(googleButton)googleButton.type="button";
 
 // Keep the login controls responsive even while the Firebase SDK is loading.
 document.querySelectorAll("[data-auth-tab]").forEach(function(button){
