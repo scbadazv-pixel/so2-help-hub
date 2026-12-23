@@ -34,11 +34,12 @@ jobs:
             throw new Error("Firebase SDK bundle contains a closing script tag");
           }
           const end = close + "</script>".length;
-          writeFileSync(htmlPath, html.slice(0, start) + "<script>\\n" + bundle + "\\n</script>" + html.slice(end));
+          writeFileSync(htmlPath, html.slice(0, start) + `<script>\n${bundle}\n</script>` + html.slice(end));
           console.log("Embedded Firebase SDK:", bundle.length, "characters");
           NODE
           grep -q 'globalThis.GhostPlayFirebase' public/index.html
           ! grep -q 'src="/assets/firebase-sdk-classic.js' public/index.html
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const h=readFileSync("public/index.html","utf8"); const p=h.indexOf("globalThis.GhostPlayFirebase"); if(p<0 || h.lastIndexOf("<script>",p)<0 || h.indexOf("</script>",p)<0) throw new Error("Firebase SDK is not inside an executable inline script"); if(h.includes("<script>\\\\n")) throw new Error("Literal escaped newline found before Firebase SDK"); console.log("Verified inline Firebase SDK script");'
           wc -c public/index.html
 
       - name: Deploy Worker and static assets
