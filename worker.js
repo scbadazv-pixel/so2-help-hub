@@ -3,7 +3,7 @@ const SECURITY_HEADERS = {
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
-  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; frame-src https://*.firebaseapp.com https://accounts.google.com https://oauth.telegram.org; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' https: wss:; frame-src https://*.firebaseapp.com https://accounts.google.com https://oauth.telegram.org; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "Cross-Origin-Opener-Policy": "same-origin-allow-popups"
 };
@@ -917,6 +917,20 @@ async function handle(request, env) {
       assetHeaders.set("Cloudflare-CDN-Cache-Control", "no-store");
       assetHeaders.set("Pragma", "no-cache");
       assetHeaders.set("Expires", "0");
+      // A per-response nonce allows the app's required inline Firebase/bootstrap
+      // scripts without enabling script-src 'unsafe-inline'.
+      const nonceBytes = new Uint8Array(18);
+      crypto.getRandomValues(nonceBytes);
+      const nonce = btoa(String.fromCharCode(...nonceBytes));
+      assetHeaders.set("Content-Security-Policy", assetHeaders.get("Content-Security-Policy").replace("script-src 'self'", "script-src 'self' 'nonce-" + nonce + "'"));
+      const nonceResponse = new Response(assetResponse.body, {
+        status: assetResponse.status,
+        statusText: assetResponse.statusText,
+        headers: assetHeaders
+      });
+      return new HTMLRewriter()
+        .on("script", { element(element) { element.setAttribute("nonce", nonce); } })
+        .transform(nonceResponse);
     }
     return new Response(assetResponse.body, {
       status: assetResponse.status,
@@ -5290,6 +5304,8 @@ export default {
     const headers = new Headers(result.headers);
     headers.delete("Access-Control-Allow-Origin");
     for (const [name, value] of Object.entries(corsHeaders(request))) {
+      // Preserve the per-document nonce policy added to HTML asset responses.
+      if (name.toLowerCase() === "content-security-policy" && headers.has(name)) continue;
       headers.set(name, value);
     }
 
