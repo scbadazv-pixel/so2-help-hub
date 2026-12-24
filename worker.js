@@ -1317,8 +1317,7 @@ async function handle(request, env) {
     }
     if(path==="/api/v2/battlepass/submit"&&method==="POST"){
       const d=await body(request),taskId=Number(d.task_id),proof=String(d.proof||"").trim();
-      let parsed;try{parsed=new URL(proof)}catch{return error("Добавь ссылку на подтверждение");}
-      if(!["https:","http:"].includes(parsed.protocol))return error("Некорректная ссылка");
+      if(!/^data:image\\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000)return error("Прикрепи фото JPEG размером до 1,4 МБ");
       const task=await one(db,"SELECT id,track FROM gp2_bp_tasks WHERE id=? AND active=1",taskId);if(!task)return error("Задание недоступно");if(task.track==="premium"&&!user.is_premium)return error("Это задание доступно только в Премиум-ветке",403);
       const existing=await one(db,"SELECT id,status FROM gp2_bp_submissions WHERE task_id=? AND uid=?",taskId,uid);if(existing&&existing.status!=="rejected")return error("Ты уже отправлял это задание");
       let submissionId;
