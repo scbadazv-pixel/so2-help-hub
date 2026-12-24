@@ -3202,7 +3202,7 @@ async function handle(request, env) {
       [9006,friendCount>=1],
       [9007,friendCount>=5]
     ];
-    for(const [achievementId,earned] of conditions)if(earned)await run(db,"INSERT OR IGNORE INTO user_achievements(uid,achievement_id) VALUES(?,?)",target,achievementId);
+    for(const [achievementId,earned] of conditions)if(earned&&!await one(db,"SELECT uid FROM user_achievements WHERE uid=? AND achievement_id=? LIMIT 1",target,achievementId))await run(db,"INSERT INTO user_achievements(uid,achievement_id) VALUES(?,?)",target,achievementId);
     const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? ORDER BY a.id",target);
     return response({ok:true,achievements});
   }
