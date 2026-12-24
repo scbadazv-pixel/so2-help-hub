@@ -3174,7 +3174,38 @@ async function handle(request, env) {
   // ПУБЛИЧНЫЕ ПРОФИЛИ
   if(path==="/api/users/profile"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const p=await one(db,"SELECT uid,username,photo_url,bio,telegram_url,social_links,elo,wins,losses,games_played,is_premium,created_at FROM users WHERE uid=? AND is_banned=0",target);if(!p)return error("Игрок не найден",404);await run(db,"CREATE TABLE IF NOT EXISTS user_profile_wallpapers(uid TEXT PRIMARY KEY,image_data TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");const wallpaper=await one(db,"SELECT image_data FROM user_profile_wallpapers WHERE uid=?",target);return response({ok:true,user:{...p,profile_wallpaper:wallpaper?.image_data||"",isOwner:isAdmin(target,env)}});}
   if(path==="/api/profile/wallpaper"&&method==="POST"){const data=await body(request);const image=String(data.image_data||"");if(image.length>300000)return error("Обои слишком большие. Выбери другое изображение.");if(image&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image))return error("Неподдерживаемый формат изображения");await run(db,"CREATE TABLE IF NOT EXISTS user_profile_wallpapers(uid TEXT PRIMARY KEY,image_data TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");if(image)await run(db,"INSERT INTO user_profile_wallpapers(uid,image_data,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(uid) DO UPDATE SET image_data=excluded.image_data,updated_at=CURRENT_TIMESTAMP",uid,image);else await run(db,"DELETE FROM user_profile_wallpapers WHERE uid=?",uid);return response({ok:true,profile_wallpaper:image});}
-  if(path==="/api/users/achievements"&&method==="GET"){const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? ORDER BY a.id",target);return response({ok:true,achievements});}
+  if(path==="/api/users/achievements"&&method==="GET"){
+    const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");
+    const targetUser=await one(db,"SELECT uid,wins,games_played FROM users WHERE uid=? AND is_banned=0",target);if(!targetUser)return error("Игрок не найден",404);
+    await run(db,"CREATE TABLE IF NOT EXISTS achievements(id INTEGER PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',reward INTEGER NOT NULL DEFAULT 0)");
+    await run(db,"CREATE TABLE IF NOT EXISTS user_achievements(uid TEXT NOT NULL,achievement_id INTEGER NOT NULL,unlocked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(uid,achievement_id))");
+    const defaults=[
+      [9001,"Первый матч","Сыграть свой первый матч."],
+      [9002,"Первая победа","Одержать первую победу."],
+      [9003,"Десять побед","Одержать 10 побед."],
+      [9004,"Участник турнира","Получить допуск хотя бы к одному турниру."],
+      [9005,"В клане","Вступить в игровой клан."],
+      [9006,"Первый друг","Добавить первого друга."],
+      [9007,"Своя команда","Собрать 5 друзей."]
+    ];
+    for(const a of defaults)await run(db,"INSERT OR IGNORE INTO achievements(id,title,description,reward) VALUES(?,?,?,0)",...a);
+    let approvedTournaments=0,clanMemberships=0,friendCount=0;
+    try{await ensurePlatformV2Tables(db);const r=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_entries WHERE uid=? AND status='approved'",target);approvedTournaments=Number(r?.n||0)}catch(e){}
+    try{const r=await one(db,"SELECT COUNT(*) AS n FROM gp2_clan_members WHERE uid=?",target);clanMemberships=Number(r?.n||0)}catch(e){}
+    try{const r=await one(db,"SELECT COUNT(*) AS n FROM friends WHERE status='accepted' AND (uid=? OR friend_uid=?)",target,target);friendCount=Number(r?.n||0)}catch(e){}
+    const conditions=[
+      [9001,Number(targetUser.games_played||0)>=1],
+      [9002,Number(targetUser.wins||0)>=1],
+      [9003,Number(targetUser.wins||0)>=10],
+      [9004,approvedTournaments>=1],
+      [9005,clanMemberships>=1],
+      [9006,friendCount>=1],
+      [9007,friendCount>=5]
+    ];
+    for(const [achievementId,earned] of conditions)if(earned)await run(db,"INSERT OR IGNORE INTO user_achievements(uid,achievement_id) VALUES(?,?)",target,achievementId);
+    const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? ORDER BY a.id",target);
+    return response({ok:true,achievements});
+  }
 
   // ЛИЧНЫЕ СООБЩЕНИЯ
 
