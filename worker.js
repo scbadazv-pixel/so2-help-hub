@@ -1417,11 +1417,11 @@ async function handle(request, env) {
         if(selected.length!==5||new Set(selected).size!==5||!selected.includes(uid))return error("Выбери ровно 5 разных игроков клана, включая себя");
         const clan=await one(db,"SELECT c.id,c.name FROM gp2_clans c JOIN gp2_clan_members m ON m.clan_id=c.id WHERE c.id=? AND c.game=? AND m.uid=? AND m.role='owner'",clanId,t.game,uid);
         if(!clan)return error("На турнир 5×5 может зарегистрировать только лидер своего клана",403);
-        const members=await all(db,"SELECT m.uid,u.username,u.is_banned FROM gp2_clan_members m JOIN users u ON u.uid=m.uid WHERE m.clan_id=? AND m.uid IN ("+selected.map(()=>"?").join(",")+")",clanId,...selected);
+        const members=await all(db,"SELECT m.uid,m.game_nickname,m.game_id,u.username,u.is_banned FROM gp2_clan_members m JOIN users u ON u.uid=m.uid WHERE m.clan_id=? AND m.uid IN ("+selected.map(()=>"?").join(",")+")",clanId,...selected);
         if(members.length!==5)return error("Все 5 игроков должны состоять в выбранном клане");
-        if(members.some(x=>x.is_banned))return error("В составе есть заблокированный аккаунт");
+        if(members.some(x=>x.is_banned))return error("В составе есть заблокированный аккаунт");if(members.some(x=>!String(x.game_id||"").trim()))return error("У каждого игрока должен быть заполнен игровой ID в клане");
         if(await one(db,"SELECT id FROM gp2_tournament_entries WHERE tournament_id=? AND clan_id=? AND status IN ('pending','approved')",id,clanId))return error("Этот клан уже зарегистрирован на турнир");
-        rosterJson=JSON.stringify(members.map(x=>({uid:x.uid,nickname:x.username||"Игрок"})));
+        rosterJson=JSON.stringify(members.map(x=>({uid:x.uid,nickname:x.game_nickname||x.username||"Игрок",game_id:x.game_id})));
       }else{
         const existing=await one(db,"SELECT id,status FROM gp2_tournament_entries WHERE tournament_id=? AND uid=?",id,uid);
         if(existing&&existing.status!=="rejected")return error("Ты уже зарегистрирован");
