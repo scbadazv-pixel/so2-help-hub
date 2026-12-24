@@ -56,6 +56,12 @@ jobs:
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const h=readFileSync("public/index.html","utf8"); const p=h.indexOf("globalThis.GhostPlayFirebase"); if(p<0 || h.lastIndexOf("<script>",p)<0 || h.indexOf("</script>",p)<0) throw new Error("Firebase SDK is not inside an executable inline script"); if(h.includes("<script>\\\\n")) throw new Error("Literal escaped newline found before Firebase SDK"); console.log("Verified inline Firebase SDK script");'
           wc -c public/index.html
 
+      - name: Verify Firebase Worker secret bindings (names only)
+        run: npx wrangler secret list --name so2-help-hub --config wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Deploy Worker and static assets
         uses: cloudflare/wrangler-action@v3
         env:
