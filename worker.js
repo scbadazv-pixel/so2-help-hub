@@ -1353,7 +1353,7 @@ async function handle(request, env) {
       return response({ok:true,id:submissionId});
     }
     if(path==="/api/v2/clans"||path.startsWith("/api/v2/clans/")){
-      await ensureGlobalClanMembershipGuards(db);
+      try{await ensureGlobalClanMembershipGuards(db)}catch(e){}
       await run(db,`CREATE TABLE IF NOT EXISTS gp2_clans(id INTEGER PRIMARY KEY AUTOINCREMENT,game TEXT NOT NULL,name TEXT NOT NULL,tag TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,image_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(game,tag),UNIQUE(game,name))`);
       await run(db,`CREATE TABLE IF NOT EXISTS gp2_clan_members(clan_id INTEGER NOT NULL,uid TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member',game_nickname TEXT NOT NULL DEFAULT '',game_id TEXT NOT NULL DEFAULT '',joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(clan_id,uid),UNIQUE(uid),FOREIGN KEY(clan_id) REFERENCES gp2_clans(id) ON DELETE CASCADE)`);
       try{await run(db,"ALTER TABLE gp2_clan_members ADD COLUMN game_nickname TEXT NOT NULL DEFAULT ''")}catch(e){}
@@ -1363,10 +1363,10 @@ async function handle(request, env) {
       try{await run(db,"ALTER TABLE gp2_clan_requests ADD COLUMN game_id TEXT NOT NULL DEFAULT ''")}catch(e){}
       await run(db,`CREATE TABLE IF NOT EXISTS gp2_clan_migrations(name TEXT PRIMARY KEY,completed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
       if(!await one(db,"SELECT name FROM gp2_clan_migrations WHERE name='legacy_clans_v1'")){
-        await run(db,`INSERT OR IGNORE INTO gp2_clans(game,name,tag,description,owner_uid,image_url,created_at) SELECT 'standoff2',name,tag,description,owner_uid,image_url,created_at FROM clans`);
-        await run(db,`INSERT OR IGNORE INTO gp2_clan_members(clan_id,uid,role,joined_at) SELECT n.id,m.uid,m.role,m.joined_at FROM clan_members m JOIN clans o ON o.id=m.clan_id JOIN gp2_clans n ON n.game='standoff2' AND n.tag=o.tag`);
-        await run(db,`INSERT OR IGNORE INTO gp2_clans(game,name,tag,description,owner_uid,image_url,created_at) SELECT 'brawlstars',name,tag,description,owner_uid,image_url,created_at FROM brawl_clans`);
-        await run(db,`INSERT OR IGNORE INTO gp2_clan_members(clan_id,uid,role,joined_at) SELECT n.id,m.uid,m.role,m.joined_at FROM brawl_clan_members m JOIN brawl_clans o ON o.id=m.clan_id JOIN gp2_clans n ON n.game='brawlstars' AND n.tag=o.tag`);
+        try{await run(db,`INSERT OR IGNORE INTO gp2_clans(game,name,tag,description,owner_uid,image_url,created_at) SELECT 'standoff2',name,tag,description,owner_uid,image_url,created_at FROM clans`)}catch(e){}
+        try{await run(db,`INSERT OR IGNORE INTO gp2_clan_members(clan_id,uid,role,joined_at) SELECT n.id,m.uid,m.role,m.joined_at FROM clan_members m JOIN clans o ON o.id=m.clan_id JOIN gp2_clans n ON n.game='standoff2' AND n.tag=o.tag`)}catch(e){}
+        try{await run(db,`INSERT OR IGNORE INTO gp2_clans(game,name,tag,description,owner_uid,image_url,created_at) SELECT 'brawlstars',name,tag,description,owner_uid,image_url,created_at FROM brawl_clans`)}catch(e){}
+        try{await run(db,`INSERT OR IGNORE INTO gp2_clan_members(clan_id,uid,role,joined_at) SELECT n.id,m.uid,m.role,m.joined_at FROM brawl_clan_members m JOIN brawl_clans o ON o.id=m.clan_id JOIN gp2_clans n ON n.game='brawlstars' AND n.tag=o.tag`)}catch(e){}
         await run(db,"INSERT OR IGNORE INTO gp2_clan_migrations(name) VALUES('legacy_clans_v1')");
       }
       const sub=path.slice("/api/v2/clans".length);
