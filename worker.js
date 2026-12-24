@@ -3256,6 +3256,7 @@ async function handle(request, env) {
   if(path==="/api/users/matches"&&method==="GET"){
     const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");
     const exists=await one(db,"SELECT uid FROM users WHERE uid=? AND is_banned=0",target);if(!exists)return error("Игрок не найден",404);
+    await ensurePlatformV2Tables(db);
     await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_matches(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,uid_a TEXT NOT NULL,uid_b TEXT,scheduled_at TEXT NOT NULL DEFAULT '',schedule_status TEXT NOT NULL DEFAULT 'none',proposed_by TEXT,status TEXT NOT NULL DEFAULT 'waiting',winner_uid TEXT,score TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,round_no,match_no))");
     const matches=await all(db,"SELECT m.id,m.tournament_id,t.title AS tournament_title,t.game,m.round_no,m.match_no,m.uid_a,m.uid_b,m.scheduled_at,m.status,m.score,m.winner_uid,CASE WHEN m.uid_a=? THEN ub.username ELSE ua.username END AS opponent,CASE WHEN m.winner_uid=? THEN 'Победа' WHEN m.status='completed' THEN 'Поражение' ELSE 'В процессе' END AS result FROM gp2_tournament_matches m JOIN gp2_tournaments t ON t.id=m.tournament_id LEFT JOIN users ua ON ua.uid=m.uid_a LEFT JOIN users ub ON ub.uid=m.uid_b WHERE m.uid_a=? OR m.uid_b=? ORDER BY m.tournament_id DESC,m.round_no DESC,m.match_no DESC LIMIT 100",target,target,target,target);
     return response({ok:true,matches});
