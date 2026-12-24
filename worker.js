@@ -1207,11 +1207,19 @@ async function handle(request, env) {
       const d=await body(request),id=Number(d.id),winners=Array.isArray(d.winners)?d.winners.map(x=>String(x)).filter(Boolean):[];
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
       if(!winners.length||winners.length>3||new Set(winners).size!==winners.length)return error("Выбери от одного до трёх разных победителей");
-      const tournament=await one(db,"SELECT id FROM gp2_tournaments WHERE id=?",id);if(!tournament)return error("Турнир не найден",404);
+      const tournament=await one(db,"SELECT id,status FROM gp2_tournaments WHERE id=?",id);if(!tournament)return error("Турнир не найден",404);if(tournament.status==="finished")return error("Результаты этого турнира уже сохранены",409);
       const valid=await all(db,"SELECT uid FROM gp2_tournament_entries WHERE tournament_id=? AND status='approved' AND uid IN ("+winners.map(()=>"?").join(",")+")",id,...winners);
       if(valid.length!==winners.length)return error("Победителями можно назначить только одобренных участников");
       try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN winners_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
       await run(db,"UPDATE gp2_tournaments SET winners_json=?,status='finished' WHERE id=?",JSON.stringify(winners),id);
+      const awardXp=[200,100,50];
+      for(let index=0;index<winners.length;index++){
+        const entry=await one(db,"SELECT clan_id FROM gp2_tournament_entries WHERE tournament_id=? AND uid=? AND status='approved'",id,winners[index]);
+        const clanId=Number(entry?.clan_id||0);if(!clanId)continue;
+        const rank=index+1,xp=awardXp[index]||0;
+        const inserted=await run(db,"INSERT OR IGNORE INTO gp2_clan_tournament_awards(tournament_id,clan_id,rank,xp) VALUES(?,?,?,?)",id,clanId,rank,xp);
+        if(inserted.meta?.changes)await run(db,"INSERT INTO gp2_clan_progress(clan_id,xp,tournament_wins,podiums) VALUES(?,?,?,1) ON CONFLICT(clan_id) DO UPDATE SET xp=xp+excluded.xp,tournament_wins=tournament_wins+excluded.tournament_wins,podiums=podiums+1,updated_at=CURRENT_TIMESTAMP",clanId,xp,rank===1?1:0);
+      }
       return response({ok:true,winners});
     }
     if (path === "/api/v2/admin/tournaments/delete" && method === "POST") {
@@ -1459,6 +1467,13 @@ async function handle(request, env) {
         await run(db,"INSERT OR IGNORE INTO gp2_clan_migrations(name) VALUES('clan_rules_v2')");
       }
       const sub=path.slice("/api/v2/clans".length);
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_clan_progress(clan_id INTEGER PRIMARY KEY,xp INTEGER NOT NULL DEFAULT 0,tournament_wins INTEGER NOT NULL DEFAULT 0,podiums INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_clan_tournament_awards(tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,rank INTEGER NOT NULL,xp INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,clan_id))");
+      if(sub==="/ranking"&&method==="GET"){
+        const game=String(url.searchParams.get("game")||"standoff2");if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");
+        const items=await all(db,"SELECT c.id,c.name,c.tag,c.image_url,COUNT(DISTINCT m.uid) AS members,COALESCE(p.xp,0) AS xp,COALESCE(p.tournament_wins,0) AS tournament_wins,COALESCE(p.podiums,0) AS podiums,CAST(COALESCE(p.xp,0)/500 AS INTEGER)+1 AS level FROM gp2_clans c LEFT JOIN gp2_clan_members m ON m.clan_id=c.id LEFT JOIN gp2_clan_progress p ON p.clan_id=c.id WHERE c.game=? GROUP BY c.id ORDER BY xp DESC,members DESC,c.id ASC LIMIT 50",game);
+        return response({ok:true,items:items.map(c=>({...c,achievements:[...(Number(c.podiums)>0?["Первый пьедестал"]:[]),...(Number(c.tournament_wins)>0?["Чемпионы"]:[]),...(Number(c.podiums)>=5?["Постоянные участники"]:[]),...(Number(c.level)>=5?["Клан 5 уровня"]:[])]}))});
+      }
       if(sub==="/detail"&&method==="GET"){const id=Number(url.searchParams.get("id"));if(!Number.isInteger(id)||id<1)return error("Клан не найден",404);const clan=await one(db,"SELECT c.id,c.game,c.name,c.tag,c.description,c.image_url,c.owner_uid,u.username AS owner_name,u.photo_url AS owner_photo FROM gp2_clans c JOIN users u ON u.uid=c.owner_uid WHERE c.id=?",id);if(!clan)return error("Клан не найден",404);const members=await all(db,"SELECT m.uid,u.username,u.photo_url,m.role,m.joined_at FROM gp2_clan_members m JOIN users u ON u.uid=m.uid WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,m.joined_at",id);return response({ok:true,clan,members})}
       if(!sub&&method==="GET"){
         const game=String(url.searchParams.get("game")||"standoff2");if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");
