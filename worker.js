@@ -3098,6 +3098,37 @@ async function handle(request, env) {
 
   // ЛИЧНЫЕ СООБЩЕНИЯ
 
+  if (path === "/api/messages/dialogs" && method === "GET") {
+    const dialogs = await all(db, `
+      WITH peers AS (
+        SELECT CASE WHEN sender_uid = ? THEN receiver_uid ELSE sender_uid END AS peer_uid
+        FROM messages
+        WHERE sender_uid = ? OR receiver_uid = ?
+        GROUP BY peer_uid
+      )
+      SELECT u.uid,u.username,u.photo_url,m.content AS last_content,m.created_at AS last_created_at,
+        m.sender_uid AS last_sender_uid,
+        (SELECT COUNT(*) FROM notifications n WHERE n.uid=? AND n.kind='direct_message' AND n.sender_uid=u.uid AND n.read_at IS NULL) AS unread_count
+      FROM peers p
+      JOIN users u ON u.uid=p.peer_uid
+      JOIN messages m ON m.id=(SELECT MAX(mx.id) FROM messages mx WHERE
+        (mx.sender_uid=? AND mx.receiver_uid=u.uid) OR (mx.sender_uid=u.uid AND mx.receiver_uid=?))
+      WHERE u.is_banned=0
+      ORDER BY m.id DESC
+      LIMIT 100
+    `, uid, uid, uid, uid, uid, uid);
+    return response({ok:true,dialogs});
+  }
+
+  if (path === "/api/messages/read" && method === "POST") {
+    const data = await body(request);
+    const sender = String(data.sender_uid || "");
+    if (!sender || sender === uid) return error("Некорректный диалог");
+    await ensureNotificationsTable(db);
+    await run(db,"UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE uid=? AND sender_uid=? AND kind='direct_message' AND read_at IS NULL",uid,sender);
+    return response({ok:true});
+  }
+
   if (path === "/api/messages" && method === "GET") {
     const other = String(url.searchParams.get("to") || "");
 
