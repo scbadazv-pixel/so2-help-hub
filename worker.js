@@ -901,8 +901,11 @@ async function handle(request, env) {
   // Never returns either key; only reports equality and the outcome of an invalid-token probe.
   if (path === "/api/diagnostics/firebase-key" && method === "GET") {
     const webConfigKey = "AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo";
+    const dedicatedSecretPresent = Boolean(env.FIREBASE_AUTH_API_KEY);
+    const fallbackSecretPresent = Boolean(env.FIREBASE_API_KEY);
+    const selectedKeySource = dedicatedSecretPresent ? "FIREBASE_AUTH_API_KEY" : fallbackSecretPresent ? "FIREBASE_API_KEY" : "missing";
     const firebaseApiKey = env.FIREBASE_AUTH_API_KEY || env.FIREBASE_API_KEY;
-    if (!firebaseApiKey) return response({ ok: false, code: "MISSING_FIREBASE_AUTH_API_KEY" }, 503);
+    if (!firebaseApiKey) return response({ ok: false, code: "MISSING_FIREBASE_AUTH_API_KEY", dedicatedSecretPresent, fallbackSecretPresent, selectedKeySource }, 503);
     const probeKey = async key => {
       try {
         const probe = await fetch(
@@ -943,6 +946,9 @@ async function handle(request, env) {
     return response({
       ok: workerKey.accepted,
       workerKeyMatchesWebConfig: matchesWebConfig,
+      dedicatedSecretPresent,
+      fallbackSecretPresent,
+      selectedKeySource,
       workerKey,
       webConfigKey: webKey,
       diagnosis: workerKey.accepted
