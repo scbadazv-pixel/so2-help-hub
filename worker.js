@@ -896,52 +896,59 @@ async function handle(request, env) {
     return response({ok:true});
   }
 
-  // Temporary safe diagnostic: tests whether the configured Firebase API key can reach Identity Toolkit.
-  // Uses a deliberately invalid token; a valid API key should return INVALID_ID_TOKEN (HTTP 400).
+  // Temporary safe diagnostic: compare the Worker secret with the public Firebase Web config key.
+  // Never returns either key; only reports equality and the outcome of an invalid-token probe.
   if (path === "/api/diagnostics/firebase-key" && method === "GET") {
+    const webConfigKey = "AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo";
     if (!env.FIREBASE_API_KEY) return response({ ok: false, code: "MISSING_FIREBASE_API_KEY" }, 503);
-    try {
-      const probe = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ idToken: "ghostplay-diagnostic-invalid-token" })
-        }
-      );
-      const payload = await probe.json().catch(() => ({}));
-      const code = payload?.error?.message || "UNKNOWN_ERROR";
-      const accepted = probe.status === 400 && code === "INVALID_ID_TOKEN";
-      const googleDetails = Array.isArray(payload?.error?.details)
-        ? payload.error.details.map(item => ({
-            type: item?.["@type"] || "",
-            reason: item?.reason || "",
-            domain: item?.domain || "",
-            metadata: item?.metadata && typeof item.metadata === "object"
-              ? Object.fromEntries(Object.entries(item.metadata).filter(([key]) =>
-                  ["service", "consumer", "methodName", "apiName", "resource"].includes(key)
-                ))
-              : {}
-          }))
-        : [];
-      console.info("Firebase API key diagnostic", JSON.stringify({
-        httpStatus: probe.status,
-        code,
-        googleDetails,
-        keyAcceptedByIdentityToolkit: accepted
-      }));
-      return response({
-        ok: accepted,
-        httpStatus: probe.status,
-        code,
-        googleDetails,
-        diagnosis: accepted
-          ? "API key accepted by Identity Toolkit; investigate the user ID token."
-          : "Identity Toolkit rejected the API key or its project/API restrictions."
-      }, accepted ? 200 : 502);
-    } catch {
-      return response({ ok: false, code: "IDENTITY_TOOLKIT_UNREACHABLE" }, 502);
-    }
+    const probeKey = async key => {
+      try {
+        const probe = await fetch(
+          `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${key}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ idToken: "ghostplay-diagnostic-invalid-token" })
+          }
+        );
+        const payload = await probe.json().catch(() => ({}));
+        const code = payload?.error?.message || "UNKNOWN_ERROR";
+        const details = Array.isArray(payload?.error?.details)
+          ? payload.error.details.map(item => ({
+              type: item?.["@type"] || "",
+              reason: item?.reason || "",
+              domain: item?.domain || "",
+              metadata: item?.metadata && typeof item.metadata === "object"
+                ? Object.fromEntries(Object.entries(item.metadata).filter(([name]) =>
+                    ["service", "consumer", "methodName", "apiName", "resource"].includes(name)
+                  ))
+                : {}
+            }))
+          : [];
+        return { httpStatus: probe.status, code, accepted: probe.status === 400 && code === "INVALID_ID_TOKEN", googleDetails: details };
+      } catch {
+        return { httpStatus: 0, code: "IDENTITY_TOOLKIT_UNREACHABLE", accepted: false, googleDetails: [] };
+      }
+    };
+    const workerKey = await probeKey(env.FIREBASE_API_KEY);
+    const webKey = await probeKey(webConfigKey);
+    const matchesWebConfig = env.FIREBASE_API_KEY === webConfigKey;
+    console.info("Firebase API key comparison", JSON.stringify({
+      workerKeyMatchesWebConfig: matchesWebConfig,
+      workerKey: { httpStatus: workerKey.httpStatus, code: workerKey.code, accepted: workerKey.accepted },
+      webConfigKey: { httpStatus: webKey.httpStatus, code: webKey.code, accepted: webKey.accepted }
+    }));
+    return response({
+      ok: workerKey.accepted,
+      workerKeyMatchesWebConfig: matchesWebConfig,
+      workerKey,
+      webConfigKey: webKey,
+      diagnosis: workerKey.accepted
+        ? "Worker key accepted by Identity Toolkit."
+        : webKey.accepted
+          ? "The Firebase Web config key works, but the Worker secret is different or restricted."
+          : "Both keys are rejected; inspect the Firebase Web key's project/API restrictions and project service configuration."
+    }, 200);
   }
 
   if (path === "/api/auth/session" && method === "GET") {
