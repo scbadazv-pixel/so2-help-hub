@@ -1129,6 +1129,19 @@ async function handle(request, env) {
       ]);
       return response({ok:true,stats:{users:Number(users?.n||0),online:Number(online?.n||0),active24h:Number(active24h?.n||0),tournaments:Number(tournaments?.n||0),openTournaments:Number(openTournaments?.n||0),finishedTournaments:Number(finishedTournaments?.n||0),clans:Number(clans?.n||0),clanMembers:Number(clanMembers?.n||0),pendingEntries:Number(pendingEntries?.n||0),pendingReports:Number(pendingReports?.n||0),pendingTasks:Number(pendingTasks?.n||0),totalGc:Number(totalGc?.n||0)}});
     }
+    if(path==="/api/v2/admin/user-reports"&&method==="GET"){
+      await run(db,"CREATE TABLE IF NOT EXISTS gp_user_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,reporter_uid TEXT NOT NULL,target_uid TEXT NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',admin_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT)");
+      const items=await all(db,"SELECT r.*,a.username AS reporter_name,t.username AS target_name FROM gp_user_reports r LEFT JOIN users a ON a.uid=r.reporter_uid LEFT JOIN users t ON t.uid=r.target_uid ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,r.id DESC LIMIT 300");
+      return response({ok:true,items});
+    }
+    if(path==="/api/v2/admin/user-reports/review"&&method==="POST"){
+      const d=await body(request),id=Number(d.id),decision=String(d.decision||""),note=String(d.admin_note||"").trim().slice(0,500);
+      if(!Number.isInteger(id)||id<1||!["resolved","dismissed"].includes(decision))return error("Некорректное решение");
+      const report=await one(db,"SELECT * FROM gp_user_reports WHERE id=? AND status='pending'",id);if(!report)return error("Жалоба уже обработана",404);
+      const changed=await run(db,"UPDATE gp_user_reports SET status=?,admin_note=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=? AND status='pending'",decision,note,adminUid,id);if(!changed.meta?.changes)return error("Жалоба уже обработана",409);
+      await notifyUser(db,env,report.reporter_uid,decision==="resolved"?"Жалоба рассмотрена":"Жалоба закрыта",decision==="resolved"?"Администрация рассмотрела твою жалобу.":"Администрация закрыла жалобу без дальнейших действий.");
+      return response({ok:true,status:decision});
+    }
     if (path === "/api/v2/admin/queue" && method === "GET") {
       const media = await all(db, "SELECT s.id,s.uid,u.username,'media' AS kind,s.platform,s.url,s.comment,s.created_at FROM gp2_media s LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
       const tasks = await all(db, "SELECT s.id,s.uid,u.username,'battlepass' AS kind,t.title,s.proof,s.created_at FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
@@ -3181,6 +3194,17 @@ async function handle(request, env) {
     await run(db,"INSERT OR IGNORE INTO user_blocks(uid,blocked_uid) VALUES(?,?)",uid,target);
     await run(db,"DELETE FROM friends WHERE (uid=? AND friend_uid=?) OR (uid=? AND friend_uid=?)",uid,target,target,uid);
     return response({ok:true,blocked:true});
+  }
+
+  if(path==="/api/users/report"&&method==="POST"){
+    const d=await body(request),target=String(d.uid||""),reason=String(d.reason||"").trim().slice(0,1000);
+    if(!target||target===uid)return error("Нельзя пожаловаться на этот профиль");if(reason.length<10)return error("Опиши причину жалобы минимум в 10 символах");
+    const exists=await one(db,"SELECT uid,username FROM users WHERE uid=? AND is_banned=0",target);if(!exists)return error("Игрок не найден",404);
+    await run(db,"CREATE TABLE IF NOT EXISTS gp_user_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,reporter_uid TEXT NOT NULL,target_uid TEXT NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',admin_note TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT,reviewed_by TEXT)");
+    const duplicate=await one(db,"SELECT id FROM gp_user_reports WHERE reporter_uid=? AND target_uid=? AND status='pending' LIMIT 1",uid,target);if(duplicate)return error("Твоя жалоба на этого игрока уже рассматривается",409);
+    const r=await run(db,"INSERT INTO gp_user_reports(reporter_uid,target_uid,reason) VALUES(?,?,?)",uid,target,reason);
+    await notifyGhostPlayAdmins(db,env,"Новая жалоба на игрока",(user.username||"Игрок")+" пожаловался на "+(exists.username||"пользователя")+".");
+    return response({ok:true,id:r.meta?.last_row_id});
   }
 
   if (path === "/api/users/unblock" && method === "POST") {
