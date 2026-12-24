@@ -1108,6 +1108,9 @@ async function handle(request, env) {
     if (adminAuth.response) return adminAuth.response;
     const db = env.DB, adminUid = adminAuth.identity.uid;
     await ensurePlatformV2Tables(db);
+    await run(db,"CREATE TABLE IF NOT EXISTS gp2_admin_audit_log(id INTEGER PRIMARY KEY AUTOINCREMENT,admin_uid TEXT NOT NULL,action TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    if(method==="POST")await run(db,"INSERT INTO gp2_admin_audit_log(admin_uid,action) VALUES(?,?)",adminUid,path);
+    if(path==="/api/v2/admin/audit"&&method==="GET"){const items=await all(db,"SELECT a.id,a.action,a.created_at,u.username AS admin_name FROM gp2_admin_audit_log a LEFT JOIN users u ON u.uid=a.admin_uid ORDER BY a.id DESC LIMIT 200");return response({ok:true,items})}
     if(path==="/api/v2/admin/overview"&&method==="GET"){
       await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
       const [users,online,active24h,tournaments,openTournaments,finishedTournaments,clans,clanMembers,pendingEntries,pendingReports,pendingTasks,totalGc]=await Promise.all([
