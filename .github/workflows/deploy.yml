@@ -56,20 +56,27 @@ jobs:
           node --input-type=module -e 'import {readFileSync} from "node:fs"; const h=readFileSync("public/index.html","utf8"); const p=h.indexOf("globalThis.GhostPlayFirebase"); if(p<0 || h.lastIndexOf("<script>",p)<0 || h.indexOf("</script>",p)<0) throw new Error("Firebase SDK is not inside an executable inline script"); if(h.includes("<script>\\\\n")) throw new Error("Literal escaped newline found before Firebase SDK"); console.log("Verified inline Firebase SDK script");'
           wc -c public/index.html
 
-      - name: Verify Firebase Worker secret bindings (names only)
+      - name: Inspect Firebase Worker bindings (names and types only)
         run: |
-          npx wrangler secret list --name so2-help-hub --config wrangler.jsonc > /tmp/worker-secrets.json
+          curl -fsS \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/so2-help-hub/settings" \
+            > /tmp/worker-settings.json
           node --input-type=module <<'NODE'
           import { readFileSync } from "node:fs";
-          const secrets = JSON.parse(readFileSync("/tmp/worker-secrets.json", "utf8"));
-          const names = new Set(secrets.map(secret => secret.name));
-          const required = ["FIREBASE_AUTH_API_KEY", "FIREBASE_API_KEY"];
-          for (const name of required) {
-            console.log(name + ": " + (names.has(name) ? "PRESENT" : "MISSING"));
+          const response = JSON.parse(readFileSync("/tmp/worker-settings.json", "utf8"));
+          if (!response.success) throw new Error("Cloudflare settings API returned an unsuccessful response");
+          const bindings = response.result?.bindings || [];
+          for (const binding of bindings) {
+            if (binding.name === "FIREBASE_AUTH_API_KEY" || binding.name === "FIREBASE_API_KEY") {
+              console.log(binding.name + ": " + binding.type);
+            }
           }
-          if (required.some(name => !names.has(name))) {
-            throw new Error("Firebase key binding missing from the deployed Worker");
-          }
+          const dedicated = bindings.find(binding => binding.name === "FIREBASE_AUTH_API_KEY");
+          const fallback = bindings.find(binding => binding.name === "FIREBASE_API_KEY");
+          if (!dedicated) throw new Error("FIREBASE_AUTH_API_KEY binding is absent from the live Worker settings");
+          if (dedicated.type !== "secret_text") throw new Error("FIREBASE_AUTH_API_KEY exists but is not a Secret binding");
+          if (!fallback) throw new Error("FIREBASE_API_KEY binding is absent from the live Worker settings");
           NODE
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
