@@ -1128,6 +1128,17 @@ async function handle(request, env) {
       if(!r.meta?.changes)return error("Задание не найдено");
       return response({ok:true});
     }
+    if (path === "/api/v2/admin/tasks/delete" && method === "POST") {
+      const d=await body(request),id=Number(d.id);
+      if(!Number.isInteger(id)||id<1)return error("Некорректное задание");
+      const task=await one(db,"SELECT id FROM gp2_bp_tasks WHERE id=?",id);
+      if(!task)return error("Задание не найдено",404);
+      await db.batch([
+        db.prepare("DELETE FROM gp2_bp_submissions WHERE task_id=?").bind(id),
+        db.prepare("DELETE FROM gp2_bp_tasks WHERE id=?").bind(id)
+      ]);
+      return response({ok:true,deleted:true});
+    }
     if (path === "/api/v2/admin/tasks/deactivate" && method === "POST") {
       const d=await body(request),id=Number(d.id);
       if(!Number.isInteger(id)||id<1)return error("Некорректное задание");
