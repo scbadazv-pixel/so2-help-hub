@@ -1369,6 +1369,16 @@ async function handle(request, env) {
         try{await run(db,`INSERT OR IGNORE INTO gp2_clan_members(clan_id,uid,role,joined_at) SELECT n.id,m.uid,m.role,m.joined_at FROM brawl_clan_members m JOIN brawl_clans o ON o.id=m.clan_id JOIN gp2_clans n ON n.game='brawlstars' AND n.tag=o.tag`)}catch(e){}
         await run(db,"INSERT OR IGNORE INTO gp2_clan_migrations(name) VALUES('legacy_clans_v1')");
       }
+      if(!await one(db,"SELECT name FROM gp2_clan_migrations WHERE name='clear_all_clans_v1'")){
+        await run(db,"DELETE FROM gp2_clan_requests");
+        await run(db,"DELETE FROM gp2_clan_members");
+        await run(db,"DELETE FROM gp2_clans");
+        try{await run(db,"DELETE FROM clan_members")}catch(e){}
+        try{await run(db,"DELETE FROM clans")}catch(e){}
+        try{await run(db,"DELETE FROM brawl_clan_members")}catch(e){}
+        try{await run(db,"DELETE FROM brawl_clans")}catch(e){}
+        await run(db,"INSERT OR IGNORE INTO gp2_clan_migrations(name) VALUES('clear_all_clans_v1')");
+      }
       const sub=path.slice("/api/v2/clans".length);
       if(!sub&&method==="GET"){
         const game=String(url.searchParams.get("game")||"standoff2");if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");
