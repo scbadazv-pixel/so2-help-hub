@@ -1391,7 +1391,9 @@ async function handle(request, env) {
     }
     if(path==="/api/v2/tournaments/participants"&&method==="GET"){
       const id=Number(url.searchParams.get("id"));if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
-      const items=await all(db,"SELECT u.username,e.status,e.created_at FROM gp2_tournament_entries e JOIN users u ON u.uid=e.uid WHERE e.tournament_id=? AND e.status IN ('approved','pending') ORDER BY e.status DESC,e.id ASC",id);
+      try{await run(db,"ALTER TABLE gp2_tournament_entries ADD COLUMN clan_id INTEGER")}catch(e){}
+      try{await run(db,"ALTER TABLE gp2_tournament_entries ADD COLUMN roster_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
+      const items=await all(db,"SELECT COALESCE(c.name,u.username) AS username,e.status,e.created_at,e.roster_json FROM gp2_tournament_entries e JOIN users u ON u.uid=e.uid LEFT JOIN gp2_clans c ON c.id=e.clan_id WHERE e.tournament_id=? AND e.status IN ('approved','pending') ORDER BY e.status DESC,e.id ASC",id);
       return response({ok:true,items});
     }
     if(path==="/api/v2/tournaments"&&method==="GET"){
