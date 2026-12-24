@@ -1379,6 +1379,17 @@ async function handle(request, env) {
         try{await run(db,"DELETE FROM brawl_clans")}catch(e){}
         await run(db,"INSERT OR IGNORE INTO gp2_clan_migrations(name) VALUES('clear_all_clans_v1')");
       }
+      if(!await one(db,"SELECT name FROM gp2_clan_migrations WHERE name='clan_rules_v2'")){
+        await run(db,`CREATE TABLE IF NOT EXISTS gp2_clan_creation_limits(uid TEXT NOT NULL,game TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(uid,game))`);
+        await run(db,`CREATE UNIQUE INDEX IF NOT EXISTS gp2_clans_global_name ON gp2_clans(LOWER(TRIM(name)))`);
+        await run(db,`CREATE UNIQUE INDEX IF NOT EXISTS gp2_clans_global_tag ON gp2_clans(UPPER(TRIM(tag)))`);
+        await run(db,`CREATE TABLE gp2_clan_members_v2(clan_id INTEGER NOT NULL,uid TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member',game_nickname TEXT NOT NULL DEFAULT '',game_id TEXT NOT NULL DEFAULT '',joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(clan_id,uid),FOREIGN KEY(clan_id) REFERENCES gp2_clans(id) ON DELETE CASCADE)`);
+        await run(db,`INSERT OR IGNORE INTO gp2_clan_members_v2(clan_id,uid,role,game_nickname,game_id,joined_at) SELECT clan_id,uid,role,game_nickname,game_id,joined_at FROM gp2_clan_members`);
+        await run(db,"DROP TABLE gp2_clan_members");
+        await run(db,"ALTER TABLE gp2_clan_members_v2 RENAME TO gp2_clan_members");
+        await run(db,"INSERT OR IGNORE INTO gp2_clan_creation_limits(uid,game) SELECT owner_uid,game FROM gp2_clans");
+        await run(db,"INSERT OR IGNORE INTO gp2_clan_migrations(name) VALUES('clan_rules_v2')");
+      }
       const sub=path.slice("/api/v2/clans".length);
       if(!sub&&method==="GET"){
         const game=String(url.searchParams.get("game")||"standoff2");if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");
@@ -1391,8 +1402,8 @@ async function handle(request, env) {
       if(sub===""&&method==="POST"){
         const d=await body(request),game=String(d.game||""),name=String(d.name||"").trim().slice(0,32),tag=String(d.tag||"").trim().toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6),description=String(d.description||"").trim().slice(0,500),gameNickname=String(d.game_nickname||"").trim().slice(0,40),gameId=String(d.game_id||"").trim().slice(0,80);
         if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");if(name.length<3)return error("Название клана должно быть от 3 до 32 символов");if(tag.length<2)return error("Тег должен содержать от 2 до 6 латинских букв или цифр");
-        if(await one(db,"SELECT uid FROM gp2_clan_members WHERE uid=? LIMIT 1",uid))return error("Ты уже состоишь в клане. Сначала покинь его.",409);
-        try{const r=await run(db,"INSERT INTO gp2_clans(game,name,tag,description,owner_uid) VALUES(?,?,?,?,?)",game,name,tag,description,uid);await run(db,"INSERT INTO gp2_clan_members(clan_id,uid,role,game_nickname,game_id) VALUES(?,?,'owner','','')",r.meta.last_row_id,uid,gameNickname,gameId);return response({ok:true,id:r.meta.last_row_id})}catch(e){return error(/unique|constraint/i.test(String(e.message))?"Название или тег уже заняты в этой игре":"Не удалось создать клан",409)}
+        if(await one(db,"SELECT uid FROM gp2_clan_creation_limits WHERE uid=? AND game=?",uid,game))return error("В этой игре ты уже создавал клан. Можно создать по одному клану в каждой другой игре.",409);
+        try{const r=await run(db,"INSERT INTO gp2_clans(game,name,tag,description,owner_uid) VALUES(?,?,?,?,?)",game,name,tag,description,uid);await run(db,"INSERT INTO gp2_clan_members(clan_id,uid,role,game_nickname,game_id) VALUES(?,?,'owner','','')",r.meta.last_row_id,uid);await run(db,"INSERT INTO gp2_clan_creation_limits(uid,game) VALUES(?,?)",uid,game);return response({ok:true,id:r.meta.last_row_id})}catch(e){return error(/unique|constraint/i.test(String(e.message))?"Такое название или тег уже используются в другой игре. Придумай уникальные.":"Не удалось создать клан",409)}
       }
       if(sub==="/join"&&method==="POST"){const d=await body(request),clanId=Number(d.clan_id),gameNickname=String(d.game_nickname||"").trim().slice(0,40),gameId=String(d.game_id||"").trim().slice(0,80);if(!gameNickname||!gameId)return error("Укажи игровой ник и игровой ID");if(!await one(db,"SELECT id FROM gp2_clans WHERE id=?",clanId))return error("Клан не найден",404);if(await one(db,"SELECT uid FROM gp2_clan_members WHERE uid=? UNION ALL SELECT uid FROM clan_members WHERE uid=? UNION ALL SELECT uid FROM brawl_clan_members WHERE uid=? LIMIT 1",uid,uid,uid))return error("Ты уже состоишь в клане",409);const n=await one(db,"SELECT COUNT(*) AS n FROM gp2_clan_members WHERE clan_id=?",clanId);if(Number(n?.n||0)>=30)return error("В клане уже 30 участников",409);await run(db,"INSERT INTO gp2_clan_requests(clan_id,uid,game_nickname,game_id) VALUES(?,?,?,?) ON CONFLICT(clan_id,uid) DO UPDATE SET game_nickname=excluded.game_nickname,game_id=excluded.game_id",clanId,uid,gameNickname,gameId);return response({ok:true})}
       if(sub==="/requests"&&method==="GET"){const m=await one(db,"SELECT clan_id,role FROM gp2_clan_members WHERE uid=?",uid);if(!m||m.role!=="owner")return error("Только лидер может смотреть заявки",403);const requests=await all(db,"SELECT r.id,r.uid,r.created_at,u.username,u.photo_url FROM gp2_clan_requests r JOIN users u ON u.uid=r.uid WHERE r.clan_id=? ORDER BY r.id",m.clan_id);return response({ok:true,requests})}
