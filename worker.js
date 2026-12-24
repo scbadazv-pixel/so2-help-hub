@@ -1288,19 +1288,23 @@ async function handle(request, env) {
       await run(db,"INSERT INTO gp2_lft_reports(profile_id,reporter_uid,reason) VALUES(?,?,?)",id,uid,reason);
       return response({ok:true});
     }
-    if(path==="/api/v2/media"&&(method==="GET"||method==="POST")){\n      const approvedPartner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);\n      if(!approvedPartner)return error("Медиа-кабинет доступен только после одобрения заявки",403);\n      if(method==="GET"){
-      const items=await all(db,"SELECT * FROM gp2_media WHERE uid=? ORDER BY id DESC LIMIT 100",uid);
-      return response({ok:true,items:items.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}))});
-    }
-      }\n      if(method==="POST"){
-      const d=await body(request),platform=String(d.platform||"").slice(0,40),link=String(d.url||"").trim(),comment=String(d.comment||"").trim().slice(0,500);
-      let parsed;try{parsed=new URL(link)}catch{return error("Укажи корректную ссылку на видео");}
-      if(!["https:","http:"].includes(parsed.protocol)||!parsed.hostname.includes("."))return error("Укажи корректную ссылку на видео");
-      const duplicate=await one(db,"SELECT id FROM gp2_media WHERE url=? LIMIT 1",link);if(duplicate)return error("Эта ссылка уже отправлялась",409);
-      const count=await one(db,"SELECT COUNT(*) AS n FROM gp2_media WHERE uid=? AND created_at>=datetime('now','-1 day')",uid);if(Number(count?.n||0)>=5)return error("Лимит — 5 заявок в сутки",429);
-      const r=await run(db,"INSERT INTO gp2_media(uid,platform,url,comment) VALUES(?,?,?,?)",uid,platform,link,comment);
-      await notifyGhostPlayAdmins(db,env,"Новая видео-заявка","Пользователь "+(user.username||uid)+" отправил видео: "+link);
-      return response({ok:true,id:r.meta?.last_row_id});
+    if(path==="/api/v2/media"&&(method==="GET"||method==="POST")){
+      const approvedPartner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);
+      if(!approvedPartner)return error("Медиа-кабинет доступен только после одобрения заявки",403);
+      if(method==="GET"){
+        const items=await all(db,"SELECT * FROM gp2_media WHERE uid=? ORDER BY id DESC LIMIT 100",uid);
+        return response({ok:true,items:items.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}))});
+      }
+      if(method==="POST"){
+        const d=await body(request),platform=String(d.platform||"").slice(0,40),link=String(d.url||"").trim(),comment=String(d.comment||"").trim().slice(0,500);
+        let parsed;try{parsed=new URL(link)}catch{return error("Укажи корректную ссылку на видео");}
+        if(!["https:","http:"].includes(parsed.protocol)||!parsed.hostname.includes("."))return error("Укажи корректную ссылку на видео");
+        const duplicate=await one(db,"SELECT id FROM gp2_media WHERE url=? LIMIT 1",link);if(duplicate)return error("Эта ссылка уже отправлялась",409);
+        const count=await one(db,"SELECT COUNT(*) AS n FROM gp2_media WHERE uid=? AND created_at>=datetime('now','-1 day')",uid);if(Number(count?.n||0)>=5)return error("Лимит — 5 заявок в сутки",429);
+        const r=await run(db,"INSERT INTO gp2_media(uid,platform,url,comment) VALUES(?,?,?,?)",uid,platform,link,comment);
+        await notifyGhostPlayAdmins(db,env,"Новая видео-заявка","Пользователь "+(user.username||uid)+" отправил видео: "+link);
+        return response({ok:true,id:r.meta?.last_row_id});
+      }
     }
     if(path==="/api/v2/battlepass"&&method==="GET"){
       const tasks=await all(db,"SELECT * FROM gp2_bp_tasks WHERE active=1 AND (COALESCE(track,'free')='free' OR ?=1) ORDER BY id DESC",user.is_premium?1:0);
