@@ -456,7 +456,7 @@ async function openPublicProfile(uid){
  if(!uid)return;if(uid===currentUser?.uid){setPage("profile");return}
  publicProfileUid=uid;setPage("public-profile");const host=$("publicProfileContent");host.innerHTML='<div class="empty">Загрузка профиля…</div>';
  try{
-  const [profileResult,friendsResult,achievementsResult]=await Promise.allSettled([
+  const [profileResult,friendsResult,achievementsResult,matchesResult]=await Promise.allSettled([
    api("/api/users/profile?uid="+encodeURIComponent(uid)),
    api("/api/friends"),
    api("/api/users/achievements?uid="+encodeURIComponent(uid)),
