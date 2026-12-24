@@ -912,15 +912,29 @@ async function handle(request, env) {
       const payload = await probe.json().catch(() => ({}));
       const code = payload?.error?.message || "UNKNOWN_ERROR";
       const accepted = probe.status === 400 && code === "INVALID_ID_TOKEN";
+      const googleDetails = Array.isArray(payload?.error?.details)
+        ? payload.error.details.map(item => ({
+            type: item?.["@type"] || "",
+            reason: item?.reason || "",
+            domain: item?.domain || "",
+            metadata: item?.metadata && typeof item.metadata === "object"
+              ? Object.fromEntries(Object.entries(item.metadata).filter(([key]) =>
+                  ["service", "consumer", "methodName", "apiName", "resource"].includes(key)
+                ))
+              : {}
+          }))
+        : [];
       console.info("Firebase API key diagnostic", JSON.stringify({
         httpStatus: probe.status,
         code,
+        googleDetails,
         keyAcceptedByIdentityToolkit: accepted
       }));
       return response({
         ok: accepted,
         httpStatus: probe.status,
         code,
+        googleDetails,
         diagnosis: accepted
           ? "API key accepted by Identity Toolkit; investigate the user ID token."
           : "Identity Toolkit rejected the API key or its project/API restrictions."
