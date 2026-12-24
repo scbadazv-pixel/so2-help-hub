@@ -1267,6 +1267,18 @@ async function handle(request, env) {
   if ((path.startsWith("/api/admin/") || path.startsWith("/api/v2/admin/")) && !isAdmin(uid, env)) {
     return error("Недостаточно прав", 403);
   }
+  if(path==="/api/ideas"&&method==="POST"){
+    const data=await body(request),title=String(data.title||"").trim().slice(0,100),description=String(data.description||"").trim().slice(0,1500);
+    if(title.length<4)return error("Название идеи должно содержать не менее 4 символов.");
+    if(description.length<10)return error("Добавь немного подробностей (минимум 10 символов).");
+    const limit=await enforceIpRateLimit(db,request,"ideas",5,3600);if(limit)return error(limit,429);
+    await run(db,"CREATE TABLE IF NOT EXISTS idea_suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', admin_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+    const recent=await one(db,"SELECT COUNT(*) AS count FROM idea_suggestions WHERE uid=? AND created_at>=datetime('now','-1 day')",uid);
+    if(Number(recent?.count||0)>=5)return error("Можно отправить не более 5 идей за сутки.",429);
+    await run(db,"INSERT INTO idea_suggestions(uid,title,description) VALUES(?,?,?)",uid,title,description);
+    return response({ok:true});
+  }
+
   // GhostPlay platform v2 user API.
   if (path.startsWith("/api/v2/")) {
     await ensurePlatformV2Tables(db);
