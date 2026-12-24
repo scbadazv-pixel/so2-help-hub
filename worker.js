@@ -1397,15 +1397,37 @@ async function handle(request, env) {
       return response({ok:true,items:rows.map(x=>({...x,mine:!!x.mine,status_label:x.status==="open"?"Регистрация открыта":"Завершён"}))});
     }
     if(path==="/api/v2/tournaments/register"&&method==="POST"){
-      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN sponsors_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}const d=await body(request),id=Number(d.tournament_id),proof=String(d.proof||"").trim(),t=await one(db,"SELECT * FROM gp2_tournaments WHERE id=? AND status='open'",id);
-      if(!t)return error("Регистрация закрыта",409);let sponsors=[];try{sponsors=JSON.parse(t.sponsors_json||"[]")}catch(e){}if(sponsors.length&&(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Для регистрации обязательно прикрепи фото подписки на всех спонсоров (JPG до 1,4 МБ)");if(!sponsors.length&&proof&&(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Некорректное фото подтверждения");
-      const existing=await one(db,"SELECT id,status FROM gp2_tournament_entries WHERE tournament_id=? AND uid=?",id,uid);if(existing&&existing.status!=="rejected")return error("Ты уже зарегистрирован");
-      const count=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_entries WHERE tournament_id=? AND status IN ('approved','pending')",id);if(Number(count?.n||0)>=Number(t.slots))return error("Свободных мест больше нет",409);
+      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN sponsors_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
+      try{await run(db,"ALTER TABLE gp2_tournament_entries ADD COLUMN clan_id INTEGER")}catch(e){}
+      try{await run(db,"ALTER TABLE gp2_tournament_entries ADD COLUMN roster_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
+      const d=await body(request),id=Number(d.tournament_id),proof=String(d.proof||"").trim(),t=await one(db,"SELECT * FROM gp2_tournaments WHERE id=? AND status='open'",id);
+      if(!t)return error("Регистрация закрыта",409);
+      let sponsors=[];try{sponsors=JSON.parse(t.sponsors_json||"[]")}catch(e){}
+      if(sponsors.length&&(!/^data:image/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Для регистрации обязательно прикрепи фото подписки на всех спонсоров (JPG до 1,4 МБ)");
+      if(!sponsors.length&&proof&&(!/^data:image/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Некорректное фото подтверждения");
+      const isFive=String(t.mode||"").replace(/[^0-9]/g,"")==="55";
+      let clanId=null,rosterJson="[]";
+      if(isFive){
+        const selected=Array.isArray(d.member_uids)?d.member_uids.map(x=>String(x)):[];clanId=Number(d.clan_id);
+        if(selected.length!==5||new Set(selected).size!==5||!selected.includes(uid))return error("Выбери ровно 5 разных игроков клана, включая себя");
+        const clan=await one(db,"SELECT c.id,c.name FROM gp2_clans c JOIN gp2_clan_members m ON m.clan_id=c.id WHERE c.id=? AND c.game=? AND m.uid=? AND m.role='owner'",clanId,t.game,uid);
+        if(!clan)return error("На турнир 5×5 может зарегистрировать только лидер своего клана",403);
+        const members=await all(db,"SELECT m.uid,u.username,u.is_banned FROM gp2_clan_members m JOIN users u ON u.uid=m.uid WHERE m.clan_id=? AND m.uid IN ("+selected.map(()=>"?").join(",")+")",clanId,...selected);
+        if(members.length!==5)return error("Все 5 игроков должны состоять в выбранном клане");
+        if(members.some(x=>x.is_banned))return error("В составе есть заблокированный аккаунт");
+        if(await one(db,"SELECT id FROM gp2_tournament_entries WHERE tournament_id=? AND clan_id=? AND status IN ('pending','approved')",id,clanId))return error("Этот клан уже зарегистрирован на турнир");
+        rosterJson=JSON.stringify(members.map(x=>({uid:x.uid,nickname:x.username||"Игрок"})));
+      }else{
+        const existing=await one(db,"SELECT id,status FROM gp2_tournament_entries WHERE tournament_id=? AND uid=?",id,uid);
+        if(existing&&existing.status!=="rejected")return error("Ты уже зарегистрирован");
+      }
+      const count=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_entries WHERE tournament_id=? AND status IN ('approved','pending')",id);
+      if(Number(count?.n||0)>=Number(t.slots))return error("Свободных мест больше нет",409);
       let entryId;
-      if(existing){await run(db,"UPDATE gp2_tournament_entries SET proof=?,status='pending',reason='',created_at=CURRENT_TIMESTAMP,reviewed_at=NULL WHERE id=? AND status='rejected'",proof,existing.id);entryId=existing.id;}
-      else {const r=await run(db,"INSERT INTO gp2_tournament_entries(tournament_id,uid,proof,status) VALUES(?,?,?,'pending')",id,uid,proof);entryId=r.meta?.last_row_id;}
-      await notifyGhostPlayAdmins(db,env,"Новая регистрация на турнир", "Пользователь "+(user.username||uid)+" зарегистрировался на турнир «"+t.title+"»");
-      return response({ok:true,id:entryId});
+      if(isFive){const r=await run(db,"INSERT INTO gp2_tournament_entries(tournament_id,uid,proof,status,clan_id,roster_json) VALUES(?,?,?,'pending',?,?)",id,uid,proof,clanId,rosterJson);entryId=r.meta?.last_row_id}
+      else{const existing=await one(db,"SELECT id,status FROM gp2_tournament_entries WHERE tournament_id=? AND uid=?",id,uid);if(existing){await run(db,"UPDATE gp2_tournament_entries SET proof=?,status='pending',reason='',created_at=CURRENT_TIMESTAMP,reviewed_at=NULL WHERE id=? AND status='rejected'",proof,existing.id);entryId=existing.id}else{const r=await run(db,"INSERT INTO gp2_tournament_entries(tournament_id,uid,proof,status) VALUES(?,?,?,'pending')",id,uid,proof);entryId=r.meta?.last_row_id}}
+      await notifyGhostPlayAdmins(db,env,"Новая регистрация на турнир",isFive?"Клан зарегистрировался на турнир «"+t.title+"»":"Пользователь "+(user.username||uid)+" зарегистрировался на турнир «"+t.title+"»");
+      return response({ok:true,id:entryId,team:isFive});
     }
     if(path==="/api/v2/wallet"&&method==="GET"){
       await run(db,"CREATE TABLE IF NOT EXISTS wallet_withdrawals (id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,amount INTEGER NOT NULL,method TEXT NOT NULL,details TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
