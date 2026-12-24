@@ -1471,7 +1471,7 @@ async function handle(request, env) {
       await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
       const d=await body(request),id=Number(d.tournament_id),score=String(d.score||"").trim().slice(0,40),proof=String(d.proof||"");
       if(!Number.isInteger(id)||id<1||!score)return error("Укажи турнир и счёт матча");
-      if(!/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000)return error("Прикрепи скриншот счёта матча в формате JPG, PNG или WebP");
+      if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000)return error("Прикрепи скриншот счёта матча в формате JPG, PNG или WebP");
       const entry=await one(db,"SELECT id FROM gp2_tournament_entries WHERE tournament_id=? AND uid=? AND status='approved' ORDER BY id DESC LIMIT 1",id,uid);
       if(!entry)return error("Отправлять результат могут только допущенные участники турнира",403);
       const tournament=await one(db,"SELECT title,status FROM gp2_tournaments WHERE id=?",id);if(!tournament)return error("Турнир не найден",404);
