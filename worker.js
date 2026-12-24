@@ -1172,12 +1172,12 @@ async function handle(request, env) {
       return response({ok:true,deleted:true,title:tournament.title});
     }
     if (path === "/api/v2/admin/tournaments" && method === "POST") {
-      const d=await body(request),title=String(d.title||"").trim().slice(0,100),game=String(d.game||""),mode=String(d.mode||"1x1"),prize=String(d.prize||"").trim().slice(0,100),rules=String(d.rules||"").trim().slice(0,4000),slots=Math.floor(Number(d.slots||16)),coverData=String(d.cover_data||"");
+      const d=await body(request),title=String(d.title||"").trim().slice(0,100),game=String(d.game||""),mode=String(d.mode||"1x1"),prize=String(d.prize||"").trim().slice(0,100),rules=String(d.rules||"").trim().slice(0,4000),slots=Math.floor(Number(d.slots||16)),coverData=String(d.cover_data||"");let sponsors=[];try{sponsors=String(d.sponsors||"").split(String.fromCharCode(10)).map(x=>x.trim()).filter(Boolean).map(line=>{const parts=line.split("|");return {name:String(parts[0]||"").trim().slice(0,100),url:String(parts.slice(1).join("|")||"").trim().slice(0,500)}})}catch(e){return error("Проверь список спонсоров")}if(sponsors.length>10||sponsors.some(s=>!s.name||!s.url.startsWith("https://")))return error("Для каждого спонсора укажи название и HTTPS-ссылку");
       if(title.length<3)return error("Название турнира слишком короткое");
       if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Неизвестная игра");
       if(!["1x1","2x2","5x5"].includes(mode))return error("Неизвестный формат");
       if(!Number.isInteger(slots)||slots<2||slots>256)return error("Количество слотов должно быть от 2 до 256");
-      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN cover_data TEXT NOT NULL DEFAULT ''")}catch(e){} if(coverData&&(coverData.length>1500000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(coverData)))return error("Обложка должна быть JPG, PNG или WebP и не превышать 1,5 МБ после сжатия"); const r=await run(db,"INSERT INTO gp2_tournaments(title,game,mode,prize,rules,slots,cover_data,status,created_by) VALUES(?,?,?,?,?,?,?, 'open', ?)",title,game,mode,prize,rules,slots,coverData,adminUid);
+      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN cover_data TEXT NOT NULL DEFAULT ''")}catch(e){} try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN sponsors_json TEXT NOT NULL DEFAULT '[]'")}catch(e){} if(coverData&&(coverData.length>1500000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(coverData)))return error("Обложка должна быть JPG, PNG или WebP и не превышать 1,5 МБ после сжатия"); const r=await run(db,"INSERT INTO gp2_tournaments(title,game,mode,prize,rules,slots,cover_data,sponsors_json,status,created_by) VALUES(?,?,?,?,?,?,?,?, 'open', ?)",title,game,mode,prize,rules,slots,coverData,JSON.stringify(sponsors),adminUid);
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if (path === "/api/v2/admin/review" && method === "POST") {
