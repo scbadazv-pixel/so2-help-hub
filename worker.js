@@ -1172,12 +1172,12 @@ async function handle(request, env) {
       return response({ok:true,deleted:true,title:tournament.title});
     }
     if (path === "/api/v2/admin/tournaments" && method === "POST") {
-      const d=await body(request),title=String(d.title||"").trim().slice(0,100),game=String(d.game||""),mode=String(d.mode||"1x1"),prize=String(d.prize||"").trim().slice(0,100),rules=String(d.rules||"").trim().slice(0,4000),slots=Math.floor(Number(d.slots||16)),coverData=String(d.cover_data||"").slice(0,2200000);
+      const d=await body(request),title=String(d.title||"").trim().slice(0,100),game=String(d.game||""),mode=String(d.mode||"1x1"),prize=String(d.prize||"").trim().slice(0,100),rules=String(d.rules||"").trim().slice(0,4000),slots=Math.floor(Number(d.slots||16)),coverData=String(d.cover_data||"");
       if(title.length<3)return error("Название турнира слишком короткое");
       if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Неизвестная игра");
       if(!["1x1","2x2","5x5"].includes(mode))return error("Неизвестный формат");
       if(!Number.isInteger(slots)||slots<2||slots>256)return error("Количество слотов должно быть от 2 до 256");
-      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN cover_data TEXT NOT NULL DEFAULT ''")}catch(e){} if(coverData&&!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(coverData))return error("Некорректная обложка"); const r=await run(db,"INSERT INTO gp2_tournaments(title,game,mode,prize,rules,slots,cover_data,status,created_by) VALUES(?,?,?,?,?,?,?, 'open', ?)",title,game,mode,prize,rules,slots,coverData,adminUid);
+      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN cover_data TEXT NOT NULL DEFAULT ''")}catch(e){} if(coverData&&(coverData.length>1500000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(coverData)))return error("Обложка должна быть JPG, PNG или WebP и не превышать 1,5 МБ после сжатия"); const r=await run(db,"INSERT INTO gp2_tournaments(title,game,mode,prize,rules,slots,cover_data,status,created_by) VALUES(?,?,?,?,?,?,?, 'open', ?)",title,game,mode,prize,rules,slots,coverData,adminUid);
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if (path === "/api/v2/admin/review" && method === "POST") {
@@ -5122,7 +5122,7 @@ async function handle(request, env) {
       const content = String(data.content || data.body || "").trim().slice(0, 5000);
       const image = String(data.image_data || "");
       if (!title || !content) return error("Заполни заголовок и текст");
-      if (image && (image.length > 2500000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Фото не подходит или слишком большое");
+      if (image && (image.length > 1500000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Фото новости должно быть JPG, PNG или WebP и не превышать 1,5 МБ после сжатия");
       await run(db, "INSERT INTO news (title, content, author, image_url, active) VALUES (?, ?, ?, ?, 1)", title, content, user.username, image || null);
       return response({ ok: true });
     }
@@ -5134,7 +5134,7 @@ async function handle(request, env) {
       const image = String(data.image_data || "");
       if (!Number.isInteger(id) || id < 1) return error("Некорректная новость");
       if (!title || !content) return error("Заполни заголовок и текст");
-      if (image && (image.length > 2500000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Фото не подходит или слишком большое");
+      if (image && (image.length > 1500000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image))) return error("Фото новости должно быть JPG, PNG или WebP и не превышать 1,5 МБ после сжатия");
       const result = await run(db, image
         ? "UPDATE news SET title=?,content=?,image_url=? WHERE id=?"
         : "UPDATE news SET title=?,content=? WHERE id=?",
