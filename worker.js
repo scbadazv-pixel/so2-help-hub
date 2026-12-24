@@ -1394,7 +1394,7 @@ async function handle(request, env) {
       if(!sub&&method==="GET"){
         const game=String(url.searchParams.get("game")||"standoff2");if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Выбери игру");
         const clans=await all(db,`SELECT c.id,c.game,c.name,c.tag,c.description,c.image_url,c.owner_uid,c.created_at,COUNT(m.uid) AS members,u.username AS owner_name FROM gp2_clans c LEFT JOIN gp2_clan_members m ON m.clan_id=c.id LEFT JOIN users u ON u.uid=c.owner_uid WHERE c.game=? GROUP BY c.id ORDER BY members DESC,c.id DESC LIMIT 100`,game);
-        const mine=await one(db,`SELECT c.*,m.role FROM gp2_clan_members m JOIN gp2_clans c ON c.id=m.clan_id WHERE m.uid=?`,uid);
+        const mine=await one(db,`SELECT c.*,m.role FROM gp2_clan_members m JOIN gp2_clans c ON c.id=m.clan_id WHERE m.uid=? AND c.game=?`,uid,game);
         const members=mine?await all(db,`SELECT u.uid,u.username,u.photo_url,m.game_nickname,m.game_id,m.role,m.joined_at FROM gp2_clan_members m JOIN users u ON u.uid=m.uid WHERE m.clan_id=? ORDER BY CASE m.role WHEN 'owner' THEN 0 ELSE 1 END,m.joined_at`,mine.id):[];
         const requests=mine&&mine.role==="owner"?await all(db,`SELECT r.id,r.uid,r.game_nickname,r.game_id,r.created_at,u.username,u.photo_url FROM gp2_clan_requests r JOIN users u ON u.uid=r.uid WHERE r.clan_id=? ORDER BY r.id`,mine.id):[];
         return response({ok:true,game,clans,mine:mine||null,members,requests});
