@@ -1212,6 +1212,8 @@ async function handle(request, env) {
       if(valid.length!==winners.length)return error("Победителями можно назначить только одобренных участников");
       try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN winners_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
       await run(db,"UPDATE gp2_tournaments SET winners_json=?,status='finished' WHERE id=?",JSON.stringify(winners),id);
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_clan_progress(clan_id INTEGER PRIMARY KEY,xp INTEGER NOT NULL DEFAULT 0,tournament_wins INTEGER NOT NULL DEFAULT 0,podiums INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_clan_tournament_awards(tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,rank INTEGER NOT NULL,xp INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,clan_id))");
       const awardXp=[200,100,50];
       for(let index=0;index<winners.length;index++){
         const entry=await one(db,"SELECT clan_id FROM gp2_tournament_entries WHERE tournament_id=? AND uid=? AND status='approved'",id,winners[index]);
