@@ -57,7 +57,20 @@ jobs:
           wc -c public/index.html
 
       - name: Verify Firebase Worker secret bindings (names only)
-        run: npx wrangler secret list --name so2-help-hub --config wrangler.jsonc
+        run: |
+          npx wrangler secret list --name so2-help-hub --config wrangler.jsonc > /tmp/worker-secrets.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const secrets = JSON.parse(readFileSync("/tmp/worker-secrets.json", "utf8"));
+          const names = new Set(secrets.map(secret => secret.name));
+          const required = ["FIREBASE_AUTH_API_KEY", "FIREBASE_API_KEY"];
+          for (const name of required) {
+            console.log(name + ": " + (names.has(name) ? "PRESENT" : "MISSING"));
+          }
+          if (required.some(name => !names.has(name))) {
+            throw new Error("Firebase key binding missing from the deployed Worker");
+          }
+          NODE
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
