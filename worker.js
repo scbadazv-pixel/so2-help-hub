@@ -185,15 +185,16 @@ async function authenticate(request, env) {
   }
   if (!token) return { error: "Не найден действующий сеанс. Войди в GhostPlay снова." };
 
-  if (!env.FIREBASE_API_KEY) {
-    return { error: "Firebase: FIREBASE_API_KEY не настроен в Cloudflare." };
+  const firebaseApiKey = env.FIREBASE_AUTH_API_KEY || env.FIREBASE_API_KEY;
+  if (!firebaseApiKey) {
+    return { error: "Firebase: добавь секрет FIREBASE_AUTH_API_KEY в Cloudflare." };
   }
 
   let result, data;
 
   try {
     result = await fetch(
-      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${env.FIREBASE_API_KEY}`,
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${firebaseApiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -900,7 +901,8 @@ async function handle(request, env) {
   // Never returns either key; only reports equality and the outcome of an invalid-token probe.
   if (path === "/api/diagnostics/firebase-key" && method === "GET") {
     const webConfigKey = "AIzaSyAFX7IGzwx215uD2OcBM_5Or0V2jb4TCTo";
-    if (!env.FIREBASE_API_KEY) return response({ ok: false, code: "MISSING_FIREBASE_API_KEY" }, 503);
+    const firebaseApiKey = env.FIREBASE_AUTH_API_KEY || env.FIREBASE_API_KEY;
+    if (!firebaseApiKey) return response({ ok: false, code: "MISSING_FIREBASE_AUTH_API_KEY" }, 503);
     const probeKey = async key => {
       try {
         const probe = await fetch(
@@ -930,9 +932,9 @@ async function handle(request, env) {
         return { httpStatus: 0, code: "IDENTITY_TOOLKIT_UNREACHABLE", accepted: false, googleDetails: [] };
       }
     };
-    const workerKey = await probeKey(env.FIREBASE_API_KEY);
+    const workerKey = await probeKey(firebaseApiKey);
     const webKey = await probeKey(webConfigKey);
-    const matchesWebConfig = env.FIREBASE_API_KEY === webConfigKey;
+    const matchesWebConfig = firebaseApiKey === webConfigKey;
     console.info("Firebase API key comparison", JSON.stringify({
       workerKeyMatchesWebConfig: matchesWebConfig,
       workerKey: { httpStatus: workerKey.httpStatus, code: workerKey.code, accepted: workerKey.accepted },
