@@ -1153,7 +1153,7 @@ async function handle(request, env) {
       if(parsedAction.protocol!=="https:")return error("Ссылка на задание должна начинаться с https://");
       if(!["all","standoff2","oxide","brawlstars","metro_royale"].includes(game))return error("Неизвестная игра");
       if(!Number.isInteger(reward)||reward<1||reward>500)return error("Награда должна быть от 1 до 500 GC");
-      const r=await run(db,"INSERT INTO gp2_bp_tasks(title,description,action_url,game,reward,created_by,track) VALUES(?,?,?,?,?,?,?)",title,description,actionUrl,game,reward,adminUid,track);
+      const r=await run(db,"INSERT INTO gp2_bp_tasks(title,description,action_url,game,reward,active,created_by,track) VALUES(?,?,?,?,?,1,?,?)",title,description,actionUrl,game,reward,adminUid,track);
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if (path === "/api/v2/admin/tournaments" && method === "GET") {
