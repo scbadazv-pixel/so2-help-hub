@@ -1179,7 +1179,7 @@ async function handle(request, env) {
     if (path === "/api/v2/admin/tournaments" && method === "GET") {
       try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN winners_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
       const rows=await all(db,"SELECT t.*,(SELECT COUNT(*) FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.status IN ('approved','pending')) AS players FROM gp2_tournaments t ORDER BY t.id DESC LIMIT 200");
-      const items=await Promise.all(rows.map(async t=>{let ids=[];try{ids=JSON.parse(t.winners_json||"[]")}catch(e){}const winners=ids.length?await all(db,"SELECT uid,username FROM users WHERE uid IN ("+ids.map(()=>"?").join(",")+")",...ids):[];const ordered=ids.map(uid=>winners.find(x=>x.uid===uid)).filter(Boolean);return {...t,winners:ordered,status_label:t.status==="open"?"Регистрация открыта":t.status==="finished"?"Завершён":"Завершён"};}));
+      const items=await Promise.all(rows.map(async t=>{let ids=[];try{ids=JSON.parse(t.winners_json||"[]")}catch(e){}const winners=ids.length?await all(db,"SELECT uid,username FROM users WHERE uid IN ("+ids.map(()=>"?").join(",")+")",...ids):[];const ordered=ids.map(uid=>winners.find(x=>x.uid===uid)).filter(Boolean);return {...t,winners:ordered,status_label:t.status==="open"?"Регистрация открыта":t.status==="active"?"Идёт турнир":"Завершён"};}));
       return response({ok:true,items});
     }
     if (path === "/api/v2/admin/tournaments/entries" && method === "GET") {
@@ -1192,6 +1192,17 @@ async function handle(request, env) {
       const reports=await all(db,"SELECT r.*,u.username FROM gp2_tournament_reports r JOIN users u ON u.uid=r.uid WHERE r.tournament_id=? ORDER BY r.id DESC LIMIT 300",id);
       return response({ok:true,items:items.map(e=>{let roster=[];try{roster=JSON.parse(e.roster_json||"[]")}catch(err){}return {...e,roster};}),reports});
     }
+    if(path==="/api/v2/admin/tournaments/bracket"&&method==="POST"){
+      const d=await body(request),id=Number(d.id);if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_matches(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,uid_a TEXT NOT NULL,uid_b TEXT,scheduled_at TEXT NOT NULL DEFAULT '',schedule_status TEXT NOT NULL DEFAULT 'none',proposed_by TEXT,status TEXT NOT NULL DEFAULT 'waiting',winner_uid TEXT,score TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,round_no,match_no))");
+      const tournament=await one(db,"SELECT id,title,status FROM gp2_tournaments WHERE id=?",id);if(!tournament)return error("Турнир не найден",404);if(tournament.status!=="open")return error("Сетка уже создана или турнир закрыт",409);
+      const existing=await one(db,"SELECT id FROM gp2_tournament_matches WHERE tournament_id=? LIMIT 1",id);if(existing)return error("Сетка этого турнира уже создана",409);
+      const entries=await all(db,"SELECT uid FROM gp2_tournament_entries WHERE tournament_id=? AND status='approved' ORDER BY id ASC",id);if(entries.length<2)return error("Для сетки нужны минимум два одобренных участника");
+      let matchNo=1;for(let i=0;i<entries.length;i+=2){const a=entries[i]?.uid,b=entries[i+1]?.uid||null;if(!a)continue;await run(db,"INSERT INTO gp2_tournament_matches(tournament_id,round_no,match_no,uid_a,uid_b,status,winner_uid) VALUES(?,1,?,?,?, ?,?)",id,matchNo++,a,b,b?"waiting":"completed",b?null:a)}
+      await run(db,"UPDATE gp2_tournaments SET status='active' WHERE id=?",id);
+      for(const entry of entries)await notifyUser(db,env,entry.uid,"Сетка турнира готова","Открой турнир GhostPlay, чтобы увидеть соперника и договориться о времени матча.");
+      return response({ok:true,matches:Math.ceil(entries.length/2),participants:entries.length});
+    }
     if(path==="/api/v2/admin/tournaments/report-review"&&method==="POST"){
       await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
       const d=await body(request),id=Number(d.id),decision=String(d.decision||""),reason=String(d.reason||"").trim().slice(0,500);
@@ -1201,6 +1212,28 @@ async function handle(request, env) {
       const title=decision==="approved"?"Счёт матча подтверждён":"Счёт матча отклонён";
       const message=decision==="approved"?"Администрация подтвердила твой результат («"+report.score+"»). Ты проходишь дальше.":"Результат («"+report.score+"») не подтверждён."+(reason?" Причина: "+reason:"");
       await notifyUser(db,env,report.uid,title,message);
+      if(decision==="approved"){
+        await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_matches(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,uid_a TEXT NOT NULL,uid_b TEXT,scheduled_at TEXT NOT NULL DEFAULT '',schedule_status TEXT NOT NULL DEFAULT 'none',proposed_by TEXT,status TEXT NOT NULL DEFAULT 'waiting',winner_uid TEXT,score TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,round_no,match_no))");
+        const match=await one(db,"SELECT * FROM gp2_tournament_matches WHERE tournament_id=? AND status='waiting' AND (uid_a=? OR uid_b=?) ORDER BY round_no DESC,match_no LIMIT 1",report.tournament_id,report.uid,report.uid);
+        if(match){
+          await run(db,"UPDATE gp2_tournament_matches SET status='completed',winner_uid=?,score=? WHERE id=? AND status='waiting'",report.uid,report.score,match.id);
+          const left=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_matches WHERE tournament_id=? AND round_no=? AND status='waiting'",match.tournament_id,match.round_no);
+          if(Number(left?.n||0)===0){
+            const winners=await all(db,"SELECT winner_uid FROM gp2_tournament_matches WHERE tournament_id=? AND round_no=? AND winner_uid IS NOT NULL ORDER BY match_no",match.tournament_id,match.round_no);
+            const ids=winners.map(x=>String(x.winner_uid)).filter(Boolean);
+            if(ids.length===1){
+              await run(db,"UPDATE gp2_tournaments SET status='finished',winners_json=? WHERE id=?",JSON.stringify(ids),match.tournament_id);
+              const champion=await one(db,"SELECT clan_id FROM gp2_tournament_entries WHERE tournament_id=? AND uid=? AND status='approved'",match.tournament_id,ids[0]);
+              const clanId=Number(champion?.clan_id||0);if(clanId){await run(db,"CREATE TABLE IF NOT EXISTS gp2_clan_progress(clan_id INTEGER PRIMARY KEY,xp INTEGER NOT NULL DEFAULT 0,tournament_wins INTEGER NOT NULL DEFAULT 0,podiums INTEGER NOT NULL DEFAULT 0,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)");await run(db,"CREATE TABLE IF NOT EXISTS gp2_clan_tournament_awards(tournament_id INTEGER NOT NULL,clan_id INTEGER NOT NULL,rank INTEGER NOT NULL,xp INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(tournament_id,clan_id))");const award=await run(db,"INSERT OR IGNORE INTO gp2_clan_tournament_awards(tournament_id,clan_id,rank,xp) VALUES(?,?,1,200)",match.tournament_id,clanId);if(award.meta?.changes)await run(db,"INSERT INTO gp2_clan_progress(clan_id,xp,tournament_wins,podiums) VALUES(?,200,1,1) ON CONFLICT(clan_id) DO UPDATE SET xp=xp+200,tournament_wins=tournament_wins+1,podiums=podiums+1,updated_at=CURRENT_TIMESTAMP",clanId)}
+              await notifyUser(db,env,ids[0],"Ты стал чемпионом турнира!","Администратор подтвердил решающий матч. Поздравляем с победой!");
+            }else if(ids.length>1){
+              const nextRound=match.round_no+1;let no=1;
+              for(let i=0;i<ids.length;i+=2){const a=ids[i],b=ids[i+1]||null;await run(db,"INSERT OR IGNORE INTO gp2_tournament_matches(tournament_id,round_no,match_no,uid_a,uid_b,status,winner_uid) VALUES(?,?,?,?,?,?,?)",match.tournament_id,nextRound,no++,a,b,b?"waiting":"completed",b?null:a)}
+              for(const id of ids)await notifyUser(db,env,id,"Ты прошёл в следующий раунд!","Твой следующий соперник уже определён. Открой турнир, чтобы договориться о времени.");
+            }
+          }
+        }
+      }
       return response({ok:true,status:decision});
     }
     if (path === "/api/v2/admin/tournaments/results" && method === "POST") {
@@ -1502,6 +1535,35 @@ async function handle(request, env) {
       if(sub==="/update"&&method==="POST"){const m=await one(db,"SELECT clan_id,role FROM gp2_clan_members WHERE uid=?",uid);if(!m||m.role!=="owner")return error("Только лидер может менять описание",403);const d=await body(request);await run(db,"UPDATE gp2_clans SET description=? WHERE id=?",String(d.description||"").trim().slice(0,500),m.clan_id);return response({ok:true})}
       return error("Неизвестный запрос кланов",404);
     }
+    if(path==="/api/v2/tournaments/matches"&&method==="GET"){
+      const id=Number(url.searchParams.get("id"));if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_matches(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,uid_a TEXT NOT NULL,uid_b TEXT,scheduled_at TEXT NOT NULL DEFAULT '',schedule_status TEXT NOT NULL DEFAULT 'none',proposed_by TEXT,status TEXT NOT NULL DEFAULT 'waiting',winner_uid TEXT,score TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,round_no,match_no))");
+      const entry=await one(db,"SELECT uid FROM gp2_tournament_entries WHERE tournament_id=? AND uid=? AND status='approved'",id,uid);if(!entry)return error("Сетка доступна только допущенным участникам турнира",403);
+      const matches=await all(db,"SELECT m.*,a.username AS player_a,a.photo_url AS photo_a,b.username AS player_b,b.photo_url AS photo_b FROM gp2_tournament_matches m JOIN users a ON a.uid=m.uid_a LEFT JOIN users b ON b.uid=m.uid_b WHERE m.tournament_id=? ORDER BY m.round_no,m.match_no",id);
+      const myMatch=matches.find(m=>m.status==="waiting"&&(m.uid_a===uid||m.uid_b===uid))||null;
+      return response({ok:true,matches,myMatch});
+    }
+    if(path==="/api/v2/tournaments/matches/schedule"&&method==="POST"){
+      const d=await body(request),matchId=Number(d.match_id),raw=String(d.scheduled_at||"");if(!Number.isInteger(matchId)||matchId<1)return error("Некорректный матч");
+      const stamp=Date.parse(raw);if(!Number.isFinite(stamp)||stamp<Date.now()||stamp>Date.now()+30*86400000)return error("Выбери дату и время в ближайшие 30 дней");
+      const match=await one(db,"SELECT * FROM gp2_tournament_matches WHERE id=? AND status='waiting'",matchId);if(!match)return error("Матч не найден или уже завершён",404);
+      if(match.uid_a!==uid&&match.uid_b!==uid)return error("Это не твой матч",403);
+      if(match.schedule_status==="pending"&&match.proposed_by!==uid)return error("Сначала ответь на предложение соперника",409);
+      const opponent=match.uid_a===uid?match.uid_b:match.uid_a;if(!opponent)return error("У этого матча нет соперника");
+      await run(db,"UPDATE gp2_tournament_matches SET scheduled_at=?,schedule_status='pending',proposed_by=? WHERE id=?",new Date(stamp).toISOString(),uid,matchId);
+      await notifyUser(db,env,opponent,"Предложено время матча","Соперник предложил время. Открой турнир и подтверди или предложи другое.");
+      return response({ok:true,scheduled_at:new Date(stamp).toISOString(),status:"pending"});
+    }
+    if(path==="/api/v2/tournaments/matches/respond"&&method==="POST"){
+      const d=await body(request),matchId=Number(d.match_id),action=String(d.action||"");if(!Number.isInteger(matchId)||matchId<1||!["accept","counter","reject"].includes(action))return error("Некорректный ответ");
+      const match=await one(db,"SELECT * FROM gp2_tournament_matches WHERE id=? AND status='waiting' AND schedule_status='pending'",matchId);if(!match)return error("Предложение уже недоступно",404);
+      if((match.uid_a!==uid&&match.uid_b!==uid)||match.proposed_by===uid)return error("Ответить на предложение может только соперник",403);
+      const proposer=match.proposed_by,opponent=proposer;
+      if(action==="accept"){await run(db,"UPDATE gp2_tournament_matches SET schedule_status='confirmed' WHERE id=? AND schedule_status='pending'",matchId);await notifyUser(db,env,opponent,"Время матча подтверждено","Соперник подтвердил предложенное время.");return response({ok:true,status:"confirmed",scheduled_at:match.scheduled_at})}
+      if(action==="reject"){await run(db,"UPDATE gp2_tournament_matches SET schedule_status='rejected' WHERE id=? AND schedule_status='pending'",matchId);await notifyUser(db,env,opponent,"Время матча отклонено","Соперник не смог принять предложенное время. Предложи другое.");return response({ok:true,status:"rejected"})}
+      const stamp=Date.parse(String(d.scheduled_at||""));if(!Number.isFinite(stamp)||stamp<Date.now()||stamp>Date.now()+30*86400000)return error("Выбери другое время в ближайшие 30 дней");
+      await run(db,"UPDATE gp2_tournament_matches SET scheduled_at=?,schedule_status='pending',proposed_by=? WHERE id=?",new Date(stamp).toISOString(),uid,matchId);await notifyUser(db,env,opponent,"Предложено другое время матча","Соперник предложил новое время. Подтверди его в турнире.");return response({ok:true,status:"pending",scheduled_at:new Date(stamp).toISOString()});
+    }
     if(path==="/api/v2/tournaments/report"&&method==="POST"){
       await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
       const d=await body(request),id=Number(d.tournament_id),score=String(d.score||"").trim().slice(0,40),proof=String(d.proof||"");
@@ -1524,9 +1586,9 @@ async function handle(request, env) {
     if(path==="/api/v2/tournaments"&&method==="GET"){
       try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN sponsors_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
       const game=String(url.searchParams.get("game")||""),status=String(url.searchParams.get("status")||"");
-      const where=["1=1"],args=[];if(["standoff2","oxide","brawlstars","metro_royale"].includes(game)){where.push("t.game=?");args.push(game);}if(["open","finished"].includes(status)){where.push("t.status=?");args.push(status);}
+      const where=["1=1"],args=[];if(["standoff2","oxide","brawlstars","metro_royale"].includes(game)){where.push("t.game=?");args.push(game);}if(["open","active","finished"].includes(status)){where.push("t.status=?");args.push(status);}
       const rows=await all(db,"SELECT t.*,(SELECT COUNT(*) FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.status IN ('approved','pending')) AS players,EXISTS(SELECT 1 FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.uid=?) AS mine,(SELECT e.status FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.uid=? ORDER BY e.id DESC LIMIT 1) AS mine_status FROM gp2_tournaments t WHERE "+where.join(" AND ")+" ORDER BY CASE t.status WHEN 'open' THEN 0 ELSE 1 END,t.id DESC LIMIT 100",uid,uid,...args);
-      return response({ok:true,items:rows.map(x=>({...x,mine:!!x.mine,status_label:x.status==="open"?"Регистрация открыта":"Завершён"}))});
+      return response({ok:true,items:rows.map(x=>({...x,mine:!!x.mine,status_label:x.status==="open"?"Регистрация открыта":x.status==="active"?"Идёт турнир":"Завершён"}))});
     }
     if(path==="/api/v2/tournaments/register"&&method==="POST"){
       try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN sponsors_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
