@@ -1288,11 +1288,11 @@ async function handle(request, env) {
       await run(db,"INSERT INTO gp2_lft_reports(profile_id,reporter_uid,reason) VALUES(?,?,?)",id,uid,reason);
       return response({ok:true});
     }
-    if(path==="/api/v2/media"&&method==="GET"){
+    if(path==="/api/v2/media"&&(method==="GET"||method==="POST")){\n      const approvedPartner=await one(db,"SELECT uid FROM media_partners WHERE uid=? AND active=1",uid);\n      if(!approvedPartner)return error("Медиа-кабинет доступен только после одобрения заявки",403);\n      if(method==="GET"){
       const items=await all(db,"SELECT * FROM gp2_media WHERE uid=? ORDER BY id DESC LIMIT 100",uid);
       return response({ok:true,items:items.map(x=>({...x,status_label:x.status==="pending"?"На проверке":x.status==="approved"?"Одобрено":"Отклонено"}))});
     }
-    if(path==="/api/v2/media"&&method==="POST"){
+      }\n      if(method==="POST"){
       const d=await body(request),platform=String(d.platform||"").slice(0,40),link=String(d.url||"").trim(),comment=String(d.comment||"").trim().slice(0,500);
       let parsed;try{parsed=new URL(link)}catch{return error("Укажи корректную ссылку на видео");}
       if(!["https:","http:"].includes(parsed.protocol)||!parsed.hostname.includes("."))return error("Укажи корректную ссылку на видео");
