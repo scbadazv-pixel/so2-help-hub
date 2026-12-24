@@ -1159,8 +1159,29 @@ async function handle(request, env) {
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if (path === "/api/v2/admin/tournaments" && method === "GET") {
+      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN winners_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
       const rows=await all(db,"SELECT t.*,(SELECT COUNT(*) FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.status IN ('approved','pending')) AS players FROM gp2_tournaments t ORDER BY t.id DESC LIMIT 200");
-      return response({ok:true,items:rows.map(t=>({...t,status_label:t.status==="open"?"Регистрация открыта":"Завершён"}))});
+      const items=await Promise.all(rows.map(async t=>{let ids=[];try{ids=JSON.parse(t.winners_json||"[]")}catch(e){}const winners=ids.length?await all(db,"SELECT uid,username FROM users WHERE uid IN ("+ids.map(()=>"?").join(",")+")",...ids):[];const ordered=ids.map(uid=>winners.find(x=>x.uid===uid)).filter(Boolean);return {...t,winners:ordered,status_label:t.status==="open"?"Регистрация открыта":t.status==="finished"?"Завершён":"Завершён"};}));
+      return response({ok:true,items});
+    }
+    if (path === "/api/v2/admin/tournaments/entries" && method === "GET") {
+      const id=Number(url.searchParams.get("id"));if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      const exists=await one(db,"SELECT id FROM gp2_tournaments WHERE id=?",id);if(!exists)return error("Турнир не найден",404);
+      try{await run(db,"ALTER TABLE gp2_tournament_entries ADD COLUMN roster_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
+      try{await run(db,"ALTER TABLE gp2_tournament_entries ADD COLUMN clan_id INTEGER")}catch(e){}
+      const items=await all(db,"SELECT e.uid,e.status,e.proof,e.created_at,e.roster_json,COALESCE(c.name,u.username) AS username FROM gp2_tournament_entries e JOIN users u ON u.uid=e.uid LEFT JOIN gp2_clans c ON c.id=e.clan_id WHERE e.tournament_id=? AND e.status IN ('approved','pending') ORDER BY e.id ASC",id);
+      return response({ok:true,items:items.map(e=>{let roster=[];try{roster=JSON.parse(e.roster_json||"[]")}catch(err){}return {...e,roster};})});
+    }
+    if (path === "/api/v2/admin/tournaments/results" && method === "POST") {
+      const d=await body(request),id=Number(d.id),winners=Array.isArray(d.winners)?d.winners.map(x=>String(x)).filter(Boolean):[];
+      if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      if(!winners.length||winners.length>3||new Set(winners).size!==winners.length)return error("Выбери от одного до трёх разных победителей");
+      const tournament=await one(db,"SELECT id FROM gp2_tournaments WHERE id=?",id);if(!tournament)return error("Турнир не найден",404);
+      const valid=await all(db,"SELECT uid FROM gp2_tournament_entries WHERE tournament_id=? AND status='approved' AND uid IN ("+winners.map(()=>"?").join(",")+")",id,...winners);
+      if(valid.length!==winners.length)return error("Победителями можно назначить только одобренных участников");
+      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN winners_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
+      await run(db,"UPDATE gp2_tournaments SET winners_json=?,status='finished' WHERE id=?",JSON.stringify(winners),id);
+      return response({ok:true,winners});
     }
     if (path === "/api/v2/admin/tournaments/delete" && method === "POST") {
       const d=await body(request),id=Number(d.id);
