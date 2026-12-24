@@ -1353,6 +1353,7 @@ async function handle(request, env) {
       return response({ok:true,id:submissionId});
     }
     if(path==="/api/v2/clans"||path.startsWith("/api/v2/clans/")){
+      await ensureGlobalClanMembershipGuards(db);
       await run(db,`CREATE TABLE IF NOT EXISTS gp2_clans(id INTEGER PRIMARY KEY AUTOINCREMENT,game TEXT NOT NULL,name TEXT NOT NULL,tag TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',owner_uid TEXT NOT NULL,image_url TEXT,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(game,tag),UNIQUE(game,name))`);
       await run(db,`CREATE TABLE IF NOT EXISTS gp2_clan_members(clan_id INTEGER NOT NULL,uid TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'member',joined_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(clan_id,uid),UNIQUE(uid),FOREIGN KEY(clan_id) REFERENCES gp2_clans(id) ON DELETE CASCADE)`);
       await run(db,`CREATE TABLE IF NOT EXISTS gp2_clan_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,clan_id INTEGER NOT NULL,uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(clan_id,uid))`);
