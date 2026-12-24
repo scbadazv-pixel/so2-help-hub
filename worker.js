@@ -1145,6 +1145,21 @@ async function handle(request, env) {
       const r=await run(db,"INSERT INTO gp2_bp_tasks(title,description,action_url,game,reward,created_by,track) VALUES(?,?,?,?,?,?,?)",title,description,actionUrl,game,reward,adminUid,track);
       return response({ok:true,id:r.meta?.last_row_id});
     }
+    if (path === "/api/v2/admin/tournaments" && method === "GET") {
+      const rows=await all(db,"SELECT t.*,(SELECT COUNT(*) FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.status IN ('approved','pending')) AS players FROM gp2_tournaments t ORDER BY t.id DESC LIMIT 200");
+      return response({ok:true,items:rows.map(t=>({...t,status_label:t.status==="open"?"Регистрация открыта":"Завершён"}))});
+    }
+    if (path === "/api/v2/admin/tournaments/delete" && method === "POST") {
+      const d=await body(request),id=Number(d.id);
+      if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      const tournament=await one(db,"SELECT id,title FROM gp2_tournaments WHERE id=?",id);
+      if(!tournament)return error("Турнир не найден",404);
+      await db.batch([
+        db.prepare("DELETE FROM gp2_tournament_entries WHERE tournament_id=?").bind(id),
+        db.prepare("DELETE FROM gp2_tournaments WHERE id=?").bind(id)
+      ]);
+      return response({ok:true,deleted:true,title:tournament.title});
+    }
     if (path === "/api/v2/admin/tournaments" && method === "POST") {
       const d=await body(request),title=String(d.title||"").trim().slice(0,100),game=String(d.game||""),mode=String(d.mode||"1x1"),prize=String(d.prize||"").trim().slice(0,100),rules=String(d.rules||"").trim().slice(0,4000),slots=Math.floor(Number(d.slots||16)),coverData=String(d.cover_data||"").slice(0,2200000);
       if(title.length<3)return error("Название турнира слишком короткое");
