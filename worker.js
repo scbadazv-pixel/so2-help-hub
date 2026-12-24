@@ -1358,14 +1358,15 @@ async function handle(request, env) {
       return response({ok:true,items});
     }
     if(path==="/api/v2/tournaments"&&method==="GET"){
+      try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN sponsors_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}
       const game=String(url.searchParams.get("game")||""),status=String(url.searchParams.get("status")||"");
       const where=["1=1"],args=[];if(["standoff2","oxide","brawlstars","metro_royale"].includes(game)){where.push("t.game=?");args.push(game);}if(["open","finished"].includes(status)){where.push("t.status=?");args.push(status);}
       const rows=await all(db,"SELECT t.*,(SELECT COUNT(*) FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.status IN ('approved','pending')) AS players,EXISTS(SELECT 1 FROM gp2_tournament_entries e WHERE e.tournament_id=t.id AND e.uid=?) AS mine FROM gp2_tournaments t WHERE "+where.join(" AND ")+" ORDER BY CASE t.status WHEN 'open' THEN 0 ELSE 1 END,t.id DESC LIMIT 100",uid,...args);
       return response({ok:true,items:rows.map(x=>({...x,mine:!!x.mine,status_label:x.status==="open"?"Регистрация открыта":"Завершён"}))});
     }
     if(path==="/api/v2/tournaments/register"&&method==="POST"){
-      const d=await body(request),id=Number(d.tournament_id),proof=String(d.proof||"").trim().slice(0,1000),t=await one(db,"SELECT * FROM gp2_tournaments WHERE id=? AND status='open'",id);
-      if(!t)return error("Регистрация закрыта",409);
+      const d=await body(request),id=Number(d.tournament_id),proof=String(d.proof||"").trim(),t=await one(db,"SELECT * FROM gp2_tournaments WHERE id=? AND status='open'",id);
+      if(!t)return error("Регистрация закрыта",409);try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN sponsors_json TEXT NOT NULL DEFAULT '[]'")}catch(e){}let sponsors=[];try{sponsors=JSON.parse(t.sponsors_json||"[]")}catch(e){}if(sponsors.length&&(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Для регистрации обязательно прикрепи фото подписки на всех спонсоров (JPG до 1,4 МБ)");if(!sponsors.length&&proof&&(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Некорректное фото подтверждения");
       const existing=await one(db,"SELECT id,status FROM gp2_tournament_entries WHERE tournament_id=? AND uid=?",id,uid);if(existing&&existing.status!=="rejected")return error("Ты уже зарегистрирован");
       const count=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_entries WHERE tournament_id=? AND status IN ('approved','pending')",id);if(Number(count?.n||0)>=Number(t.slots))return error("Свободных мест больше нет",409);
       let entryId;
