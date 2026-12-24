@@ -1108,6 +1108,24 @@ async function handle(request, env) {
     if (adminAuth.response) return adminAuth.response;
     const db = env.DB, adminUid = adminAuth.identity.uid;
     await ensurePlatformV2Tables(db);
+    if(path==="/api/v2/admin/overview"&&method==="GET"){
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
+      const [users,online,active24h,tournaments,openTournaments,finishedTournaments,clans,clanMembers,pendingEntries,pendingReports,pendingTasks,totalGc]=await Promise.all([
+        one(db,"SELECT COUNT(*) AS n FROM users WHERE is_banned=0"),
+        one(db,"SELECT COUNT(*) AS n FROM users WHERE is_banned=0 AND last_seen>=datetime('now','-5 minutes')"),
+        one(db,"SELECT COUNT(*) AS n FROM users WHERE is_banned=0 AND last_seen>=datetime('now','-1 day')"),
+        one(db,"SELECT COUNT(*) AS n FROM gp2_tournaments"),
+        one(db,"SELECT COUNT(*) AS n FROM gp2_tournaments WHERE status='open'"),
+        one(db,"SELECT COUNT(*) AS n FROM gp2_tournaments WHERE status='finished'"),
+        one(db,"SELECT COUNT(*) AS n FROM gp2_clans"),
+        one(db,"SELECT COUNT(*) AS n FROM gp2_clan_members"),
+        one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_entries WHERE status='pending'"),
+        one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_reports WHERE status='pending'"),
+        one(db,"SELECT COUNT(*) AS n FROM gp2_bp_submissions WHERE status='pending'"),
+        one(db,"SELECT COALESCE(SUM(coins),0) AS n FROM users")
+      ]);
+      return response({ok:true,stats:{users:Number(users?.n||0),online:Number(online?.n||0),active24h:Number(active24h?.n||0),tournaments:Number(tournaments?.n||0),openTournaments:Number(openTournaments?.n||0),finishedTournaments:Number(finishedTournaments?.n||0),clans:Number(clans?.n||0),clanMembers:Number(clanMembers?.n||0),pendingEntries:Number(pendingEntries?.n||0),pendingReports:Number(pendingReports?.n||0),pendingTasks:Number(pendingTasks?.n||0),totalGc:Number(totalGc?.n||0)}});
+    }
     if (path === "/api/v2/admin/queue" && method === "GET") {
       const media = await all(db, "SELECT s.id,s.uid,u.username,'media' AS kind,s.platform,s.url,s.comment,s.created_at FROM gp2_media s LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
       const tasks = await all(db, "SELECT s.id,s.uid,u.username,'battlepass' AS kind,t.title,s.proof,s.created_at FROM gp2_bp_submissions s JOIN gp2_bp_tasks t ON t.id=s.task_id LEFT JOIN users u ON u.uid=s.uid WHERE s.status='pending' ORDER BY s.id DESC LIMIT 100");
