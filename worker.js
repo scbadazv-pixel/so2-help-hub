@@ -1408,8 +1408,8 @@ async function handle(request, env) {
       const d=await body(request),id=Number(d.tournament_id),proof=String(d.proof||"").trim(),t=await one(db,"SELECT * FROM gp2_tournaments WHERE id=? AND status='open'",id);
       if(!t)return error("Регистрация закрыта",409);
       let sponsors=[];try{sponsors=JSON.parse(t.sponsors_json||"[]")}catch(e){}
-      if(sponsors.length&&(!/^data:image/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Для регистрации обязательно прикрепи фото подписки на всех спонсоров (JPG до 1,4 МБ)");
-      if(!sponsors.length&&proof&&(!/^data:image/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Некорректное фото подтверждения");
+      if(sponsors.length&&(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Для регистрации обязательно прикрепи фото подписки на всех спонсоров (JPG до 1,4 МБ)");
+      if(!sponsors.length&&proof&&(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(proof)||proof.length>1900000))return error("Некорректное фото подтверждения");
       const isFive=String(t.mode||"").replace(/[^0-9]/g,"")==="55";
       let clanId=null,rosterJson="[]";
       if(isFive){
