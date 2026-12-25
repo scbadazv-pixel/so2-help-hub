@@ -1599,7 +1599,7 @@ async function handle(request, env) {
       const d=await body(request),game=String(d.game||""),opponent=String(d.opponent||"").trim().slice(0,80),score=String(d.score||"").trim().slice(0,40),ss=String(d.ss||""),ms=String(d.ms||"");
       if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game)||!opponent||!score)return error("Заполни игру, соперника и результат");
       const imagePattern=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-      if(!imagePattern.test(ss)||!imagePattern.test(ms)||ss.length>1000000||ms.length>1000000)return error("Прикрепи два скриншота JPG, PNG или WebP. Каждый — до 700 КБ после сжатия");
+      if(!imagePattern.test(ss)||!imagePattern.test(ms)||ss.length>1900000||ms.length>1900000)return error("Прикрепи два скриншота JPG, PNG или WebP. Каждый — до 1,4 МБ после сжатия");
       const recent=await one(db,"SELECT COUNT(*) AS n FROM gp2_match_reports WHERE uid=? AND created_at>=datetime('now','-10 minutes')",uid);
       if(Number(recent?.n||0)>=5)return error("Можно отправить не более 5 отчётов за 10 минут",429);
       const r=await run(db,"INSERT INTO gp2_match_reports(uid,game,opponent,score,proof_ss,proof_ms) VALUES(?,?,?,?,?,?)",uid,game,opponent,score,ss,ms);
