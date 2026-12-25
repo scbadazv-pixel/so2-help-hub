@@ -1203,7 +1203,7 @@ async function handle(request, env) {
       const d=await body(request),id=Number(d.id),title=String(d.title||"").trim().slice(0,100),coverData=String(d.cover_data||"");
       if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
       if(title.length<3)return error("Название турнира слишком короткое");
-      if(coverData&&(coverData.length>1500000||!/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(coverData)))return error("Обложка должна быть JPG, PNG или WebP и не превышать 1,5 МБ после сжатия");
+      if(coverData&&(coverData.length>1500000||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(coverData)))return error("Обложка должна быть JPG, PNG или WebP и не превышать 1,5 МБ после сжатия");
       try{await run(db,"ALTER TABLE gp2_tournaments ADD COLUMN cover_data TEXT NOT NULL DEFAULT ''")}catch(e){}
       const exists=await one(db,"SELECT id FROM gp2_tournaments WHERE id=?",id);if(!exists)return error("Турнир не найден",404);
       await run(db,"UPDATE gp2_tournaments SET title=?,cover_data=? WHERE id=?",title,coverData,id);
