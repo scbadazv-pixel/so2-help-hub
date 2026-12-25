@@ -3295,7 +3295,7 @@ async function handle(request, env) {
   }
   if(path==="/api/users/achievements"&&method==="GET"){
     const target=String(url.searchParams.get("uid")||"");if(!target)return error("Игрок не найден");
-    const targetUser=await one(db,"SELECT uid,wins,games_played FROM users WHERE uid=? AND is_banned=0",target);if(!targetUser)return error("Игрок не найден",404);
+    const targetUser=await one(db,"SELECT uid,wins,games_played FROM users WHERE uid=? AND COALESCE(is_banned,0)=0",target);if(!targetUser)return error("Игрок не найден",404);
     await run(db,"CREATE TABLE IF NOT EXISTS achievements(id INTEGER PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',reward INTEGER NOT NULL DEFAULT 0)");
     await run(db,"CREATE TABLE IF NOT EXISTS user_achievements(uid TEXT NOT NULL,achievement_id INTEGER NOT NULL,unlocked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(uid,achievement_id))");
     const defaults=[
