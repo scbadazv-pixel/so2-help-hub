@@ -122,7 +122,7 @@ body:has(#loginScreen:not(.hidden)) .top .header-tools{display:none!important}
 <div class="card" id="lftSetup"><h3>Собери команду за пару секунд</h3><p class="muted">Выбери игру и параметры — GhostPlay автоматически объединит тебя с игроками из очереди.</p>
 <form id="lftMatchForm">
 <div class="field"><label>Игра</label><select name="game" required><option value="standoff2">Standoff 2</option><option value="oxide">Oxide: Survival Island</option><option value="brawlstars">Brawl Stars</option><option value="metro_royale">PUBG Mobile: Metro Royale</option></select></div>
-<div class="field"><label>Твоя цель</label><select name="goal"><option value="match">Катка</option><option value="server">Найти сервер</option><option value="fun">Просто фан</option></select></div>
+<div class="field"><label>Цель поиска</label><select name="goal" id="lftGoal" required></select></div>
 <div class="formgrid"><div class="field"><label>Никнейм</label><input name="nickname" required maxlength="40" placeholder="Твой игровой ник"></div><div class="field"><label>Игровой ID *</label><input name="game_id" maxlength="80" required aria-required="true" placeholder="Обязательный ID в игре"></div><div class="field"><label>Ранг / уровень</label><input name="rank" maxlength="60" placeholder="Необязательно"></div><div class="field"><label>Микрофон</label><select name="mic"><option value="1">Есть</option><option value="0">Нет</option></select></div></div>
 <div class="field"><label>Контакт или код лобби</label><input name="contact" required maxlength="120" placeholder="Telegram / Discord / игровой ID"></div>
 <div class="field"><label>Сколько тиммейтов ищем?</label><div class="team-counter"><button type="button" class="btn secondary" id="lftCountMinus" aria-label="Уменьшить">−</button><input id="lftCount" name="teammates_count" type="number" min="1" max="50" value="3" required><button type="button" class="btn secondary" id="lftCountPlus" aria-label="Увеличить">+</button></div><small class="muted">От 1 до 50 игроков. Ты сам задаёшь размер команды.</small></div>
@@ -336,6 +336,18 @@ async function refreshMe(){
  withProfileElement("walletCoins",el=>{el.textContent=balance.toLocaleString("ru-RU")+" GC"});
  withProfileElement("walletRub",el=>{el.textContent=(balance/20).toLocaleString("ru-RU")+" ₽"});
  renderProfile();
+}
+const lftGoalOptions={
+ standoff2:[["standoff_competitive","Соревновательный"],["standoff_allies","Союзники"]],
+ brawlstars:[["brawl_showdown","Столкновение"],["brawl_brawlball","Броубол"],["brawl_gemgrab","Захват кристаллов"],["brawl_knockout","Нокаут"],["brawl_heist","Ограбление"],["brawl_aeroboy","Аэробой"],["brawl_brawlball5","Броубол 5 на 5"]],
+ metro_royale:[["metro_loot","Поднять лут"]],
+ oxide:[["oxide_raid","Зарейдить базу"],["oxide_build","Построить базу"],["oxide_loot_help","Помочь поднять лут"]]
+};
+function syncLftGoals(){
+ const game=$("lftMatchForm").elements.game.value,select=$("lftGoal"),options=lftGoalOptions[game]||[];
+ const previous=select.value;
+ select.innerHTML=options.map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join("");
+ if(options.some(([value])=>value===previous))select.value=previous;
 }
 let lftPoll=null;
 function stopLftPolling(){if(lftPoll){clearInterval(lftPoll);lftPoll=null}}
@@ -693,7 +705,7 @@ $("adminNewsForm").onsubmit=async e=>{e.preventDefault();const f=e.target,d={id:
 $("homeIdeaForm")?.addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget,button=$("homeIdeaSubmit"),title=form.elements.title.value.trim(),description=form.elements.description.value.trim();if(!title||!description)return;button.disabled=true;try{await api("/api/ideas","POST",{title,description});form.reset();toast("Спасибо! Идея отправлена администрации.");}catch(err){toast(err.message)}finally{button.disabled=false}});
 $("logout").onclick=async()=>{if(window.__gpHeartbeatTimer)clearInterval(window.__gpHeartbeatTimer);await signOut(auth);await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});location.reload()};
 onAuthStateChanged(auth,async user=>{clearTimeout(window.__gpBootWatchdog);const redirectResult=await googleRedirectResultPromise;const resolvedUser=user||redirectResult?.user||auth.currentUser;window.__gpSetFirebaseStatus("");if(resolvedUser){await afterLogin(resolvedUser)}else{try{const x=await api("/api/auth/session");if(x.authenticated){await afterLogin({uid:x.user.uid,displayName:x.user.username,providerId:"telegram"})}else{$("bootLoader").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("app").classList.add("hide")}}catch{$("bootLoader").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("app").classList.add("hide")}}});
-$("lftMatchForm").noValidate=true;$("lftMatchForm").elements.game_id.addEventListener("input",e=>e.target.setCustomValidity(""));$("lftMatchForm").onsubmit=async e=>{e.preventDefault();const id=e.target.elements.game_id;if(!id.value.trim()){id.setCustomValidity("Укажите игровой ID, чтобы продолжить");toast("Укажите игровой ID, чтобы продолжить");id.focus();id.reportValidity();return}id.setCustomValidity("");const d=formData(e.target);d.game_id=id.value.trim();d.teammates_count=Number(d.teammates_count);if(!Number.isInteger(d.teammates_count)||d.teammates_count<1||d.teammates_count>50){toast("Укажи от 1 до 50 тиммейтов");return}try{stopLftPolling();await api("/api/v2/lft/queue","POST",d);showLftPanel("lftSearchState");$("lftSearchCount").textContent="Найдено 0 из "+d.teammates_count;await pollLft();if(!lftPoll)lftPoll=setInterval(pollLft,3000)}catch(err){toast(err.message)}};
+$("lftMatchForm").elements.game.addEventListener("change",syncLftGoals);syncLftGoals();$("lftMatchForm").noValidate=true;$("lftMatchForm").elements.game_id.addEventListener("input",e=>e.target.setCustomValidity(""));$("lftMatchForm").onsubmit=async e=>{e.preventDefault();const id=e.target.elements.game_id;if(!id.value.trim()){id.setCustomValidity("Укажите игровой ID, чтобы продолжить");toast("Укажите игровой ID, чтобы продолжить");id.focus();id.reportValidity();return}id.setCustomValidity("");const d=formData(e.target);d.game_id=id.value.trim();d.teammates_count=Number(d.teammates_count);if(!Number.isInteger(d.teammates_count)||d.teammates_count<1||d.teammates_count>50){toast("Укажи от 1 до 50 тиммейтов");return}try{stopLftPolling();await api("/api/v2/lft/queue","POST",d);showLftPanel("lftSearchState");$("lftSearchCount").textContent="Найдено 0 из "+d.teammates_count;await pollLft();if(!lftPoll)lftPoll=setInterval(pollLft,3000)}catch(err){toast(err.message)}};
 $("lftCountMinus").onclick=()=>{$("lftCount").value=Math.max(1,Number($("lftCount").value||1)-1)};
 $("lftCountPlus").onclick=()=>{$("lftCount").value=Math.min(50,Number($("lftCount").value||1)+1)};
 $("lftCancelSearch").onclick=async()=>{try{stopLftPolling();await api("/api/v2/lft/queue/cancel","POST",{});showLftPanel("lftSetup");toast("Поиск отменён")}catch(e){toast(e.message)}};
