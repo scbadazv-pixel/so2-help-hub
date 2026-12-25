@@ -82,11 +82,12 @@ async function sendTelegramMessage(env, chatId, text) {
 }
 async function ensureUserNotificationPrefs(db){await run(db,"CREATE TABLE IF NOT EXISTS user_notification_prefs(uid TEXT PRIMARY KEY,direct_messages INTEGER NOT NULL DEFAULT 1,applications INTEGER NOT NULL DEFAULT 1,statuses INTEGER NOT NULL DEFAULT 1,system_alerts INTEGER NOT NULL DEFAULT 1,updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")}
 async function notifyUser(db, env, uid, title, message, kind="system_alerts") {
-  const label=String(title||"").toLowerCase();if(label.includes("сообщ")||label.includes("написал"))kind="direct_messages";else if(label.includes("заяв")||label.includes("одобрен")||label.includes("отклон"))kind="applications";else if(label.includes("статус")||label.includes("измен"))kind="statuses";
+  const label=String(title||"").toLowerCase();if(label.includes("сообщ")||label.includes("написал"))kind="direct_messages";else if(label.includes("заяв")||label.includes("одобрен")||label.includes("отклон")||label.includes("регистрац"))kind="applications";else if(label.includes("статус")||label.includes("измен"))kind="statuses";
   await ensureNotificationsTable(db);
   await run(db,"INSERT INTO notifications(uid,title,body,kind) VALUES(?,?,?,?)",uid,title,message,kind);
   if(env?.TELEGRAM_BOT_TOKEN){
     await ensureUserNotificationPrefs(db);
+    await ensureTelegramLinkTables(db);
     const prefs=await one(db,"SELECT * FROM user_notification_prefs WHERE uid=?",uid);
     const enabled=prefs?Number(prefs[kind]??1)!==0:true;
     const link=enabled?await one(db,"SELECT chat_id FROM telegram_user_links WHERE uid=?",uid).catch(()=>null):null;
@@ -2783,10 +2784,10 @@ async function handle(request, env) {
       const data=await body(request),clanId=Number(data.clan_id);
       if(!Number.isInteger(clanId)||clanId<1)return error("Клан не найден");
       if(await one(db,"SELECT uid FROM brawl_clan_members WHERE uid=? UNION ALL SELECT uid FROM clan_members WHERE uid=? LIMIT 1",uid,uid))return error("Ты уже состоишь в клане другой игры или этого раздела",409);
-      const clan=await one(db,"SELECT id FROM brawl_clans WHERE id=?",clanId);if(!clan)return error("Клан не найден",404);
+      const clan=await one(db,"SELECT id,name,owner_uid FROM brawl_clans WHERE id=?",clanId);if(!clan)return error("Клан не найден",404);
       const count=await one(db,"SELECT COUNT(*) AS n FROM brawl_clan_members WHERE clan_id=?",clanId);if(Number(count?.n||0)>=30)return error("В клане уже 30 участников");
       await run(db,"CREATE TABLE IF NOT EXISTS brawl_clan_requests(id INTEGER PRIMARY KEY AUTOINCREMENT,clan_id INTEGER NOT NULL,uid TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(clan_id,uid))");
-      await run(db,"INSERT OR IGNORE INTO brawl_clan_requests(clan_id,uid) VALUES(?,?)",clanId,uid);return response({ok:true,requested:true});
+      const added=await run(db,"INSERT OR IGNORE INTO brawl_clan_requests(clan_id,uid) VALUES(?,?)",clanId,uid);if(added.meta?.changes)await notifyUser(db,env,clan.owner_uid,"Новая заявка в клан","Игрок "+(user.username||"Пользователь")+" подал заявку в клан «"+clan.name+"» (Brawl Stars).");return response({ok:true,requested:true});
     }
     if(path==="/api/brawl/clans/requests"&&method==="GET"){
       const m=await one(db,"SELECT clan_id,role FROM brawl_clan_members WHERE uid=?",uid);if(!m||m.role!=="owner")return error("Только лидер может просматривать заявки",403);
