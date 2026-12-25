@@ -507,12 +507,20 @@ async function loadPlayerMatchHistory(uid){
 }
 $("profileMatchesRefresh").onclick=()=>loadPlayerMatchHistory(currentUser?.uid);
 async function loadPlayerAchievements(uid){
- const host=$("profileAchievements");if(!host||!uid)return;
- host.innerHTML='<div class="empty">Загружаем достижения…</div>';
- try{
-  const x=await api("/api/users/achievements?uid="+encodeURIComponent(uid)),items=x.achievements||[],unlocked=items.filter(a=>Number(a.unlocked)===1);
-  host.innerHTML=items.length?'<div class="row"><span class="muted">Получено достижений</span><strong>'+unlocked.length+' из '+items.length+'</strong></div><div class="grid achievements-grid">'+items.map(a=>{const done=Number(a.unlocked)===1;return '<div class="item achievement-item '+(done?'achievement-unlocked':'achievement-locked')+'"><div class="row"><strong>'+esc(a.title)+'</strong><span class="tag '+(done?'green':'')+'">'+(done?'Получено':'В процессе')+'</span></div><p class="muted">'+esc(a.description||"")+'</p>'+(done&&a.unlocked_at?'<small class="muted">Открыто: '+esc(a.unlocked_at)+'</small>':'')+'</div>'}).join("")+'</div>':'<div class="empty">Достижения пока не настроены.</div>';
- }catch(e){host.innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+ const host=$("profileAchievements");if(!host)return;
+ const catalog=[
+  ["Первый шаг","Сыграть свой первый матч."],["В игре","Сыграть 10 матчей."],["Опытный игрок","Сыграть 50 матчей."],
+  ["Первая победа","Одержать первую победу."],["Победная серия","Одержать 10 побед."],["Легенда матчей","Одержать 25 побед."],
+  ["Первый турнир","Получить допуск к первому турниру."],["Турнирный ветеран","Получить допуск к пяти турнирам."],
+  ["Победа в сетке","Победить хотя бы в одном матче турнирной сетки."],["Часть клана","Вступить в игровой клан."],
+  ["Первый друг","Добавить первого друга."],["Своя команда","Собрать 5 друзей."],["Популярный игрок","Собрать 10 друзей."],
+  ["Первое задание","Получить одобрение первого задания Battle Pass."],["Мастер заданий","Получить одобрение 10 заданий Battle Pass."]
+ ];
+ const render=items=>{const unlocked=items.filter(a=>Number(a.unlocked)===1);host.innerHTML='<div class="row"><span class="muted">Получено достижений</span><strong>'+unlocked.length+' из '+items.length+'</strong></div><div class="grid achievements-grid">'+items.map(a=>{const done=Number(a.unlocked)===1;return '<div class="item achievement-item '+(done?'achievement-unlocked':'achievement-locked')+'"><div class="row"><strong>'+esc(a.title)+'</strong><span class="tag '+(done?'green':'')+'">'+(done?'Получено':'В процессе')+'</span></div><p class="muted">'+esc(a.description||"")+'</p>'+(done&&a.unlocked_at?'<small class="muted">Открыто: '+esc(a.unlocked_at)+'</small>':'')+'</div>'}).join("")+'</div>'};
+ render(catalog.map((a,i)=>({id:9001+i,title:a[0],description:a[1],unlocked:0})));
+ if(!uid)return;
+ try{const x=await api("/api/users/achievements?uid="+encodeURIComponent(uid)),items=x.achievements||[];if(items.length)render(items)}
+ catch(e){host.insertAdjacentHTML("afterbegin",'<p class="muted">Показан полный список. Статусы достижений временно недоступны.</p>')}
 }
 $("profileFriendsList").addEventListener("click",async e=>{
  const b=e.target.closest("[data-friend-profile],[data-friend-remove],[data-friend-accept],[data-friend-reject]");if(!b)return;
