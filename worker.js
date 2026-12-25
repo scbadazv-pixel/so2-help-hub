@@ -695,7 +695,7 @@ async function tryMatchLftQueue(db, game) {
   const leader=await one(db,"SELECT * FROM gp2_lft_queue WHERE game=? AND status='waiting' ORDER BY created_at ASC,uid ASC LIMIT 1",game);
   if(!leader)return;
   const need=Math.max(1,Math.min(50,Number(leader.teammates_count)||1));
-  const others=await all(db,"SELECT * FROM gp2_lft_queue WHERE game=? AND status='waiting' AND uid<>? ORDER BY CASE WHEN goal=? THEN 0 ELSE 1 END,created_at ASC,uid ASC LIMIT 50",game,leader.uid,leader.goal);
+  const others=await all(db,"SELECT * FROM gp2_lft_queue WHERE game=? AND goal=? AND status='waiting' AND uid<>? ORDER BY created_at ASC,uid ASC LIMIT 50",game,leader.goal,leader.uid);
   const group=[leader,...others].slice(0,need+1);
   if(group.length<need+1)return;
   const uids=group.map(x=>x.uid),marks=uids.map(()=>"?").join(",");
@@ -1424,7 +1424,7 @@ async function handle(request, env) {
 
     if(path==="/api/v2/lft/queue"&&method==="POST"){
       const d=await body(request),game=String(d.game||""),goal=String(d.goal||""),nickname=String(d.nickname||"").trim().slice(0,40),gameId=String(d.game_id||"").trim().slice(0,80),rank=String(d.rank||"").trim().slice(0,60),contact=String(d.contact||"").trim().slice(0,120),mic=d.mic==="1"||d.mic===1||d.mic===true,teammates=Math.floor(Number(d.teammates_count));
-      if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game)||!["match","server","fun"].includes(goal))return error("Выбери игру и цель");
+      const lftGoals={standoff2:["standoff_competitive","standoff_allies"],brawlstars:["brawl_showdown","brawl_brawlball","brawl_gemgrab","brawl_knockout","brawl_heist","brawl_aeroboy","brawl_brawlball5"],metro_royale:["metro_loot"],oxide:["oxide_raid","oxide_build","oxide_loot_help"]};if(!lftGoals[game]||!lftGoals[game].includes(goal))return error("Выбери доступную цель для этой игры");
       if(nickname.length<2||contact.length<2)return error("Укажи никнейм и контакт или код лобби");
       if(gameId.length<1)return error("Укажите игровой ID, чтобы продолжить");
       if(!Number.isInteger(teammates)||teammates<1||teammates>50)return error("Количество тиммейтов должно быть от 1 до 50");
@@ -1440,7 +1440,7 @@ async function handle(request, env) {
         const lobby=await one(db,"SELECT * FROM gp2_lft_lobbies WHERE id=? AND status='active'",mine.lobby_id);
         if(!lobby)return response({ok:true,status:"idle"});
         const members=await all(db,"SELECT * FROM gp2_lft_lobby_members WHERE lobby_id=? AND active=1 ORDER BY id ASC",mine.lobby_id);
-        return response({ok:true,status:"matched",lobby:{...lobby,goal_label:lobby.goal==="match"?"Катка":lobby.goal==="server"?"Найти сервер":"Просто фан"},members});
+        return response({ok:true,status:"matched",lobby:{...lobby,goal_label:({standoff_competitive:"Соревновательный",standoff_allies:"Союзники",brawl_showdown:"Столкновение",brawl_brawlball:"Броубол",brawl_gemgrab:"Захват кристаллов",brawl_knockout:"Нокаут",brawl_heist:"Ограбление",brawl_aeroboy:"Аэробой",brawl_brawlball5:"Броубол 5 на 5",metro_loot:"Поднять лут",oxide_raid:"Зарейдить базу",oxide_build:"Построить базу",oxide_loot_help:"Помочь поднять лут"})[lobby.goal]||lobby.goal},members});
       }
       if(mine.status==="waiting"||mine.status==="matching"){
         const found=await one(db,"SELECT COUNT(*) AS n FROM gp2_lft_queue WHERE game=? AND goal=? AND status='waiting' AND uid<>?",mine.game,mine.goal,uid);
