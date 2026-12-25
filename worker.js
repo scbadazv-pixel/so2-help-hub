@@ -3294,34 +3294,41 @@ async function handle(request, env) {
     await run(db,"CREATE TABLE IF NOT EXISTS achievements(id INTEGER PRIMARY KEY,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',reward INTEGER NOT NULL DEFAULT 0)");
     await run(db,"CREATE TABLE IF NOT EXISTS user_achievements(uid TEXT NOT NULL,achievement_id INTEGER NOT NULL,unlocked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(uid,achievement_id))");
     const defaults=[
-      [9001,"Первый матч","Сыграть свой первый матч."],
-      [9002,"Первая победа","Одержать первую победу."],
-      [9003,"Десять побед","Одержать 10 побед."],
-      [9004,"Участник турнира","Получить допуск хотя бы к одному турниру."],
-      [9005,"В клане","Вступить в игровой клан."],
-      [9006,"Первый друг","Добавить первого друга."],
-      [9007,"Своя команда","Собрать 5 друзей."]
+      [9001,"Первый шаг","Сыграть свой первый матч."],
+      [9002,"В игре","Сыграть 10 матчей."],
+      [9003,"Опытный игрок","Сыграть 50 матчей."],
+      [9004,"Первая победа","Одержать первую победу."],
+      [9005,"Победная серия","Одержать 10 побед."],
+      [9006,"Легенда матчей","Одержать 25 побед."],
+      [9007,"Первый турнир","Получить допуск к первому турниру."],
+      [9008,"Турнирный ветеран","Получить допуск к пяти турнирам."],
+      [9009,"Чемпион турнира","Победить хотя бы в одном матче турнирной сетки."],
+      [9010,"Часть клана","Вступить в игровой клан."],
+      [9011,"Первый друг","Добавить первого друга."],
+      [9012,"Своя команда","Собрать 5 друзей."],
+      [9013,"Популярный игрок","Собрать 10 друзей."],
+      [9014,"Первое задание","Получить одобрение первого задания Battle Pass."],
+      [9015,"Мастер заданий","Получить одобрение 10 заданий Battle Pass."]
     ];
     for(const a of defaults)await run(db,"INSERT OR IGNORE INTO achievements(id,title,description,reward) VALUES(?,?,?,0)",...a);
-    let approvedTournaments=0,clanMemberships=0,friendCount=0;
+    let approvedTournaments=0,clanMemberships=0,friendCount=0,tournamentWins=0,approvedTasks=0;
     try{await ensurePlatformV2Tables(db);const r=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_entries WHERE uid=? AND status='approved'",target);approvedTournaments=Number(r?.n||0)}catch(e){}
     try{const r=await one(db,"SELECT COUNT(*) AS n FROM gp2_clan_members WHERE uid=?",target);clanMemberships=Number(r?.n||0)}catch(e){}
     try{const r=await one(db,"SELECT COUNT(*) AS n FROM friends WHERE status='accepted' AND (uid=? OR friend_uid=?)",target,target);friendCount=Number(r?.n||0)}catch(e){}
+    try{await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_matches(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,uid_a TEXT NOT NULL,uid_b TEXT,scheduled_at TEXT NOT NULL DEFAULT '',schedule_status TEXT NOT NULL DEFAULT 'none',proposed_by TEXT,status TEXT NOT NULL DEFAULT 'waiting',winner_uid TEXT,score TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,round_no,match_no))");const r=await one(db,"SELECT COUNT(*) AS n FROM gp2_tournament_matches WHERE winner_uid=? AND status='completed'",target);tournamentWins=Number(r?.n||0)}catch(e){}
+    try{const r=await one(db,"SELECT COUNT(*) AS n FROM gp2_bp_submissions WHERE uid=? AND status='approved'",target);approvedTasks=Number(r?.n||0)}catch(e){}
+    const gamesPlayed=Number(targetUser.games_played||0),wins=Number(targetUser.wins||0);
     const conditions=[
-      [9001,Number(targetUser.games_played||0)>=1],
-      [9002,Number(targetUser.wins||0)>=1],
-      [9003,Number(targetUser.wins||0)>=10],
-      [9004,approvedTournaments>=1],
-      [9005,clanMemberships>=1],
-      [9006,friendCount>=1],
-      [9007,friendCount>=5]
+      [9001,gamesPlayed>=1],[9002,gamesPlayed>=10],[9003,gamesPlayed>=50],
+      [9004,wins>=1],[9005,wins>=10],[9006,wins>=25],
+      [9007,approvedTournaments>=1],[9008,approvedTournaments>=5],[9009,tournamentWins>=1],
+      [9010,clanMemberships>=1],[9011,friendCount>=1],[9012,friendCount>=5],[9013,friendCount>=10],
+      [9014,approvedTasks>=1],[9015,approvedTasks>=10]
     ];
     for(const [achievementId,earned] of conditions)if(earned&&!await one(db,"SELECT uid FROM user_achievements WHERE uid=? AND achievement_id=? LIMIT 1",target,achievementId))await run(db,"INSERT INTO user_achievements(uid,achievement_id) VALUES(?,?)",target,achievementId);
-    const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? ORDER BY a.id",target);
+    const achievements=await all(db,"SELECT a.id,a.title,a.description,ua.unlocked_at,CASE WHEN ua.uid IS NULL THEN 0 ELSE 1 END AS unlocked FROM achievements a LEFT JOIN user_achievements ua ON ua.achievement_id=a.id AND ua.uid=? WHERE a.id BETWEEN 9001 AND 9015 ORDER BY a.id",target);
     return response({ok:true,achievements});
   }
-
-  // ЛИЧНЫЕ СООБЩЕНИЯ
 
   if (path === "/api/messages/dialogs" && method === "GET") {
     const dialogs = await all(db, `
