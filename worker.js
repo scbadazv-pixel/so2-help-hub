@@ -5260,8 +5260,16 @@ async function handle(request, env) {
       if (!Number.isInteger(id) || id < 1) return error("Некорректная идея");
       if (!["in_progress","added","rejected"].includes(status)) return error("Некорректный статус идеи");
       const note = String(data.admin_note || "").trim().slice(0, 500);
+      const idea = await one(db, "SELECT uid,title,status FROM idea_suggestions WHERE id=?", id);
+      if (!idea) return error("Идея не найдена", 404);
       const result = await run(db, "UPDATE idea_suggestions SET status=?, admin_note=?, updated_at=CURRENT_TIMESTAMP WHERE id=?", status, note, id);
       if (!result.meta?.changes) return error("Идея не найдена", 404);
+      if (idea.status !== status && ["added","rejected"].includes(status)) {
+        const approved = status === "added";
+        const title = approved ? "Твоя идея одобрена!" : "Твоя идея отклонена";
+        const message = "Идея: «" + String(idea.title || "").slice(0,100) + "»." + (note ? "\\nКомментарий администрации: " + note : "");
+        await notifyUser(db, env, idea.uid, title, message, "applications").catch(() => null);
+      }
       return response({ok:true});
     }
 
