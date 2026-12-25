@@ -1153,7 +1153,9 @@ async function handle(request, env) {
       const proofs = await all(db, "SELECT e.id,e.uid,u.username,'tournament' AS kind,t.title,e.proof,e.created_at FROM gp2_tournament_entries e JOIN gp2_tournaments t ON t.id=e.tournament_id LEFT JOIN users u ON u.uid=e.uid WHERE e.status='pending' ORDER BY e.id DESC LIMIT 100");
       const withdrawals = await all(db, "SELECT w.id,w.uid,u.username,'withdrawal' AS kind,CAST(w.amount AS TEXT) AS title,w.details AS proof,w.created_at FROM wallet_withdrawals w LEFT JOIN users u ON u.uid=w.uid WHERE w.status='pending' ORDER BY w.id DESC LIMIT 100");
       const reports = await all(db, "SELECT r.id,p.uid,u.username,'lft' AS kind,p.contact AS title,r.reason AS proof,r.created_at FROM gp2_lft_reports r JOIN gp2_lft p ON p.id=r.profile_id LEFT JOIN users u ON u.uid=p.uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 100");
-      return response({ok:true,items:[...media,...tasks,...proofs,...withdrawals,...reports].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))});
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_match_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,game TEXT NOT NULL,opponent TEXT NOT NULL,score TEXT NOT NULL,proof_ss TEXT NOT NULL,proof_ms TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
+      const matchReports=await all(db,"SELECT r.id,r.uid,u.username,'match' AS kind,r.game AS title,r.opponent,r.score,r.proof_ss AS proof,r.proof_ms,r.created_at FROM gp2_match_reports r LEFT JOIN users u ON u.uid=r.uid WHERE r.status='pending' ORDER BY r.id DESC LIMIT 100");
+      return response({ok:true,items:[...media,...tasks,...proofs,...withdrawals,...reports,...matchReports].sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)))});
     }
     if (path === "/api/v2/admin/tasks" && method === "GET") {
       const tasks=await all(db,"SELECT * FROM gp2_bp_tasks ORDER BY active DESC,id DESC LIMIT 200");
@@ -1331,6 +1333,13 @@ async function handle(request, env) {
         const r=await run(db,"UPDATE gp2_tournament_entries SET status=?,reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",decision,reason,id);
         if(!r.meta?.changes)return error("Регистрация уже обработана",409);
         await notifyUser(db,env,item.uid,decision==="approved"?"Регистрация подтверждена":"Регистрация отклонена",decision==="approved"?"Ты допущен к турниру.":"Причина: "+(reason||"Проверь требования турнира"));
+        return response({ok:true});
+      }
+      if(kind==="match"){
+        const item=await one(db,"SELECT * FROM gp2_match_reports WHERE id=? AND status='pending'",id);if(!item)return error("Отчёт уже проверен",409);
+        const changed=await run(db,"UPDATE gp2_match_reports SET status=?,reason=?,reviewed_at=CURRENT_TIMESTAMP WHERE id=? AND status='pending'",decision,reason,id);if(!changed.meta?.changes)return error("Отчёт уже проверен",409);
+        const names={standoff2:"Standoff 2",oxide:"Oxide: Survival Island",brawlstars:"Brawl Stars",metro_royale:"PUBG Mobile: Metro Royale"};
+        await notifyUser(db,env,item.uid,decision==="approved"?"Отчёт о матче подтверждён":"Отчёт о матче отклонён",decision==="approved"?"Твой результат "+item.score+" против "+item.opponent+" ("+(names[item.game]||item.game)+") подтверждён администрацией.":"Отчёт о матче отклонён."+(reason?" Причина: "+reason:" Проверь скриншоты и данные матча."));
         return response({ok:true});
       }
       if(kind==="lft"){
@@ -1584,6 +1593,18 @@ async function handle(request, env) {
       if(action==="reject"){await run(db,"UPDATE gp2_tournament_matches SET schedule_status='rejected' WHERE id=? AND schedule_status='pending'",matchId);await notifyUser(db,env,opponent,"Время матча отклонено","Соперник не смог принять предложенное время. Предложи другое.");return response({ok:true,status:"rejected"})}
       const stamp=Date.parse(String(d.scheduled_at||""));if(!Number.isFinite(stamp)||stamp<Date.now()||stamp>Date.now()+30*86400000)return error("Выбери другое время в ближайшие 30 дней");
       await run(db,"UPDATE gp2_tournament_matches SET scheduled_at=?,schedule_status='pending',proposed_by=? WHERE id=?",new Date(stamp).toISOString(),uid,matchId);await notifyUser(db,env,opponent,"Предложено другое время матча","Соперник предложил новое время. Подтверди его в турнире.");return response({ok:true,status:"pending",scheduled_at:new Date(stamp).toISOString()});
+    }
+    if(path==="/api/v2/match-reports"&&method==="POST"){
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_match_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,game TEXT NOT NULL,opponent TEXT NOT NULL,score TEXT NOT NULL,proof_ss TEXT NOT NULL,proof_ms TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
+      const d=await body(request),game=String(d.game||""),opponent=String(d.opponent||"").trim().slice(0,80),score=String(d.score||"").trim().slice(0,40),ss=String(d.ss||""),ms=String(d.ms||"");
+      if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game)||!opponent||!score)return error("Заполни игру, соперника и результат");
+      const imagePattern=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+      if(!imagePattern.test(ss)||!imagePattern.test(ms)||ss.length>1000000||ms.length>1000000)return error("Прикрепи два скриншота JPG, PNG или WebP. Каждый — до 700 КБ после сжатия");
+      const recent=await one(db,"SELECT COUNT(*) AS n FROM gp2_match_reports WHERE uid=? AND created_at>=datetime('now','-10 minutes')",uid);
+      if(Number(recent?.n||0)>=5)return error("Можно отправить не более 5 отчётов за 10 минут",429);
+      const r=await run(db,"INSERT INTO gp2_match_reports(uid,game,opponent,score,proof_ss,proof_ms) VALUES(?,?,?,?,?,?)",uid,game,opponent,score,ss,ms);
+      await notifyGhostPlayAdmins(db,env,"Новый отчёт о матче","Игрок "+(user.username||uid)+" · "+game+" · соперник: "+opponent+" · результат: "+score);
+      return response({ok:true,id:r.meta?.last_row_id});
     }
     if(path==="/api/v2/tournaments/report"&&method==="POST"){
       await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,uid TEXT NOT NULL,score TEXT NOT NULL,proof TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
