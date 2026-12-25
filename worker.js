@@ -1596,14 +1596,20 @@ async function handle(request, env) {
     }
     if(path==="/api/v2/match-reports"&&method==="POST"){
       await run(db,"CREATE TABLE IF NOT EXISTS gp2_match_reports(id INTEGER PRIMARY KEY AUTOINCREMENT,uid TEXT NOT NULL,game TEXT NOT NULL,opponent TEXT NOT NULL,score TEXT NOT NULL,proof_ss TEXT NOT NULL,proof_ms TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',reason TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,reviewed_at TEXT)");
-      const d=await body(request),game=String(d.game||""),opponent=String(d.opponent||"").trim().slice(0,80),score=String(d.score||"").trim().slice(0,40),ss=String(d.ss||""),ms=String(d.ms||"");
-      if(!["standoff2","oxide","brawlstars","metro_royale"].includes(game)||!opponent||!score)return error("Заполни игру, соперника и результат");
+      try{await run(db,"ALTER TABLE gp2_match_reports ADD COLUMN tournament_id INTEGER")}catch(e){}
+      const d=await body(request),tournamentId=Number(d.tournament_id),opponent=String(d.opponent||"").trim().slice(0,80),score=String(d.score||"").trim().slice(0,40),ss=String(d.ss||""),ms=String(d.ms||"");
+      if(!Number.isInteger(tournamentId)||tournamentId<1||!opponent||!score)return error("Укажи соперника и результат матча");
+      const tournament=await one(db,"SELECT id,title,game,status FROM gp2_tournaments WHERE id=?",tournamentId);
+      if(!tournament)return error("Турнир не найден",404);
+      if(!["active","finished"].includes(tournament.status))return error("Отчёт можно отправить только после начала турнира",403);
+      const entry=await one(db,"SELECT id FROM gp2_tournament_entries WHERE tournament_id=? AND uid=? AND status='approved' ORDER BY id DESC LIMIT 1",tournamentId,uid);
+      if(!entry)return error("Отправлять отчёт могут только допущенные участники этого турнира",403);
       const imagePattern=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
       if(!imagePattern.test(ss)||!imagePattern.test(ms)||ss.length>1900000||ms.length>1900000)return error("Прикрепи два скриншота JPG, PNG или WebP. Каждый — до 1,4 МБ после сжатия");
       const recent=await one(db,"SELECT COUNT(*) AS n FROM gp2_match_reports WHERE uid=? AND created_at>=datetime('now','-10 minutes')",uid);
       if(Number(recent?.n||0)>=5)return error("Можно отправить не более 5 отчётов за 10 минут",429);
-      const r=await run(db,"INSERT INTO gp2_match_reports(uid,game,opponent,score,proof_ss,proof_ms) VALUES(?,?,?,?,?,?)",uid,game,opponent,score,ss,ms);
-      await notifyGhostPlayAdmins(db,env,"Новый отчёт о матче","Игрок "+(user.username||uid)+" · "+game+" · соперник: "+opponent+" · результат: "+score);
+      const r=await run(db,"INSERT INTO gp2_match_reports(uid,game,tournament_id,opponent,score,proof_ss,proof_ms) VALUES(?,?,?,?,?,?,?)",uid,tournament.game,tournamentId,opponent,score,ss,ms);
+      await notifyGhostPlayAdmins(db,env,"Новый отчёт о матче","Игрок "+(user.username||uid)+" · турнир «"+tournament.title+"» · соперник: "+opponent+" · результат: "+score);
       return response({ok:true,id:r.meta?.last_row_id});
     }
     if(path==="/api/v2/tournaments/report"&&method==="POST"){
