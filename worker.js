@@ -1565,6 +1565,12 @@ async function handle(request, env) {
       if(sub==="/update"&&method==="POST"){const m=await one(db,"SELECT clan_id,role FROM gp2_clan_members WHERE uid=?",uid);if(!m||m.role!=="owner")return error("Только лидер может менять описание",403);const d=await body(request);await run(db,"UPDATE gp2_clans SET description=? WHERE id=?",String(d.description||"").trim().slice(0,500),m.clan_id);return response({ok:true})}
       return error("Неизвестный запрос кланов",404);
     }
+    if(path==="/api/v2/tournaments/public-matches"&&method==="GET"){
+      const id=Number(url.searchParams.get("id"));if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
+      await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_matches(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,uid_a TEXT NOT NULL,uid_b TEXT,scheduled_at TEXT NOT NULL DEFAULT '',schedule_status TEXT NOT NULL DEFAULT 'none',proposed_by TEXT,status TEXT NOT NULL DEFAULT 'waiting',winner_uid TEXT,score TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,round_no,match_no))");
+      const matches=await all(db,"SELECT m.id,m.round_no,m.match_no,m.uid_a,m.uid_b,m.status,m.winner_uid,m.score,a.username AS player_a,b.username AS player_b FROM gp2_tournament_matches m JOIN users a ON a.uid=m.uid_a LEFT JOIN users b ON b.uid=m.uid_b WHERE m.tournament_id=? ORDER BY m.round_no,m.match_no",id);
+      return response({ok:true,matches});
+    }
     if(path==="/api/v2/tournaments/matches"&&method==="GET"){
       const id=Number(url.searchParams.get("id"));if(!Number.isInteger(id)||id<1)return error("Некорректный турнир");
       await run(db,"CREATE TABLE IF NOT EXISTS gp2_tournament_matches(id INTEGER PRIMARY KEY AUTOINCREMENT,tournament_id INTEGER NOT NULL,round_no INTEGER NOT NULL,match_no INTEGER NOT NULL,uid_a TEXT NOT NULL,uid_b TEXT,scheduled_at TEXT NOT NULL DEFAULT '',schedule_status TEXT NOT NULL DEFAULT 'none',proposed_by TEXT,status TEXT NOT NULL DEFAULT 'waiting',winner_uid TEXT,score TEXT NOT NULL DEFAULT '',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,UNIQUE(tournament_id,round_no,match_no))");
